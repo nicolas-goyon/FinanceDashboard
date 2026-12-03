@@ -74,6 +74,21 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - tools/run-static-analysis.ps1 writes its logs in UTF-8 (UTF-16LE before, with Windows
   PowerShell 5.1). It and tools/run-clang-tidy.ps1 exit with code 1 when an analyzer reports a
   warning or an error (#99).
+- Docker build: the build scripts make build-docker/ and dist/ before the build, so that Docker
+  does not make them as root; with HOST_UID set, the first Linux build failed (#82).
+- Docker build: the build scripts take the options from .env only, and they read it as Docker
+  Compose does (a comment after a value, quotes). Before, an exported TARGET built another
+  variant than the one that the script checked and logged (#90).
+- Docker build: the copy of the sources leaves out stage/, build-*/ and squashfs-root/ (the
+  packaging output of a local build), which the QML import scan read (#92).
+- The PowerShell and bash tools give the same result (#89): CHECK_REQUIREMENTS and FORCE_BUILD
+  in any case ("False"), TARGET, LINK_MODE and BUILD_TYPE with their exact case, the same
+  reading of the LLVM version. The .sh files have the executable bit. The Linux launcher starts
+  the app when there is no requirements.txt (a local build), as the Windows launcher does.
+
+### Docs
+- .env.example, README.md and the Dockerfile tell that a change of QT_BUILD_JOBS compiles the
+  static Qt again (#91).
 
 ---
 

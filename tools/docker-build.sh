@@ -6,6 +6,7 @@
 #   ./tools/docker-build.sh --no-image     # skip the image step (faster when only code changed)
 #   ./tools/docker-build.sh --skip-checks  # don't run the requirement check (overrides CHECK_REQUIREMENTS)
 #   ./tools/docker-build.sh --force        # build even if the check fails (overrides FORCE_BUILD)
+# (tools/docker-build.ps1 has the same options: -NoImage, -SkipChecks, -Force.)
 #
 # Result: dist/<TARGET>-<LINK_MODE>-<build type>/
 # Logs:   logs/docker-build/<yyyy-mm-dd_HH-MM-SS>_<TARGET>-<LINK_MODE>-<build type>/
@@ -29,16 +30,44 @@ if [[ ! -f .env ]]; then
     cp .env.example .env
     echo "Created .env from .env.example - edit it to change target / link mode."
 fi
+ENV_FILE=.env
+env_value() { # env_value KEY - the value of KEY in the env file, read as Docker Compose reads it:
+    # the last line of KEY wins; a value in quotes is the text between them; a
+    # value without quotes stops at " #" (a comment) and has no spaces at its ends.
+    local line v
+    line="$(grep -E "^[[:space:]]*$1[[:space:]]*=" "${ENV_FILE}" | tail -1 | tr -d '\r')" || true
+    v="${line#*=}"
+    v="${v#"${v%%[![:space:]]*}"}"
+    case "${v}" in
+        \"*) v="${v#\"}"; v="${v%%\"*}" ;;
+        \'*) v="${v#\'}"; v="${v%%\'*}" ;;
+        *)   v="$(sed -e 's/[[:space:]]#.*$//' -e 's/[[:space:]]*$//' <<<"${v}")" ;;
+    esac
+    printf '%s' "${v}"
+}
 opt() { # opt KEY DEFAULT
     local v
-    v="$(grep -E "^[[:space:]]*$1[[:space:]]*=" .env | tail -1 | cut -d= -f2- | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^["'\'']//' -e 's/["'\'']$//')" || true
+    v="$(env_value "$1")"
     echo "${v:-$2}"
 }
 TARGET="$(opt TARGET windows)"; LINK="$(opt LINK_MODE shared)"; BUILD_TYPE="$(opt BUILD_TYPE Release)"
-DO_CHECK=1; case "$(opt CHECK_REQUIREMENTS true)" in false|0|no|off) DO_CHECK=0 ;; esac
-FORCE=0;    case "$(opt FORCE_BUILD false)" in true|1|yes|on) FORCE=1 ;; esac
+# true / false in any case ("False", "TRUE"), as tools/docker-build.ps1 reads them.
+check_opt="$(opt CHECK_REQUIREMENTS true)"; force_opt="$(opt FORCE_BUILD false)"
+DO_CHECK=1; case "${check_opt,,}" in false|0|no|off) DO_CHECK=0 ;; esac
+FORCE=0;    case "${force_opt,,}" in true|1|yes|on) FORCE=1 ;; esac
 (( SKIP_CHECKS )) && DO_CHECK=0
 (( FORCE_ARG )) && FORCE=1
+
+# ── .env is the only source of the options ───────────────────────────────────
+# Docker Compose lets a variable of the shell win over .env. Then an exported
+# TARGET would build another variant than the one this script checks and logs.
+# So give Compose the values read here, and remove from the environment the
+# options that .env does not set (Compose then uses its defaults).
+for key in QT_VERSION LLVM_MINGW_VERSION BUILD_JOBS QT_BUILD_JOBS HOST_UID HOST_GID; do
+    if grep -qE "^[[:space:]]*${key}[[:space:]]*=" .env; then export "${key}=$(env_value "${key}")"
+    else unset "${key}"; fi
+done
+export TARGET="${TARGET}" LINK_MODE="${LINK}" BUILD_TYPE="${BUILD_TYPE}"
 
 # ── Run log folder ───────────────────────────────────────────────────────────
 VARIANT="${TARGET}-${LINK}-${BUILD_TYPE,,}"
@@ -76,6 +105,11 @@ if (( DO_CHECK )); then
 else
     echo "requirements   SKIPPED (CHECK_REQUIREMENTS=false / --skip-checks)" >> "${SUMMARY}"
 fi
+
+# ── Output folders ───────────────────────────────────────────────────────────
+# Docker makes a missing bind-mount folder as root. With HOST_UID set, the
+# build then cannot write to it. So make the folders first, as this user.
+mkdir -p build-docker dist
 
 # ── 2. Toolchain image ───────────────────────────────────────────────────────
 if (( ! NO_IMAGE )); then

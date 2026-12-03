@@ -107,6 +107,8 @@ RUN aqt install-qt windows desktop "${QT_VERSION}" win64_llvm_mingw -O /opt/qt \
 
 FROM mingw AS toolchain-windows-static
 ARG QT_VERSION
+# A build argument is part of the cache key of the RUN below: another value of
+# QT_BUILD_JOBS compiles Qt again (#91, told in .env.example).
 ARG QT_BUILD_JOBS=
 COPY scripts/build-qt-static.sh /opt/fdbuild/
 RUN sed -i 's/\r$//' /opt/fdbuild/build-qt-static.sh \

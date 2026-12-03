@@ -211,6 +211,9 @@ The build script runs that requirement check first (`CHECK_REQUIREMENTS` / `FORC
 | `-SkipChecks` | `--skip-checks` | Does not run the requirement check (overrides `CHECK_REQUIREMENTS`). |
 | `-Force` | `--force` | Builds even if the check fails (overrides `FORCE_BUILD`). |
 
+The build script takes the options from `.env` only. A variable of the shell with the name of an
+option (for example an exported `TARGET`) has no effect on the build.
+
 Result: `dist/<target>-<link mode>-<build type>/`, for example `dist/windows-shared-release/`.
 It holds a small launcher, `FinanceDashboard.exe` (`FinanceDashboard` on Linux), which checks
 the requirements and then starts the app, and `app/`, with the real app and the
@@ -221,7 +224,7 @@ launcher.
   `qml/`.
 - `LINK_MODE=static`: `app/` holds one executable with Qt inside. The output is still the
   launcher, `app/` and `app/requirements.txt`. The first image build compiles Qt from source
-  (~1–3 h).
+  (~1–3 h). A change of `QT_BUILD_JOBS` compiles Qt again.
 
 With `TARGET=windows`, nothing needs installing on the computer that runs it. With
 `TARGET=linux`, that computer needs glibc 2.35+ (Ubuntu 22.04+, Debian 12+) and system

@@ -56,8 +56,10 @@ if [[ -x "${APP}" ]]; then ok "Application: ${APP}"
 else fail "Application: ${APP} is missing or not executable"; fi
 
 # ── Files + libraries from requirements.txt ──────────────────────────────────
+# No list: a local build, or a package that has no list. Not an error, as in
+# the Windows launcher (launcher/windows/main.cpp).
 if [[ ! -f "${REQ}" ]]; then
-    fail "Requirements list ${REQ} is missing (incomplete copy of the folder?)"
+    ok "Application files: no requirements.txt next to the app (local build) - not checked"
 else
     total=0; missing=()
     lib_targets=()
