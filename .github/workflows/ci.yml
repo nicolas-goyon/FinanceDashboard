@@ -106,9 +106,9 @@ jobs:
     name: Changelog & version
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -175,7 +175,7 @@ jobs:
     name: Tests (ctest)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-qt
         with:
@@ -205,7 +205,7 @@ jobs:
     # CI-CD.md § Turning the linters into gates.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-qt
         with:
@@ -219,11 +219,13 @@ jobs:
       # tools/run-static-analysis.ps1 invokes locally, so CI and the dev
       # machine are checking exactly the same thing.
       - name: Run qmllint
+        # bash with pipefail: a failure of the build fails the step, not tee.
+        shell: bash
         run: cmake --build build --target FinanceDashboard_qmllint 2>&1 | tee qmllint.log
 
       - name: Upload qmllint log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qmllint-log
           path: qmllint.log
@@ -236,7 +238,7 @@ jobs:
     # aggressive and has never been enforced, so this reports rather than gates.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-qt
         with:
@@ -288,7 +290,7 @@ jobs:
 
       - name: Upload clang-tidy log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: clang-tidy-log
           path: clang-tidy.log
@@ -302,12 +304,7 @@ jobs:
     name: Package — Windows (setup + portable)
     runs-on: windows-2025
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Read version
-        id: version
-        shell: bash
-        run: echo "version=$(python tools/version.py current)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
 
       # The pre-release of this run (#129): the Test packages get its version
       # suffix (-exp.<run>, -exp.<run>.pr<number>, -rc.<run>).
@@ -590,13 +587,13 @@ jobs:
 
       - name: Upload the setup logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: setup-logs-windows
           path: dist/setup-*.log
           if-no-files-found: ignore
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: packages-windows
           path: |
@@ -607,7 +604,7 @@ jobs:
 
       # Not "packages-*": the release job publishes those (the prod app only).
       # The pre-releases of the Test app use these (#129).
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: test-packages-windows
           path: |
@@ -620,7 +617,7 @@ jobs:
     name: Package — Linux (AppImage + .deb + portable)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Read version
         id: version
@@ -753,7 +750,7 @@ jobs:
       - name: List artifacts
         run: ls -la dist/ dist-test/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: packages-linux
           path: |
@@ -764,7 +761,7 @@ jobs:
           retention-days: 30
 
       # Not "packages-*": see the Windows job.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: test-packages-linux
           path: dist-test/*.AppImage
@@ -777,7 +774,7 @@ jobs:
     steps:
       # Full history so `git archive` sees a real tree, and so the archive
       # matches what a `git clone` at this commit would give.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -785,9 +782,10 @@ jobs:
         id: version
         run: echo "version=$(python3 tools/version.py current)" >> "$GITHUB_OUTPUT"
 
-      # git archive, not `tar` over the working tree: it respects .gitignore and
-      # .gitattributes by construction, so no build directory, no logs/ and no
-      # IDE state can ever leak into a published source archive.
+      # git archive, not `tar` over the working tree: it has only the files
+      # that git tracks, without the paths that .gitattributes marks
+      # `export-ignore`. So a source archive has no build directory, no logs/
+      # and no IDE state (.idea/ is not tracked, #96).
       - name: Create source archives
         run: |
           version="${{ steps.version.outputs.version }}"
@@ -799,7 +797,7 @@ jobs:
             -o "dist/FinanceDashboard-${version}-source.zip" HEAD
           ls -la dist/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: packages-source
           path: dist/*
@@ -825,13 +823,13 @@ jobs:
       pull-requests: write   # open the pull request into develop
       actions: write         # start CI on the branch (workflow_dispatch)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Keep the token so the branch can be pushed.
           persist-credentials: true
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -900,7 +898,7 @@ jobs:
       pull-requests: write   # open the back-merge pull request into develop
       actions: write         # start CI on the back-merge branch (workflow_dispatch)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Keep the token so the back-merge branch can be pushed.
           persist-credentials: true
@@ -908,7 +906,7 @@ jobs:
           # already contains this commit.
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -968,7 +966,7 @@ jobs:
 
       - name: Download every package
         if: steps.guard.outputs.published == 'false'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: packages-*
           merge-multiple: true
@@ -1148,7 +1146,7 @@ jobs:
       # branch; the notes say so).
       TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The same command as the packaging jobs: the same version and tag.
       - name: Channel
@@ -1198,7 +1196,7 @@ jobs:
 
       - name: Download the Test packages
         if: steps.guard.outputs.published == 'false'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: test-packages-*
           merge-multiple: true

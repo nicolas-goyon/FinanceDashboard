@@ -9,7 +9,8 @@
     skipped by design since it's unsupported on this project's MinGW
     toolchain) and tees each analyzer's full text output to logs/<analyzer>.log, while
     still printing to the console as it runs. Prints a short pass/fail
-    summary at the end.
+    summary at the end. The logs are UTF-8. The exit code is 1 when an
+    analyzer failed or found something, and 0 when all are clean.
 
 .PARAMETER BuildDir
     CMake build directory (needs an existing configure - compile_commands.json
@@ -44,6 +45,8 @@ param(
 # the same note.
 $ErrorActionPreference = "Continue"
 $scriptDir = $PSScriptRoot
+# 1 until the summary says that every analyzer is clean.
+$analysisExitCode = 1
 $projectRoot = Split-Path -Parent $scriptDir
 
 # Run from the project root regardless of the caller's cwd, so relative
@@ -68,11 +71,14 @@ try {
         Write-Host "`n==================== $Name ====================" -ForegroundColor Cyan
         Write-Host "Log: $LogFile" -ForegroundColor DarkGray
 
-        # Run the command, tee its combined stdout+stderr to the console and
-        # to the log file, and capture the wrapped command's own exit code
-        # (not Tee-Object's, which is always 0).
-        & $Command *>&1 | Tee-Object -FilePath $LogFile
+        # Run the command, show its combined stdout+stderr on the console and
+        # keep it for the log file. $LASTEXITCODE is the exit code of the
+        # wrapped command, not of Tee-Object.
+        & $Command *>&1 | Tee-Object -Variable analyzerOutput
         $exitCode = $LASTEXITCODE
+        # Out-File, not Tee-Object -FilePath: Windows PowerShell 5.1 writes
+        # UTF-16LE with Tee-Object, and has no option for it. The log is UTF-8.
+        $analyzerOutput | Out-File -FilePath $LogFile -Encoding utf8
 
         $hasIssues = (Select-String -Path $LogFile -Pattern 'warning:|error:' -Quiet -ErrorAction SilentlyContinue)
 
@@ -108,7 +114,13 @@ try {
         Write-Host ("{0,-12} {1,-14} {2}" -f $r.Analyzer, $status, $r.LogFile) -ForegroundColor $color
     }
     Write-Host ""
+
+    # Exit code 1 when an analyzer failed or found something, so that a caller
+    # (a script, a hook) can stop on it.
+    $withIssues = @($results | Where-Object { $_.ExitCode -ne 0 -or $_.HasIssues })
+    $analysisExitCode = if ($withIssues.Count -gt 0) { 1 } else { 0 }
 }
 finally {
     Pop-Location
 }
+exit $analysisExitCode

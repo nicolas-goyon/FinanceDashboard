@@ -109,7 +109,7 @@ Reference: <https://doc.qt.io/qt-6/cmake-deployment.html>
 | `-windows-x64.exe` (setup) | CPack `INNOSETUP` generator | Inno Setup 6, preinstalled on the `windows-2025` image; the job writes its version to the log. The setup asks "for me only" or "for all users", and makes a Start-menu shortcut, an optional desktop shortcut and an uninstaller. A newer setup updates an installed copy in place, because the `AppId` in `CMakeLists.txt` never changes. |
 | `-windows-x64.zip` | CPack `ZIP` generator | Same tree, one folder deep. |
 | `-linux-x86_64.tar.gz` | CPack `TGZ` generator | Run `bin/FinanceDashboard`. |
-| `.AppImage` | `packaging/linux/make-appimage.sh` | AppDir + `AppRun` + `appimagetool`. |
+| `.AppImage` | `packaging/linux/make-appimage.sh` | AppDir + `AppRun` + `appimagetool` (a fixed release; the script checks its SHA-256). |
 | `.deb` | `packaging/linux/make-deb.sh` | `/opt/FinanceDashboard` + `/usr` desktop integration, built with `dpkg-deb`. |
 | source `.tar.gz` / `.zip` | `git archive` | Respects `.gitignore` by construction. |
 

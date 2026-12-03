@@ -48,6 +48,20 @@ builds, source archives). Then CI opens a pull request that merges the release b
   categories are now one list (models/DefaultAccounts.h) for the first start, "Reset to Mock
   Data" and the resets.
 
+### Changed
+- CI: the actions run on Node 24 (#88): checkout v7, setup-python v7, upload-artifact v7 and
+  download-artifact v8. Dependabot also reads the composite actions of .github/actions, and it
+  puts upload-artifact and download-artifact in one pull request.
+- CI: the Windows packaging job no longer has the "Read version" step, whose output nothing
+  used (#87).
+- AppImage: make-appimage.sh downloads appimagetool 1.9.1, not the moving "continuous" build,
+  and stops when the file does not have the expected SHA-256 (#100).
+- The .idea/ folder (CLion settings) is no longer in the repository, so it is no longer in the
+  source archives; .gitignore has no byte order mark (#96).
+- Line endings (#85): every text file has LF in the repository and in each working copy, also
+  on Windows (.gitattributes: `* text=auto eol=lf`). To refresh a working copy that has CRLF,
+  with no local change: `git rm --cached -r -q . && git reset --hard`.
+
 ### Fixed
 - Sidebar (#241): one category is open at a time. The category of the current view opens, and
   the others close; the arrow of a category opens or closes it with no change of view. Before,
@@ -55,6 +69,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   window, and "Updates" and "Settings" were below its bottom edge, so the "Check now" button of
   the Updates page looked removed. In a small window, the sidebar now shows a scroll bar. New
   component Sidebar, and new Qt Quick tests.
+- CI: the qmllint step fails when the qmllint build fails (#86). Before, the step had the exit
+  code of tee. The job stays non-blocking.
+- tools/run-static-analysis.ps1 writes its logs in UTF-8 (UTF-16LE before, with Windows
+  PowerShell 5.1). It and tools/run-clang-tidy.ps1 exit with code 1 when an analyzer reports a
+  warning or an error (#99).
 
 ---
 
