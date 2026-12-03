@@ -240,7 +240,8 @@ set_tests_properties(calc_test PROPERTIES
 # qml_test
 #   The QML tests of tests/qml (Qt Quick Test): TableScrollView lets a vertical
 #   wheel over a wide table scroll the page; AddOptionComboBox and
-#   ColorComboBox have a last row "＋ New…" (#237).
+#   ColorComboBox have a last row "＋ New…" (#237); Sidebar keeps one category
+#   open at a time and shows a scroll bar in a small window (#241).
 #
 #   A test imports the components with `import FinanceDashboard`: a copy of
 #   qml/components/*.qml in the build folder (qml_modules/FinanceDashboard),

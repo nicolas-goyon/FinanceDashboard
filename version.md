@@ -48,6 +48,14 @@ builds, source archives). Then CI opens a pull request that merges the release b
   categories are now one list (models/DefaultAccounts.h) for the first start, "Reset to Mock
   Data" and the resets.
 
+### Fixed
+- Sidebar (#241): one category is open at a time. The category of the current view opens, and
+  the others close; the arrow of a category opens or closes it with no change of view. Before,
+  each visited category stayed open: after three pages the list was higher than the default
+  window, and "Updates" and "Settings" were below its bottom edge, so the "Check now" button of
+  the Updates page looked removed. In a small window, the sidebar now shows a scroll bar. New
+  component Sidebar, and new Qt Quick tests.
+
 ---
 
 ## v0.3.0 — 2026-11-07 — Net worth and privacy
