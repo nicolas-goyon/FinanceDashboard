@@ -292,6 +292,47 @@ jobs:
           path: clang-tidy.log
           if-no-files-found: ignore
 
+  # The writing of the documents (#115): no semicolon, short sentences, no
+  # phrasal verb (tools/ste-lint, structural rules of ASD-STE100). Not blocking:
+  # a report, as qmllint and clang-tidy. The job fails only when the number of
+  # hard findings is above the baseline, which is the number of 2026-12-03.
+  # Lower the baseline when the documents get better. version.md is not
+  # checked: the text of a released version cannot change.
+  ste-lint:
+    name: STE lint (documents)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Run ste-lint
+        # bash with pipefail: a failure of the lint fails the step, not tee.
+        shell: bash
+        run: |
+          python tools/ste-lint/ste-lint.py --baseline 55 \
+            README.md ARCHITECTURE.MD CI-CD.md CONTRIBUTING.md PROJECT.md TODO.md \
+            | tee ste-lint.log
+          {
+            echo "### STE lint"
+            echo ""
+            echo '```'
+            tail -n 3 ste-lint.log
+            echo '```'
+            echo "Full log: the \`ste-lint-log\` artifact on this run."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload ste-lint log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ste-lint-log
+          path: ste-lint.log
+          if-no-files-found: ignore
+
   # ────────────────────────────────────────────────────────────────────────────
   #  Packaging — one job per platform, each producing finished, signed-off files
   # ────────────────────────────────────────────────────────────────────────────

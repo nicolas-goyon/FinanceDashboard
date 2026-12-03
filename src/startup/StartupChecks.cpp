@@ -57,7 +57,7 @@ QList<StartupStep> StartupChecks::runInitialization(QString& dbPath)
     folder.name   = QCoreApplication::translate("StartupChecks", "Data folder");
     folder.ok     = QDir().mkpath(dbDir);
     folder.detail = dbDir;
-    folder.hint   = QCoreApplication::translate("StartupChecks", "Check that this folder can be created and written to.");
+    folder.hint   = QCoreApplication::translate("StartupChecks", "Make sure that the app can create this folder and write to it.");
     steps.append(folder);
 
     // ── Database ─────────────────────────────────────────────────────────────
@@ -82,9 +82,9 @@ QList<StartupStep> StartupChecks::runInitialization(QString& dbPath)
         break;
     case Database::OpenError::None:
     case Database::OpenError::CannotOpen:
-        db.hint = QCoreApplication::translate("StartupChecks", "Check that the data folder above can be written to. If the file is "
-                                                               "damaged, move it out of the folder (the app then starts with an empty "
-                                                               "database), or put back a copy (finance_dashboard.backup-<date>.db, "
+        db.hint = QCoreApplication::translate("StartupChecks", "Make sure that the app can write to the data folder above. If the file is "
+                                                               "damaged, move it out of the folder: the app then starts with an empty "
+                                                               "database. Or put back a copy (finance_dashboard.backup-<date>.db, "
                                                                "renamed to finance_dashboard.db).");
         break;
     }
