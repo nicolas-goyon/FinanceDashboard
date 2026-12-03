@@ -99,6 +99,16 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - The comments and the configuration no longer refer to the deleted docs/ folder or to sections
   of ARCHITECTURE.MD that do not exist (about 150 references, #103). Comments that did not
   match the code are corrected (#84).
+- CI-CD.md matches the pipeline (#108): which jobs install Qt and read the version, where each
+  package gets its name, what the AppImage and the Docker build add to the install tree, the 20
+  s of the Linux start test, what a blocking linter needs, and what macOS or an older Linux
+  image needs.
+- The release notes tell that the portable ZIP writes its settings to the registry (#95).
+  Before, they told that the app wrote only the database outside its folder.
+- PROJECT.md describes the data model of the app (one row for each transaction, from imported
+  statements) and its pages: Transactions and Admin replace the "Data Entry / Reports" page
+  that never existed (#109).
+- The backlog of TODO.md is in the issue tracker (#246 to #259); TODO.md points to it (#107).
 
 ---
 

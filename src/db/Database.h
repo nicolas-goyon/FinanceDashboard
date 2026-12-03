@@ -244,7 +244,7 @@ public:
     // between. Returns -1 on failure or if pattern/category is empty.
     int  addCategoryRule(const QString& pattern, const QString& category, const QString& subcategory);
     // No page calls it yet: it is for the page that will list and remove the
-    // rules (TODO.md).
+    // rules (#249).
     bool removeCategoryRule(int ruleId);
 
     // ── Balance checkpoints (the "magic number" anchor points) ──────────────────────────────

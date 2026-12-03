@@ -13,7 +13,8 @@ language" follows the language of your computer).
 
 For what the app is trying to do product-wise, see `PROJECT.md`. For how it's built, see
 `ARCHITECTURE.MD`. For how it's tested, packaged and released, see `CI-CD.md`. For the current
-backlog and version history, see `TODO.md` and `version.md`.
+backlog, see the [issues](https://github.com/nicolas-goyon/FinanceDashboard/issues). For the
+version history, see `version.md`.
 
 ---
 
@@ -260,7 +261,8 @@ FinanceDashboard/
 - **`CONTRIBUTING.md`** — gitflow branches, commit messages, labels, and what a pull request
   needs before it is merged.
 - **`PROJECT.md`** — product spec: target pages, charts, features.
-- **`TODO.md`** — known limitations, bugs, and planned work.
+- **`TODO.md`** — a pointer to the issue tracker, which has the known limitations, the bugs and
+  the planned work.
 - **`version.md`** — changelog. Generated from `version.json`; edit that, or use
   `python tools/version.py add <Section> "<text>"`.
 

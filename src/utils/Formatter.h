@@ -136,7 +136,7 @@ constexpr double kPercentScale = 100.0;
 /// it renders neutral, never as a failure.
 /// Hoisted here from ImportSnapshotPage.qml's page-level `confidenceVariant()`
 /// JS helper so the thresholds live next to every other display rule instead
-/// of being computed client-side — see TODO.md § Convention drift.
+/// of being computed client-side.
 inline QString confidenceVariant(double confidence)
 {
     if (confidence <= 0.0)                                { return QStringLiteral("neutral"); }

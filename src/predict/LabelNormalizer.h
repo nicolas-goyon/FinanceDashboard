@@ -43,7 +43,7 @@
 // the month as its key. Ligatures are folded ("CŒUR" is "COEUR"), and masked
 // card numbers ("XXXXXXXXXXXX4972") and UUIDs are references (#55). A key
 // has no direction words ("TRANSFER TO", "RECEIVED FROM"): a rule covers
-// the debits and the credits of a name (TODO.md).
+// the debits and the credits of a name (#249, #251).
 //
 // **Rule patterns are keys.** The patterns of the stored category rules
 // (Data::CategoryRule) are keys of normalize(). So a change of the keys (a

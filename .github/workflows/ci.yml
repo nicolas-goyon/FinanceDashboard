@@ -198,7 +198,7 @@ jobs:
     # Not blocking (yet). qmllint has never run over this codebase in CI, so the
     # first runs are a report, not a gate — a warning in a QML file must not stop
     # a release going out. Flip this to `false` once the QML tree is clean; see
-    # CI-CD.md § Turning the linters into gates.
+    # CI-CD.md § Changing things ("Turning the linters into gates").
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
