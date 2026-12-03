@@ -98,10 +98,6 @@ jobs:
   # main, the changelog and the release notes would ship wrong — and since the
   # version number is what names every artifact and every tag, wrong here means
   # wrong everywhere.
-  #
-  # tools/generate_docs.py --check is deliberately NOT run: it regenerates
-  # docs/generated/source-tree.md, and docs/ was removed from this project (see
-  # version.md v0.2.1 § Changed). Add it back here the day docs/ comes back.
   changelog:
     name: Changelog & version
     runs-on: ubuntu-24.04

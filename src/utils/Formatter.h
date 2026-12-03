@@ -115,8 +115,7 @@ inline QString money(double value, bool showPlus = false)
 
 /// Display-format a date as "dd/MM/yyyy", or "—" when invalid/unset.
 /// Hoisted here from two byte-for-byte-identical anonymous-namespace
-/// dateText() helpers (SnapshotImportController.cpp, AccountController.cpp)
-/// — see ARCHITECTURE.MD § Shared Components.
+/// dateText() helpers (SnapshotImportController.cpp, AccountController.cpp).
 inline QString dateOrDash(const QDate& date)
 {
     return date.isValid() ? date.toString(QStringLiteral("dd/MM/yyyy")) : QStringLiteral("—");

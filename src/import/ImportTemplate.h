@@ -10,7 +10,7 @@
 // ── ImportTemplate ────────────────────────────────────────────────────────────
 //
 // One bank/extract format. Deliberately NOT a declarative/data-driven format
-// (decided against that — see ARCHITECTURE.MD § Statement Import): every
+// (decided against that): every
 // bank export has its own quirks (multi-line headers, quoting, PDF layout,
 // …) so each template gets a real C++ implementation of parse() rather than
 // a shared generic reader. New formats = new subclass + registration in

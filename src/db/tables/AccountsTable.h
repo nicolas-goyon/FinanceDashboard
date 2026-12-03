@@ -10,14 +10,12 @@
 
 // ── AccountsTable ─────────────────────────────────────────────────────────────
 //
-// Owns all SQL that touches the `accounts` table (see ARCHITECTURE.MD §
-// Account Management). Mirrors CategoriesTable's shape. Hashes are NOT
+// Owns all SQL that touches the `accounts` table. Mirrors CategoriesTable's shape. Hashes are NOT
 // populated here — Database::loadAccounts() fills those in from
 // AccountHashesTable, same composition pattern as
 // Database::loadCategories()/loadSnapshot().
 //
-// Deliberately does NOT store iban/bic/account-number (product decision —
-// see ARCHITECTURE.MD § Account Management; these were MOCK fields used only
+// Deliberately does NOT store iban/bic/account-number (product decision; these were MOCK fields used only
 // to demo hash derivation, removed once that became a real, sensitive
 // concern). Matching a statement to an account is purely via the
 // account_hashes table now.

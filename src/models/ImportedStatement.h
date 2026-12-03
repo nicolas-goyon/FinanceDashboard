@@ -13,8 +13,7 @@
 // (ImportSnapshotPage.qml). Distinct from Data::Transaction
 // (models/Transaction.h), the persisted row shape once
 // SnapshotImportController::save() actually writes it to the `transactions`
-// table via Database::insertTransactions() (see ARCHITECTURE.MD § Statement
-// Import — parsing and saving are both real, not mock).
+// table via Database::insertTransactions() (parsing and saving are both real, not mock).
 
 namespace Data {
 
@@ -31,8 +30,7 @@ struct ImportedTransaction {
     double  debit{0.0};        // magnitude, 0 if this row is a credit
     double  credit{0.0};       // magnitude, 0 if this row is a debit
     double  balanceAfter{0.0};
-    QString category;          // pre-filled by Predict::CategoryPredictor at parse time (see
-                                // docs/category-prediction.md), then freely overridable from
+    QString category;          // pre-filled by Predict::CategoryPredictor at parse time, then freely overridable from
                                 // CategoryController's list on the review screen
     QString subcategory;       // same, filtered to the chosen category — may stay empty even
                                 // when `category` is filled, when the predictor was sure about
@@ -46,8 +44,7 @@ struct ImportedTransaction {
                                 // the category by hand — **not** "the model is 0% sure".
                                 // **Deliberately NOT persisted** — save() only ever writes the
                                 // resulting category/subcategory to Data::Transaction, never
-                                // this field (see ARCHITECTURE.MD § Statement Import for the
-                                // full design).
+                                // this field.
     QString predictionReason;  // one line of plain English explaining where `category` came
                                 // from ("Categorized "EDF" as Utilities in 3 of 3 previous
                                 // transactions"), surfaced as a tooltip on the confidence

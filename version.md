@@ -61,6 +61,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Line endings (#85): every text file has LF in the repository and in each working copy, also
   on Windows (.gitattributes: `* text=auto eol=lf`). To refresh a working copy that has CRLF,
   with no local change: `git rm --cached -r -q . && git reset --hard`.
+- Removed unused files and code: tools/generate_docs.py and the 512 px icons (#110), unused QML
+  members (MoneyFlow.repaint(), FormRow.echoMode, FormDialog.saveEnabled, HoverPoint.xIsTime,
+  #113), and unused C++ members (the table accessors of Database,
+  AccountController::transactionCountForAccount(), map keys that no page reads, #112).
 
 ### Fixed
 - Sidebar (#241): one category is open at a time. The category of the current view opens, and
@@ -85,10 +89,16 @@ builds, source archives). Then CI opens a pull request that merges the release b
   in any case ("False"), TARGET, LINK_MODE and BUILD_TYPE with their exact case, the same
   reading of the LLVM version. The .sh files have the executable bit. The Linux launcher starts
   the app when there is no requirements.txt (a local build), as the Windows launcher does.
+- The launchers, the requirements.txt of a Docker build and the import page no longer name
+  documents that do not exist (docs/startup.md, a section of ARCHITECTURE.MD). The error
+  message of a launcher gives the address of the README (#98).
 
 ### Docs
 - .env.example, README.md and the Dockerfile tell that a change of QT_BUILD_JOBS compiles the
   static Qt again (#91).
+- The comments and the configuration no longer refer to the deleted docs/ folder or to sections
+  of ARCHITECTURE.MD that do not exist (about 150 references, #103). Comments that did not
+  match the code are corrected (#84).
 
 ---
 

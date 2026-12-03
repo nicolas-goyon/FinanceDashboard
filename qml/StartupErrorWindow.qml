@@ -6,11 +6,11 @@ import QtQuick.Layouts
 
 // ── StartupErrorWindow ───────────────────────────────────────────────────────
 // Shown by main.cpp instead of Main.qml when a fatal start-up step failed
-// (src/startup/StartupChecks — see docs/startup.md). Rendering only: lists
+// (src/startup/StartupChecks). Rendering only: lists
 // every start-up step as met / not met with its detail and, for failures, the
 // fix hint. `steps` is set by main.cpp via setInitialProperties() as a list of
 // { name, ok, fatal, detail, hint } maps (StartupChecks::toVariantList()).
-// Catppuccin Mocha palette, same tokens as docs/styling.md.
+// Catppuccin Mocha palette, the colours of components/Theme.qml.
 ApplicationWindow {
     id: root
 

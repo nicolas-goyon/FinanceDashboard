@@ -166,14 +166,14 @@ set(FD_CORE_SOURCES
     src/calc/SavingsCalc.cpp
     src/utils/StatusMessage.h
     src/utils/StatusMessage.cpp
-    # Category prediction (see docs/category-prediction.md). UI-independent
+    # Category prediction. UI-independent
     # and Qt-Core-only — no QML_ELEMENT, no QObject; SnapshotImportController
     # below owns an instance and does the QML plumbing.
     src/predict/LabelNormalizer.h
     src/predict/LabelNormalizer.cpp
     src/predict/CategoryPredictor.h
     src/predict/CategoryPredictor.cpp
-    # Statement-import template system (see ARCHITECTURE.MD § Statement Import).
+    # Statement-import template system.
     # UI-independent — no QML_ELEMENT here, that's SnapshotImportController below.
     src/import/ImportTemplate.h
     src/import/ImportTemplateRegistry.h
@@ -199,7 +199,7 @@ list(TRANSFORM FD_CORE_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 qt_add_executable(FinanceDashboard
     src/main.cpp
     # Start-up stage: requirement checks + initialization, run before the main
-    # window loads (see docs/startup.md).
+    # window loads.
     src/startup/StartupChecks.h
     src/startup/StartupChecks.cpp
     # The network access of the QML engine: local files and resources only
@@ -225,7 +225,7 @@ qt_add_qml_module(FinanceDashboard
     VERSION 1.0
     SOURCES
         # PROJECT.md pages (mock data — UI pass)
-        # One subfolder per page/domain under src/controllers/ (see ARCHITECTURE.MD § Directory Map).
+        # One subfolder per page/domain under src/controllers/ (see ARCHITECTURE.MD § Directory map).
         src/controllers/common/NetWorthScope.h
         src/controllers/common/NetWorthScope.cpp
         src/controllers/overview/NetWorthController.h
@@ -317,8 +317,7 @@ qt_add_translations(FinanceDashboard
 )
 
 # NOTE — qml/pages/ImportSnapshotPage.qml (FileDialog) and
-# qml/pages/CategoriesManagePage.qml / qml/pages/AccountsManagePage.qml
-# (ColorDialog) import QtQuick.Dialogs, used only from QML (no C++ API call),
+# qml/components/ColorPickerRow.qml (ColorDialog) import QtQuick.Dialogs, used only from QML (no C++ API call),
 # so qt_add_qml_module's import scanning
 # should resolve/deploy it automatically without an explicit find_package/link
 # step — same as other QML-only modules here. If the build fails to find the
@@ -327,8 +326,7 @@ qt_add_translations(FinanceDashboard
 #
 # Same reasoning applies to qml/pages/ImportSnapshotPage.qml's `import QtCore`
 # (the Settings QML type, https://doc.qt.io/qt-6/qml-qtcore-settings.html,
-# used to persist the transaction table's column widths — see ARCHITECTURE.MD
-# § Statement Import). QtCore's QML plugin ("Qt Qml Core") ships as part of
+# used to persist the transaction table's column widths). QtCore's QML plugin ("Qt Qml Core") ships as part of
 # qtdeclarative alongside QtQuick/QtQml, no separate find_package component
 # needed — same auto-resolution as QtQuick.Dialogs above.
 
@@ -406,8 +404,7 @@ endif()
 # Tiny Win32 program with NO Qt dependency, linked statically, that checks the
 # app's requirements (app/requirements.txt, OS version) before starting it, and
 # reports loader failures (missing DLL) the app itself can't. The Docker build
-# ships it as dist/<variant>/FinanceDashboard.exe next to app/ — see
-# docs/startup.md. (On Linux the launcher is a shell script,
+# ships it as dist/<variant>/FinanceDashboard.exe next to app/. (On Linux the launcher is a shell script,
 # launcher/linux/FinanceDashboard.sh, so nothing to build.)
 if(WIN32)
     add_executable(FinanceDashboardLauncher WIN32 launcher/windows/main.cpp)
@@ -430,7 +427,7 @@ endif()
 # OFF by default so normal dev builds stay fast. Enable with:
 #   cmake -B cmake-build-debug -DENABLE_CLANG_TIDY=ON
 # Checks are configured in .clang-tidy at the project root — see
-# ARCHITECTURE.MD § Static Analysis. For a one-off run without reconfiguring,
+# README.md § Static analysis. For a one-off run without reconfiguring,
 # use tools/run-clang-tidy.ps1 instead (works regardless of this option).
 option(ENABLE_CLANG_TIDY "Run clang-tidy on FinanceDashboard sources during the build (uses CMAKE_<LANG>_CLANG_TIDY, see https://cmake.org/cmake/help/latest/prop_tgt/LANG_CLANG_TIDY.html)" OFF)
 if(ENABLE_CLANG_TIDY)
@@ -450,7 +447,7 @@ if(ENABLE_CLANG_TIDY)
         # every configure so it survives a clean build dir.
         file(WRITE "${CMAKE_BINARY_DIR}/.clang-tidy" "Checks: '-*'\n")
     else()
-        message(WARNING "ENABLE_CLANG_TIDY is ON but clang-tidy was not found on PATH — install LLVM (includes clang-tidy) and re-configure. See ARCHITECTURE.MD § Static Analysis.")
+        message(WARNING "ENABLE_CLANG_TIDY is ON but clang-tidy was not found on PATH — install LLVM (includes clang-tidy) and re-configure. See README.md § Static analysis.")
     endif()
 endif()
 

@@ -285,10 +285,6 @@ clang-tidy and qmllint run on every push (as non-blocking jobs — see `CI-CD.md
 ./tools/run-static-analysis.ps1
 ```
 
-`tools/generate_docs.py` regenerates a file-by-file source listing from each file's banner
-comment. It writes into `docs/`, which this project no longer keeps, so it is not wired into
-CI; run it by hand if you want the listing back.
-
 Chart patterns come from [QtGraphsExamples](https://github.com/nicolas-goyon/QtGraphsExamples)
 — always check that project and https://doc.qt.io/qt-6/qtgraphs-index.html before adding a new
 chart property.

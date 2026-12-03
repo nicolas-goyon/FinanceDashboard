@@ -5,7 +5,7 @@
 # project sources are mounted at run time by compose.yaml and built by
 # docker/scripts/build-app.sh, so editing code never rebuilds this image.
 #
-# See docs/docker-build.md for the full design and the options in .env.
+# See README.md § Building with Docker, and .env.example for the options.
 #
 # Stage graph (BuildKit only builds the stages the selected final stage needs):
 #

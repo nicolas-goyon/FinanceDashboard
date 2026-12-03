@@ -15,8 +15,8 @@
 // ── Predict::CategoryPredictor ────────────────────────────────────────────────
 //
 // Suggests a category/subcategory for an incoming statement row, learned from
-// the user's own already-categorized transactions. Full design rationale in
-// docs/category-prediction.md — this header documents the contract.
+// the user's own already-categorized transactions. This header documents the contract;
+// ARCHITECTURE.MD § Category rules has the rules about the stored rules.
 //
 // **Why not "real" machine learning.** One user, one bank, a few hundred
 // transactions, and a brand-new category the moment the user invents one. A
@@ -78,8 +78,8 @@
 // that both match: the rule made last (the higher id) applies.
 //
 // **Nothing here is persisted except the rules.** Prediction and confidence
-// are review-screen-only concepts (see Data::ImportedTransaction::confidence
-// and docs/statement-import.md) — this class never writes to the database.
+// are review-screen-only concepts (see Data::ImportedTransaction::confidence)
+// — this class never writes to the database.
 // It is UI-independent: no QObject, no QML_ELEMENT. SnapshotImportController
 // owns an instance and does the Qt/QML plumbing.
 

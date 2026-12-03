@@ -11,8 +11,7 @@ import QtQuick.Layouts
 //
 // Layout: left sidebar (collapsible category list) instead of a top TabBar.
 // Each of the 9 categories mirrors a PROJECT.md page, a Transactions/
-// Account/Database Management split page or the Updates page (#117) 1:1 (see
-// ARCHITECTURE.MD § App Status). Clicking a category label selects its page;
+// Account/Database Management split page or the Updates page (#117) 1:1. Clicking a category label selects its page;
 // clicking the small arrow expands/collapses its action list without changing
 // the page.
 //
@@ -31,8 +30,7 @@ import QtQuick.Layouts
 // action you were actually looking at. Collapsing all of that into one
 // `currentViewId` string removes the class of bug entirely: there is now
 // exactly one thing to set from any navigation entry point, and the sidebar
-// reads the same value used to pick the visible page. See ARCHITECTURE.MD §
-// Sidebar Navigation.
+// reads the same value used to pick the visible page.
 ApplicationWindow {
     id: root
     visible: true
@@ -88,7 +86,7 @@ ApplicationWindow {
     // Overlay views: full-content pages reached from a sidebar action (or,
     // for "accountTransactions", from a button inside another overlay) that
     // replace the StackLayout rather than living in it — see the Loaders
-    // below and ARCHITECTURE.MD § Sidebar Navigation → Overlay pages.
+    // below.
     readonly property var overlayViewIds: [
         "importTransactions", "manageCategories",
         "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers"
@@ -113,8 +111,7 @@ ApplicationWindow {
                 // history/current balance), not an admin/CRUD operation like
                 // its former siblings ("Manage Accounts", "Account types &
                 // categories"), so it belongs with the other analysis pages
-                // rather than the account-admin category. See ARCHITECTURE.MD
-                // § Account History.
+                // rather than the account-admin category.
                 { id: "accountDetails", label: qsTr("Account Details") }
             ]
         },
@@ -158,8 +155,7 @@ ApplicationWindow {
             // actually import + categorization + (now) the transaction table
             // itself. Id kept as "transactionsManagement" — only the label
             // changed, same "label ≠ id/class name" precedent as
-            // SnapshotImportController backing "Import Transactions" (see
-            // ARCHITECTURE.MD § Sidebar Navigation).
+            // SnapshotImportController backing "Import Transactions".
             id: "transactionsManagement", label: qsTr("Transactions"),
             actions: [
                 { id: "importTransactions", label: qsTr("Import Transactions") },
@@ -172,8 +168,7 @@ ApplicationWindow {
                 // reachable only via a button inside Manage Accounts. Still
                 // also reachable that way (Manage Accounts → "Transactions"
                 // button) — see the dual return-view handling in the
-                // accountTransactions Loader/Component below and
-                // ARCHITECTURE.MD § Account Management.
+                // accountTransactions Loader/Component below.
                 { id: "accountTransactions", label: qsTr("View & Edit Transactions") },
                 // #207: the moves between two accounts of the net worth.
                 { id: "internalTransfers", label: qsTr("Internal Transfers") }
@@ -184,7 +179,7 @@ ApplicationWindow {
             // here — Account Management and Database Management are
             // destructive/CRUD operations on the app's own data model, not
             // day-to-day analysis or data entry, per product feedback
-            // (2026-07-18). See ARCHITECTURE.MD § Sidebar Navigation.
+            // (2026-07-18).
             id: "accountManagement", label: qsTr("Account Management"),
             sectionLabel: qsTr("ADMIN"),
             actions: [
@@ -419,8 +414,7 @@ ApplicationWindow {
         AccountsManagePage {
             onCloseRequested: root.currentViewId = "accountManagement"
             // "Transactions" on an account row routes to a full page, not a
-            // modal (product decision — see ARCHITECTURE.MD § Account
-            // Management) — remember which account and that back should
+            // modal (product decision) — remember which account and that back should
             // return here, then switch views.
             onViewTransactionsRequested: (accountIndex) => {
                 root.accountTransactionsIndex = accountIndex
@@ -496,8 +490,7 @@ ApplicationWindow {
     // ── Overlay — Account Details (see SidebarCategory.actionTriggered
     //    handling above). Lazily loaded/unloaded via Loader.active. Own
     //    sidebar action under Overview (not Account Management — this is a
-    //    read-only analysis view, not an admin/CRUD page, see
-    //    ARCHITECTURE.MD § Account History for the naming/placement note).
+    //    read-only analysis view, not an admin/CRUD page).
     //    Backing QML type/file is still AccountHistoryPage.qml — same
     //    "sidebar label renamed, class name unchanged" precedent as
     //    SnapshotImportController backing "Import Transactions". ──────────

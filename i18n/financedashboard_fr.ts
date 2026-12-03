@@ -2073,8 +2073,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Modèle</translation>
         </message>
         <message>
-            <source>Only one template is available today (a checking-account CSV export). More bank/PDF templates will be added over time — each gets its own parser (see ARCHITECTURE.MD § Statement Import).</source>
-            <translation>Un seul modèle est disponible aujourd'hui (un export CSV de compte courant). D'autres modèles de banques ou PDF seront ajoutés au fil du temps, chacun avec son propre analyseur (voir ARCHITECTURE.MD § Statement Import).</translation>
+            <source>Only one template is available today (a checking-account CSV export). More bank/PDF templates will be added over time — each gets its own parser.</source>
+            <translation>Un seul modèle est disponible aujourd'hui (un export CSV de compte courant). D'autres modèles de banques ou PDF seront ajoutés au fil du temps, chacun avec son propre analyseur.</translation>
         </message>
         <message>
             <source>Choose file &amp; Import</source>

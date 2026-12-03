@@ -7,8 +7,7 @@
 // ── Predict::LabelNormalizer ──────────────────────────────────────────────────
 //
 // Turns a bank transaction label into a stable **merchant key** — the single
-// most important step of category prediction (see
-// docs/category-prediction.md). Bank labels carry a lot of per-transaction
+// most important step of category prediction. Bank labels carry a lot of per-transaction
 // noise (card number, operation date, terminal id, city) around a small stable
 // core:
 //
@@ -80,7 +79,7 @@ namespace LabelNormalizer {
 // merchant content in either gets an empty key (#40).
 [[nodiscard]] NormalizedLabel normalize(const QString& name, const QString& description = QString());
 
-// Character n-grams of `key` (n = kTrigramSize), with spaces kept so word
+// Character n-grams of `key` (n = kNgramSize), with spaces kept so word
 // boundaries still matter. Used as extra k-NN features: they survive
 // concatenation and typos ("SNCFCONNECT" vs "SNCF CONNECT") that whole-token
 // matching misses completely.

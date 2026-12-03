@@ -28,7 +28,7 @@ QList<StartupStep> StartupChecks::runRequirementChecks()
     //   steps.append(s);
     //
     // A failed `fatal` step makes main() show StartupErrorWindow.qml instead
-    // of the dashboard. See docs/startup.md.
+    // of the dashboard.
 
     return steps;
 }

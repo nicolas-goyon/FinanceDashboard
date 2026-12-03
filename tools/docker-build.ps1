@@ -1,5 +1,4 @@
 # Build FinanceDashboard in Docker using the options in .env.
-# See docs/docker-build.md.
 #
 #   ./tools/docker-build.ps1              # check requirements, build the image if needed, then the app
 #   ./tools/docker-build.ps1 -NoImage     # skip the image step (faster when only code changed)

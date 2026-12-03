@@ -1,7 +1,7 @@
 # Check, BEFORE building, that everything the Docker build needs is in place
 # and whether THIS computer will be able to run the result - based on the
 # options in .env (TARGET, LINK_MODE, QT_VERSION, LLVM_MINGW_VERSION, ...).
-# See docs/docker-build.md, section "Requirement check".
+# See README.md, section "Building with Docker".
 #
 #   ./tools/check-requirements.ps1                 # report only
 #   ./tools/check-requirements.ps1 -LogFile x.log  # also write the report to a file
