@@ -264,6 +264,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/HoverPoint.qml
         qml/components/HoverBar.qml
         qml/components/MoneyFlow.qml
+        qml/components/Sidebar.qml
         qml/components/SidebarCategory.qml
         qml/components/ColorComboBox.qml
         qml/components/AddOptionPopup.qml
