@@ -29,7 +29,13 @@ builds, source archives). Then CI opens a pull request that merges the release b
 
 ---
 
-## v0.3.1 (current)
+## v0.3.2 (current)
+
+_No changes logged yet — add one with `python tools/version.py add <Section> "<text>"`._
+
+---
+
+## v0.3.1 (release in progress)
 
 ### Added
 - Add an option from a drop-down list (#237): the account type and the account category of the
