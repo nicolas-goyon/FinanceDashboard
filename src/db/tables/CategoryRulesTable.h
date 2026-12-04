@@ -11,8 +11,8 @@
 //
 // Owns all SQL that touches the `category_rules` table — the user-authored
 // "always categorize labels like X as Y" rules that form the top rung of the
-// category-prediction cascade (see docs/category-prediction.md and
-// src/predict/CategoryPredictor.h).
+// category-prediction cascade (see
+// src/predict/CategoryPredictor.h and ARCHITECTURE.MD § Category rules).
 //
 //   CREATE TABLE category_rules (
 //     id          INTEGER PRIMARY KEY AUTOINCREMENT,

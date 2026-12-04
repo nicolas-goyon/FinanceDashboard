@@ -13,7 +13,8 @@ language" follows the language of your computer).
 
 For what the app is trying to do product-wise, see `PROJECT.md`. For how it's built, see
 `ARCHITECTURE.MD`. For how it's tested, packaged and released, see `CI-CD.md`. For the current
-backlog and version history, see `TODO.md` and `version.md`.
+backlog, see the [issues](https://github.com/nicolas-goyon/FinanceDashboard/issues). For the
+version history, see `version.md`.
 
 ---
 
@@ -211,6 +212,9 @@ The build script runs that requirement check first (`CHECK_REQUIREMENTS` / `FORC
 | `-SkipChecks` | `--skip-checks` | Does not run the requirement check (overrides `CHECK_REQUIREMENTS`). |
 | `-Force` | `--force` | Builds even if the check fails (overrides `FORCE_BUILD`). |
 
+The build script takes the options from `.env` only. A variable of the shell with the name of an
+option (for example an exported `TARGET`) has no effect on the build.
+
 Result: `dist/<target>-<link mode>-<build type>/`, for example `dist/windows-shared-release/`.
 It holds a small launcher, `FinanceDashboard.exe` (`FinanceDashboard` on Linux), which checks
 the requirements and then starts the app, and `app/`, with the real app and the
@@ -221,7 +225,7 @@ launcher.
   `qml/`.
 - `LINK_MODE=static`: `app/` holds one executable with Qt inside. The output is still the
   launcher, `app/` and `app/requirements.txt`. The first image build compiles Qt from source
-  (~1–3 h).
+  (~1–3 h). A change of `QT_BUILD_JOBS` compiles Qt again.
 
 With `TARGET=windows`, nothing needs installing on the computer that runs it. With
 `TARGET=linux`, that computer needs glibc 2.35+ (Ubuntu 22.04+, Debian 12+) and system
@@ -239,7 +243,7 @@ FinanceDashboard/
 ├── qml/        — UI only (QML). No business logic.
 ├── src/        — Controllers, database layer, models, statement-import templates, update check (all C++).
 ├── tests/      — The CTest suites: predictor, import, database, update check, calculations.
-├── tools/      — Static-analysis runners, the doc generator, version.py (version/changelog),
+├── tools/      — Static-analysis runners, ste-lint (writing check), version.py (version/changelog),
 │                 release_flow.py (the branches that CI makes for a release) and their tests,
 │                 Docker build wrappers + requirement check (docker-build.*, check-requirements.*).
 ├── docker/     — Docker build toolchain image + in-container build scripts.
@@ -257,7 +261,8 @@ FinanceDashboard/
 - **`CONTRIBUTING.md`** — gitflow branches, commit messages, labels, and what a pull request
   needs before it is merged.
 - **`PROJECT.md`** — product spec: target pages, charts, features.
-- **`TODO.md`** — known limitations, bugs, and planned work.
+- **`TODO.md`** — a pointer to the issue tracker, which has the known limitations, the bugs and
+  the planned work.
 - **`version.md`** — changelog. Generated from `version.json`; edit that, or use
   `python tools/version.py add <Section> "<text>"`.
 
@@ -282,9 +287,11 @@ clang-tidy and qmllint run on every push (as non-blocking jobs — see `CI-CD.md
 ./tools/run-static-analysis.ps1
 ```
 
-`tools/generate_docs.py` regenerates a file-by-file source listing from each file's banner
-comment. It writes into `docs/`, which this project no longer keeps, so it is not wired into
-CI; run it by hand if you want the listing back.
+CI also reports the writing of the documents (`tools/ste-lint`, not blocking):
+
+```sh
+python tools/ste-lint/ste-lint.py README.md
+```
 
 Chart patterns come from [QtGraphsExamples](https://github.com/nicolas-goyon/QtGraphsExamples)
 — always check that project and https://doc.qt.io/qt-6/qtgraphs-index.html before adding a new

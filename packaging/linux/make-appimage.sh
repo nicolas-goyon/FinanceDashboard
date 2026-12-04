@@ -137,12 +137,32 @@ APPRUN
 chmod +x "$APPDIR/AppRun"
 
 # ── appimagetool ──────────────────────────────────────────────────────────────
+# A fixed release, and its SHA-256 (#100): the tool that builds a release is
+# known, and a changed or damaged download stops the build. To update: change
+# the version and the sums, from the assets of the release on
+# https://github.com/AppImage/appimagetool/releases.
+APPIMAGETOOL_VERSION="1.9.1"
+declare -A APPIMAGETOOL_SHA256=(
+    [x86_64]="ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
+    [aarch64]="f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158"
+)
 APPIMAGETOOL="$(command -v appimagetool || true)"
 if [[ -z "$APPIMAGETOOL" ]]; then
-    echo "==> Downloading appimagetool"
+    expected="${APPIMAGETOOL_SHA256[$ARCH]:-}"
+    if [[ -z "$expected" ]]; then
+        echo "error: no SHA-256 of appimagetool $APPIMAGETOOL_VERSION for $ARCH in $0" >&2
+        exit 1
+    fi
+    echo "==> Downloading appimagetool $APPIMAGETOOL_VERSION"
     APPIMAGETOOL="$WORK/appimagetool"
     curl -fsSL -o "$APPIMAGETOOL" \
-        "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${ARCH}.AppImage"
+        "https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-${ARCH}.AppImage"
+    if ! echo "$expected  $APPIMAGETOOL" | sha256sum --check --status; then
+        echo "error: appimagetool $APPIMAGETOOL_VERSION ($ARCH) does not have the expected SHA-256" >&2
+        echo "       expected $expected" >&2
+        echo "       got      $(sha256sum "$APPIMAGETOOL" | cut -d' ' -f1)" >&2
+        exit 1
+    fi
     chmod +x "$APPIMAGETOOL"
 fi
 

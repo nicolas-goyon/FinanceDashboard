@@ -3,7 +3,7 @@
 # and whether THIS computer will be able to run the result - based on the
 # options in .env (TARGET, LINK_MODE, QT_VERSION, LLVM_MINGW_VERSION, ...).
 # Linux / macOS counterpart of tools/check-requirements.ps1 — same checks.
-# See docs/docker-build.md, section "Requirement check".
+# See README.md § Building with Docker.
 #
 #   ./tools/check-requirements.sh                    # report only
 #   ./tools/check-requirements.sh --log-file x.log   # also write the report to a file
@@ -28,9 +28,23 @@ done
 # ── Options (.env, falling back to .env.example, then defaults) ──────────────
 ENV_FILE="${ROOT}/.env"
 [[ -f "${ENV_FILE}" ]] || ENV_FILE="${ROOT}/.env.example"
+env_value() { # env_value KEY - the value of KEY in the env file, read as Docker Compose reads it:
+    # the last line of KEY wins; a value in quotes is the text between them; a
+    # value without quotes stops at " #" (a comment) and has no spaces at its ends.
+    local line v
+    line="$(grep -E "^[[:space:]]*$1[[:space:]]*=" "${ENV_FILE}" | tail -1 | tr -d '\r')" || true
+    v="${line#*=}"
+    v="${v#"${v%%[![:space:]]*}"}"
+    case "${v}" in
+        \"*) v="${v#\"}"; v="${v%%\"*}" ;;
+        \'*) v="${v#\'}"; v="${v%%\'*}" ;;
+        *)   v="$(sed -e 's/[[:space:]]#.*$//' -e 's/[[:space:]]*$//' <<<"${v}")" ;;
+    esac
+    printf '%s' "${v}"
+}
 getenv() { # getenv KEY DEFAULT
     local v=""
-    [[ -f "${ENV_FILE}" ]] && v="$(grep -E "^[[:space:]]*$1[[:space:]]*=" "${ENV_FILE}" | tail -1 | cut -d= -f2- | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^["'\'']//' -e 's/["'\'']$//')"
+    [[ -f "${ENV_FILE}" ]] && v="$(env_value "$1")"
     echo "${v:-$2}"
 }
 TARGET="$(getenv TARGET windows)"
@@ -119,7 +133,7 @@ else
             xml="$(get_text "${repo}/windows_x86/desktop/qt6_${nodot}/${sub}/Updates.xml")" && break
         done
         if grep -q "qt\.qt6\.${nodot}\.addons\.qtgraphs\.win64_llvm_mingw" <<<"${xml}"; then
-            qt_llvm="$(grep -oE 'llvm-mingw[[:space:]]+[0-9]+\.[0-9]+\.[0-9]+' <<<"${xml}" | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
+            qt_llvm="$(grep -oiE 'llvm-mingw[[:space:]]+[0-9]+\.[0-9]+\.[0-9]+' <<<"${xml}" | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
             report OK "Qt (Windows, prebuilt)" "${QTV} win64_llvm_mingw with Qt Graphs${qt_llvm:+, built with LLVM ${qt_llvm}}"
         else report FAIL "Qt (Windows, prebuilt)" "${QTV} win64_llvm_mingw (with Qt Graphs) not found on download.qt.io"; fi
     fi
@@ -139,7 +153,7 @@ else
     if [[ "${TARGET}" == "windows" ]]; then
         if rel="$(get_text "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/tags/${LLVMV}")"; then
             rel_name="$(grep -m1 '"name"' <<<"${rel}" | sed -E 's/.*"name": *"([^"]*)".*/\1/')"
-            rel_llvm="$(grep -oE 'LLVM [0-9]+\.[0-9]+\.[0-9]+' <<<"${rel_name}" | grep -oE '[0-9.]+$')"
+            rel_llvm="$(grep -oiE 'LLVM[[:space:]]+[0-9]+\.[0-9]+\.[0-9]+' <<<"${rel_name}" | head -1 | grep -oE '[0-9.]+$')"
             if ! grep -q "\"llvm-mingw-${LLVMV}-ucrt-ubuntu-20.04-x86_64.tar.xz\"" <<<"${rel}"; then
                 report FAIL llvm-mingw "release ${LLVMV} has no ucrt-ubuntu-20.04-x86_64 package"
             else

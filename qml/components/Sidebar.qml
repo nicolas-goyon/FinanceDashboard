@@ -18,10 +18,9 @@ import QtQuick.Layouts
 // shows on the right. The Basic style hides an "as needed" scroll bar while
 // the list does not move, so the policy here is "always on" or "always off".
 //
-// `categories`: [{ id, label, actions: [{ id, label }], sectionLabel?,
-// relatedViewIds? }]. A category with `sectionLabel` has a divider and that
-// label above it. `currentViewId` is the id of a category, of an action, or of
-// a view in `relatedViewIds`.
+// `categories`: [{ id, label, actions: [{ id, label }], sectionLabel? }]. A
+// category with `sectionLabel` has a divider and that label above it.
+// `currentViewId` is the id of a category or of an action.
 Rectangle {
     id: root
 
@@ -37,15 +36,14 @@ Rectangle {
 
     color: Theme.mantle
 
-    // True when `viewId` is the page of this category, one of its actions, or
-    // one of its relatedViewIds.
+    // True when `viewId` is the page of this category or one of its actions.
     function categoryHolds(category, viewId) {
         if (category.id === viewId)
             return true
         for (var i = 0; i < category.actions.length; ++i)
             if (category.actions[i].id === viewId)
                 return true
-        return category.relatedViewIds ? category.relatedViewIds.indexOf(viewId) !== -1 : false
+        return false
     }
 
     // Opens the category of the current view. A view that is in no category

@@ -15,7 +15,7 @@
 // (every step listed as met / not met, with a fix hint) instead of Main.qml.
 // Checks that need Qt to already be running belong here; anything that can
 // stop the app before Qt even loads (missing DLLs, OS too old) is the
-// launcher's job (launcher/, see docs/startup.md).
+// launcher's job (launcher/).
 //
 // There are currently no hard requirements — runRequirementChecks() is the
 // place to add them (see the example comment in StartupChecks.cpp). A

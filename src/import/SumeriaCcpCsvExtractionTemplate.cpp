@@ -117,10 +117,9 @@ struct CsvRecord {
 //    inside quotes it becomes part of the field's text (multi-line
 //    description). "" inside a quoted field is the standard escaped-quote.
 // NOLINTNEXTLINE(readability-function-cognitive-complexity) — quote-aware,
-// whole-file tokenizing genuinely needs this much branching in one pass (see
-// ARCHITECTURE.MD § Statement Import for why it isn't line-by-line); splitting
-// it up risks breaking the embedded-newline/escaped-quote handling described
-// there. Left as-is per product decision rather than refactored blind.
+// whole-file tokenizing genuinely needs this much branching in one pass (a quoted
+// field can hold a line break, so the file cannot be read line by line); splitting
+// it up risks breaking the embedded-newline/escaped-quote handling. Left as-is per product decision rather than refactored blind.
 QVector<CsvRecord> parseCsvRecords(const QString& content)
 {
     QVector<CsvRecord> records;
@@ -232,7 +231,7 @@ bool isReferenceLine(const QString& line)
 // text line with "ref:" in it ("Rent for March, ref: APT12") stays in the
 // name when a line that is not a reference line comes after it (#46). If a future real
 // example needs different handling, verify against a real file first (see
-// ARCHITECTURE.MD § Statement Import / this file's header note) before
+// the note at the top of this file) before
 // changing this rule. The full description (all lines, refs included) is
 // unaffected — still stored via normalizeField() as before.
 //
@@ -365,7 +364,7 @@ bool parseAmount(const QString& raw, double& outValue, bool* tooLarge = nullptr)
 
 QDate parseStatementDate(const QString& raw)
 {
-    // Format given verbatim in the spec: MM/DD/YYYY.
+    // Month, day, year: the spec writes it MM/DD/YYYY (Qt format MM/dd/yyyy).
     return QDate::fromString(raw.trimmed(), QStringLiteral("MM/dd/yyyy"));
 }
 
@@ -398,9 +397,8 @@ QDate parseStatementDateNoYear(const QString& raw, const QDate& periodFrom, cons
 
 // NOLINTNEXTLINE(readability-function-cognitive-complexity) — the row-level
 // parsing loop (multi-line records, metadata lines, per-field validation,
-// per-row log entries) is documented in detail in ARCHITECTURE.MD § Statement
-// Import; splitting it up risks breaking one of the subtle cases described
-// there (embedded newlines, "" escaping, MM/dd/yyyy dates). Left as-is per
+// per-row log entries) has many cases;
+// splitting it up risks breaking one of the subtle ones (embedded newlines, "" escaping, MM/dd/yyyy dates). Left as-is per
 // product decision rather than refactored blind.
 bool SumeriaCcpCsvExtractionTemplate::parse(const QString& filePath,
                                              Data::ImportedStatement& outStatement,
@@ -640,11 +638,9 @@ bool SumeriaCcpCsvExtractionTemplate::parse(const QString& filePath,
         transaction.debit              = std::abs(debit);
         transaction.credit             = std::abs(credit);
         transaction.balanceAfter       = balanceAfter;
-        // No auto-suggestion — category/subcategory are left empty and picked
-        // manually in the review table (see CategoryController, removed the
-        // old CategoryKeywords keyword pass per product decision).
-        // confidence stays at its struct default (0.0) — no category-
-        // prediction model exists yet to set it to anything else.
+        // The template sets no category: category, subcategory and
+        // confidence keep their defaults (empty, 0.0). SnapshotImportController
+        // fills them after the parse, with Predict::CategoryPredictor.
         outStatement.transactions.append(transaction);
         ++parsedCount;
     }

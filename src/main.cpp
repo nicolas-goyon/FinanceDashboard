@@ -71,7 +71,7 @@ int main(int argc, char* argv[]) // NOLINT(cppcoreguidelines-avoid-c-arrays,mode
 
     // ── Start-up stage ────────────────────────────────────────────────────────
     // Requirement checks, then initialization (data folder + database), on
-    // every launch — see src/startup/StartupChecks.h and docs/startup.md.
+    // every launch — see src/startup/StartupChecks.h.
     // A failed *fatal* step shows StartupErrorWindow.qml (every step listed as
     // met / not met) instead of the dashboard. (Failures that stop the app
     // before this code can run — missing DLLs, OS too old — are reported by

@@ -1,6 +1,16 @@
-# Scripts that run inside the Linux build container must keep LF line endings,
-# even on a Windows checkout with core.autocrlf=true (see docs/docker-build.md).
-*.sh            text eol=lf
-docker/**       text eol=lf
-compose.yaml    text eol=lf
-.env.example    text eol=lf
+# Text files have LF line endings in the repository and in every working copy,
+# also on Windows with core.autocrlf=true (#85). The shell scripts and the
+# files of the Linux build container do not run with CRLF, and one rule for
+# all text files is simpler than a list of extensions.
+# git finds the text files itself (text=auto); the binary files are named
+# below, so that git never changes their bytes.
+*               text=auto eol=lf
+
+# cmd does not read a batch file with LF correctly (labels).
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
+
+*.png           binary
+*.ico           binary
+*.icns          binary
+*.db            binary

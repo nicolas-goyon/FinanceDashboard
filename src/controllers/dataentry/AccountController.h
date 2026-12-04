@@ -20,8 +20,7 @@
 // qml/pages/AccountTypesCategoriesPage.qml (manage the account-type and
 // account-category lists), and is read wherever an account gets picked or
 // matched: the snapshot table on TransactionsManagementPage.qml and the
-// target-account picker on ImportSnapshotPage.qml (see ARCHITECTURE.MD §
-// Account Management).
+// target-account picker on ImportSnapshotPage.qml.
 //
 // QML_SINGLETON, same reasoning as CategoryController: accounts are
 // cross-cutting (edited on one page, read on several others), so a per-page
@@ -133,12 +132,10 @@ public:
     // Marks a saved row as an internal transfer, or not (#207, see
     // Database::setInternalTransfer()). `transactionId` is the row id.
     Q_INVOKABLE bool setInternalTransfer(int transactionId, bool on);
-    Q_INVOKABLE [[nodiscard]] int transactionCountForAccount(int accountIndex) const;
 
     // Edits an already-persisted transaction (by its real row id, from
     // transactionsForAccount()'s "id" field — NOT an index) — backs
-    // AccountTransactionsPage.qml's "✎ Edit" dialog (see ARCHITECTURE.MD §
-    // Account Management). Dates are "yyyy-MM-dd" (Qt::ISODate) or empty.
+    // AccountTransactionsPage.qml's "✎ Edit" dialog. Dates are "yyyy-MM-dd" (Qt::ISODate) or empty.
     // balance_after/account_id/source_template are never touched here — see
     // TransactionsTable::updateById()'s doc comment for why (balance
     // continuity is NOT recomputed when debit/credit changes — a known
@@ -153,8 +150,7 @@ public:
                                         const QString& name, const QString& description, double debit, double credit,
                                         const QString& category, const QString& subcategory);
 
-    // ── Balance checkpoints (the "magic number" anchor points — see
-    //    ARCHITECTURE.MD § Balance Checkpoints) ──────────────────────────────
+    // ── Balance checkpoints (the "magic number" anchor points) ──────────────────────────────
     // [{ id, date (yyyy-MM-dd), dateText, balance, balanceText, note }],
     // oldest date first.
     Q_INVOKABLE [[nodiscard]] QVariantList balanceCheckpoints(int accountIndex) const;
@@ -163,8 +159,7 @@ public:
     Q_INVOKABLE bool addBalanceCheckpoint(int accountIndex, const QString& dateIso, double balance, const QString& note);
     Q_INVOKABLE void removeBalanceCheckpoint(int accountIndex, int checkpointIndex);
 
-    // ── Account History (AccountHistoryPage.qml — read-only, see
-    //    ARCHITECTURE.MD § Account History) ─────────────────────────────────
+    // ── Account History (AccountHistoryPage.qml — read-only) ─────────────────────────────────
     // Day-by-day running balance, computed by replaying every persisted
     // transaction with a valid booking date (the confirmation date, else the
     // operation date) in booking order, the order of the bank's own running
@@ -184,7 +179,7 @@ public:
     // there are no dated transactions at all) the latest balance checkpoint
     // on or before today, or empty/zero if neither exists.
     // { currentBalanceText, currentBalanceRaw, currencySymbol, asOfDateText,
-    //   transactionCount, hasHistory }. The texts of the amounts of an account
+    //   transactionCount }. The texts of the amounts of an account
     //   use its currency, and currencySymbol is "€" or "$" for the labels of
     //   the page (#48).
     Q_INVOKABLE [[nodiscard]] QVariantMap accountBalanceSummary(int accountIndex) const;
@@ -209,16 +204,14 @@ public:
     // deliberately, so the flattened sub-slice order the QML builds from
     // "subcategories" for a given category always matches the top-level
     // slice order used to build the category ring, keeping the native
-    // PieSlice sub-slice rings aligned to their parent (see
-    // docs/charting-gotchas.md).
+    // PieSlice sub-slice rings aligned to their parent.
     Q_INVOKABLE [[nodiscard]] QVariantMap accountCategoryBreakdown(int accountIndex) const;
 
     // Re-reads accounts/account-categories/account-types from Database — no
     // auto-reseed, even if the result comes back completely empty
     // (deliberately: "Reset Database" in Database Management uses this to
     // refresh this singleton after wiping every table, and that action must
-    // leave the lists genuinely empty, not silently repopulate them — see
-    // ARCHITECTURE.MD § Database Management). "Reset to Mock" reseeds
+    // leave the lists genuinely empty, not silently repopulate them). "Reset to Mock" reseeds
     // explicitly through Database first, then calls this to pick the fresh
     // rows up. Also called from QML after SnapshotImportController::save()
     // writes to the accounts/hashes tables directly, so this singleton's

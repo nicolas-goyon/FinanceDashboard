@@ -32,10 +32,10 @@ void DatabaseManagementController::resetDatabase()
     if (!Database::instance().resetAll()) {
         // The status says "see application log": the log has the cause (#49).
         qWarning().noquote() << "[DatabaseManagementController] reset failed:" << Database::instance().lastError();
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Reset failed — see application log"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not reset the database. See the application log."));
         return;
     }
-    setStatus(StatusMessage::Level::Success, tr("✓  Database reset — everything cleared"));
+    setStatus(StatusMessage::Level::Success, tr("✓  Reset complete. The database is empty."));
     emit databaseReset();
 }
 
@@ -44,12 +44,12 @@ void DatabaseManagementController::resetToMock()
     if (!Database::instance().resetAll()) {
         // The status says "see application log": the log has the cause (#49).
         qWarning().noquote() << "[DatabaseManagementController] reset failed:" << Database::instance().lastError();
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Reset failed — see application log"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not reset the database. See the application log."));
         return;
     }
     if (!seedMockData()) {
         // The reset is done: the pages reload what was written.
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not write all the mock data — see application log"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not write all the mock data. See the application log."));
         emit databaseReset();
         return;
     }
@@ -74,7 +74,7 @@ void DatabaseManagementController::replaceCategories(const QVector<Data::Default
     if (!Database::instance().replaceCategories(categories, stats)) {
         qWarning().noquote() << "[DatabaseManagementController] category reset failed:"
                              << Database::instance().lastError();
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Category reset failed — see application log"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not reset the categories. See the application log."));
         return;
     }
     QString text = doneText;
@@ -113,7 +113,7 @@ void DatabaseManagementController::replaceAccountTypes(const QStringList& types,
     if (!Database::instance().replaceAccountTypes(types, cleared)) {
         qWarning().noquote() << "[DatabaseManagementController] account type reset failed:"
                              << Database::instance().lastError();
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Account type reset failed — see application log"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not reset the account types. See the application log."));
         return;
     }
     setAccountResetStatus(doneText, cleared);
@@ -126,7 +126,7 @@ void DatabaseManagementController::replaceAccountCategories(const QVector<Data::
     if (!Database::instance().replaceAccountCategories(categories, cleared)) {
         qWarning().noquote() << "[DatabaseManagementController] account category reset failed:"
                              << Database::instance().lastError();
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Account category reset failed — see application log"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not reset the account categories. See the application log."));
         return;
     }
     setAccountResetStatus(doneText, cleared);
@@ -205,7 +205,7 @@ void DatabaseManagementController::copyProdDatabase()
     m_copyFailed = !database.replaceWithCopyOf(m_prodDatabasePath, keptPath);
     if (m_copyFailed) {
         m_copyReport = database.lastError();
-        setStatus(StatusMessage::Level::Danger, tr("⚠  The copy failed — see below"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not copy the database. See the message below."));
     } else {
         m_copyReport = tr("The Test app now uses a copy of the prod database.\n\n"
                                       "The Test data from before the copy is in:\n%1")

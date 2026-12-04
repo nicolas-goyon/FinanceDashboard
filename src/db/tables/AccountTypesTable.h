@@ -11,8 +11,7 @@
 //
 // Owns all SQL that touches the `account_types` table — the banking/
 // financial product list for accounts (CCP, Livret A, Assurance Vie, …),
-// user-manageable from AccountTypesCategoriesPage.qml (see ARCHITECTURE.MD §
-// Account Management). Same shape as AccountCategoriesTable, just without a
+// user-manageable from AccountTypesCategoriesPage.qml. Same shape as AccountCategoriesTable, just without a
 // `color` column — types aren't used for badge coloring, categories are.
 //
 //   CREATE TABLE account_types (

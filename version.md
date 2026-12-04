@@ -47,6 +47,30 @@ builds, source archives). Then CI opens a pull request that merges the release b
   else it gets none; the status tells how many accounts changed. The default account types and
   categories are now one list (models/DefaultAccounts.h) for the first start, "Reset to Mock
   Data" and the resets.
+- CI has a job "STE lint (documents)" that reports the writing of the documents (semicolons,
+  long sentences, phrasal verbs) with tools/ste-lint, and does not block. CONTRIBUTING.md has
+  the rules for comments, documents and messages (#115).
+
+### Changed
+- CI: the actions run on Node 24 (#88): checkout v7, setup-python v7, upload-artifact v7 and
+  download-artifact v8. Dependabot also reads the composite actions of .github/actions, and it
+  puts upload-artifact and download-artifact in one pull request.
+- CI: the Windows packaging job no longer has the "Read version" step, whose output nothing
+  used (#87).
+- AppImage: make-appimage.sh downloads appimagetool 1.9.1, not the moving "continuous" build,
+  and stops when the file does not have the expected SHA-256 (#100).
+- The .idea/ folder (CLion settings) is no longer in the repository, so it is no longer in the
+  source archives; .gitignore has no byte order mark (#96).
+- Line endings (#85): every text file has LF in the repository and in each working copy, also
+  on Windows (.gitattributes: `* text=auto eol=lf`). To refresh a working copy that has CRLF,
+  with no local change: `git rm --cached -r -q . && git reset --hard`.
+- Removed unused files and code: tools/generate_docs.py and the 512 px icons (#110), unused QML
+  members (MoneyFlow.repaint(), FormRow.echoMode, FormDialog.saveEnabled, HoverPoint.xIsTime,
+  #113), and unused C++ members (the table accessors of Database,
+  AccountController::transactionCountForAccount(), map keys that no page reads, #112).
+- Status and start-up messages have one form (#114): a failure starts with "Could not …", the
+  log is "the application log", and each sentence has one instruction ("Select a category for
+  this row. Then make the rule."). The French texts follow.
 
 ### Fixed
 - Sidebar (#241): one category is open at a time. The category of the current view opens, and
@@ -55,6 +79,42 @@ builds, source archives). Then CI opens a pull request that merges the release b
   window, and "Updates" and "Settings" were below its bottom edge, so the "Check now" button of
   the Updates page looked removed. In a small window, the sidebar now shows a scroll bar. New
   component Sidebar, and new Qt Quick tests.
+- CI: the qmllint step fails when the qmllint build fails (#86). Before, the step had the exit
+  code of tee. The job stays non-blocking.
+- tools/run-static-analysis.ps1 writes its logs in UTF-8 (UTF-16LE before, with Windows
+  PowerShell 5.1). It and tools/run-clang-tidy.ps1 exit with code 1 when an analyzer reports a
+  warning or an error (#99).
+- Docker build: the build scripts make build-docker/ and dist/ before the build, so that Docker
+  does not make them as root; with HOST_UID set, the first Linux build failed (#82).
+- Docker build: the build scripts take the options from .env only, and they read it as Docker
+  Compose does (a comment after a value, quotes). Before, an exported TARGET built another
+  variant than the one that the script checked and logged (#90).
+- Docker build: the copy of the sources leaves out stage/, build-*/ and squashfs-root/ (the
+  packaging output of a local build), which the QML import scan read (#92).
+- The PowerShell and bash tools give the same result (#89): CHECK_REQUIREMENTS and FORCE_BUILD
+  in any case ("False"), TARGET, LINK_MODE and BUILD_TYPE with their exact case, the same
+  reading of the LLVM version. The .sh files have the executable bit. The Linux launcher starts
+  the app when there is no requirements.txt (a local build), as the Windows launcher does.
+- The launchers, the requirements.txt of a Docker build and the import page no longer name
+  documents that do not exist (docs/startup.md, a section of ARCHITECTURE.MD). The error
+  message of a launcher gives the address of the README (#98).
+
+### Docs
+- .env.example, README.md and the Dockerfile tell that a change of QT_BUILD_JOBS compiles the
+  static Qt again (#91).
+- The comments and the configuration no longer refer to the deleted docs/ folder or to sections
+  of ARCHITECTURE.MD that do not exist (about 150 references, #103). Comments that did not
+  match the code are corrected (#84).
+- CI-CD.md matches the pipeline (#108): which jobs install Qt and read the version, where each
+  package gets its name, what the AppImage and the Docker build add to the install tree, the 20
+  s of the Linux start test, what a blocking linter needs, and what macOS or an older Linux
+  image needs.
+- The release notes tell that the portable ZIP writes its settings to the registry (#95).
+  Before, they told that the app wrote only the database outside its folder.
+- PROJECT.md describes the data model of the app (one row for each transaction, from imported
+  statements) and its pages: Transactions and Admin replace the "Data Entry / Reports" page
+  that never existed (#109).
+- The backlog of TODO.md is in the issue tracker (#246 to #259); TODO.md points to it (#107).
 
 ---
 

@@ -11,8 +11,7 @@
 // Data::ImportedTransaction (models/ImportedStatement.h), which is the
 // pre-save staging row used by the statement-import review screen — this is
 // the row shape once SnapshotImportController::save() actually writes it
-// through Database::insertTransactions() (see ARCHITECTURE.MD § Statement
-// Import / § Account Management).
+// through Database::insertTransactions().
 
 namespace Data {
 
@@ -23,8 +22,7 @@ struct Transaction {
     QDate   operationDate;
     QString name;               // short label extracted from the description at import time
                                  // (or edited by the user in the review table) — see
-                                 // Data::ImportedTransaction::name / ARCHITECTURE.MD §
-                                 // Statement Import.
+                                 // Data::ImportedTransaction::name.
     QString description;
     double  debit{0.0};        // magnitude, 0 if this row is a credit
     double  credit{0.0};       // magnitude, 0 if this row is a debit
@@ -50,8 +48,7 @@ struct Transaction {
     // prediction model's per-row confidence is a review-screen-only concept
     // (see Data::ImportedTransaction::confidence), never written to the
     // `transactions` table. Once the user reviews/fixes a row and saves,
-    // only the resulting `category`/`subcategory` are persisted — see
-    // ARCHITECTURE.MD § Statement Import.
+    // only the resulting `category`/`subcategory` are persisted.
 };
 
 // The booking date of a row: its confirmation date, else its operation date.
