@@ -1361,16 +1361,16 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
     <context>
         <name>DatabaseManagementController</name>
         <message>
-            <source>⚠  Reset failed — see application log</source>
-            <translation>⚠  Échec de la réinitialisation — voir le journal de l'application</translation>
+            <source>⚠  Could not reset the database. See the application log.</source>
+            <translation>⚠  Impossible de réinitialiser la base de données. Voir le journal de l'application.</translation>
         </message>
         <message>
-            <source>✓  Database reset — everything cleared</source>
-            <translation>✓  Base de données réinitialisée — tout a été effacé</translation>
+            <source>✓  Reset complete. The database is empty.</source>
+            <translation>✓  Réinitialisation terminée. La base de données est vide.</translation>
         </message>
         <message>
-            <source>⚠  Could not write all the mock data — see application log</source>
-            <translation>⚠  Impossible d'écrire toutes les données de démonstration — voir le journal de l'application</translation>
+            <source>⚠  Could not write all the mock data. See the application log.</source>
+            <translation>⚠  Impossible d'écrire toutes les données de démonstration. Voir le journal de l'application.</translation>
         </message>
         <message>
             <source>✓  Database reset to mock data</source>
@@ -1385,8 +1385,8 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <translation>✓  Catégories par défaut rétablies</translation>
         </message>
         <message>
-            <source>⚠  Category reset failed — see application log</source>
-            <translation>⚠  Échec de la réinitialisation des catégories — voir le journal de l'application</translation>
+            <source>⚠  Could not reset the categories. See the application log.</source>
+            <translation>⚠  Impossible de réinitialiser les catégories. Voir le journal de l'application.</translation>
         </message>
         <message>
             <source>%1 — %2 transaction(s) uncategorized, %3 rule(s) removed</source>
@@ -1409,8 +1409,8 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <translation>Base de production : %1 — dernière modification le %2</translation>
         </message>
         <message>
-            <source>⚠  The copy failed — see below</source>
-            <translation>⚠  La copie a échoué — voir ci-dessous</translation>
+            <source>⚠  Could not copy the database. See the message below.</source>
+            <translation>⚠  Impossible de copier la base de données. Voir le message ci-dessous.</translation>
         </message>
         <message>
             <source>The Test app now uses a copy of the prod database.
@@ -1443,12 +1443,12 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>✓  Catégories de compte par défaut rétablies</translation>
         </message>
         <message>
-            <source>⚠  Account type reset failed — see application log</source>
-            <translation>⚠  Échec de la réinitialisation des types de compte — voir le journal de l'application</translation>
+            <source>⚠  Could not reset the account types. See the application log.</source>
+            <translation>⚠  Impossible de réinitialiser les types de compte. Voir le journal de l'application.</translation>
         </message>
         <message>
-            <source>⚠  Account category reset failed — see application log</source>
-            <translation>⚠  Échec de la réinitialisation des catégories de compte — voir le journal de l'application</translation>
+            <source>⚠  Could not reset the account categories. See the application log.</source>
+            <translation>⚠  Impossible de réinitialiser les catégories de compte. Voir le journal de l'application.</translation>
         </message>
         <message>
             <source>%1 — %2 account(s) changed</source>
@@ -3256,40 +3256,40 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Aucun fichier choisi</translation>
         </message>
         <message>
-            <source>⚠  Import failed — see the log for details</source>
-            <translation>⚠  Échec de l'import — voir le journal pour les détails</translation>
+            <source>⚠  Could not import the file. See the import log.</source>
+            <translation>⚠  Impossible d'importer le fichier. Voir le journal de l'import.</translation>
         </message>
         <message>
             <source>✓  Parsed %1 transaction(s) from %2</source>
             <translation>✓  %1 opération(s) lue(s) dans %2</translation>
         </message>
         <message>
-            <source>⚠  Pick a category for this row first, then teach it as a rule</source>
-            <translation>⚠  Choisissez d'abord une catégorie pour cette ligne, puis faites-en une règle</translation>
+            <source>⚠  Select a category for this row. Then make the rule.</source>
+            <translation>⚠  Choisissez une catégorie pour cette ligne. Créez ensuite la règle.</translation>
         </message>
         <message>
             <source>⚠  This row's label has nothing distinctive to build a rule from</source>
             <translation>⚠  Le libellé de cette ligne n'a rien de distinctif pour créer une règle</translation>
         </message>
         <message>
-            <source>⚠  Failed to save the rule — see application log</source>
-            <translation>⚠  Échec de l'enregistrement de la règle — voir le journal de l'application</translation>
+            <source>⚠  Could not save the rule. See the application log.</source>
+            <translation>⚠  Impossible d'enregistrer la règle. Voir le journal de l'application.</translation>
         </message>
         <message>
             <source>✓  From now on, "%1" is categorized as %2</source>
             <translation>✓  Désormais, « %1 » est classé en %2</translation>
         </message>
         <message>
-            <source>⚠  Please select an account before saving</source>
-            <translation>⚠  Choisissez un compte avant d'enregistrer</translation>
+            <source>⚠  Select an account before you save.</source>
+            <translation>⚠  Choisissez un compte avant d'enregistrer.</translation>
         </message>
         <message>
             <source>⚠  The category suggestions are not ready yet: save again in a moment</source>
             <translation>⚠  Les suggestions de catégories ne sont pas encore prêtes : enregistrez de nouveau dans un instant</translation>
         </message>
         <message>
-            <source>⚠  Could not save the import. Nothing was saved — see application log</source>
-            <translation>⚠  Impossible d'enregistrer l'import. Rien n'a été enregistré — voir le journal de l'application</translation>
+            <source>⚠  Could not save the import. The app saved nothing. See the application log.</source>
+            <translation>⚠  Impossible d'enregistrer l'import. Rien n'a été enregistré. Voir le journal de l'application.</translation>
         </message>
         <message>
             <source>✓  Saved %1 of %2 transaction(s) to "%3"</source>
@@ -3327,8 +3327,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Dossier des données</translation>
         </message>
         <message>
-            <source>Check that this folder can be created and written to.</source>
-            <translation>Vérifiez que ce dossier peut être créé et qu'il est accessible en écriture.</translation>
+            <source>Make sure that the app can create this folder and write to it.</source>
+            <translation>Vérifiez que l'application peut créer ce dossier et y écrire.</translation>
         </message>
         <message>
             <source>Database</source>
@@ -3343,8 +3343,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Le fichier n'a pas été modifié. Si le disque est plein, libérez de l'espace, puis relancez l'application. Si la mise à jour échoue de nouveau, envoyez le journal de l'application au mainteneur.</translation>
         </message>
         <message>
-            <source>Check that the data folder above can be written to. If the file is damaged, move it out of the folder (the app then starts with an empty database), or put back a copy (finance_dashboard.backup-&lt;date&gt;.db, renamed to finance_dashboard.db).</source>
-            <translation>Vérifiez que le dossier des données ci-dessus est accessible en écriture. Si le fichier est endommagé, sortez-le du dossier (l'application démarre alors avec une base de données vide), ou remettez une copie (finance_dashboard.backup-&lt;date&gt;.db, renommée en finance_dashboard.db).</translation>
+            <source>Make sure that the app can write to the data folder above. If the file is damaged, move it out of the folder: the app then starts with an empty database. Or put back a copy (finance_dashboard.backup-&lt;date&gt;.db, renamed to finance_dashboard.db).</source>
+            <translation>Vérifiez que l'application peut écrire dans le dossier des données ci-dessus. Si le fichier est endommagé, sortez-le du dossier : l'application démarre alors avec une base de données vide. Ou remettez une copie (finance_dashboard.backup-&lt;date&gt;.db, renommée en finance_dashboard.db).</translation>
         </message>
         <message>
             <source>Database upgrade</source>
@@ -3362,8 +3362,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>%1 ne peut pas démarrer</translation>
         </message>
         <message>
-            <source>One or more requirements below are not met. Fix the ones marked ✘ and start the app again.</source>
-            <translation>Une ou plusieurs conditions ci-dessous ne sont pas remplies. Corrigez celles marquées ✘, puis relancez l'application.</translation>
+            <source>One or more requirements below are not met. Fix each requirement marked ✘. Then start the app again.</source>
+            <translation>Une ou plusieurs conditions ci-dessous ne sont pas remplies. Corrigez chaque condition marquée ✘. Relancez ensuite l'application.</translation>
         </message>
         <message>
             <source>%1  (warning)</source>

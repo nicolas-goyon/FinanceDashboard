@@ -68,6 +68,19 @@ Write the summary in the imperative, without a final period.
 
 ---
 
+## Comments and documents
+
+- A comment tells what the code does and why. It does not tell the history of the code: the
+  history is in the commit messages and in `version.md`.
+- When you change a file, shorten its comments that are long or that tell history. Do not make
+  a pull request only for that.
+- Write short sentences, one idea in each, with no semicolon. CI reports the writing of the
+  documents (`tools/ste-lint`, a job that does not block).
+- A message that the user sees has one instruction in each sentence. A failure starts with
+  "Could not …". The log is "the application log".
+
+---
+
 ## Labels
 
 | Group | Labels | Use |

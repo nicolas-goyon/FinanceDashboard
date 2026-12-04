@@ -47,6 +47,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   else it gets none; the status tells how many accounts changed. The default account types and
   categories are now one list (models/DefaultAccounts.h) for the first start, "Reset to Mock
   Data" and the resets.
+- CI has a job "STE lint (documents)" that reports the writing of the documents (semicolons,
+  long sentences, phrasal verbs) with tools/ste-lint, and does not block. CONTRIBUTING.md has
+  the rules for comments, documents and messages (#115).
 
 ### Changed
 - CI: the actions run on Node 24 (#88): checkout v7, setup-python v7, upload-artifact v7 and
@@ -65,6 +68,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   members (MoneyFlow.repaint(), FormRow.echoMode, FormDialog.saveEnabled, HoverPoint.xIsTime,
   #113), and unused C++ members (the table accessors of Database,
   AccountController::transactionCountForAccount(), map keys that no page reads, #112).
+- Status and start-up messages have one form (#114): a failure starts with "Could not …", the
+  log is "the application log", and each sentence has one instruction ("Select a category for
+  this row. Then make the rule."). The French texts follow.
 
 ### Fixed
 - Sidebar (#241): one category is open at a time. The category of the current view opens, and

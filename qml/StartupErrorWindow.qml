@@ -39,7 +39,7 @@ ApplicationWindow {
         }
         Text {
             Layout.fillWidth: true
-            text: qsTr("One or more requirements below are not met. Fix the ones marked ✘ and start the app again.")
+            text: qsTr("One or more requirements below are not met. Fix each requirement marked ✘. Then start the app again.")
             color: Theme.text
             font.pixelSize: 14
             wrapMode: Text.WordWrap

@@ -243,7 +243,7 @@ FinanceDashboard/
 ├── qml/        — UI only (QML). No business logic.
 ├── src/        — Controllers, database layer, models, statement-import templates, update check (all C++).
 ├── tests/      — The CTest suites: predictor, import, database, update check, calculations.
-├── tools/      — Static-analysis runners, the doc generator, version.py (version/changelog),
+├── tools/      — Static-analysis runners, ste-lint (writing check), version.py (version/changelog),
 │                 release_flow.py (the branches that CI makes for a release) and their tests,
 │                 Docker build wrappers + requirement check (docker-build.*, check-requirements.*).
 ├── docker/     — Docker build toolchain image + in-container build scripts.
@@ -285,6 +285,12 @@ clang-tidy and qmllint run on every push (as non-blocking jobs — see `CI-CD.md
 
 ```powershell
 ./tools/run-static-analysis.ps1
+```
+
+CI also reports the writing of the documents (`tools/ste-lint`, not blocking):
+
+```sh
+python tools/ste-lint/ste-lint.py README.md
 ```
 
 Chart patterns come from [QtGraphsExamples](https://github.com/nicolas-goyon/QtGraphsExamples)
