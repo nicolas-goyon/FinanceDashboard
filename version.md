@@ -35,7 +35,7 @@ _No changes logged yet — add one with `python tools/version.py add <Section> "
 
 ---
 
-## v0.3.1 (release in progress)
+## v0.3.1 — 2026-12-04
 
 ### Added
 - Add an option from a drop-down list (#237): the account type and the account category of the
