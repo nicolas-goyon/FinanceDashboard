@@ -1,6 +1,5 @@
 #include "Database.h"
 #include "models/Account.h"
-#include "models/AssetEntry.h"
 #include "models/Category.h"
 #include "models/CategoryRule.h"
 #include "models/Transaction.h"
@@ -81,9 +80,7 @@ QString native(const QString& path)
 // ── Singleton ─────────────────────────────────────────────────────────────────
 
 Database::Database()
-    : m_snapshots(kConnection)
-    , m_assetEntries(kConnection)
-    , m_categoriesTable(kConnection)
+    : m_categoriesTable(kConnection)
     , m_subcategoriesTable(kConnection)
     , m_accountsTable(kConnection)
     , m_accountHashesTable(kConnection)
@@ -304,6 +301,12 @@ bool Database::openFile(const QString& path)
                                    .arg(stats.reusedReferences)
                                    .arg(QLatin1String(TransactionsTable::kReusedReferenceIssueUrl));
         }
+        if (stats.removedSnapshotRows > 0) {
+            m_upgradeReport += QCoreApplication::translate("Database", "\n\nThe tables of the first data model (monthly snapshots of "
+                                              "the assets) were removed, with %1 row(s). The app did not use "
+                                              "them. The copy from before the upgrade keeps them.")
+                                   .arg(stats.removedSnapshotRows);
+        }
         if (stats.roundedRows > 0) {
             m_upgradeReport += QCoreApplication::translate("Database", "\n\n%1 row(s) had an amount with more than two decimals. The "
                                               "amounts are now rounded to the cent; the copy from before the "
@@ -366,9 +369,7 @@ bool Database::createBaseTables()
         }
         return ok;
     };
-    return created(m_snapshots.createTable(), "snapshots") &&
-           created(m_assetEntries.createTable(), "asset_entries") &&
-           created(m_categoriesTable.createTable(), "categories") &&
+    return created(m_categoriesTable.createTable(), "categories") &&
            created(m_subcategoriesTable.createTable(), "subcategories") &&
            created(m_accountCategoriesTable.createTable(), "account_categories") &&
            created(m_accountTypesTable.createTable(), "account_types") &&
@@ -505,6 +506,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 7: ok = migrateTo7(stats); break;
         case 8: ok = migrateTo8(stats); break;
         case 9: ok = migrateTo9(stats); break;
+        case 10: ok = migrateTo10(stats); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -745,6 +747,41 @@ bool Database::migrateTo8(UpgradeStats& stats)
     return true;
 }
 
+// Version 10 — the snapshots and asset_entries tables are removed (#112).
+// They are from the first model of the app (one snapshot of the assets for
+// each month). Nothing has read or written them since the app saves each
+// transaction. A database from that time can have rows in them: the step
+// counts them for the report, and the copy from before the upgrade keeps them.
+// The log has the number of rows only, not their text (#205).
+bool Database::migrateTo10(UpgradeStats& stats)
+{
+    QSqlQuery query(m_db);
+    for (const char* table : {"asset_entries", "snapshots"}) {
+        const QString name = QLatin1String(table);
+        if (!query.exec(QStringLiteral("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '%1';").arg(name))
+            || !query.next()) {
+            m_lastError = sqlText(query.lastError());
+            return false;
+        }
+        if (query.value(0).toInt() == 0) {
+            continue; // a database made by this version never had the table
+        }
+        if (!query.exec(QStringLiteral("SELECT COUNT(*) FROM %1;").arg(name)) || !query.next()) {
+            m_lastError = sqlText(query.lastError());
+            return false;
+        }
+        const int rows = query.value(0).toInt();
+        stats.removedSnapshotRows += rows;
+        query.finish();
+        if (!query.exec(QStringLiteral("DROP TABLE %1;").arg(name))) {
+            m_lastError = sqlText(query.lastError());
+            return false;
+        }
+        qInfo().noquote() << "[Database] migration step 10: the table" << name << "is removed," << rows << "row(s)";
+    }
+    return true;
+}
+
 // Version 9 — internal transfers (#207): the column transactions.transfer_id
 // (0: not decided, -1: not a transfer, > 0: the id of the transfer).
 bool Database::migrateTo9(UpgradeStats& stats)
@@ -980,8 +1017,7 @@ bool Database::migrateTo3()
 // (a difference of two doubles: 0.00999999999999995) could keep more
 // decimals. The rounding keeps the cents that the fingerprints use, so the
 // fingerprints and their UNIQUE index do not change. A new or reset database
-// has no rows: nothing changes. Not asset_entries: no part of the app writes
-// it.
+// has no rows: nothing changes.
 bool Database::migrateTo4(UpgradeStats& stats)
 {
     return roundAmountsToCents(QStringLiteral("transactions"),
@@ -1249,71 +1285,6 @@ bool Database::migrateTo6(UpgradeStats& stats)
 bool    Database::isOpen()     const { return m_db.isOpen(); }
 QString Database::lastError()  const { return m_lastError; }
 
-// ── Save ──────────────────────────────────────────────────────────────────────
-
-bool Database::saveSnapshot(const Data::FinancialSnapshot& snapshot)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-
-    // One SQL transaction. inTransaction() checks that it starts and that the
-    // commit works (#49: a failed commit returned true).
-    return inTransaction(QStringLiteral("saveSnapshot"), [this, &snapshot]() {
-        // 1. Ensure the date row exists
-        if (!m_snapshots.upsert(snapshot.date())) {
-            m_lastError = "Could not upsert snapshot date.";
-            return false;
-        }
-
-        // 2. Resolve the row id
-        const auto snapshotId = m_snapshots.idForDate(snapshot.date());
-        if (!snapshotId) {
-            m_lastError = "Could not resolve snapshot id.";
-            return false;
-        }
-
-        // 3. Full replace: delete old entries, insert new ones
-        if (!m_assetEntries.deleteForSnapshot(*snapshotId)                              ||
-            !m_assetEntries.insertBatch(*snapshotId, "stock", snapshot.stocks())       ||
-            !m_assetEntries.insertBatch(*snapshotId, "coin",  snapshot.coins())        ||
-            !m_assetEntries.insertBatch(*snapshotId, "metal", snapshot.metals())       ||
-            !m_assetEntries.insertBatch(*snapshotId, "etf",   snapshot.etfs()))
-        {
-            m_lastError = "Failed to write asset entries.";
-            return false;
-        }
-        return true;
-    });
-}
-
-// ── Load ──────────────────────────────────────────────────────────────────────
-
-std::optional<Data::FinancialSnapshot>
-Database::loadSnapshot(const QDate& date) const
-{
-    if (!isOpen()) { return std::nullopt; }
-
-    const auto snapshotId = m_snapshots.idForDate(date);
-    if (!snapshotId) { return std::nullopt; }
-
-    return m_assetEntries.loadForSnapshot(*snapshotId, date);
-}
-
-std::optional<Data::FinancialSnapshot>
-Database::loadLatestSnapshot() const
-{
-    if (!isOpen()) { return std::nullopt; }
-
-    const auto latest = m_snapshots.latest();
-    if (!latest) { return std::nullopt; }
-
-    return m_assetEntries.loadForSnapshot(latest->first, latest->second);
-}
-
-QVector<QDate> Database::listDates() const
-{
-    return m_snapshots.allDates();
-}
-
 // ── Categories ──────────────────────────────────────────────────────────────────
 
 QVector<Data::Category> Database::loadCategories() const
@@ -1396,7 +1367,7 @@ bool Database::removeCategory(int categoryId)
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
 
     // Manual cascade: subcategories first, then the category row itself —
-    // same "delete-then-insert" transaction style as saveSnapshot().
+    // one "delete-then-insert" transaction.
     return inTransaction(QStringLiteral("removeCategory"), [this, categoryId]() {
         return m_subcategoriesTable.removeForCategory(categoryId) && m_categoriesTable.remove(categoryId);
     });
@@ -1493,7 +1464,7 @@ bool Database::removeAccount(int accountId)
 
     // Manual cascade: hashes, transactions, and balance checkpoints first,
     // then the account row itself — same "delete-then-insert" transaction
-    // style as removeCategory()/saveSnapshot().
+    // style as removeCategory().
     return inTransaction(QStringLiteral("removeAccount"), [this, accountId]() {
         return m_accountHashesTable.removeForAccount(accountId)      &&
                m_transactionsTable.removeForAccount(accountId)       &&
@@ -2085,6 +2056,51 @@ bool Database::replaceCategories(const QVector<Data::DefaultCategory>& categorie
     });
 }
 
+bool Database::replaceAccountTypes(const QStringList& types, int& clearedAccounts)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    clearedAccounts = 0;
+    return inTransaction(QStringLiteral("replaceAccountTypes"), [&]() {
+        QSqlQuery query(m_db);
+        if (!query.exec(QStringLiteral("DELETE FROM account_types;"))) {
+            m_lastError = sqlText(query.lastError());
+            return false;
+        }
+        for (const QString& name : types) {
+            if (m_accountTypesTable.insert(name) < 0) {
+                m_lastError = QCoreApplication::translate("Database", "Could not add the account type.");
+                return false;
+            }
+        }
+        return m_accountsTable.clearTypesExcept(types, clearedAccounts);
+    });
+}
+
+bool Database::replaceAccountCategories(const QVector<Data::DefaultAccountCategory>& categories, int& clearedAccounts)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    clearedAccounts = 0;
+    QStringList names;
+    names.reserve(categories.size());
+    for (const Data::DefaultAccountCategory& category : categories) {
+        names.append(category.name);
+    }
+    return inTransaction(QStringLiteral("replaceAccountCategories"), [&]() {
+        QSqlQuery query(m_db);
+        if (!query.exec(QStringLiteral("DELETE FROM account_categories;"))) {
+            m_lastError = sqlText(query.lastError());
+            return false;
+        }
+        for (const Data::DefaultAccountCategory& category : categories) {
+            if (m_accountCategoriesTable.insert(category.name, category.color) < 0) {
+                m_lastError = QCoreApplication::translate("Database", "Could not add the account category.");
+                return false;
+            }
+        }
+        return m_accountsTable.clearCategoriesExcept(names, clearedAccounts);
+    });
+}
+
 bool Database::resetAll()
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
@@ -2101,8 +2117,7 @@ bool Database::resetAll()
     // this schema — but listed in roughly the same order tables were
     // introduced for readability). Not the settings table: it records that
     // the defaults were written, so that they do not come back (#37).
-    static const std::array<const char*, 11> kTables = {
-        "asset_entries", "snapshots",
+    static const std::array<const char*, 9> kTables = {
         "subcategories", "categories",
         "account_hashes", "transactions", "account_balance_checkpoints", "accounts",
         "account_categories", "account_types",

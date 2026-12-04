@@ -53,9 +53,12 @@ echo "==> FinanceDashboard: ${VARIANT} (Qt ${IMAGE_QT_VERSION})"
 #    a static build, means linking every QML plugin found there.
 # rsync keeps file mtimes, so incremental rebuilds stay incremental.
 mkdir -p "${SRC}" "${BUILD}"
+# The excluded folders: the output folders of .gitignore (keep the two lists
+# the same), plus .git, the IDE folders and docker/.
 rsync -a --delete \
     --exclude '/.git/' --exclude '/.idea/' --exclude '/.vs/' \
     --exclude '/build-docker/' --exclude '/dist/' --exclude '/build/' \
+    --exclude '/build-*/' --exclude '/stage/' --exclude '/squashfs-root/' \
     --exclude '/cmake-build-*/' --exclude '/out/' --exclude '/logs/' \
     --exclude '/docker/' --exclude '__pycache__/' \
     /project/ "${SRC}/"

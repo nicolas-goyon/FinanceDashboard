@@ -1,4 +1,4 @@
-# Docker build of FinanceDashboard — see docs/docker-build.md.
+# Docker build of FinanceDashboard.
 #
 #   1. Edit .env (copy .env.example if it's missing)
 #   2. ./tools/docker-build.ps1   (Windows)   or   ./tools/docker-build.sh

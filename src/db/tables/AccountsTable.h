@@ -4,19 +4,18 @@
 #include "models/Account.h"
 
 #include <QString>
+#include <QStringList>
 #include <QVector>
 #include <QSqlDatabase>
 
 // ── AccountsTable ─────────────────────────────────────────────────────────────
 //
-// Owns all SQL that touches the `accounts` table (see ARCHITECTURE.MD §
-// Account Management). Mirrors CategoriesTable's shape. Hashes are NOT
+// Owns all SQL that touches the `accounts` table. Mirrors CategoriesTable's shape. Hashes are NOT
 // populated here — Database::loadAccounts() fills those in from
 // AccountHashesTable, same composition pattern as
-// Database::loadCategories()/loadSnapshot().
+// Database::loadCategories().
 //
-// Deliberately does NOT store iban/bic/account-number (product decision —
-// see ARCHITECTURE.MD § Account Management; these were MOCK fields used only
+// Deliberately does NOT store iban/bic/account-number (product decision; these were MOCK fields used only
 // to demo hash derivation, removed once that became a real, sensitive
 // concern). Matching a statement to an account is purely via the
 // account_hashes table now.
@@ -61,6 +60,14 @@ public:
     // call these in the same SQL transaction as the rename itself.
     bool renameType(const QString& oldName, const QString& newName);
     bool renameCategory(const QString& oldName, const QString& newName);
+
+    // Resets of the account types and the account categories (#239): an
+    // account whose type (or category) is not empty and not in `kept` gets
+    // none. `cleared` is the number of accounts that changed. Database::
+    // replaceAccountTypes()/replaceAccountCategories() call these in the same
+    // SQL transaction as the new list.
+    bool clearTypesExcept(const QStringList& kept, int& cleared);
+    bool clearCategoriesExcept(const QStringList& kept, int& cleared);
 
     // All accounts, oldest first (insertion order via row id). Hashes left empty.
     [[nodiscard]] QVector<Data::Account> all() const;

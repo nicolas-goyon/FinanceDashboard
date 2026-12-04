@@ -13,8 +13,7 @@ import FinanceDashboard
 // account" from the product request. A full routed page (not a modal/Popup)
 // per product decision.
 //
-// Two entry points as of 2026-07-18 (product feedback — see ARCHITECTURE.MD
-// § Sidebar Navigation): the Transactions category's own "View & Edit
+// Two entry points as of 2026-07-18 (product feedback): the Transactions category's own "View & Edit
 // Transactions" sidebar action (no preset account — accountIndex arrives as
 // -1, this page picks its own default via `selectedAccountIndex` below and
 // shows an account picker), and AccountsManagePage.qml's per-row
@@ -27,9 +26,7 @@ import FinanceDashboard
 // CategoryController.categoryColor()/subcategoryColor()) as a small badge,
 // same visual language as the account-category badge on
 // AccountsManagePage.qml. Each row also has a "✎ Edit" action opening a
-// modal to fix a mis-categorized or mis-entered persisted transaction (see
-// ARCHITECTURE.MD § Account Management — editing was previously "read-only
-// for this pass", now wired to AccountController::updateTransaction()).
+// modal to fix a mis-categorized or mis-entered persisted transaction (AccountController::updateTransaction()).
 //
 // `rows` is a plain (not `readonly`) property, manually reloaded via
 // reloadRows() — AccountController.transactionsForAccount() is a
@@ -54,8 +51,7 @@ Item {
     // property (rather than writing back into accountIndex, which Main.qml
     // binds declaratively) because an imperative write from the in-page
     // picker below would permanently break that binding — same hazard
-    // documented on ColorComboBox.currentIndex (see ARCHITECTURE.MD §
-    // Charting Gotchas / QML gotchas). Safe here because this page is torn
+    // documented on ColorComboBox.currentIndex. Safe here because this page is torn
     // down and recreated fresh every time its Loader.active toggles on, same
     // as AccountHistoryPage.qml's own account picker (never reused across
     // opens like a Popup would be).
@@ -238,7 +234,7 @@ Item {
                                         // as the account-category badge on AccountsManagePage.qml,
                                         // colors resolved via CategoryController (see that
                                         // singleton's categoryColor()/subcategoryColor() convenience
-                                        // lookups — ARCHITECTURE.MD § Category Management).
+                                        // lookups).
                                         // #207: an internal transfer has no spending category.
                                         StatusBadge {
                                             Layout.preferredWidth: 130
@@ -430,22 +426,30 @@ Item {
         RowLayout {
             spacing: 10
             Text { Layout.preferredWidth: 110; text: qsTr("Category"); font.pixelSize: 15; color: Theme.overlay0 }
-            ComboBox {
+            // "＋ New category…" adds a category and selects it (#237).
+            AddOptionComboBox {
                 id: editCategoryBox
                 Layout.fillWidth: true
                 onActivated: {
                     editSubcategoryBox.model = editDialog.subcategoryNames(editCategoryBox.currentText)
                     editSubcategoryBox.currentIndex = -1
                 }
+                addText: qsTr("＋ New category…")
+                onAddRequested: newEditOptionDialog.openForCategory()
             }
         }
         RowLayout {
             spacing: 10
             Text { Layout.preferredWidth: 110; text: qsTr("Subcategory"); font.pixelSize: 15; color: Theme.overlay0 }
-            ComboBox {
+            // A category with no subcategory yet: the list has only
+            // "＋ New subcategory…".
+            AddOptionComboBox {
                 id: editSubcategoryBox
                 Layout.fillWidth: true
-                enabled: count > 0
+                enabled: editCategoryBox.currentIndex >= 0
+                addText: qsTr("＋ New subcategory…")
+                onAddRequested: newEditOptionDialog.openForSubcategory(
+                    editDialog.categoryNames().indexOf(editCategoryBox.currentText))
             }
         }
         // #207: a move between two accounts of the net worth. Off also
@@ -454,6 +458,55 @@ Item {
             id: editTransferBox
             text: qsTr("Internal transfer (not income, not spending)")
             palette.windowText: Theme.text
+        }
+
+        // The dialog of "＋ New category…" and "＋ New subcategory…" (#237).
+        // It adds the category (or the subcategory of the selected category)
+        // and selects it. A name that is already there (CategoryController
+        // refuses it, case-insensitive) selects that category or subcategory.
+        NewOptionDialog {
+            id: newEditOptionDialog
+            withColor: true
+
+            property int categoryIndex: -1   // -1: a new category
+
+            function indexOfName(names, name) {
+                var wanted = name.toLowerCase()
+                for (var i = 0; i < names.length; ++i)
+                    if (names[i].toLowerCase() === wanted)
+                        return i
+                return -1
+            }
+
+            function openForCategory() {
+                categoryIndex = -1
+                openWith(qsTr("New category"), qsTr("e.g. Health"), Theme.blue)
+            }
+            function openForSubcategory(catIndex) {
+                if (catIndex < 0)
+                    return
+                categoryIndex = catIndex
+                openWith(qsTr("New subcategory of “%1”").arg(CategoryController.categories[catIndex].name),
+                         qsTr("e.g. Pharmacy"), CategoryController.suggestSubcategoryColor(catIndex))
+            }
+
+            onOptionAccepted: (name, color) => {
+                if (categoryIndex < 0) {
+                    CategoryController.addCategory(name, color)
+                    var names = editDialog.categoryNames()
+                    editCategoryBox.model = names
+                    var ci = indexOfName(names, name)
+                    editCategoryBox.currentIndex = ci
+                    editSubcategoryBox.model = ci >= 0 ? editDialog.subcategoryNames(names[ci]) : []
+                    editSubcategoryBox.currentIndex = -1
+                } else {
+                    var categoryName = CategoryController.categories[categoryIndex].name
+                    CategoryController.addSubcategory(categoryIndex, name, color)
+                    var subNames = editDialog.subcategoryNames(categoryName)
+                    editSubcategoryBox.model = subNames
+                    editSubcategoryBox.currentIndex = indexOfName(subNames, name)
+                }
+            }
         }
 
         onSaveClicked: {

@@ -163,10 +163,6 @@
             <translation>Type</translation>
         </message>
         <message>
-            <source>There is no account type. The account is saved without a type. To add types, go to Account Management → "Account types &amp; categories".</source>
-            <translation>Il n'y a aucun type de compte. Le compte est enregistré sans type. Pour ajouter des types, allez dans Gestion des comptes → « Types et catégories de compte ».</translation>
-        </message>
-        <message>
             <source>Category</source>
             <translation>Catégorie</translation>
         </message>
@@ -189,6 +185,34 @@
         <message>
             <source>Turn it off for an account that you only follow (a joint account, the account of a child): the money that goes to it then counts as spending.</source>
             <translation>Désactivez-le pour un compte que vous suivez seulement (un compte joint, le compte d'un enfant) : l'argent qui y est versé compte alors comme une dépense.</translation>
+        </message>
+        <message>
+            <source>＋ New type…</source>
+            <translation>＋ Nouveau type…</translation>
+        </message>
+        <message>
+            <source>New account type</source>
+            <translation>Nouveau type de compte</translation>
+        </message>
+        <message>
+            <source>e.g. Livret A</source>
+            <translation>ex. Livret A</translation>
+        </message>
+        <message>
+            <source>There is no account type. Add one with "＋ New type…" in the list, or save the account without a type.</source>
+            <translation>Il n'y a aucun type de compte. Ajoutez-en un avec « ＋ Nouveau type… » dans la liste, ou enregistrez le compte sans type.</translation>
+        </message>
+        <message>
+            <source>＋ New category…</source>
+            <translation>＋ Nouvelle catégorie…</translation>
+        </message>
+        <message>
+            <source>New account category</source>
+            <translation>Nouvelle catégorie de compte</translation>
+        </message>
+        <message>
+            <source>e.g. Urgent savings</source>
+            <translation>ex. Épargne de précaution</translation>
         </message>
     </context>
     <context>
@@ -486,6 +510,30 @@
         <message>
             <source>Internal transfer (not income, not spending)</source>
             <translation>Virement interne (ni revenu, ni dépense)</translation>
+        </message>
+        <message>
+            <source>＋ New category…</source>
+            <translation>＋ Nouvelle catégorie…</translation>
+        </message>
+        <message>
+            <source>＋ New subcategory…</source>
+            <translation>＋ Nouvelle sous-catégorie…</translation>
+        </message>
+        <message>
+            <source>New category</source>
+            <translation>Nouvelle catégorie</translation>
+        </message>
+        <message>
+            <source>e.g. Health</source>
+            <translation>ex. Santé</translation>
+        </message>
+        <message>
+            <source>New subcategory of “%1”</source>
+            <translation>Nouvelle sous-catégorie de « %1 »</translation>
+        </message>
+        <message>
+            <source>e.g. Pharmacy</source>
+            <translation>ex. Pharmacie</translation>
         </message>
     </context>
     <context>
@@ -1108,6 +1156,14 @@ Attention : %1 des copies supprimées ont la référence bancaire et le montant 
         <message>
             <source>
 
+The tables of the first data model (monthly snapshots of the assets) were removed, with %1 row(s). The app did not use them. The copy from before the upgrade keeps them.</source>
+            <translation>
+
+Les tables du premier modèle de données (instantanés mensuels des actifs) ont été supprimées, avec %1 ligne(s). L'application ne les utilisait pas. La copie d'avant la mise à jour les conserve.</translation>
+        </message>
+        <message>
+            <source>
+
 %1 row(s) had an amount with more than two decimals. The amounts are now rounded to the cent; the copy from before the upgrade keeps the old values.</source>
             <translation>
 
@@ -1301,20 +1357,28 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <source>Cannot move %1 to %2: %3</source>
             <translation>Impossible de déplacer %1 vers %2 : %3</translation>
         </message>
+        <message>
+            <source>Could not add the account type.</source>
+            <translation>Impossible d'ajouter le type de compte.</translation>
+        </message>
+        <message>
+            <source>Could not add the account category.</source>
+            <translation>Impossible d'ajouter la catégorie de compte.</translation>
+        </message>
     </context>
     <context>
         <name>DatabaseManagementController</name>
         <message>
-            <source>⚠  Reset failed — see application log</source>
-            <translation>⚠  Échec de la réinitialisation — voir le journal de l'application</translation>
+            <source>⚠  Could not reset the database. See the application log.</source>
+            <translation>⚠  Impossible de réinitialiser la base de données. Voir le journal de l'application.</translation>
         </message>
         <message>
-            <source>✓  Database reset — everything cleared</source>
-            <translation>✓  Base de données réinitialisée — tout a été effacé</translation>
+            <source>✓  Reset complete. The database is empty.</source>
+            <translation>✓  Réinitialisation terminée. La base de données est vide.</translation>
         </message>
         <message>
-            <source>⚠  Could not write all the mock data — see application log</source>
-            <translation>⚠  Impossible d'écrire toutes les données de démonstration — voir le journal de l'application</translation>
+            <source>⚠  Could not write all the mock data. See the application log.</source>
+            <translation>⚠  Impossible d'écrire toutes les données de démonstration. Voir le journal de l'application.</translation>
         </message>
         <message>
             <source>✓  Database reset to mock data</source>
@@ -1329,8 +1393,8 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <translation>✓  Catégories par défaut rétablies</translation>
         </message>
         <message>
-            <source>⚠  Category reset failed — see application log</source>
-            <translation>⚠  Échec de la réinitialisation des catégories — voir le journal de l'application</translation>
+            <source>⚠  Could not reset the categories. See the application log.</source>
+            <translation>⚠  Impossible de réinitialiser les catégories. Voir le journal de l'application.</translation>
         </message>
         <message>
             <source>%1 — %2 transaction(s) uncategorized, %3 rule(s) removed</source>
@@ -1353,8 +1417,8 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <translation>Base de production : %1 — dernière modification le %2</translation>
         </message>
         <message>
-            <source>⚠  The copy failed — see below</source>
-            <translation>⚠  La copie a échoué — voir ci-dessous</translation>
+            <source>⚠  Could not copy the database. See the message below.</source>
+            <translation>⚠  Impossible de copier la base de données. Voir le message ci-dessous.</translation>
         </message>
         <message>
             <source>The Test app now uses a copy of the prod database.
@@ -1369,6 +1433,34 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>✓  Prod database copied</source>
             <translation>✓  Base de production copiée</translation>
+        </message>
+        <message>
+            <source>✓  Account types removed</source>
+            <translation>✓  Types de compte supprimés</translation>
+        </message>
+        <message>
+            <source>✓  Account types reset to the defaults</source>
+            <translation>✓  Types de compte par défaut rétablis</translation>
+        </message>
+        <message>
+            <source>✓  Account categories removed</source>
+            <translation>✓  Catégories de compte supprimées</translation>
+        </message>
+        <message>
+            <source>✓  Account categories reset to the defaults</source>
+            <translation>✓  Catégories de compte par défaut rétablies</translation>
+        </message>
+        <message>
+            <source>⚠  Could not reset the account types. See the application log.</source>
+            <translation>⚠  Impossible de réinitialiser les types de compte. Voir le journal de l'application.</translation>
+        </message>
+        <message>
+            <source>⚠  Could not reset the account categories. See the application log.</source>
+            <translation>⚠  Impossible de réinitialiser les catégories de compte. Voir le journal de l'application.</translation>
+        </message>
+        <message>
+            <source>%1 — %2 account(s) changed</source>
+            <translation>%1 — %2 compte(s) modifié(s)</translation>
         </message>
     </context>
     <context>
@@ -1532,6 +1624,74 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Every category and subcategory is deleted. All transactions become uncategorized, and the learned category rules are deleted. Accounts and transactions stay. This cannot be undone.</source>
             <translation>Toutes les catégories et sous-catégories seront supprimées. Toutes les opérations deviennent sans catégorie, et les règles apprises sont effacées. Les comptes et les opérations sont conservés. Cette action est irréversible.</translation>
+        </message>
+        <message>
+            <source>Account types &amp; categories</source>
+            <translation>Types et catégories de compte</translation>
+        </message>
+        <message>
+            <source>Reset account types to the defaults</source>
+            <translation>Rétablir les types de compte par défaut</translation>
+        </message>
+        <message>
+            <source>Removes every account type, then adds back the default ones (CCP, Livret A, LDDS, PEL, Assurance Vie, PEA, CTO, Other). An account whose type is not in this list gets no type.</source>
+            <translation>Supprime tous les types de compte, puis rétablit ceux par défaut (CCP, Livret A, LDDS, PEL, Assurance Vie, PEA, CTO, Other). Un compte dont le type n'est pas dans cette liste n'a plus de type.</translation>
+        </message>
+        <message>
+            <source>Remove all account types</source>
+            <translation>Supprimer tous les types de compte</translation>
+        </message>
+        <message>
+            <source>Removes every account type, to build your own list. The accounts stay, with no type.</source>
+            <translation>Supprime tous les types de compte, pour créer votre propre liste. Les comptes sont conservés, sans type.</translation>
+        </message>
+        <message>
+            <source>Reset account categories to the defaults</source>
+            <translation>Rétablir les catégories de compte par défaut</translation>
+        </message>
+        <message>
+            <source>Removes every account category, then adds back the default ones (day-to-day, savings, investments, urgent savings). An account whose category is not in this list gets no category.</source>
+            <translation>Supprime toutes les catégories de compte, puis rétablit celles par défaut (courant, épargne, investissements, épargne de précaution). Un compte dont la catégorie n'est pas dans cette liste n'a plus de catégorie.</translation>
+        </message>
+        <message>
+            <source>Remove all account categories</source>
+            <translation>Supprimer toutes les catégories de compte</translation>
+        </message>
+        <message>
+            <source>Removes every account category, to build your own list. The accounts stay, with no category.</source>
+            <translation>Supprime toutes les catégories de compte, pour créer votre propre liste. Les comptes sont conservés, sans catégorie.</translation>
+        </message>
+        <message>
+            <source>Reset the account types to the defaults?</source>
+            <translation>Rétablir les types de compte par défaut ?</translation>
+        </message>
+        <message>
+            <source>Every account type is replaced with the default ones. An account keeps its type when a default type has the same name; the others get no type. This cannot be undone.</source>
+            <translation>Tous les types de compte seront remplacés par ceux par défaut. Un compte garde son type si un type par défaut porte le même nom ; les autres n'ont plus de type. Cette action est irréversible.</translation>
+        </message>
+        <message>
+            <source>Remove all account types?</source>
+            <translation>Supprimer tous les types de compte ?</translation>
+        </message>
+        <message>
+            <source>Every account type is deleted, and no account has a type after that. Accounts and transactions stay. This cannot be undone.</source>
+            <translation>Tous les types de compte seront supprimés, et plus aucun compte n'aura de type. Les comptes et les opérations sont conservés. Cette action est irréversible.</translation>
+        </message>
+        <message>
+            <source>Reset the account categories to the defaults?</source>
+            <translation>Rétablir les catégories de compte par défaut ?</translation>
+        </message>
+        <message>
+            <source>Every account category is replaced with the default ones. An account keeps its category when a default category has the same name; the others get no category. This cannot be undone.</source>
+            <translation>Toutes les catégories de compte seront remplacées par celles par défaut. Un compte garde sa catégorie si une catégorie par défaut porte le même nom ; les autres n'ont plus de catégorie. Cette action est irréversible.</translation>
+        </message>
+        <message>
+            <source>Remove all account categories?</source>
+            <translation>Supprimer toutes les catégories de compte ?</translation>
+        </message>
+        <message>
+            <source>Every account category is deleted, and no account has a category after that. Accounts and transactions stay. This cannot be undone.</source>
+            <translation>Toutes les catégories de compte seront supprimées, et plus aucun compte n'aura de catégorie. Les comptes et les opérations sont conservés. Cette action est irréversible.</translation>
         </message>
     </context>
     <context>
@@ -1921,8 +2081,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Modèle</translation>
         </message>
         <message>
-            <source>Only one template is available today (a checking-account CSV export). More bank/PDF templates will be added over time — each gets its own parser (see ARCHITECTURE.MD § Statement Import).</source>
-            <translation>Un seul modèle est disponible aujourd'hui (un export CSV de compte courant). D'autres modèles de banques ou PDF seront ajoutés au fil du temps, chacun avec son propre analyseur (voir ARCHITECTURE.MD § Statement Import).</translation>
+            <source>Only one template is available today (a checking-account CSV export). More bank/PDF templates will be added over time — each gets its own parser.</source>
+            <translation>Un seul modèle est disponible aujourd'hui (un export CSV de compte courant). D'autres modèles de banques ou PDF seront ajoutés au fil du temps, chacun avec son propre analyseur.</translation>
         </message>
         <message>
             <source>Choose file &amp; Import</source>
@@ -2003,18 +2163,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>⚠ the tag suggests "%1": Save links this account too</source>
             <translation>⚠ l'étiquette suggère « %1 » : Enregistrer lie aussi ce compte</translation>
-        </message>
-        <message>
-            <source>⚠ no automatic match — please pick the account</source>
-            <translation>⚠ aucune correspondance automatique — choisissez le compte</translation>
-        </message>
-        <message>
-            <source>⚠ no account yet — create one</source>
-            <translation>⚠ aucun compte pour l'instant — créez-en un</translation>
-        </message>
-        <message>
-            <source>＋ New account</source>
-            <translation>＋ Nouveau compte</translation>
         </message>
         <message>
             <source>⚠ Not linked yet — Save links it</source>
@@ -2247,6 +2395,42 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Add adjustment transaction</source>
             <translation>Ajouter une opération d'ajustement</translation>
+        </message>
+        <message>
+            <source>＋ New account…</source>
+            <translation>＋ Nouveau compte…</translation>
+        </message>
+        <message>
+            <source>⚠ no automatic match — pick the account, or "＋ New account…" in the list</source>
+            <translation>⚠ aucune correspondance automatique — choisissez le compte, ou « ＋ Nouveau compte… » dans la liste</translation>
+        </message>
+        <message>
+            <source>⚠ no account yet — pick "＋ New account…" in the list</source>
+            <translation>⚠ aucun compte pour l'instant — choisissez « ＋ Nouveau compte… » dans la liste</translation>
+        </message>
+        <message>
+            <source>＋ New category…</source>
+            <translation>＋ Nouvelle catégorie…</translation>
+        </message>
+        <message>
+            <source>＋ New subcategory…</source>
+            <translation>＋ Nouvelle sous-catégorie…</translation>
+        </message>
+        <message>
+            <source>New category</source>
+            <translation>Nouvelle catégorie</translation>
+        </message>
+        <message>
+            <source>e.g. Health</source>
+            <translation>ex. Santé</translation>
+        </message>
+        <message>
+            <source>New subcategory of “%1”</source>
+            <translation>Nouvelle sous-catégorie de « %1 »</translation>
+        </message>
+        <message>
+            <source>e.g. Pharmacy</source>
+            <translation>ex. Pharmacie</translation>
         </message>
     </context>
     <context>
@@ -2648,6 +2832,25 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Uncategorized</source>
             <translation>Sans catégorie</translation>
+        </message>
+    </context>
+    <context>
+        <name>NewOptionDialog</name>
+        <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Color</source>
+            <translation>Couleur</translation>
+        </message>
+        <message>
+            <source>Choose color</source>
+            <translation>Choisir une couleur</translation>
         </message>
     </context>
     <context>
@@ -3061,40 +3264,40 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Aucun fichier choisi</translation>
         </message>
         <message>
-            <source>⚠  Import failed — see the log for details</source>
-            <translation>⚠  Échec de l'import — voir le journal pour les détails</translation>
+            <source>⚠  Could not import the file. See the import log.</source>
+            <translation>⚠  Impossible d'importer le fichier. Voir le journal de l'import.</translation>
         </message>
         <message>
             <source>✓  Parsed %1 transaction(s) from %2</source>
             <translation>✓  %1 opération(s) lue(s) dans %2</translation>
         </message>
         <message>
-            <source>⚠  Pick a category for this row first, then teach it as a rule</source>
-            <translation>⚠  Choisissez d'abord une catégorie pour cette ligne, puis faites-en une règle</translation>
+            <source>⚠  Select a category for this row. Then make the rule.</source>
+            <translation>⚠  Choisissez une catégorie pour cette ligne. Créez ensuite la règle.</translation>
         </message>
         <message>
             <source>⚠  This row's label has nothing distinctive to build a rule from</source>
             <translation>⚠  Le libellé de cette ligne n'a rien de distinctif pour créer une règle</translation>
         </message>
         <message>
-            <source>⚠  Failed to save the rule — see application log</source>
-            <translation>⚠  Échec de l'enregistrement de la règle — voir le journal de l'application</translation>
+            <source>⚠  Could not save the rule. See the application log.</source>
+            <translation>⚠  Impossible d'enregistrer la règle. Voir le journal de l'application.</translation>
         </message>
         <message>
             <source>✓  From now on, "%1" is categorized as %2</source>
             <translation>✓  Désormais, « %1 » est classé en %2</translation>
         </message>
         <message>
-            <source>⚠  Please select an account before saving</source>
-            <translation>⚠  Choisissez un compte avant d'enregistrer</translation>
+            <source>⚠  Select an account before you save.</source>
+            <translation>⚠  Choisissez un compte avant d'enregistrer.</translation>
         </message>
         <message>
             <source>⚠  The category suggestions are not ready yet: save again in a moment</source>
             <translation>⚠  Les suggestions de catégories ne sont pas encore prêtes : enregistrez de nouveau dans un instant</translation>
         </message>
         <message>
-            <source>⚠  Could not save the import. Nothing was saved — see application log</source>
-            <translation>⚠  Impossible d'enregistrer l'import. Rien n'a été enregistré — voir le journal de l'application</translation>
+            <source>⚠  Could not save the import. The app saved nothing. See the application log.</source>
+            <translation>⚠  Impossible d'enregistrer l'import. Rien n'a été enregistré. Voir le journal de l'application.</translation>
         </message>
         <message>
             <source>✓  Saved %1 of %2 transaction(s) to "%3"</source>
@@ -3132,8 +3335,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Dossier des données</translation>
         </message>
         <message>
-            <source>Check that this folder can be created and written to.</source>
-            <translation>Vérifiez que ce dossier peut être créé et qu'il est accessible en écriture.</translation>
+            <source>Make sure that the app can create this folder and write to it.</source>
+            <translation>Vérifiez que l'application peut créer ce dossier et y écrire.</translation>
         </message>
         <message>
             <source>Database</source>
@@ -3148,8 +3351,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Le fichier n'a pas été modifié. Si le disque est plein, libérez de l'espace, puis relancez l'application. Si la mise à jour échoue de nouveau, envoyez le journal de l'application au mainteneur.</translation>
         </message>
         <message>
-            <source>Check that the data folder above can be written to. If the file is damaged, move it out of the folder (the app then starts with an empty database), or put back a copy (finance_dashboard.backup-&lt;date&gt;.db, renamed to finance_dashboard.db).</source>
-            <translation>Vérifiez que le dossier des données ci-dessus est accessible en écriture. Si le fichier est endommagé, sortez-le du dossier (l'application démarre alors avec une base de données vide), ou remettez une copie (finance_dashboard.backup-&lt;date&gt;.db, renommée en finance_dashboard.db).</translation>
+            <source>Make sure that the app can write to the data folder above. If the file is damaged, move it out of the folder: the app then starts with an empty database. Or put back a copy (finance_dashboard.backup-&lt;date&gt;.db, renamed to finance_dashboard.db).</source>
+            <translation>Vérifiez que l'application peut écrire dans le dossier des données ci-dessus. Si le fichier est endommagé, sortez-le du dossier : l'application démarre alors avec une base de données vide. Ou remettez une copie (finance_dashboard.backup-&lt;date&gt;.db, renommée en finance_dashboard.db).</translation>
         </message>
         <message>
             <source>Database upgrade</source>
@@ -3167,8 +3370,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>%1 ne peut pas démarrer</translation>
         </message>
         <message>
-            <source>One or more requirements below are not met. Fix the ones marked ✘ and start the app again.</source>
-            <translation>Une ou plusieurs conditions ci-dessous ne sont pas remplies. Corrigez celles marquées ✘, puis relancez l'application.</translation>
+            <source>One or more requirements below are not met. Fix each requirement marked ✘. Then start the app again.</source>
+            <translation>Une ou plusieurs conditions ci-dessous ne sont pas remplies. Corrigez chaque condition marquée ✘. Relancez ensuite l'application.</translation>
         </message>
         <message>
             <source>%1  (warning)</source>

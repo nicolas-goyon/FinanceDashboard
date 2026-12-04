@@ -11,16 +11,15 @@ import FinanceDashboard
 // ── Import Transactions — statement import ────────────────────────────────────
 // Reached from the sidebar: Transactions → "Import Transactions" action
 // (renamed from "New Monthly Snapshot" / "Data Entry"; category renamed from
-// "Transactions Management" 2026-07-18 — see ARCHITECTURE.MD § Transactions).
+// "Transactions Management" 2026-07-18).
 // Step 1: pick a template + file → real parsing (SnapshotImportController,
-//         backed by src/import/ — see ARCHITECTURE.MD § Statement Import).
+//         backed by src/import/).
 // Step 2: review header info, match/pick the target account, edit rows and
 //         categories, inspect the parse log, save for real (see
 //         SnapshotImportController class comment for scope — persists to
 //         the `transactions` table and auto-links the account hash). Save
 //         is gated on a reconciliation check first — see requestSave()/
-//         reconciliationDialog below and ARCHITECTURE.MD § Statement
-//         Import — Import Report.
+//         reconciliationDialog below.
 // Step 3: import report — income/expense/net + category breakdown of what
 //         was just saved, plus the reconciliation results. Still the same
 //         Item/controller (not a separate overlay page) so
@@ -49,7 +48,7 @@ Item {
     }
     // Accounts now come from AccountController (QML_SINGLETON,
     // src/controllers/dataentry/AccountController.h) — the real, DB-backed
-    // accounts list (see ARCHITECTURE.MD § Account Management), same
+    // accounts list, same
     // singleton read by AccountsManagePage.qml/AccountTypesCategoriesPage.qml/
     // AccountTransactionsPage.qml.
     // Category/subcategory come from the CategoryController singleton
@@ -116,8 +115,7 @@ Item {
     // Disabling the Save button for a couple of seconds after it's clicked
     // is a double-click guard (see saveButtonResetTimer below); the
     // reconciliation check runs first and can interrupt the flow entirely
-    // (see reconciliationDialog) — see ARCHITECTURE.MD § Statement Import —
-    // Import Report.
+    // (see reconciliationDialog).
     property bool saveBusy: false
 
     Timer {
@@ -166,7 +164,7 @@ Item {
     // `confidenceText`/`confidenceVariant` strings alongside the raw
     // `confidence` — same "values arrive pre-formatted from the controller"
     // convention as every other column. The thresholds belong next to the
-    // predictor that produces the numbers (see docs/category-prediction.md);
+    // predictor that produces the numbers;
     // duplicating them here is how the two drift apart.
     //
     // `confidence <= 0` still means "not scored" — either the predictor found
@@ -274,7 +272,6 @@ Item {
                             Layout.fillWidth: true
                             model: controller.templates
                             textRole: "displayName"
-                            valueRole: "id"
                             onActivated: page.currentTemplateIndex = currentIndex
                         }
                     }
@@ -283,8 +280,7 @@ Item {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: qsTr("Only one template is available today (a checking-account CSV export). "
-                                   + "More bank/PDF templates will be added over time — each gets its own parser "
-                                   + "(see ARCHITECTURE.MD § Statement Import).")
+                                   + "More bank/PDF templates will be added over time — each gets its own parser.")
                         font.pixelSize: 13
                         color: Theme.overlay0
                     }
@@ -403,13 +399,18 @@ Item {
                         RowLayout {
                             spacing: 10
                             Text { text: qsTr("Target account"); font.pixelSize: 15; color: Theme.overlay0 }
-                            ComboBox {
+                            // No account fits the statement: "＋ New account…",
+                            // the last row of the list, opens the account form,
+                            // and the new account becomes the target (#232, #237).
+                            AddOptionComboBox {
                                 id: accountBox
                                 Layout.preferredWidth: 260
                                 model: AccountController.accounts
                                 textRole: "name"
                                 currentIndex: page.selectedAccountIndex
                                 onActivated: page.selectAccountIndex(currentIndex)
+                                addText: qsTr("＋ New account…")
+                                onAddRequested: newAccountDialog.openForNew()
                             }
                             Text {
                                 visible: page.matchedAccountIndex >= 0 && page.matchedAccountIndex === page.selectedAccountIndex
@@ -429,17 +430,10 @@ Item {
                             Text {
                                 visible: page.matchedAccountIndex < 0
                                 text: AccountController.accounts.length > 0
-                                      ? qsTr("⚠ no automatic match — please pick the account")
-                                      : qsTr("⚠ no account yet — create one")
+                                      ? qsTr("⚠ no automatic match — pick the account, or \"＋ New account…\" in the list")
+                                      : qsTr("⚠ no account yet — pick \"＋ New account…\" in the list")
                                 font.pixelSize: 13
                                 color: Theme.yellow
-                            }
-                            // No account fits the statement: create it here,
-                            // and it becomes the target account.
-                            GhostButton {
-                                visible: page.matchedAccountIndex < 0
-                                text: qsTr("＋ New account")
-                                onClicked: newAccountDialog.openForNew()
                             }
                         }
 
@@ -449,8 +443,7 @@ Item {
                         // *this* statement happened to match it. Lets the
                         // user notice and fix an unlinked account from
                         // right here instead of only discovering it on
-                        // AccountsManagePage.qml (see ARCHITECTURE.MD §
-                        // Account Management).
+                        // AccountsManagePage.qml.
                         RowLayout {
                             visible: page.selectedAccount !== null
                             spacing: 10
@@ -508,7 +501,7 @@ Item {
                         // (SnapshotImportController::predictionInfo()) so the counts and
                         // the badge colors can't tell two different stories. On a fresh
                         // database it explains why everything is blank instead of looking
-                        // broken. See docs/category-prediction.md. While the worker
+                        // broken. While the worker
                         // thread trains and scores (#52), an indicator says so.
                         RowLayout {
                             Layout.fillWidth: true
@@ -685,8 +678,7 @@ Item {
                                                 color: Theme.text
                                                 placeholderTextColor: Theme.surface1
                                                 placeholderText: qsTr("(no name)")
-                                                // Same recipe as FormRow.qml's TextField — see
-                                                // ARCHITECTURE.MD § Shared Components.
+                                                // Same recipe as FormRow.qml's TextField.
                                                 background: Rectangle {
                                                     color: Theme.crust
                                                     radius: 4
@@ -716,6 +708,9 @@ Item {
                                             Text { Layout.preferredWidth: columnWidths.credit;  text: txRow.modelData.creditText; font.pixelSize: 15; color: Theme.green; horizontalAlignment: Text.AlignRight }
                                             Text { Layout.preferredWidth: columnWidths.balance; text: txRow.modelData.balanceText; font.pixelSize: 14; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
 
+                                            // "＋ New…" adds a category or a
+                                            // subcategory and gives it to this row
+                                            // (#237, newRowOptionDialog below).
                                             ColorComboBox {
                                                 id: categoryBox
                                                 Layout.preferredWidth: columnWidths.category
@@ -723,19 +718,27 @@ Item {
                                                 items: CategoryController.categories
                                                 currentName: txRow.modelData.category
                                                 onNameActivated: (name) => controller.setRowCategory(txRow.modelData.index, name)
+                                                addText: qsTr("＋ New category…")
+                                                onAddRequested: newRowOptionDialog.openForCategory(txRow.modelData.index)
                                             }
 
                                             ColorComboBox {
+                                                id: subcategoryBox
                                                 Layout.preferredWidth: columnWidths.subcategory
                                                 Layout.preferredHeight: 36
-                                                readonly property var subItems: {
-                                                    var cat = CategoryController.categories.find(function(c) { return c.name === txRow.modelData.category })
-                                                    return cat ? cat.subcategories : []
-                                                }
-                                                items: subItems
-                                                enabled: subItems.length > 0
+                                                readonly property int categoryIndex:
+                                                    CategoryController.categories.findIndex(function(c) { return c.name === txRow.modelData.category })
+                                                readonly property var subItems: subcategoryBox.categoryIndex >= 0
+                                                    ? CategoryController.categories[subcategoryBox.categoryIndex].subcategories : []
+                                                items: subcategoryBox.subItems
+                                                // A category with no subcategory yet: the
+                                                // list has only "＋ New subcategory…".
+                                                enabled: subcategoryBox.categoryIndex >= 0
                                                 currentName: txRow.modelData.subcategory
                                                 onNameActivated: (name) => controller.setRowSubcategory(txRow.modelData.index, name)
+                                                addText: qsTr("＋ New subcategory…")
+                                                onAddRequested: newRowOptionDialog.openForSubcategory(txRow.modelData.index,
+                                                                                                      subcategoryBox.categoryIndex)
                                             }
 
                                             // Pre-formatted in C++ (Fmt::confidenceVariant()/
@@ -762,7 +765,7 @@ Item {
                                             // One click turns this row's normalized merchant key into
                                             // a permanent Data::CategoryRule and re-scores every other
                                             // row in the statement against it — the fastest-learning
-                                            // path in the system (see docs/category-prediction.md).
+                                            // path in the system.
                                             //
                                             // Deliberately NOT `enabled: canTeach`: Item.enabled would
                                             // also switch off the HoverHandler, so the "pick a category
@@ -834,8 +837,7 @@ Item {
             // step inside this same Item/controller rather than a separate
             // overlay page, so SnapshotImportController's state (and the report
             // it just built) survives the transition; a separate Loader-based
-            // overlay would destroy/recreate the controller (see ARCHITECTURE.MD
-            // § Statement Import — Import Report for why).
+            // overlay would destroy/recreate the controller.
             ColumnLayout {
                 id: reportStep
                 visible: page.step === 2
@@ -990,7 +992,7 @@ Item {
                         // shown in the legend rows below. Same GraphsView/PieSeries
                         // recipe as CashFlowPage.qml's category donut (verified
                         // against that page, not invented — see ARCHITECTURE.MD
-                        // header note on checking QtGraphsExamples/doc.qt.io first).
+                        // § Before you use a Qt Graphs property).
                         GraphsView {
                             visible: reportStep.byCategory.length > 0
                             Layout.fillWidth: true
@@ -1377,5 +1379,53 @@ Item {
     AccountFormDialog {
         id: newAccountDialog
         onAccountAdded: (index) => page.selectAccountIndex(index)
+    }
+
+    // The dialog of "＋ New category…" and "＋ New subcategory…" in the rows
+    // of the review (#237). It adds the category (or the subcategory of the
+    // category of the row) and gives it to the row. A name that is already
+    // there (CategoryController refuses it, case-insensitive) gives the row
+    // that category or subcategory.
+    NewOptionDialog {
+        id: newRowOptionDialog
+        withColor: true
+
+        property int rowIndex: -1
+        property int categoryIndex: -1   // -1: a new category
+
+        function indexOfName(items, name) {
+            var wanted = name.toLowerCase()
+            for (var i = 0; i < items.length; ++i)
+                if (items[i].name.toLowerCase() === wanted)
+                    return i
+            return -1
+        }
+
+        function openForCategory(row) {
+            rowIndex = row
+            categoryIndex = -1
+            openWith(qsTr("New category"), qsTr("e.g. Health"), Theme.blue)
+        }
+        function openForSubcategory(row, catIndex) {
+            rowIndex = row
+            categoryIndex = catIndex
+            openWith(qsTr("New subcategory of “%1”").arg(CategoryController.categories[catIndex].name),
+                     qsTr("e.g. Pharmacy"), CategoryController.suggestSubcategoryColor(catIndex))
+        }
+
+        onOptionAccepted: (name, color) => {
+            if (categoryIndex < 0) {
+                CategoryController.addCategory(name, color)
+                var ci = indexOfName(CategoryController.categories, name)
+                if (ci >= 0)
+                    controller.setRowCategory(rowIndex, CategoryController.categories[ci].name)
+            } else {
+                CategoryController.addSubcategory(categoryIndex, name, color)
+                var subs = CategoryController.categories[categoryIndex].subcategories
+                var si = indexOfName(subs, name)
+                if (si >= 0)
+                    controller.setRowSubcategory(rowIndex, subs[si].name)
+            }
+        }
     }
 }

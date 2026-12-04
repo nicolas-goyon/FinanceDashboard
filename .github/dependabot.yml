@@ -1,4 +1,4 @@
-# Keeps the actions used by .github/workflows/ci.yml current. Pinned major tags
+# Keeps the actions used by .github/workflows/ci.yml and .github/actions current. Pinned major tags
 # (@v4) already pick up patch fixes, but a new major — say actions/checkout@v5 —
 # needs a deliberate change, and this raises a PR for it instead of letting the
 # pipeline quietly rot until an old runner image is retired.
@@ -9,12 +9,24 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: "/"
+    # "/" is .github/workflows. The second path is the composite actions of
+    # this repository (setup-qt uses jurplel/install-qt-action), which "/"
+    # does not cover (#88).
+    directories:
+      - "/"
+      - "/.github/actions/*"
     # Gitflow: dependency updates are changes like any other, so they go
     # into develop and ship with the next release.
     target-branch: "develop"
     schedule:
       interval: monthly
+    # upload-artifact and download-artifact move in one pull request: a job
+    # of one run uploads, and the release job of the same run downloads.
+    groups:
+      artifacts:
+        patterns:
+          - "actions/upload-artifact"
+          - "actions/download-artifact"
     commit-message:
       prefix: "ci"
     labels:

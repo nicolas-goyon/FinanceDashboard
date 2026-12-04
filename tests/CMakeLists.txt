@@ -7,8 +7,8 @@
 #   tools/predictor_selftest.cpp is the existing hand-run sanity harness for
 #   src/predict/ — its own main(), prints one PASS/FAIL line per check and exits
 #   non-zero if any failed, which is exactly the contract CTest wants. It stays
-#   where it is (README, TODO.md and version.md all point at that path); this
-#   file just gives it a build target and a test registration.
+#   where it is (README and version.md point at that path); this file just
+#   gives it a build target and a test registration.
 #
 #   The two src/predict/*.cpp files are compiled a second time here rather than
 #   shared with the app target through a library. That is deliberate: two small,
@@ -16,9 +16,8 @@
 #   target's structure untouched means enabling tests can't change how the
 #   shipped binary is built.
 #
-#   Replacing this with a real Qt Test case (TODO.md § no tests) means adding
-#   Test to the top-level find_package components and swapping the add_test()
-#   below for qt_add_test() — nothing else here changes.
+#   To replace it with a Qt Test case, as the tests below: make it a
+#   qt_add_executable() with Qt6::Test.
 
 add_executable(predictor_selftest
     ${CMAKE_SOURCE_DIR}/tools/predictor_selftest.cpp
@@ -239,8 +238,19 @@ set_tests_properties(calc_test PROPERTIES
 
 # qml_test
 #   The QML tests of tests/qml (Qt Quick Test): TableScrollView lets a vertical
-#   wheel over a wide table scroll the page. The tests import the components
-#   by path, so the app module is not needed.
+#   wheel over a wide table scroll the page; AddOptionComboBox and
+#   ColorComboBox have a last row "＋ New…" (#237); Sidebar keeps one category
+#   open at a time and shows a scroll bar in a small window (#241).
+#
+#   A test imports the components with `import FinanceDashboard`: a copy of
+#   qml/components/*.qml in the build folder (qml_modules/FinanceDashboard),
+#   with a qmldir that declares Theme as a singleton. An import by path (as
+#   tst_tablescrollview.qml does) does not read `pragma Singleton`, so in such
+#   an import `Theme.<colour>` is undefined. The copy has no C++ type of the
+#   app: test only the components that do not use a controller.
+#   configure_file() copies again a component that changed; CONFIGURE_DEPENDS
+#   runs CMake again when a component is added or removed.
+#   QT_QUICK_CONTROLS_STYLE=Basic: the style of the app (main.cpp).
 
 find_package(Qt6 REQUIRED COMPONENTS QuickTest)
 
@@ -248,10 +258,26 @@ qt_add_executable(qml_test qml_test_main.cpp)
 target_link_libraries(qml_test PRIVATE Qt6::QuickTest Qt6::Quick)
 set_target_properties(qml_test PROPERTIES WIN32_EXECUTABLE OFF)
 
-add_test(NAME qml_test COMMAND qml_test -input ${CMAKE_CURRENT_SOURCE_DIR}/qml)
+set(FD_TEST_QML_MODULES "${CMAKE_CURRENT_BINARY_DIR}/qml_modules")
+set(fd_test_module_dir "${FD_TEST_QML_MODULES}/FinanceDashboard")
+file(GLOB fd_test_components CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/qml/components/*.qml")
+set(fd_test_qmldir "module FinanceDashboard\n")
+foreach(component IN LISTS fd_test_components)
+    get_filename_component(type_name "${component}" NAME_WE)
+    configure_file("${component}" "${fd_test_module_dir}/${type_name}.qml" COPYONLY)
+    if(type_name STREQUAL "Theme")
+        string(APPEND fd_test_qmldir "singleton ${type_name} 1.0 ${type_name}.qml\n")
+    else()
+        string(APPEND fd_test_qmldir "${type_name} 1.0 ${type_name}.qml\n")
+    endif()
+endforeach()
+file(WRITE "${fd_test_module_dir}/qmldir" "${fd_test_qmldir}")
+
+add_test(NAME qml_test
+    COMMAND qml_test -input ${CMAKE_CURRENT_SOURCE_DIR}/qml -import ${FD_TEST_QML_MODULES})
 set_tests_properties(qml_test PROPERTIES
     TIMEOUT 120
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Basic"
 )
 
 # Every test target, so that CI and a local build need one target name:

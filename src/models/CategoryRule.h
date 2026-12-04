@@ -6,8 +6,8 @@
 // ── Data::CategoryRule ────────────────────────────────────────────────────────
 //
 // A user-authored "always categorize labels like X as Y" rule — the top rung
-// of the category-prediction cascade (see docs/category-prediction.md and
-// src/predict/CategoryPredictor.h). Mirrors the row shape of the
+// of the category-prediction cascade (see
+// src/predict/CategoryPredictor.h and ARCHITECTURE.MD § Category rules). Mirrors the row shape of the
 // `category_rules` table (db/tables/CategoryRulesTable.h).
 //
 // `pattern` is a **normalized merchant key**, not a raw label and not a

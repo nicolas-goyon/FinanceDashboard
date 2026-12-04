@@ -28,12 +28,17 @@ database").
 ## Directory map
 
 ```
-qml/Main.qml          The window, the sidebar and the navigation (currentViewId).
+qml/Main.qml          The window, the list of sidebar categories and the navigation (currentViewId).
 qml/pages/            One file for each page. Display only.
 qml/components/       Shared QML components (ChartCard, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`).
+qml/components/Sidebar.qml  The sidebar: one category open at a time (the category of the current
+                      view), and a scroll bar in a small window. SidebarCategory.qml is one entry.
 qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
-                      import review ("＋ New account") use it.
+                      import review ("＋ New account…" in the target account list) use it.
+qml/components/AddOptionComboBox.qml  A ComboBox with a last row "＋ New…" (see § Drop-down lists).
+                      AddOptionPopup.qml is its popup; ColorComboBox uses it too.
+                      NewOptionDialog.qml is the dialog of the row (a name, and a colour).
 qml/components/TableScrollView.qml  The ScrollView of a wide table in a page: a vertical wheel
                       scrolls the page, a sideways wheel scrolls the table.
 src/controllers/      One subfolder for each domain. One controller class for each page.
@@ -48,7 +53,9 @@ src/update/           Release list, versions and SHA256SUMS parsing, with no net
 src/startup/          Start-up checks (StartupChecks) and the QML network block (LocalOnlyNetwork).
 src/utils/            Money, AccountHashing and other helpers.
 tests/                The CTest suites. tests/CMakeLists.txt has one comment for each test.
-tests/qml/            The QML tests (Qt Quick Test, run by qml_test).
+tests/qml/            The QML tests (Qt Quick Test, run by qml_test). A test imports the components
+                      with `import FinanceDashboard`: a copy of qml/components with Theme as a
+                      singleton (tests/CMakeLists.txt), with no C++ type of the app.
 i18n/                 The translations (financedashboard_fr.ts). See § Text and language rule.
 tools/                version.py, release_flow.py, Docker wrappers, requirement checks, analyzers.
 launcher/             The start-up launcher (Windows exe, Linux script).
@@ -79,6 +86,25 @@ of an import (`SnapshotImportController`, `QtConcurrent::run`, #52):
 4. Before the rows get the result, the controller emits `predictionsAboutToBeApplied()`. The
    page then gives the text of a focused NAME field to `setRowName()`. This is necessary because
    the new rows replace the field.
+
+### Drop-down lists
+
+A list of things that are simple to make (a name, and sometimes a colour) has a last row
+"＋ New…" (#237): use `AddOptionComboBox`, or `ColorComboBox` with `addText`.
+
+- The row is the `footer` of the ListView of the popup (`AddOptionPopup.qml`), not an item of the
+  model. So the model, `count` and `currentIndex` do not change, and a click on the row does not
+  emit `activated`. The list also opens when the model is empty.
+- A click closes the list and emits `addRequested()`. The page opens `NewOptionDialog` (or the
+  account form for an account), calls the controller to add the item, then selects it. The
+  controllers refuse a name that is already in the list (case-insensitive): the page then
+  selects that item.
+- These lists have the row: the account type and the account category (account form); the
+  category and the subcategory (each row of the import review, and the edit dialog of a
+  transaction); the target account (import review, it opens the account form).
+- Keep a plain `ComboBox` for a fixed list (currency, language, update channel, import template,
+  month) and for a list that selects an existing item to show or change (the account selectors
+  of the Transactions, Account Details and Database Management pages).
 
 ## Add a page
 
@@ -184,6 +210,17 @@ database, the files and the logs must see nothing more than the user sees in the
   category is deleted.
 - A subcategory gets a shade of the colour of its category: the same hue, another HSL
   lightness, from 95 to 215, and no two shades the same.
+- `Data::defaultAccountTypes()` and `Data::defaultAccountCategories()`
+  (`src/models/DefaultAccounts.h`) are the one list of the default account types (CCP,
+  Livret A, LDDS, PEL, Assurance Vie, PEA, CTO, Other; not translated) and account categories
+  (Day-to-day, Savings, Investments, Urgent savings; context `DefaultAccountCategories`). The
+  first run, the mock data and the account resets use them.
+- The same page has the account type and account category resets (#239): "Reset to defaults"
+  and "Remove all" for each list (`Database::replaceAccountTypes()` /
+  `replaceAccountCategories()`, one SQL transaction each). The accounts store the names as
+  text: an account keeps its type (or category) when that name is in the new list, else it gets
+  none. The status tells how many accounts changed. The demo accounts of the first run have no
+  reset: "Reset to Mock Data" writes them again with everything else.
 
 ### Copy of the prod database (Test app)
 
@@ -434,7 +471,7 @@ reason.
 
 | Topic | Where |
 |---|---|
-| Navigation (`currentViewId`, sidebar, overlay pages) | `qml/Main.qml` (comments at the top) |
+| Navigation (`currentViewId`, sidebar, overlay pages) | `qml/Main.qml` (comments at the top), `qml/components/Sidebar.qml` |
 | Statement import, review and report | `src/controllers/dataentry/SnapshotImportController.h`, `qml/pages/ImportSnapshotPage.qml`, `src/import/` |
 | Category prediction | `src/predict/CategoryPredictor.h`, `src/predict/LabelNormalizer.h` |
 | Categories, accounts, account types | `src/controllers/dataentry/CategoryController.h`, `AccountController.h` |
@@ -457,7 +494,7 @@ reason.
   before you make a branch or a pull request.
 - `PROJECT.md`: the product specification (pages, charts, features). Read it before you add a
   feature.
-- `TODO.md`: known limitations, bugs and clean-ups.
+- `TODO.md`: a pointer to the issue tracker, which has the backlog.
 - `version.md`: the changelog. `tools/version.py` generates it from `version.json`. Do not edit
   it by hand.
 - `LICENSE`: MIT. The Windows setup also shows it.

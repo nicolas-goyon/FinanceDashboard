@@ -150,8 +150,6 @@ QVariantMap SnapshotImportController::statementInfo() const
     return QVariantMap{
         { "holderName",         m_statement.accountHolderName.isEmpty() ? QStringLiteral("—") : m_statement.accountHolderName },
         { "accountName",        m_statement.accountName.isEmpty()       ? QStringLiteral("—") : m_statement.accountName },
-        { "clientCode",         maskedTail(m_statement.clientCode) },
-        { "accountNumber",      maskedTail(m_statement.accountNumber) },
         { "iban",               maskedTail(m_statement.iban) },
         { "bic",                m_statement.bic.isEmpty()               ? QStringLiteral("—") : m_statement.bic },
         // The one-byte tag of the account — see AccountHashing::compute(). Empty IBAN → "—".
@@ -184,7 +182,6 @@ QVariantList SnapshotImportController::transactionRows() const
         const Data::ImportedTransaction& transaction = m_statement.transactions.at(i);
         rows.append(QVariantMap{
             { "index",             i },
-            { "confirmationDate",  Fmt::dateOrDash(transaction.confirmationDate) },
             { "operationDate",     Fmt::dateOrDash(transaction.operationDate) },
             { "name",               transaction.name },
             { "description",       transaction.description },
@@ -344,7 +341,7 @@ void SnapshotImportController::parseFile(const QUrl& fileUrl, const QString& tem
     emit logChanged();
 
     if (m_lastParseFailed) {
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Import failed — see the log for details"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not import the file. See the import log."));
     } else {
         setStatus(StatusMessage::Level::Success, tr("✓  Parsed %1 transaction(s) from %2")
                        .arg(m_statement.transactions.size())
@@ -436,7 +433,7 @@ int SnapshotImportController::matchAccountIndex(const QVariantList& accounts) co
 {
     // Sole match path: compare the statement's fingerprint against each
     // candidate account's *stored* hashes list (account_hashes table, via
-    // AccountController — see § Account Management). Never raw IBAN/BIC/
+    // AccountController). Never raw IBAN/BIC/
     // account-number comparisons — accounts don't store those (the app
     // keeps the fingerprint only, see AccountHashing.h), so an account only
     // ever matches if it has actually been linked (see
@@ -506,7 +503,7 @@ void SnapshotImportController::reset()
     emit reportChanged();
 }
 
-// ── Category prediction (see docs/category-prediction.md) ─────────────────────
+// ── Category prediction ─────────────────────
 
 void SnapshotImportController::retrainPredictor()
 {
@@ -679,7 +676,7 @@ bool SnapshotImportController::rememberRowAsRule(int row)
     const QString rowSubcategory = m_statement.transactions.at(row).subcategory;
 
     if (rowCategory.isEmpty()) {
-        setStatus(StatusMessage::Level::Warning, tr("⚠  Pick a category for this row first, then teach it as a rule"));
+        setStatus(StatusMessage::Level::Warning, tr("⚠  Select a category for this row. Then make the rule."));
         return false;
     }
 
@@ -694,7 +691,7 @@ bool SnapshotImportController::rememberRowAsRule(int row)
     }
 
     if (Database::instance().addCategoryRule(pattern, rowCategory, rowSubcategory) < 0) {
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Failed to save the rule — see application log"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not save the rule. See the application log."));
         return false;
     }
 
@@ -750,7 +747,7 @@ QVariantMap SnapshotImportController::evaluatePredictor()
 bool SnapshotImportController::save(int accountId, const QString& accountLabel)
 {
     if (accountId < 0) {
-        setStatus(StatusMessage::Level::Warning, tr("⚠  Please select an account before saving"));
+        setStatus(StatusMessage::Level::Warning, tr("⚠  Select an account before you save."));
         return false;
     }
     // The rows get their suggestions in the worker thread (#52): a save now
@@ -794,13 +791,11 @@ bool SnapshotImportController::save(int accountId, const QString& accountLabel)
 
     // Auto-link: if this statement has a computable fingerprint, store it
     // for the chosen account (source "auto") unless it is already there —
-    // future imports of the same account then auto-match (see § Statement
-    // Import / § Account Management in ARCHITECTURE.MD).
+    // future imports of the same account then auto-match.
     //
     // "Remember the start and end amount from the CSV" (product request) —
     // the statement's own declared balanceStart/balanceEnd become balance
-    // checkpoints, same mechanism as manually-added ones (see § Balance
-    // Checkpoints), so both this import's own reconciliation-check-1 next
+    // checkpoints, same mechanism as manually-added ones, so both this import's own reconciliation-check-1 next
     // time and the Account History line chart have a real anchor even
     // before the user ever opens Manage Accounts to add one by hand.
     //
@@ -842,7 +837,7 @@ bool SnapshotImportController::save(int accountId, const QString& accountLabel)
     int inserted = 0;
     if (!Database::instance().saveImport(accountId, newRows, hash, statementCheckpointsToAdd(accountId),
                                          &inserted, legacyHash)) {
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not save the import. Nothing was saved — see application log"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not save the import. The app saved nothing. See the application log."));
         return false;
     }
     if (inserted != newRows.size()) {

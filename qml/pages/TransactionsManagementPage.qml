@@ -3,13 +3,13 @@ import QtQuick.Layouts
 
 // ── Transactions — sidebar landing page ───────────────────────────────────────
 // Category renamed from "Transactions Management" to "Transactions"
-// (2026-07-18, see ARCHITECTURE.MD § Transactions), and before that from
+// (2026-07-18), and before that from
 // "Data Entry". All real functionality lives in this category's three
-// sidebar actions — "Import Transactions" (ImportSnapshotPage.qml, see §
-// Statement Import), "Categories & Subcategories" (CategoriesManagePage.qml,
-// see § Category Management, renamed from "Manage Categories" in the same
-// pass), and "View & Edit Transactions" (AccountTransactionsPage.qml, moved
-// here from Account Management in the same pass — see § Account Management)
+// sidebar actions — "Import Transactions" (ImportSnapshotPage.qml),
+// "Categories & Subcategories" (CategoriesManagePage.qml, renamed from
+// "Manage Categories" in the same pass), and "View & Edit Transactions"
+// (AccountTransactionsPage.qml, moved here from Account Management in the
+// same pass)
 // — so this landing page stays a minimal placeholder rather than mock
 // content. Backing QML file/type name kept as TransactionsManagementPage —
 // only the label changed, same "label ≠ file/type name" precedent as

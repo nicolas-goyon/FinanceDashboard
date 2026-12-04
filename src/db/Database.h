@@ -1,8 +1,6 @@
 #ifndef FINANCEDASHBOARD_DB_DATABASE_H
 #define FINANCEDASHBOARD_DB_DATABASE_H
 
-#include "db/tables/SnapshotsTable.h"
-#include "db/tables/AssetEntriesTable.h"
 #include "db/tables/CategoriesTable.h"
 #include "db/tables/SubcategoriesTable.h"
 #include "db/tables/AccountsTable.h"
@@ -14,6 +12,7 @@
 #include "db/tables/CategoryRulesTable.h"
 #include "db/tables/SettingsTable.h"
 #include "models/Category.h"
+#include "models/DefaultAccounts.h"
 #include "models/DefaultCategories.h"
 #include "models/CategoryRule.h"
 #include "models/Account.h"
@@ -34,8 +33,8 @@
 // ── Database ──────────────────────────────────────────────────────────────────
 //
 // Singleton that owns the SQLite connection and orchestrates the table
-// classes.  All SQL lives in the table classes; Database only manages
-// connection lifetime and cross-table operations (transactions).
+// classes. The SQL of one table lives in its table class. Database has the
+// connection, the schema upgrades and the operations on several tables.
 //
 // Call Database::instance().open(path) once in main() before any tab runs.
 
@@ -72,7 +71,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 9;
+    static constexpr int kSchemaVersion = 10;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -83,37 +82,15 @@ public:
     // to another account were removed, what happened to the category rules).
     [[nodiscard]] QString upgradeReport() const { return m_upgradeReport; }
 
-    // ── Table accessors (for future direct use by specialised services) ────────
-    SnapshotsTable&         snapshots()             { return m_snapshots; }
-    AssetEntriesTable&      assetEntries()          { return m_assetEntries; }
-    CategoriesTable&        categoriesTable()       { return m_categoriesTable; }
-    SubcategoriesTable&     subcategoriesTable()    { return m_subcategoriesTable; }
-    AccountsTable&          accountsTable()         { return m_accountsTable; }
-    AccountHashesTable&     accountHashesTable()    { return m_accountHashesTable; }
-    AccountCategoriesTable& accountCategoriesTable(){ return m_accountCategoriesTable; }
-    AccountTypesTable&      accountTypesTable()     { return m_accountTypesTable; }
+    // The transactions table, for a test that writes a row directly.
     TransactionsTable&      transactionsTable()     { return m_transactionsTable; }
-    AccountBalanceCheckpointsTable& balanceCheckpointsTable() { return m_balanceCheckpointsTable; }
-    CategoryRulesTable&     categoryRulesTable()    { return m_categoryRulesTable; }
 
-    // Raw Qt database handle — needed by QSqlTableModel.
+    // Raw Qt database handle, for the tests.
     [[nodiscard]] QSqlDatabase sqlDatabase() const  { return m_db; }
 
     // ── High-level operations ─────────────────────────────────────────────────
 
-    // Insert or replace the snapshot for its date (runs in a transaction).
-    bool saveSnapshot(const Data::FinancialSnapshot& snapshot);
-
-    // Load the snapshot for a specific date, or nullopt if none exists.
-    [[nodiscard]] std::optional<Data::FinancialSnapshot> loadSnapshot(const QDate& date) const;
-
-    // Load the most recently stored snapshot, or nullopt.
-    [[nodiscard]] std::optional<Data::FinancialSnapshot> loadLatestSnapshot() const;
-
-    // All stored dates, newest first.
-    [[nodiscard]] QVector<QDate> listDates() const;
-
-    // ── Categories (see ARCHITECTURE.MD § Category Management) ─────────────────
+    // ── Categories ─────────────────
 
     // Every category, insertion order, with its subcategories populated.
     [[nodiscard]] QVector<Data::Category> loadCategories() const;
@@ -132,15 +109,14 @@ public:
     bool setSubcategoryColor(int subcategoryId, const QString& color);
     bool removeSubcategory(int subcategoryId);
 
-    // ── Accounts (see ARCHITECTURE.MD § Account Management) ─────────────────────
+    // ── Accounts ─────────────────────
 
     // Every account, insertion order, with its hashes populated.
     [[nodiscard]] QVector<Data::Account> loadAccounts() const;
 
     // Returns the new account's row id, or -1 on failure (DB not open, or a
     // UNIQUE(name) violation — callers check for duplicate names first). No
-    // iban/bic/number params — deliberately not stored (product decision,
-    // see § Account Management).
+    // iban/bic/number params — deliberately not stored (product decision).
     int  addAccount(const QString& name, const QString& type, const QString& category,
                      const QString& currency, const QString& notes);
     bool updateAccount(int accountId, const QString& name, const QString& type, const QString& category,
@@ -184,7 +160,7 @@ public:
     bool renameAccountType(int typeId, const QString& newName);
     bool removeAccountType(int typeId);
 
-    // ── Transactions (persisted, categorized — see § Statement Import) ──────────
+    // ── Transactions (persisted, categorized) ───────────────────────────────────
 
     // Appends every transaction in the batch to `accountId` (does not clear
     // existing rows — see TransactionsTable::insertBatch()).
@@ -213,7 +189,7 @@ public:
     bool updateTransaction(const Data::Transaction& tx);
     // Deletes every transaction for `accountId` but leaves the account and
     // its hashes/checkpoints in place — the "Clear transactions" action on
-    // Database Management (see ARCHITECTURE.MD § Database Management),
+    // Database Management,
     // distinct from removeAccount()'s full cascade below.
     bool clearTransactionsForAccount(int accountId);
     // Last transaction of `accountId` booked on or before `date` — see
@@ -242,8 +218,7 @@ public:
     // not a transfer any more.
     bool setInternalTransfer(int transactionId, bool on);
 
-    // ── Category rules (top rung of category prediction — see
-    //    docs/category-prediction.md) ─────────────────────────────────────────
+    // ── Category rules (top rung of category prediction) ─────────────────────────────────────────
 
     [[nodiscard]] QVector<Data::CategoryRule> loadCategoryRules() const;
     // "Teach or re-teach": if a rule already exists for this (already
@@ -254,10 +229,11 @@ public:
     // instead of leaving two contradictory ones for the predictor to pick
     // between. Returns -1 on failure or if pattern/category is empty.
     int  addCategoryRule(const QString& pattern, const QString& category, const QString& subcategory);
+    // No page calls it yet: it is for the page that will list and remove the
+    // rules (#249).
     bool removeCategoryRule(int ruleId);
 
-    // ── Balance checkpoints (the "magic number" anchor points — see
-    //    ARCHITECTURE.MD § Balance Checkpoints) ──────────────────────────────
+    // ── Balance checkpoints (the "magic number" anchor points) ──────────────────────────────
 
     [[nodiscard]] QVector<Data::AccountBalanceCheckpoint> loadBalanceCheckpoints(int accountId) const;
     // Returns the new checkpoint's row id, or -1 on failure.
@@ -281,7 +257,7 @@ public:
     // again. Returns false then (lastError() tells why).
     bool writeDefaults(Defaults set, const std::function<bool()>& write);
 
-    // ── Whole-database reset (see ARCHITECTURE.MD § Database Management) ────────
+    // ── Whole-database reset ────────
     // Drops every table this app owns and recreates them empty, in one
     // transaction. Intended for DatabaseManagementController — lets the
     // developer/user wipe the SQLite file back to a blank slate without
@@ -303,6 +279,14 @@ public:
         int removedRules = 0;
     };
     bool replaceCategories(const QVector<Data::DefaultCategory>& categories, CategoryResetStats& stats);
+
+    // ── Account type and account category resets (Database management, #239) ──
+    // Replace every account type (or account category) with `types` (or
+    // `categories`; empty: none at all), in one SQL transaction. An account
+    // keeps its type (or category) when that name is in the new list; else it
+    // has none. `clearedAccounts`: the number of accounts that changed.
+    bool replaceAccountTypes(const QStringList& types, int& clearedAccounts);
+    bool replaceAccountCategories(const QVector<Data::DefaultAccountCategory>& categories, int& clearedAccounts);
 
     // ── Copy of another database (the Test app, #130) ──────────────────────────
     // Replaces the open database with a copy of the database at `sourcePath`
@@ -356,6 +340,7 @@ private:
         int  cleanedRows = 0;               // step 7: rows with a bank identifier removed
         int  removedAccountHashes = 0;      // step 7: the 64-character hashes of the IBAN
         int  removedIdentifierRules = 0;    // step 7: category rules whose pattern held an identifier
+        int  removedSnapshotRows = 0;       // step 10: rows of the removed snapshots / asset_entries tables
     };
     // The iban / bic / number columns that the accounts table still has.
     [[nodiscard]] QStringList accountNumberColumns() const;
@@ -378,6 +363,7 @@ private:
     bool migrateTo7(UpgradeStats& stats); // privacy: no bank identifier, one-byte account tags (#203, #204)
     bool migrateTo8(UpgradeStats& stats); // accounts.in_net_worth (#206)
     bool migrateTo9(UpgradeStats& stats); // transactions.transfer_id (#207)
+    bool migrateTo10(UpgradeStats& stats); // the snapshots and asset_entries tables are removed (#112)
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
@@ -408,8 +394,6 @@ private:
     QString                 m_lastError;
     QString                 m_upgradeReport;
     OpenError               m_openError = OpenError::None;
-    SnapshotsTable          m_snapshots;
-    AssetEntriesTable       m_assetEntries;
     CategoriesTable         m_categoriesTable;
     SubcategoriesTable      m_subcategoriesTable;
     AccountsTable           m_accountsTable;

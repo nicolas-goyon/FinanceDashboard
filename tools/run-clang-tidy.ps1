@@ -8,9 +8,10 @@
     AUTORCC/qml-registration generated files under the build directory,
     which are not useful to lint and are already silenced separately when
     ENABLE_CLANG_TIDY is used at build time - see CMakeLists.txt and
-    ARCHITECTURE.MD "Static Analysis" section).
+    README.md "Static analysis" section).
 
-    Plain text output to the console - no HTML report. This script is
+    Plain text output to the console - no HTML report. The exit code is 1
+    when clang-tidy reported a warning or an error, and 0 when it did not. This script is
     independent of the ENABLE_CLANG_TIDY CMake option; use whichever fits
     your workflow (or both).
 
@@ -29,8 +30,8 @@
     ./tools/run-clang-tidy.ps1 -BuildDir cmake-build-release
 
 .NOTES
-    Requires clang-tidy on PATH (install LLVM - see ARCHITECTURE.MD
-    "Static Analysis" section for the Windows install steps). Not yet
+    Requires clang-tidy on PATH (install LLVM - see README.md
+    "Static analysis" section). Not yet
     verified end-to-end against this project's actual MinGW
     compile_commands.json - if clang-tidy errors out parsing MinGW-specific
     flags, report it so the
@@ -93,12 +94,16 @@ foreach ($file in $files) {
     if ($Checks) { $argList += "-checks=$Checks" }
     $argList += $file
 
-    & clang-tidy @argList
+    # clang-tidy writes its findings to stdout, and its exit code is 0 when it
+    # has only warnings. So look at the text too.
+    & clang-tidy @argList | Tee-Object -Variable fileOutput
     if ($LASTEXITCODE -ne 0) { $failed = $true }
+    if (($fileOutput | Out-String) -match 'warning:|error:') { $failed = $true }
 }
 
 if ($failed) {
     Write-Host "`nclang-tidy reported issues (see above)." -ForegroundColor Red
-} else {
-    Write-Host "`nclang-tidy finished with no issues reported." -ForegroundColor Green
+    exit 1
 }
+Write-Host "`nclang-tidy finished with no issues reported." -ForegroundColor Green
+exit 0
