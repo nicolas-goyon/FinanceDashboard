@@ -341,7 +341,7 @@ void SnapshotImportController::parseFile(const QUrl& fileUrl, const QString& tem
     emit logChanged();
 
     if (m_lastParseFailed) {
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Import failed — see the log for details"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not import the file. See the import log."));
     } else {
         setStatus(StatusMessage::Level::Success, tr("✓  Parsed %1 transaction(s) from %2")
                        .arg(m_statement.transactions.size())
@@ -676,7 +676,7 @@ bool SnapshotImportController::rememberRowAsRule(int row)
     const QString rowSubcategory = m_statement.transactions.at(row).subcategory;
 
     if (rowCategory.isEmpty()) {
-        setStatus(StatusMessage::Level::Warning, tr("⚠  Pick a category for this row first, then teach it as a rule"));
+        setStatus(StatusMessage::Level::Warning, tr("⚠  Select a category for this row. Then make the rule."));
         return false;
     }
 
@@ -691,7 +691,7 @@ bool SnapshotImportController::rememberRowAsRule(int row)
     }
 
     if (Database::instance().addCategoryRule(pattern, rowCategory, rowSubcategory) < 0) {
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Failed to save the rule — see application log"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not save the rule. See the application log."));
         return false;
     }
 
@@ -747,7 +747,7 @@ QVariantMap SnapshotImportController::evaluatePredictor()
 bool SnapshotImportController::save(int accountId, const QString& accountLabel)
 {
     if (accountId < 0) {
-        setStatus(StatusMessage::Level::Warning, tr("⚠  Please select an account before saving"));
+        setStatus(StatusMessage::Level::Warning, tr("⚠  Select an account before you save."));
         return false;
     }
     // The rows get their suggestions in the worker thread (#52): a save now
@@ -837,7 +837,7 @@ bool SnapshotImportController::save(int accountId, const QString& accountLabel)
     int inserted = 0;
     if (!Database::instance().saveImport(accountId, newRows, hash, statementCheckpointsToAdd(accountId),
                                          &inserted, legacyHash)) {
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not save the import. Nothing was saved — see application log"));
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not save the import. The app saved nothing. See the application log."));
         return false;
     }
     if (inserted != newRows.size()) {

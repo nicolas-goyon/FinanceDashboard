@@ -214,7 +214,6 @@ qt_add_executable(FinanceDashboard
 # here would give the app two entry points. It is no longer hand-run only:
 # tests/CMakeLists.txt builds it as its own target and registers it with CTest
 # (`cmake -DFD_BUILD_TESTS=ON`, then `ctest`), and CI runs it on every push.
-# Turning it into a proper Qt Test case is still the plan — see TODO.md.
 
 # ── QML module — controllers (QML_ELEMENT) + QML UI ───────────────────────────
 # Theme.qml is a QML singleton (`pragma Singleton`): every colour of the QML (#79).
