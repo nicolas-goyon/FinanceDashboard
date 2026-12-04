@@ -1,8 +1,6 @@
 #ifndef FINANCEDASHBOARD_DB_DATABASE_H
 #define FINANCEDASHBOARD_DB_DATABASE_H
 
-#include "db/tables/SnapshotsTable.h"
-#include "db/tables/AssetEntriesTable.h"
 #include "db/tables/CategoriesTable.h"
 #include "db/tables/SubcategoriesTable.h"
 #include "db/tables/AccountsTable.h"
@@ -73,7 +71,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 9;
+    static constexpr int kSchemaVersion = 10;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -91,18 +89,6 @@ public:
     [[nodiscard]] QSqlDatabase sqlDatabase() const  { return m_db; }
 
     // ── High-level operations ─────────────────────────────────────────────────
-
-    // Insert or replace the snapshot for its date (runs in a transaction).
-    bool saveSnapshot(const Data::FinancialSnapshot& snapshot);
-
-    // Load the snapshot for a specific date, or nullopt if none exists.
-    [[nodiscard]] std::optional<Data::FinancialSnapshot> loadSnapshot(const QDate& date) const;
-
-    // Load the most recently stored snapshot, or nullopt.
-    [[nodiscard]] std::optional<Data::FinancialSnapshot> loadLatestSnapshot() const;
-
-    // All stored dates, newest first.
-    [[nodiscard]] QVector<QDate> listDates() const;
 
     // ── Categories ─────────────────
 
@@ -354,6 +340,7 @@ private:
         int  cleanedRows = 0;               // step 7: rows with a bank identifier removed
         int  removedAccountHashes = 0;      // step 7: the 64-character hashes of the IBAN
         int  removedIdentifierRules = 0;    // step 7: category rules whose pattern held an identifier
+        int  removedSnapshotRows = 0;       // step 10: rows of the removed snapshots / asset_entries tables
     };
     // The iban / bic / number columns that the accounts table still has.
     [[nodiscard]] QStringList accountNumberColumns() const;
@@ -376,6 +363,7 @@ private:
     bool migrateTo7(UpgradeStats& stats); // privacy: no bank identifier, one-byte account tags (#203, #204)
     bool migrateTo8(UpgradeStats& stats); // accounts.in_net_worth (#206)
     bool migrateTo9(UpgradeStats& stats); // transactions.transfer_id (#207)
+    bool migrateTo10(UpgradeStats& stats); // the snapshots and asset_entries tables are removed (#112)
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
@@ -406,8 +394,6 @@ private:
     QString                 m_lastError;
     QString                 m_upgradeReport;
     OpenError               m_openError = OpenError::None;
-    SnapshotsTable          m_snapshots;
-    AssetEntriesTable       m_assetEntries;
     CategoriesTable         m_categoriesTable;
     SubcategoriesTable      m_subcategoriesTable;
     AccountsTable           m_accountsTable;

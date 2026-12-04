@@ -31,7 +31,6 @@
 #include "models/DefaultAccounts.h"
 #include "models/DefaultCategories.h"
 #include "models/Account.h"
-#include "models/AssetEntry.h"
 #include "models/Category.h"
 #include "models/CategoryRule.h"
 #include "models/Transaction.h"

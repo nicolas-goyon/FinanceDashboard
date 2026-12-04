@@ -137,6 +137,7 @@ private slots:
     void version4HashesAreRemoved();
     void version6BankIdentifiersAreRemoved();
     void version5RulesAreNormalizedAgain();
+    void version9SnapshotTablesAreRemoved();
 
 private:
     // Runs SQL on `path` through its own connection, then closes it.
@@ -847,6 +848,56 @@ void DbMigrationTest::version5RulesAreNormalizedAgain()
     }
     query.finish();
     QCOMPARE(rows, expected);
+}
+
+void DbMigrationTest::version9SnapshotTablesAreRemoved()
+{
+    // A file of schema version 9 with the two tables of the first data model
+    // (#112), and rows in them, as a database from July 2026 can have.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v9.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    db.close();
+    execOn(path, {
+        QStringLiteral("CREATE TABLE snapshots (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT UNIQUE NOT NULL);"),
+        QStringLiteral("CREATE TABLE asset_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, snapshot_id INTEGER NOT NULL,"
+                       " category TEXT NOT NULL, name TEXT NOT NULL, value REAL NOT NULL);"),
+        QStringLiteral("INSERT INTO snapshots (date) VALUES ('2026-07-01');"),
+        QStringLiteral("INSERT INTO asset_entries (snapshot_id, category, name, value) VALUES"
+                       " (1, 'stocks', 'SECRETSTOCK', 1200.5), (1, 'etfs', 'SECRETETF', 800);"),
+        QStringLiteral("INSERT INTO accounts (name, type, category, currency, notes)"
+                       " VALUES ('Checking', 'CCP', '', 'EUR', '');"),
+        QStringLiteral("PRAGMA user_version = 9;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    const QString tables = QStringLiteral("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'"
+                                          " AND name IN ('snapshots', 'asset_entries');");
+    const QString report = db.upgradeReport();
+    db.close();
+    QCOMPARE(countOn(path, tables), 0);
+    // The other data stays.
+    QCOMPARE(countOn(path, QStringLiteral("SELECT COUNT(*) FROM accounts;")), 1);
+    // The report tells the number of rows (1 snapshot + 2 entries), and the
+    // log does not have their text (#205).
+    QVERIFY2(report.contains(QStringLiteral("were removed, with 3 row(s)")), qPrintable(report));
+    logHasNo({QStringLiteral("SECRETSTOCK"), QStringLiteral("SECRETETF")});
+
+    // The copy from before the upgrade keeps the two tables and their rows.
+    const QStringList copies = QDir(m_dir->path()).entryList({QStringLiteral("v9.backup-*.db")}, QDir::Files);
+    QCOMPARE(copies.size(), 1);
+    const QString backup = m_dir->filePath(copies.first());
+    QCOMPARE(countOn(backup, tables), 2);
+    QCOMPARE(countOn(backup, QStringLiteral("SELECT COUNT(*) FROM asset_entries;")), 2);
+
+    // A database made by this version never has the tables.
+    const QString fresh = m_dir->filePath(QStringLiteral("fresh10.db"));
+    QVERIFY2(db.open(fresh), qPrintable(db.lastError()));
+    QVERIFY(db.upgradeReport().isEmpty());
+    db.close();
+    QCOMPARE(countOn(fresh, tables), 0);
 }
 
 QTEST_GUILESS_MAIN(DbMigrationTest)

@@ -71,6 +71,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Status and start-up messages have one form (#114): a failure starts with "Could not …", the
   log is "the application log", and each sentence has one instruction ("Select a category for
   this row. Then make the rule."). The French texts follow.
+- Database schema version 10 (#112): the snapshots and asset_entries tables, from the first
+  data model, are removed, with the code that read them. The app did not use them. If they had
+  rows, the message of the upgrade gives their number, and the copy from before the upgrade
+  keeps them. After the upgrade, an older version of the app cannot open the database; it can
+  open the copy.
 
 ### Fixed
 - Sidebar (#241): one category is open at a time. The category of the current view opens, and
