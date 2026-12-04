@@ -7,8 +7,7 @@ import FinanceDashboard
 
 // ── Accounts Management — Account Management → "Manage Accounts" ─────────────
 // Add/edit/remove accounts and manage each account's stored hash
-// fingerprints (used to auto-match a statement import to an account — see
-// ARCHITECTURE.MD § Statement Import). Account *type*/*category* lists
+// fingerprints (used to auto-match a statement import to an account). Account *type*/*category* lists
 // themselves are managed on the separate "Account types & categories" page
 // (AccountTypesCategoriesPage.qml, also under Account Management) — this
 // page only picks from those lists per account, it doesn't CRUD them.
@@ -18,16 +17,14 @@ import FinanceDashboard
 // here show up immediately there too.
 //
 // No iban/bic/account-number fields anywhere on this page — the app does
-// not keep them (product decision, see ARCHITECTURE.MD § Account
-// Management).
+// not keep them (product decision).
 //
 // "Transactions" opens a full routed page (AccountTransactionsPage.qml), not
 // a modal — see viewTransactionsRequested() below and Main.qml's overlay
 // wiring.
 //
 // Built from the shared qml/components/ (PageHeader, GhostButton,
-// FormDialog, FormRow, ConfirmDialog, EmptyState, StatusBadge) — see
-// ARCHITECTURE.MD § Shared Components.
+// FormDialog, FormRow, ConfirmDialog, EmptyState, StatusBadge).
 
 Item {
     id: page
@@ -35,7 +32,7 @@ Item {
     signal closeRequested()
     // Emitted when "Transactions" is tapped on an account row; Main.qml
     // listens for this and swaps to the AccountTransactionsPage.qml overlay
-    // for that account (see § Sidebar Navigation → Overlay pages).
+    // for that account.
     signal viewTransactionsRequested(int accountIndex)
 
     // Bumped after every checkpoint add/remove so the "Balance checkpoints"
@@ -220,8 +217,7 @@ Item {
                                 }
                             }
 
-                            // Balance checkpoints row — the "magic number" anchor points
-                            // (see ARCHITECTURE.MD § Balance Checkpoints): "the balance of
+                            // Balance checkpoints row — the "magic number" anchor points: "the balance of
                             // this account was X on this date", used by statement-import
                             // reconciliation when full transaction history since account
                             // opening can't be imported.
@@ -352,8 +348,7 @@ Item {
     }
 
     // ── Add balance checkpoint dialog ─────────────────────────────────────────
-    // The "magic number" anchor point — see ARCHITECTURE.MD § Balance
-    // Checkpoints. No date-picker widget in this app yet (see Qt Graphs
+    // The "magic number" anchor point. No date-picker widget in this app yet (see Qt Graphs
     // examples/doc.qt.io — nothing to copy a pattern from), so the date is
     // plain "yyyy-MM-dd" text, parsed/validated in
     // AccountController::addBalanceCheckpoint().

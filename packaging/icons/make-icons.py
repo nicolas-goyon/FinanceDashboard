@@ -3,7 +3,7 @@
 
 The icon is drawn here rather than stored as a hand-made asset so it can be
 re-rendered at any size and stays in the project's own palette (Catppuccin
-Mocha, the same tokens as docs/styling.md). Run it after changing the design:
+Mocha, the same colours as qml/components/Theme.qml). Run it after changing the design:
 
     python packaging/icons/make-icons.py
 
@@ -13,8 +13,7 @@ Outputs, all committed:
                                 the .exe (app.rc)
     finance-dashboard-256.png   Linux — hicolor 256x256 app icon (.deb/AppImage),
                                 and the window icon (a Qt resource)
-    finance-dashboard-512.png   Linux/AppStream — high-DPI source
-    finance-dashboard-test*     the same three files for the Test app (#130):
+    finance-dashboard-test*     the same two files for the Test app (#130):
                                 the icon with an orange "TEST" band
 
 Needs Pillow (`pip install pillow`); nothing else in the build depends on it.
@@ -30,7 +29,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 OUT_DIR = Path(__file__).resolve().parent
 
-# Catppuccin Mocha — same palette as the app (docs/styling.md).
+# Catppuccin Mocha — same palette as the app.
 CRUST = (17, 17, 27)
 MANTLE = (24, 24, 37)
 SURFACE0 = (49, 50, 68)
@@ -140,7 +139,6 @@ def render(size: int, test: bool = False) -> Image.Image:
 
 def write_set(base: str, test: bool) -> None:
     render(256, test).save(OUT_DIR / f"{base}-256.png")
-    render(512, test).save(OUT_DIR / f"{base}-512.png")
     ico_sizes = [16, 24, 32, 48, 64, 128, 256]
     render(256, test).save(OUT_DIR / f"{base}.ico", format="ICO", sizes=[(s, s) for s in ico_sizes])
 

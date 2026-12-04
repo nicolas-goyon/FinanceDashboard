@@ -8,8 +8,7 @@ import QtQuick.Layouts
 // functionality lives in this category's two sidebar actions — "Manage
 // Accounts" (AccountsManagePage.qml) and "Account types & categories"
 // (AccountTypesCategoriesPage.qml) — so this landing page is a minimal
-// placeholder, same convention as TransactionsManagementPage.qml (see
-// ARCHITECTURE.MD § Account Management).
+// placeholder, same convention as TransactionsManagementPage.qml.
 
 Item {
     id: page

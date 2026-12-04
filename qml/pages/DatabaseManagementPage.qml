@@ -8,8 +8,7 @@ import FinanceDashboard
 // ── Database Management — own sidebar category, no sub-actions ───────────────
 // Lets the developer/user wipe the SQLite file back to a blank slate
 // ("Reset Database") or wipe-then-reseed a small demo dataset ("Reset to
-// Mock Data") — useful whenever the schema changes during development (see
-// ARCHITECTURE.MD § Database Management). Backed by
+// Mock Data") — useful whenever the schema changes during development. Backed by
 // DatabaseManagementController (one per page, not a QML_SINGLETON — no
 // state to keep alive). Both actions are destructive and irreversible, so
 // both are gated behind a confirmation dialog first — both dialogs use the
@@ -28,7 +27,7 @@ import FinanceDashboard
 // there only when prodDatabasePath is set (main.cpp → Main.qml, Test app only).
 //
 // Built from the shared qml/components/ (PageHeader, StatusBadge,
-// PillButton, ConfirmDialog) — see ARCHITECTURE.MD § Shared Components.
+// PillButton, ConfirmDialog).
 
 Item {
     id: page
@@ -350,7 +349,7 @@ Item {
             }
 
             // ── Per-account cleanup — remove specific data instead of wiping
-            //    everything (see ARCHITECTURE.MD § Database Management). "Clear
+            //    everything. "Clear
             //    transactions" leaves the account/hashes/checkpoints in place;
             //    "Delete account" reuses AccountController.removeAccount()'s
             //    existing cascade (hashes + transactions + balance checkpoints —

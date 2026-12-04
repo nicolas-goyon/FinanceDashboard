@@ -8,7 +8,7 @@ import QtQuick.Layouts
 // Categories, the Projects new-project dialog, the add-hash dialog). The
 // TextField recipe (bg #11111b, border #313244 / focus #89b4fa) was already
 // 100% consistent across every dialog before this was extracted — this just
-// removes the copy-paste. See ARCHITECTURE.MD § Shared Components.
+// removes the copy-paste.
 RowLayout {
     id: root
     spacing: 10
@@ -17,7 +17,6 @@ RowLayout {
     property real labelWidth: 70
     property alias text: field.text
     property alias placeholderText: field.placeholderText
-    property alias echoMode: field.echoMode
     property alias field: field
 
     Text {

@@ -7,7 +7,7 @@ import FinanceDashboard
 
 // ── Account Types & Categories — Account Management → "Account types & categories" ──
 // Manages the two classification lists accounts pick from (see
-// models/Account.h / ARCHITECTURE.MD § Account Management):
+// models/Account.h):
 //   - Account types (CCP, Livret A, Assurance Vie, …) — plain name, no color.
 //   - Account categories (Day-to-day, Savings, Investments, Urgent savings, …)
 //     — name + color (used for badges on AccountsManagePage.qml /
@@ -21,7 +21,7 @@ import FinanceDashboard
 //
 // Built from the shared qml/components/ (PageHeader, PillButton,
 // GhostButton, FormDialog, FormRow, ColorPickerRow, ConfirmDialog,
-// EmptyState) — see ARCHITECTURE.MD § Shared Components. The chip
+// EmptyState). The chip
 // edit/remove glyphs here used to be bare Text+TapHandler with no hover
 // feedback at all (unlike every other Edit/Remove button in the app);
 // GhostButton gives them the same hover affordance as everywhere else.

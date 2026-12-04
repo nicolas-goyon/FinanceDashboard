@@ -8,7 +8,7 @@ first — the runtime travels inside every package.
 | Platform | File | What it is |
 |---|---|---|
 | **Windows** | `FinanceDashboard-<version>-windows-x64.exe` | Setup. Installs for you only or for all users, with a Start-menu shortcut, an optional desktop shortcut and an uninstaller. To update, run the setup of a newer version: it updates the installed copy in place. |
-| Windows | `FinanceDashboard-<version>-windows-x64.zip` | Portable. Unzip anywhere and run `FinanceDashboard.exe`. Nothing is written outside the folder except the database. |
+| Windows | `FinanceDashboard-<version>-windows-x64.zip` | Portable. Unzip anywhere and run `FinanceDashboard.exe`. The app writes two things outside the folder: the database (see "Your data") and its settings (language, column widths, update check), in the registry under `HKEY_CURRENT_USER\Software\DataAnalysis`. |
 | **Linux** | `FinanceDashboard-<version>-linux-x86_64.AppImage` | Single file. `chmod +x` it, run it. Works across distributions. |
 | Linux | `finance-dashboard_<version>_amd64.deb` | Debian/Ubuntu: `sudo apt install ./finance-dashboard_<version>_amd64.deb`. Installs under `/opt`, adds a menu entry. |
 | Linux | `FinanceDashboard-<version>-linux-x86_64.tar.gz` | Portable. Extract and run `bin/FinanceDashboard`. |

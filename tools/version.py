@@ -34,7 +34,7 @@ before, just a different command:
     python tools/version.py summary "One line describing this version."
     python tools/version.py render        # refresh version.md
 
-No third-party dependencies — stdlib only, same as tools/generate_docs.py.
+No third-party dependencies — stdlib only.
 """
 
 from __future__ import annotations

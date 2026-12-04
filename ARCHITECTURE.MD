@@ -28,10 +28,12 @@ database").
 ## Directory map
 
 ```
-qml/Main.qml          The window, the sidebar and the navigation (currentViewId).
+qml/Main.qml          The window, the list of sidebar categories and the navigation (currentViewId).
 qml/pages/            One file for each page. Display only.
 qml/components/       Shared QML components (ChartCard, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`).
+qml/components/Sidebar.qml  The sidebar: one category open at a time (the category of the current
+                      view), and a scroll bar in a small window. SidebarCategory.qml is one entry.
 qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
                       import review ("＋ New account…" in the target account list) use it.
 qml/components/AddOptionComboBox.qml  A ComboBox with a last row "＋ New…" (see § Drop-down lists).
@@ -469,7 +471,7 @@ reason.
 
 | Topic | Where |
 |---|---|
-| Navigation (`currentViewId`, sidebar, overlay pages) | `qml/Main.qml` (comments at the top) |
+| Navigation (`currentViewId`, sidebar, overlay pages) | `qml/Main.qml` (comments at the top), `qml/components/Sidebar.qml` |
 | Statement import, review and report | `src/controllers/dataentry/SnapshotImportController.h`, `qml/pages/ImportSnapshotPage.qml`, `src/import/` |
 | Category prediction | `src/predict/CategoryPredictor.h`, `src/predict/LabelNormalizer.h` |
 | Categories, accounts, account types | `src/controllers/dataentry/CategoryController.h`, `AccountController.h` |
@@ -492,7 +494,7 @@ reason.
   before you make a branch or a pull request.
 - `PROJECT.md`: the product specification (pages, charts, features). Read it before you add a
   feature.
-- `TODO.md`: known limitations, bugs and clean-ups.
+- `TODO.md`: a pointer to the issue tracker, which has the backlog.
 - `version.md`: the changelog. `tools/version.py` generates it from `version.json`. Do not edit
   it by hand.
 - `LICENSE`: MIT. The Windows setup also shows it.

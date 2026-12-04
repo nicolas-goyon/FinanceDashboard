@@ -357,7 +357,7 @@ void AccountController::removeAccountCategory(int index)
 {
     // No guard against in-use accounts still referencing this category name
     // by string — same known-limitation convention as
-    // CategoryController::removeCategory() (see ARCHITECTURE.MD TODOs).
+    // CategoryController::removeCategory().
     if (index < 0 || index >= m_accountCategories.size()) {
         return;
     }
@@ -543,14 +543,6 @@ bool AccountController::setInternalTransfer(int transactionId, bool on)
     setStatus(StatusMessage::Level::Success,
               on ? tr("✓  Internal transfer") : tr("✓  Not an internal transfer"));
     return true;
-}
-
-int AccountController::transactionCountForAccount(int accountIndex) const
-{
-    if (accountIndex < 0 || accountIndex >= m_accounts.size()) {
-        return 0;
-    }
-    return Database::instance().transactionCountForAccount(m_accounts.at(accountIndex).id);
 }
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called
@@ -751,7 +743,6 @@ QVariantMap AccountController::accountBalanceSummary(int accountIndex) const
     result["currencySymbol"]     = Fmt::currencySymbol(currencyOf(accountIndex));
     result["asOfDateText"]       = asOfText;
     result["transactionCount"]   = Database::instance().transactionCountForAccount(accountId);
-    result["hasHistory"]         = !history.isEmpty();
     return result;
 }
 

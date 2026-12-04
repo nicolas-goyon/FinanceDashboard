@@ -11,8 +11,7 @@
 //
 // Owns all SQL that touches the `account_categories` table — the usage-bucket
 // list for accounts (Day-to-day, Savings, Investments, Urgent savings, …),
-// user-manageable from AccountsManagePage.qml (see ARCHITECTURE.MD § Account
-// Management). Same shape as CategoriesTable, just without subcategories.
+// user-manageable from AccountsManagePage.qml. Same shape as CategoriesTable, just without subcategories.
 //
 //   CREATE TABLE account_categories (
 //     id    INTEGER PRIMARY KEY AUTOINCREMENT,

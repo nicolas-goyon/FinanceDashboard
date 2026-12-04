@@ -4,16 +4,15 @@ import QtQuick
 import QtQuick.Layouts
 
 // One collapsible sidebar entry.
-// - Clicking the label (or the row background) selects the category's page.
-// - Clicking the small arrow expands/collapses the action list without
-//   changing the selected view.
-// - `current` and `currentActionId` are computed by the parent (Main.qml)
-//   from its single `currentViewId` source of truth and simply handed down —
-//   this component renders what it's told, it doesn't know about routing.
-//   `current` covers both "this category's own page is shown" and "one of
-//   this category's actions/overlays is shown", so the header stays
-//   highlighted the whole time you're anywhere inside the category — see
-//   ARCHITECTURE.MD § Sidebar Navigation.
+// - A click on the label (or on the row background) selects the page of the
+//   category: `selected()`.
+// - A click on the small arrow asks to open or close the action list, with no
+//   change of view: `expandToggled()`.
+// - The parent (Sidebar.qml) gives `current`, `currentActionId` and
+//   `expanded`: this component shows them, and it knows nothing of the
+//   routing. `current` is true for the page of the category and for each of
+//   its actions, so the header stays highlighted in the whole category.
+//   Sidebar.qml keeps one category open at a time (#241).
 Rectangle {
     id: root
 
@@ -24,6 +23,7 @@ Rectangle {
     property bool expanded: false
 
     signal selected()
+    signal expandToggled()
     signal actionTriggered(string actionId)
 
     color: "transparent"
@@ -31,13 +31,6 @@ Rectangle {
 
     Behavior on implicitHeight { NumberAnimation { duration: 120 } }
 
-    // Auto-expand the action list the first time this category becomes
-    // active, so navigating here (e.g. via the "Transactions" button on an
-    // account row, which activates Account Management without the user ever
-    // clicking its arrow) always reveals which action put you here. Doesn't
-    // fight the user afterward — they can still collapse/expand freely once
-    // shown.
-    onCurrentChanged: if (root.current) root.expanded = true
 
     ColumnLayout {
         anchors { left: parent.left; right: parent.right; top: parent.top }
@@ -85,7 +78,7 @@ Rectangle {
                     Layout.fillHeight: true
                     visible: root.actions.length > 0
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.expanded = !root.expanded
+                    onClicked: root.expandToggled()
 
                     Text {
                         anchors.centerIn: parent

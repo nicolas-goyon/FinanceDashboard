@@ -25,7 +25,7 @@ CategoryController::CategoryController(QObject* parent)
     : QObject(parent)
     , m_status(this, kStatusClearDelayMs, [this]() { emit statusChanged(); })
 {
-    // DB-backed (see ARCHITECTURE.MD § Category Management): load whatever is
+    // DB-backed: load whatever is
     // already persisted, or seed the original mock defaults on a fresh DB.
     // Only once per database: an empty table after "Reset Database" is not a
     // fresh DB, and stays empty (#37).

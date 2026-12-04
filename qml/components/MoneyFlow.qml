@@ -18,7 +18,6 @@ Item {
         for (var i = 0; i < arr.length; i++) t += arr[i].value
         return t
     }
-    function repaint() { canvas.requestPaint() }
 
     onInputsChanged: canvas.requestPaint()
     onOutputsChanged: canvas.requestPaint()

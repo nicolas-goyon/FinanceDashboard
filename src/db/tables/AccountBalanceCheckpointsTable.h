@@ -14,9 +14,8 @@
 // Owns all SQL that touches the `account_balance_checkpoints` table — the
 // "magic number" anchor points from the product request ("at this time the
 // amount of money in the bank was that"), used because full transaction
-// history since account opening usually can't be imported. See
-// ARCHITECTURE.MD § Balance Checkpoints / § Statement Import
-// (reconciliation). An account can carry several checkpoints over time.
+// history since account opening usually can't be imported.
+// An account can carry several checkpoints over time.
 //
 //   CREATE TABLE account_balance_checkpoints (
 //     id         INTEGER PRIMARY KEY AUTOINCREMENT,

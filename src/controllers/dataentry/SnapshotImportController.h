@@ -32,7 +32,7 @@
 // resulting transactions and categories, inspect parse warnings/errors via
 // the log, then Save.
 //
-// Persistence is REAL as of § Account Management (ARCHITECTURE.MD):
+// Persistence is real:
 // save() writes the included rows to the `transactions` table, auto-links
 // the statement's account hash to the chosen account if it isn't already
 // stored there, and adds the statement's balances as checkpoints — all in one
@@ -68,13 +68,12 @@ class SnapshotImportController : public QObject
     Q_PROPERTY(QString sourceFileName READ sourceFileName NOTIFY statementChanged)
 
     // Formatted header fields — see statementInfo() for the shape. Includes
-    // "accountHash" (HMAC-SHA256 of the IBAN keyed by the BIC — see
-    // AccountHashing::compute(), src/utils/AccountHashing.h), the same
-    // fingerprint matchAccountIndex() uses to find the target account, shown
-    // here so it's visible/auditable ("accountHashRaw" is the same value
-    // un-prettified, for the "Link this account" action).
+    // "accountHash", the one-byte tag of the account (AccountHashing::compute(),
+    // src/utils/AccountHashing.h), which matchAccountIndex() uses to suggest the
+    // target account ("accountHashRaw" is the same value un-prettified, for
+    // the "Link this account" action).
     Q_PROPERTY(QVariantMap statementInfo READ statementInfo NOTIFY statementChanged)
-    // [{ index, confirmationDate, operationDate, name, description, debitText,
+    // [{ index, operationDate, name, description, debitText,
     //    creditText, balanceText, category, subcategory, confidence,
     //    confidenceText, confidenceVariant, predictionReason, merchantKey,
     //    included }]
@@ -84,8 +83,7 @@ class SnapshotImportController : public QObject
     //   rowCount, summary } — how much the category predictor knew when this
     // statement was scored, plus how many rows it managed to fill. Backs the
     // "auto-filled N of M" line on the review screen; `summary` is the
-    // ready-to-display sentence so QML doesn't assemble one. See
-    // docs/category-prediction.md.
+    // ready-to-display sentence so QML doesn't assemble one.
     Q_PROPERTY(QVariantMap predictionInfo READ predictionInfo NOTIFY statementChanged)
     // True while the worker thread trains the predictor and scores the rows
     // (#52). save() refuses to run then.
@@ -102,8 +100,7 @@ class SnapshotImportController : public QObject
 
     // Filled in by save() right after a successful write — see
     // lastImportReport()'s doc comment and buildImportReport() for the exact
-    // shape. Backs the "step 2" report view on ImportSnapshotPage.qml (see
-    // ARCHITECTURE.MD § Statement Import — Import Report).
+    // shape. Backs the "step 2" report view on ImportSnapshotPage.qml.
     Q_PROPERTY(QVariantMap lastImportReport READ lastImportReport NOTIFY reportChanged)
 
 public:
@@ -153,7 +150,7 @@ public:
     // user). Doesn't compare IBAN/BIC fields directly — accounts don't even
     // store those (the app keeps the fingerprint only, see AccountHashing.h): the
     // statement's IBAN/BIC is folded into a fingerprint (AccountHashing::
-    // compute(), § Statement Import in ARCHITECTURE.MD) and compared against
+    // compute()) and compared against
     // each candidate account's *stored* hashes list (account_hashes table,
     // via AccountController). No account-number fallback anymore — hash is
     // the only match path, so an account with none stored just shows as
@@ -166,7 +163,7 @@ public:
     // account has it.
     Q_INVOKABLE [[nodiscard]] int legacyHashAccountIndex(const QVariantList& accounts) const;
 
-    // ── Category prediction (see docs/category-prediction.md) ────────────────
+    // ── Category prediction ────────────────
 
     // Retrains the predictor from the database and re-scores every row that
     // the user has NOT touched by hand — rows they set themselves are never
@@ -229,8 +226,7 @@ public:
     // AccountController::reload() doc comment).
     Q_INVOKABLE bool save(int accountId, const QString& accountLabel);
 
-    // ── Reconciliation (see ARCHITECTURE.MD § Statement Import — Import
-    //    Report / § Balance Checkpoints) ─────────────────────────────────────
+    // ── Reconciliation ─────────────────────────────────────
     // Two checks against the *currently parsed* statement (m_statement),
     // both read-only — safe to call repeatedly (e.g. every time the "keep"
     // checkboxes change) before the user actually hits Save:
@@ -300,7 +296,6 @@ private:
     // AccountBalanceCheckpoints: the start and the end, except a date that is
     // invalid or that the account already has a checkpoint for (an existing
     // checkpoint is never overwritten — including one a prior import added).
-    // See ARCHITECTURE.MD § Statement Import — Import Report.
     [[nodiscard]] QVector<Data::AccountBalanceCheckpoint> statementCheckpointsToAdd(int accountId) const;
     // Builds m_lastImportReport from the rows actually written by save()
     // (not from m_statement, which the user could still be editing by the
@@ -373,7 +368,7 @@ private:
 
     // ── Category prediction state ───────────────────────────────────────────
     // Rebuilt on every parseFile()/refreshPredictions() from the database —
-    // never persisted, never serialized (see docs/category-prediction.md).
+    // never persisted, never serialized.
     Predict::CategoryPredictor m_predictor;
     // Row indices the user has categorized by hand. refreshPredictions()
     // skips these: once someone has made a decision about a row, a later

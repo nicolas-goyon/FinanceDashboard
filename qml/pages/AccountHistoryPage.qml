@@ -21,8 +21,7 @@ import FinanceDashboard
 // own account picker), not tied to a specific row's button. File/QML type
 // name is still `AccountHistoryPage` — only the sidebar label/id changed,
 // same "renamed label, unchanged class name" precedent as
-// `SnapshotImportController` backing "Import Transactions" — see
-// ARCHITECTURE.MD § Account History.
+// `SnapshotImportController` backing "Import Transactions".
 //
 // Backed by AccountController (QML_SINGLETON) directly, same as
 // AccountTransactionsPage.qml — no dedicated controller for this page, since
@@ -31,8 +30,7 @@ import FinanceDashboard
 //
 // Chart is the same GraphsView/DateTimeAxis/ValueAxis/LineSeries recipe as
 // SavingsPage.qml's "Balance over time" chart (verified against that page,
-// not invented — see ARCHITECTURE.MD header note on checking
-// QtGraphsExamples/doc.qt.io first), with one difference: the LineSeries here
+// not invented — see ARCHITECTURE.MD § Before you use a Qt Graphs property), with one difference: the LineSeries here
 // is populated imperatively (append()/clear() in rebuildChart()) rather than
 // once in Component.onCompleted, because the account picker can change which
 // account's history is plotted without the page itself being recreated.
@@ -105,7 +103,7 @@ Item {
         page.chartRange === "custom" && page.customEndIso.length > 0
             ? Date.parse(page.customEndIso) : page.maxTimeMs
     // Same "pad a degenerate range by one day" guard as maxTimeMs above
-    // (docs/charting-gotchas.md — DateTimeAxis min === max crashes natively).
+    // (DateTimeAxis min === max crashes natively: ARCHITECTURE.MD § Known Qt Graphs behaviour).
     // isNaN guards an unparseable custom date string.
     readonly property double axisRangeMinMs: isNaN(page.rawRangeMinMs) ? page.minTimeMs : page.rawRangeMinMs
     readonly property double axisRangeMaxMs: {
@@ -145,7 +143,7 @@ Item {
     // (not each PieSeries's own Component.onCompleted) for the same reason
     // rebuildChart() above is: a child's Component.onCompleted runs before its
     // parent's, so a series filled that way at construction time would run
-    // before `page.breakdown` has ever been set — see docs/charting-gotchas.md.
+    // before `page.breakdown` has ever been set.
     function rebuildBreakdownPies() {
         buildCategoryRings(incomeCategoryPie,  incomeSubcategoryPie,  page.breakdown.income   ? page.breakdown.income   : [])
         buildCategoryRings(expenseCategoryPie, expenseSubcategoryPie, page.breakdown.expenses ? page.breakdown.expenses : [])
@@ -208,7 +206,7 @@ Item {
     // sub-slices — only `subSlicesRatio` (their *relative size*) is
     // documented. Two separately-configured PieSeries give explicit,
     // guaranteed control over which ring is inner vs. outer instead of
-    // relying on that unspecified behavior — see docs/charting-gotchas.md.
+    // relying on that unspecified behavior.
     //
     // Both series iterate the exact same `categories` array in the exact
     // same order (categoryRing: one slice per category; subcategoryRing: one

@@ -13,7 +13,7 @@ import QtQuick.Dialogs
 // Owns its own ColorDialog instance rather than sharing one — each dialog
 // needs an independent in-progress color, and a declarative binding to a
 // shared ColorDialog breaks permanently the first time the user picks a
-// color (see ARCHITECTURE.MD § Category Management), so a fresh instance
+// color, so a fresh instance
 // per row is deliberate, not an oversight.
 RowLayout {
     id: root
