@@ -32,7 +32,8 @@
                 "The .idea/ folder (CLion settings) is no longer in the repository, so it is no longer in the source archives; .gitignore has no byte order mark (#96).",
                 "Line endings (#85): every text file has LF in the repository and in each working copy, also on Windows (.gitattributes: `* text=auto eol=lf`). To refresh a working copy that has CRLF, with no local change: `git rm --cached -r -q . && git reset --hard`.",
                 "Removed unused files and code: tools/generate_docs.py and the 512 px icons (#110), unused QML members (MoneyFlow.repaint(), FormRow.echoMode, FormDialog.saveEnabled, HoverPoint.xIsTime, #113), and unused C++ members (the table accessors of Database, AccountController::transactionCountForAccount(), map keys that no page reads, #112).",
-                "Status and start-up messages have one form (#114): a failure starts with \"Could not …\", the log is \"the application log\", and each sentence has one instruction (\"Select a category for this row. Then make the rule.\"). The French texts follow."
+                "Status and start-up messages have one form (#114): a failure starts with \"Could not …\", the log is \"the application log\", and each sentence has one instruction (\"Select a category for this row. Then make the rule.\"). The French texts follow.",
+                "Database schema version 10 (#112): the snapshots and asset_entries tables, from the first data model, are removed, with the code that read them. The app did not use them. If they had rows, the message of the upgrade gives their number, and the copy from before the upgrade keeps them. After the upgrade, an older version of the app cannot open the database; it can open the copy."
               ]
             }
           ]

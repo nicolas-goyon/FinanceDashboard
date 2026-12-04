@@ -13,7 +13,7 @@
 // Owns all SQL that touches the `accounts` table. Mirrors CategoriesTable's shape. Hashes are NOT
 // populated here — Database::loadAccounts() fills those in from
 // AccountHashesTable, same composition pattern as
-// Database::loadCategories()/loadSnapshot().
+// Database::loadCategories().
 //
 // Deliberately does NOT store iban/bic/account-number (product decision; these were MOCK fields used only
 // to demo hash derivation, removed once that became a real, sensitive

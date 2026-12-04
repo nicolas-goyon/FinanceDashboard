@@ -43,8 +43,7 @@ public:
 
     // Delete every subcategory belonging to categoryId. Called by
     // Database::removeCategory() before deleting the category row itself —
-    // a manual cascade, same "delete-then-insert" transaction style as
-    // AssetEntriesTable::deleteForSnapshot().
+    // a manual cascade.
     bool removeForCategory(int categoryId);
 
     // All subcategories for one category, oldest first (insertion order).

@@ -113,8 +113,6 @@ set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
 # a file added here is in both. Absolute paths, because tests/ is another
 # source directory.
 set(FD_CORE_SOURCES
-    src/models/AssetEntry.h
-    src/models/AssetEntry.cpp
     src/models/ImportedStatement.h
     src/models/ImportLog.h
     src/models/Category.h
@@ -125,10 +123,6 @@ set(FD_CORE_SOURCES
     src/models/DefaultAccounts.cpp
     src/models/Transaction.h
     src/models/CategoryRule.h
-    src/db/tables/SnapshotsTable.h
-    src/db/tables/SnapshotsTable.cpp
-    src/db/tables/AssetEntriesTable.h
-    src/db/tables/AssetEntriesTable.cpp
     src/db/tables/CategoriesTable.h
     src/db/tables/CategoriesTable.cpp
     src/db/tables/SubcategoriesTable.h

@@ -86,8 +86,7 @@ public:
     bool createTable();
 
     // Appends every row in `txs` (does not replace/clear existing rows for
-    // this account — this is not the "delete-then-insert" pattern
-    // AssetEntriesTable uses, since multiple statement imports for the same
+    // this account — this is not a "delete-then-insert", since multiple statement imports for the same
     // account over time should accumulate, not overwrite). A row whose
     // fingerprint the account already has is skipped (ON CONFLICT DO
     // NOTHING); any other constraint failure (a NULL amount, say) returns

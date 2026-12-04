@@ -19,7 +19,7 @@
 //
 // Constructed with a connection name; looks up the live QSqlDatabase at call
 // time via QSqlDatabase::database(connectionName), so it is safe to construct
-// before Database::open() is called. Mirrors SnapshotsTable's shape.
+// before Database::open() is called.
 
 class CategoriesTable
 {

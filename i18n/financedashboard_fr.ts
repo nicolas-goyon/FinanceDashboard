@@ -1156,6 +1156,14 @@ Attention : %1 des copies supprimées ont la référence bancaire et le montant 
         <message>
             <source>
 
+The tables of the first data model (monthly snapshots of the assets) were removed, with %1 row(s). The app did not use them. The copy from before the upgrade keeps them.</source>
+            <translation>
+
+Les tables du premier modèle de données (instantanés mensuels des actifs) ont été supprimées, avec %1 ligne(s). L'application ne les utilisait pas. La copie d'avant la mise à jour les conserve.</translation>
+        </message>
+        <message>
+            <source>
+
 %1 row(s) had an amount with more than two decimals. The amounts are now rounded to the cent; the copy from before the upgrade keeps the old values.</source>
             <translation>
 
