@@ -10,8 +10,7 @@
 // shape of the `categories` / `subcategories` DB tables (see
 // db/tables/CategoriesTable.h, db/tables/SubcategoriesTable.h). `id` is the
 // SQLite row id (-1 for a not-yet-persisted instance); CategoryController
-// uses it to target CRUD operations by row instead of by name — see
-// ARCHITECTURE.MD § Category Management.
+// uses it to target CRUD operations by row instead of by name.
 
 namespace Data {
 

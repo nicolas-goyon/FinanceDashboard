@@ -8,8 +8,7 @@
 # the app and its Qt platform plugin need. If something is missing it lists
 # every requirement as OK / FAIL (in a dialog when zenity/kdialog/xmessage is
 # available, always on the terminal), otherwise it execs the app with the same
-# arguments. In-app checks (after Qt is up) live in src/startup/ — see
-# docs/startup.md.
+# arguments. In-app checks (after Qt is up) live in src/startup/.
 set -u
 
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
@@ -56,8 +55,10 @@ if [[ -x "${APP}" ]]; then ok "Application: ${APP}"
 else fail "Application: ${APP} is missing or not executable"; fi
 
 # ── Files + libraries from requirements.txt ──────────────────────────────────
+# No list: a local build, or a package that has no list. Not an error, as in
+# the Windows launcher (launcher/windows/main.cpp).
 if [[ ! -f "${REQ}" ]]; then
-    fail "Requirements list ${REQ} is missing (incomplete copy of the folder?)"
+    ok "Application files: no requirements.txt next to the app (local build) - not checked"
 else
     total=0; missing=()
     lib_targets=()
@@ -113,7 +114,8 @@ report="Finance Dashboard can't start on this computer.
 Requirements:
 $(printf '%s\n' "${lines[@]}")
 
-See docs/startup.md."
+Copy the whole folder again. For the requirements of the app, see
+https://github.com/nicolas-goyon/FinanceDashboard#readme"
 echo "${report}" >&2
 if [[ -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ]]; then
     if command -v zenity >/dev/null 2>&1; then zenity --error --no-markup --title="Finance Dashboard" --text="${report}" 2>/dev/null

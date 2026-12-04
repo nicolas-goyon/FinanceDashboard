@@ -21,7 +21,7 @@ Item {
     property string seriesName: ""
     property string suffix: " €"
     property int    decimals: 0
-    property bool   xIsTime: true      // pointValueX is ms since epoch
+    // pointValueX is a time in ms since the epoch.
     // Format of the date line (Qt date format). Monthly data shows the month;
     // a chart of daily data sets a format with the day (#73).
     property string dateFormat: "MMM yyyy"
@@ -90,7 +90,6 @@ Item {
                 color: root.pointColor
             }
             Text {
-                visible: root.xIsTime
                 // The default locale: the month names of the language of the app.
                 text: Qt.locale().toString(new Date(root.pointValueX), root.dateFormat)
                 font.pixelSize: 13

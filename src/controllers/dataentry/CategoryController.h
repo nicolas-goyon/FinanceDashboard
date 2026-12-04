@@ -15,8 +15,7 @@
 // Session-wide source of truth for the category / subcategory list, each with
 // its own color. Backs qml/pages/CategoriesManagePage.qml (add/rename/recolor/
 // remove) and is read from wherever a transaction gets categorized: the
-// review table on ImportSnapshotPage.qml (see § Category Management in
-// ARCHITECTURE.MD).
+// review table on ImportSnapshotPage.qml.
 //
 // QML_SINGLETON (unlike every other controller here, which is instantiated
 // per-page): categories are a cross-cutting concept edited from one page and
@@ -108,8 +107,7 @@ public:
     // if the result is empty (deliberately: this is also what "Reset
     // Database" in Database Management uses to refresh this singleton after
     // wiping the table, and that action must leave the list genuinely empty,
-    // not silently repopulate it — see ARCHITECTURE.MD § Database
-    // Management). "Reset to Mock" reseeds explicitly through Database
+    // not silently repopulate it). "Reset to Mock" reseeds explicitly through Database
     // first, then calls this to pick the fresh rows up.
     Q_INVOKABLE void reload();
 
@@ -130,7 +128,7 @@ private:
     // AccountController::setStatus(), added here so both QML_SINGLETON
     // controllers with near-identical CRUD shapes give the same user
     // feedback on success/failure instead of CategoryController silently
-    // no-op'ing (see ARCHITECTURE.MD § Shared Components).
+    // no-op'ing.
     void setStatus(StatusMessage::Level level, const QString& msg);
 
     QVector<Data::Category> m_categories;

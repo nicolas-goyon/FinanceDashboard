@@ -1,7 +1,7 @@
 # Check, BEFORE building, that everything the Docker build needs is in place
 # and whether THIS computer will be able to run the result - based on the
 # options in .env (TARGET, LINK_MODE, QT_VERSION, LLVM_MINGW_VERSION, ...).
-# See docs/docker-build.md, section "Requirement check".
+# See README.md, section "Building with Docker".
 #
 #   ./tools/check-requirements.ps1                 # report only
 #   ./tools/check-requirements.ps1 -LogFile x.log  # also write the report to a file
@@ -29,7 +29,12 @@ function Read-DotEnv([string]$Path) {
     if (Test-Path $Path) {
         foreach ($line in Get-Content $Path) {
             if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') {
-                $h[$Matches[1]] = $Matches[2].Trim('"').Trim("'")
+                # As Docker Compose reads it: a value in quotes is the text
+                # between them; a value without quotes stops at " #" (a comment).
+                $key = $Matches[1]; $value = $Matches[2]
+                if ($value -match '^"([^"]*)"' -or $value -match "^'([^']*)'") { $value = $Matches[1] }
+                else { $value = ($value -replace '\s#.*$', '').Trim() }
+                $h[$key] = $value
             }
         }
     }
@@ -72,9 +77,11 @@ Out-Line "Options from $(Split-Path -Leaf $envFile): TARGET=$TARGET LINK_MODE=$L
 
 # -- 1. Options ---------------------------------------------------------------
 Section 'Options (.env)'
-if ($TARGET -in @('windows', 'linux')) { Report OK 'TARGET' $TARGET } else { Report FAIL 'TARGET' "'$TARGET' (expected windows or linux)" }
-if ($LINK -in @('shared', 'static')) { Report OK 'LINK_MODE' $LINK } else { Report FAIL 'LINK_MODE' "'$LINK' (expected shared or static)" }
-if ($cfg.BUILD_TYPE -in @('Release', 'Debug', 'RelWithDebInfo', 'MinSizeRel')) { Report OK 'BUILD_TYPE' $cfg.BUILD_TYPE }
+# -cin: the case counts, as in check-requirements.sh and in Compose (the
+# Dockerfile has a stage "toolchain-windows-shared", not "toolchain-Windows-shared").
+if ($TARGET -cin @('windows', 'linux')) { Report OK 'TARGET' $TARGET } else { Report FAIL 'TARGET' "'$TARGET' (expected windows or linux)" }
+if ($LINK -cin @('shared', 'static')) { Report OK 'LINK_MODE' $LINK } else { Report FAIL 'LINK_MODE' "'$LINK' (expected shared or static)" }
+if ($cfg.BUILD_TYPE -cin @('Release', 'Debug', 'RelWithDebInfo', 'MinSizeRel')) { Report OK 'BUILD_TYPE' $cfg.BUILD_TYPE }
 else { Report FAIL 'BUILD_TYPE' "'$($cfg.BUILD_TYPE)' (expected Release, Debug, RelWithDebInfo or MinSizeRel)" }
 $qtOk = $QTV -match '^6\.(\d+)\.(\d+)$'
 if ($qtOk -and [int]$Matches[1] -ge 10) { Report OK 'QT_VERSION' $QTV }

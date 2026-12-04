@@ -9,8 +9,7 @@ import QtQuick
 // (ProjectsPage's off-track background was "#3d1a28", a transposed digit —
 // every other danger badge in the app uses "#3d2028" — and its Rectangle had
 // no border at all). Both are fixed by routing everything through one
-// component — see the component-duplication survey in ARCHITECTURE.MD §
-// Shared Components.
+// component.
 //
 // `pillHeight` stays a caller-set property (not a fixed size) because the
 // app genuinely uses this at several sizes on purpose — 26px status pills,

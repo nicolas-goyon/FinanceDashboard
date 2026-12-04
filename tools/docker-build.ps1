@@ -1,10 +1,10 @@
 # Build FinanceDashboard in Docker using the options in .env.
-# See docs/docker-build.md.
 #
 #   ./tools/docker-build.ps1              # check requirements, build the image if needed, then the app
 #   ./tools/docker-build.ps1 -NoImage     # skip the image step (faster when only code changed)
 #   ./tools/docker-build.ps1 -SkipChecks  # don't run the requirement check (overrides CHECK_REQUIREMENTS)
 #   ./tools/docker-build.ps1 -Force       # build even if the check fails (overrides FORCE_BUILD)
+# (tools/docker-build.sh has the same options: --no-image, --skip-checks, --force.)
 #
 # Result: dist/<TARGET>-<LINK_MODE>-<build type>/
 # Logs:   logs/docker-build/<yyyy-MM-dd_HH-mm-ss>_<TARGET>-<LINK_MODE>-<build type>/
@@ -26,6 +26,8 @@ $root = Split-Path -Parent $PSScriptRoot
 # symbols. Read it as UTF-8 for this run, restore afterwards.
 $prevOutputEncoding = [Console]::OutputEncoding
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+$optionKeys = @('TARGET', 'LINK_MODE', 'BUILD_TYPE', 'QT_VERSION', 'LLVM_MINGW_VERSION', 'BUILD_JOBS', 'QT_BUILD_JOBS', 'HOST_UID', 'HOST_GID')
+$savedEnv = @{}
 Push-Location $root
 try {
     if (-not (Test-Path '.env')) {
@@ -36,7 +38,14 @@ try {
     # -- Options needed here (the rest is read by compose / the checker) ------
     $cfg = @{}
     foreach ($line in Get-Content '.env') {
-        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') { $cfg[$Matches[1]] = $Matches[2].Trim('"').Trim("'") }
+        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') {
+            # As Docker Compose reads it: a value in quotes is the text
+            # between them; a value without quotes stops at " #" (a comment).
+            $key = $Matches[1]; $value = $Matches[2]
+            if ($value -match '^"([^"]*)"' -or $value -match "^'([^']*)'") { $value = $Matches[1] }
+            else { $value = ($value -replace '\s#.*$', '').Trim() }
+            $cfg[$key] = $value
+        }
     }
     function Opt([string]$Key, [string]$Default) { if ($cfg[$Key]) { return $cfg[$Key] } else { return $Default } }
     $target = Opt 'TARGET' 'windows'
@@ -48,6 +57,19 @@ try {
     $forceBuild = (Opt 'FORCE_BUILD' 'false') -in @('true', '1', 'yes', 'on')
     if ($SkipChecks) { $doCheck = $false }
     if ($Force) { $forceBuild = $true }
+
+    # -- .env is the only source of the options ---------------------------------
+    # Docker Compose lets a variable of the shell win over .env. Then an
+    # exported TARGET would build another variant than the one this script
+    # checks and logs. So give Compose the values read here, and remove from
+    # the environment the options that .env does not set (Compose then uses
+    # its defaults). The finally block puts the environment back.
+    foreach ($key in $optionKeys) {
+        $savedEnv[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
+        if ($cfg.ContainsKey($key)) { [Environment]::SetEnvironmentVariable($key, $cfg[$key], 'Process') }
+        else { [Environment]::SetEnvironmentVariable($key, $null, 'Process') }
+    }
+    $env:TARGET = $target; $env:LINK_MODE = $link; $env:BUILD_TYPE = $buildType
 
     # -- Run log folder ---------------------------------------------------------
     $variant = "$target-$link-$($buildType.ToLower())"
@@ -112,6 +134,11 @@ try {
         Add-Summary 'requirements   SKIPPED (CHECK_REQUIREMENTS=false / -SkipChecks)'
     }
 
+    # -- Output folders ---------------------------------------------------------
+    # Docker makes a missing bind-mount folder as root. With HOST_UID set (a
+    # Linux or macOS host), the build then cannot write to it.
+    foreach ($dir in @('build-docker', 'dist')) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+
     # -- 2. Toolchain image ---------------------------------------------------
     if (-not $NoImage) {
         $code = Step 'image' { Invoke-Logged (Join-Path $runDir 'image.log') { docker compose build builder } }
@@ -129,6 +156,7 @@ try {
 }
 finally {
     Remove-Item Env:\RUN_LOG_DIR -ErrorAction SilentlyContinue
+    foreach ($key in $savedEnv.Keys) { [Environment]::SetEnvironmentVariable($key, $savedEnv[$key], 'Process') }
     [Console]::OutputEncoding = $prevOutputEncoding
     Pop-Location
 }

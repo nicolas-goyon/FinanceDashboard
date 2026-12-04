@@ -18,8 +18,7 @@
 // models/Category.h. `id` is the SQLite row id (-1 for a not-yet-persisted
 // instance).
 //
-// Two different classification fields on Account, per product decision (see
-// ARCHITECTURE.MD § Account Management), both DB-managed lists edited on the
+// Two different classification fields on Account, per product decision, both DB-managed lists edited on the
 // "Account types & categories" page:
 //   - `type`     — the actual banking/financial product (CCP, Livret A, LDDS,
 //                  PEL, Assurance Vie, PEA, CTO, …) — `account_types` table.
@@ -53,8 +52,7 @@ struct Account {
     // account, the account of a child): money that goes to it is spending.
     bool    inNetWorth = true;
     QVector<AccountHash> hashes;
-    // No iban/bic/number: deliberately NOT stored, the app does not keep them
-    // (see ARCHITECTURE.MD § Account Management) — removed after having been MOCK
+    // No iban/bic/number: deliberately NOT stored, the app does not keep them — removed after having been MOCK
     // fields used only to demo hash derivation. Statement import still
     // computes a hash from the *parsed file's* iban/bic (transient, never
     // written to the accounts table) — see AccountHashing.h /

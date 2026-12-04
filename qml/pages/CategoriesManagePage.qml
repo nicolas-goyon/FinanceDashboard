@@ -13,8 +13,7 @@ import FinanceDashboard
 // CategoryController.h) — the same shared instance read by the import
 // review table (ImportSnapshotPage.qml), so edits made here show up
 // immediately there too.
-// DB-backed (categories/subcategories tables — see CategoryController.h and
-// ARCHITECTURE.MD § Category Management): every add/rename/recolor/remove
+// DB-backed (categories/subcategories tables — see CategoryController.h): every add/rename/recolor/remove
 // here writes through to SQLite immediately, so deletions are permanent
 // across restarts — hence the confirmation prompt before removing a
 // category. Replaces the old keyword auto-suggestion system, removed per
@@ -22,8 +21,7 @@ import FinanceDashboard
 // picked manually everywhere.
 //
 // Built from the shared qml/components/ (PageHeader, GhostButton,
-// FormDialog, FormRow, ColorPickerRow, ConfirmDialog, EmptyState) — see
-// ARCHITECTURE.MD § Shared Components.
+// FormDialog, FormRow, ColorPickerRow, ConfirmDialog, EmptyState).
 
 Item {
     id: page

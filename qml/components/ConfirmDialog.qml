@@ -8,8 +8,7 @@ import QtQuick.Layouts
 // defaults to "danger" (red) but Database Management's "Reset to Mock Data"
 // confirm step intentionally reuses this with variant "primary" (blue),
 // matching that action's own trigger-button color, so it stays available as
-// a per-call override rather than being hard-coded red — see the
-// component-duplication survey in ARCHITECTURE.MD § Shared Components.
+// a per-call override rather than being hard-coded red.
 Popup {
     id: root
     anchors.centerIn: parent

@@ -16,9 +16,9 @@
 //
 // Owns all SQL that touches the `transactions` table — persisted, categorized
 // transactions linked to an account. First real write path is
-// SnapshotImportController::save() (see ARCHITECTURE.MD § Statement Import);
+// SnapshotImportController::save();
 // first read path is the per-account transactions table on
-// AccountsManagePage.qml (see § Account Management).
+// AccountsManagePage.qml.
 //
 //   CREATE TABLE transactions (
 //     id                INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -56,14 +56,13 @@
 //
 // **No `confidence` column on purpose.** The (future) category-prediction
 // model's per-row confidence is a review-screen-only concept
-// (Data::ImportedTransaction::confidence, ARCHITECTURE.MD § Statement
-// Import) — once the user reviews/fixes a row and saves, only the resulting
+// (Data::ImportedTransaction::confidence) — once the user reviews/fixes a row and saves, only the resulting
 // category/subcategory get written here; confidence is discarded, not
 // persisted alongside them.
 //
 // `name` was added after the table already shipped, before schema
 // versioning — createTable() runs an `ALTER TABLE ... ADD COLUMN` (guarded by
-// a `PRAGMA table_info` check, since SQLite versions before 3.35 don't support
+// a `PRAGMA table_info` check, since SQLite has no
 // `ADD COLUMN IF NOT EXISTS`), so that a file from before it reaches the base
 // schema. createTable() is the base schema (version 0) and must not change:
 // a new column or index is a migration step in Database::upgrade(), never a
@@ -71,15 +70,13 @@
 // SQL here that used a column added by a step would fail on every old file.
 //
 // **updateById()** — added for the per-account transactions page's "✎ Edit"
-// action (AccountTransactionsPage.qml, see ARCHITECTURE.MD § Account
-// Management). Only confirmation_date/operation_date/name/description/
+// action (AccountTransactionsPage.qml). Only confirmation_date/operation_date/name/description/
 // debit/credit/category/subcategory are editable — `account_id`,
 // `balance_after`, and `source_template` are deliberately left alone: moving
 // a transaction to a different account or hand-editing the bank-declared
 // running balance isn't supported by this UI, and `balance_after` is NOT
-// recomputed for later rows when debit/credit changes (a known limitation —
-// see ARCHITECTURE.MD § Account Management's "editing breaks balance
-// continuity" note). No delete-by-id yet — not requested.
+// recomputed for later rows when debit/credit changes (a known limitation).
+// No delete-by-id yet — not requested.
 
 class TransactionsTable
 {
@@ -172,8 +169,7 @@ public:
     // neither date are never returned. Or nullopt —
     // used by SnapshotImportController::checkReconciliation() as a fallback
     // "what did we last record for this account" reference when there's no
-    // closer AccountBalanceCheckpoint (see ARCHITECTURE.MD § Statement
-    // Import — reconciliation).
+    // closer AccountBalanceCheckpoint.
     [[nodiscard]] std::optional<Data::Transaction> latestOnOrBefore(int accountId, const QDate& date) const;
     // The row with this id, or nothing.
     [[nodiscard]] std::optional<Data::Transaction> byId(int transactionId) const;

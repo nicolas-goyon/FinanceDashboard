@@ -115,8 +115,7 @@ inline QString money(double value, bool showPlus = false)
 
 /// Display-format a date as "dd/MM/yyyy", or "—" when invalid/unset.
 /// Hoisted here from two byte-for-byte-identical anonymous-namespace
-/// dateText() helpers (SnapshotImportController.cpp, AccountController.cpp)
-/// — see ARCHITECTURE.MD § Shared Components.
+/// dateText() helpers (SnapshotImportController.cpp, AccountController.cpp).
 inline QString dateOrDash(const QDate& date)
 {
     return date.isValid() ? date.toString(QStringLiteral("dd/MM/yyyy")) : QStringLiteral("—");
@@ -137,7 +136,7 @@ constexpr double kPercentScale = 100.0;
 /// it renders neutral, never as a failure.
 /// Hoisted here from ImportSnapshotPage.qml's page-level `confidenceVariant()`
 /// JS helper so the thresholds live next to every other display rule instead
-/// of being computed client-side — see TODO.md § Convention drift.
+/// of being computed client-side.
 inline QString confidenceVariant(double confidence)
 {
     if (confidence <= 0.0)                                { return QStringLiteral("neutral"); }

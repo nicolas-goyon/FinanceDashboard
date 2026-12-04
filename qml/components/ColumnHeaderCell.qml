@@ -2,8 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 
 // ── ColumnHeaderCell — a table header label with a drag-to-resize handle ──────
-// Used by ImportSnapshotPage.qml's transaction-review table header (see
-// ARCHITECTURE.MD § Statement Import / § Shared Components). Caller sets
+// Used by ImportSnapshotPage.qml's transaction-review table header. Caller sets
 // `Layout.preferredWidth` from a shared column-width source (a per-page
 // `QtObject`, persisted via `QtCore`'s `Settings` — see ImportSnapshotPage.qml)
 // and updates it in `onWidthChangeRequested`; this component never mutates the
