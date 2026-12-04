@@ -7,8 +7,8 @@
 #   tools/predictor_selftest.cpp is the existing hand-run sanity harness for
 #   src/predict/ — its own main(), prints one PASS/FAIL line per check and exits
 #   non-zero if any failed, which is exactly the contract CTest wants. It stays
-#   where it is (README, TODO.md and version.md all point at that path); this
-#   file just gives it a build target and a test registration.
+#   where it is (README and version.md point at that path); this file just
+#   gives it a build target and a test registration.
 #
 #   The two src/predict/*.cpp files are compiled a second time here rather than
 #   shared with the app target through a library. That is deliberate: two small,
@@ -16,9 +16,8 @@
 #   target's structure untouched means enabling tests can't change how the
 #   shipped binary is built.
 #
-#   Replacing this with a real Qt Test case (TODO.md § no tests) means adding
-#   Test to the top-level find_package components and swapping the add_test()
-#   below for qt_add_test() — nothing else here changes.
+#   To replace it with a Qt Test case, as the tests below: make it a
+#   qt_add_executable() with Qt6::Test.
 
 add_executable(predictor_selftest
     ${CMAKE_SOURCE_DIR}/tools/predictor_selftest.cpp

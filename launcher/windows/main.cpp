@@ -8,8 +8,7 @@
 // otherwise starts app\FinanceDashboard.exe, forwarding the command line.
 // If the app then dies with a Windows loader error (DLL / entry point not
 // found), the launcher reports that too, since the app itself never got to
-// run any code. In-app checks (after Qt is up) live in src/startup/ — see
-// docs/startup.md.
+// run any code. In-app checks (after Qt is up) live in src/startup/.
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -253,7 +252,8 @@ int WINAPI WinMain(HINSTANCE /*instance*/, HINSTANCE /*prev*/, LPSTR /*cmdLine*/
     const auto lines = checkRequirements(appDir, appExe);
     if (!allOk(lines)) {
         showReport(L"Finance Dashboard can't start on this computer.", lines,
-                   L"Rebuild/re-copy the whole folder (tools/docker-build), or see docs/startup.md.");
+                   L"Copy the whole folder again. For the requirements of the app, see "
+                   L"https://github.com/nicolas-goyon/FinanceDashboard#readme");
         return 1;
     }
 

@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     Wraps the individual analyzer runs (currently: clang-tidy, qmllint -
-    see ARCHITECTURE.MD "Static Analysis" section; clazy is not set up,
+    see README.md "Static analysis" section; clazy is not set up,
     skipped by design since it's unsupported on this project's MinGW
     toolchain) and tees each analyzer's full text output to logs/<analyzer>.log, while
     still printing to the console as it runs. Prints a short pass/fail
@@ -97,13 +97,13 @@ try {
         & $clangTidyScript -BuildDir $BuildDir
     }
 
-    # -- qmllint (already wired via qt_add_qml_module - see ARCHITECTURE.MD) -
+    # -- qmllint (already wired via qt_add_qml_module) --------------------
     $qmllintLog = Join-Path $LogDir "qmllint.log"
     Run-Analyzer -Name "qmllint" -LogFile $qmllintLog -Command {
         cmake --build $BuildDir --target FinanceDashboard_qmllint
     }
 
-    # -- clazy: intentionally not run - see ARCHITECTURE.MD "Static Analysis" section
+    # -- clazy: intentionally not run - see README.md "Static analysis" section
     # (unsupported on this project's MinGW toolchain; not set up)
 
     # -- Summary ---------------------------------------------------------

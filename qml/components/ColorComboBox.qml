@@ -5,8 +5,8 @@ import QtQuick.Controls
 
 // ── ColorComboBox ──────────────────────────────────────────────────────────
 // ComboBox variant that shows each item's color as the *background* of the
-// row/field itself (rather than a small swatch badge next to the name) — see
-// ARCHITECTURE.MD § Statement Import for why: the transaction review table
+// row/field itself (rather than a small swatch badge next to the name) —
+// the transaction review table
 // needed the category/subcategory colors visible while picking, not just
 // once a row is saved.
 //

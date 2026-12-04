@@ -19,7 +19,7 @@
 // landing page with two buttons). Lets the developer/user wipe the SQLite
 // file back to a blank slate, or wipe-then-reseed a small demo dataset —
 // useful whenever the schema changes during development, per the product
-// request (see ARCHITECTURE.MD § Database Management).
+// request.
 //
 // Not a QML_SINGLETON (unlike CategoryController/AccountController) — this
 // controller has no state of its own to keep alive across navigation, it
@@ -117,7 +117,7 @@ public:
     Q_INVOKABLE void resetAccountCategories();
     Q_INVOKABLE void resetAccountCategoriesToDefaults();
 
-    // ── Per-account cleanup (see ARCHITECTURE.MD § Database Management) ────────
+    // ── Per-account cleanup ────────
     // Deletes every transaction for `accountId` but leaves the account, its
     // hashes, and its balance checkpoints in place — narrower than
     // AccountController::removeAccount() (called directly from QML for the

@@ -35,8 +35,8 @@
 // ── Database ──────────────────────────────────────────────────────────────────
 //
 // Singleton that owns the SQLite connection and orchestrates the table
-// classes.  All SQL lives in the table classes; Database only manages
-// connection lifetime and cross-table operations (transactions).
+// classes. The SQL of one table lives in its table class. Database has the
+// connection, the schema upgrades and the operations on several tables.
 //
 // Call Database::instance().open(path) once in main() before any tab runs.
 
@@ -84,20 +84,10 @@ public:
     // to another account were removed, what happened to the category rules).
     [[nodiscard]] QString upgradeReport() const { return m_upgradeReport; }
 
-    // ── Table accessors (for future direct use by specialised services) ────────
-    SnapshotsTable&         snapshots()             { return m_snapshots; }
-    AssetEntriesTable&      assetEntries()          { return m_assetEntries; }
-    CategoriesTable&        categoriesTable()       { return m_categoriesTable; }
-    SubcategoriesTable&     subcategoriesTable()    { return m_subcategoriesTable; }
-    AccountsTable&          accountsTable()         { return m_accountsTable; }
-    AccountHashesTable&     accountHashesTable()    { return m_accountHashesTable; }
-    AccountCategoriesTable& accountCategoriesTable(){ return m_accountCategoriesTable; }
-    AccountTypesTable&      accountTypesTable()     { return m_accountTypesTable; }
+    // The transactions table, for a test that writes a row directly.
     TransactionsTable&      transactionsTable()     { return m_transactionsTable; }
-    AccountBalanceCheckpointsTable& balanceCheckpointsTable() { return m_balanceCheckpointsTable; }
-    CategoryRulesTable&     categoryRulesTable()    { return m_categoryRulesTable; }
 
-    // Raw Qt database handle — needed by QSqlTableModel.
+    // Raw Qt database handle, for the tests.
     [[nodiscard]] QSqlDatabase sqlDatabase() const  { return m_db; }
 
     // ── High-level operations ─────────────────────────────────────────────────
@@ -114,7 +104,7 @@ public:
     // All stored dates, newest first.
     [[nodiscard]] QVector<QDate> listDates() const;
 
-    // ── Categories (see ARCHITECTURE.MD § Category Management) ─────────────────
+    // ── Categories ─────────────────
 
     // Every category, insertion order, with its subcategories populated.
     [[nodiscard]] QVector<Data::Category> loadCategories() const;
@@ -133,15 +123,14 @@ public:
     bool setSubcategoryColor(int subcategoryId, const QString& color);
     bool removeSubcategory(int subcategoryId);
 
-    // ── Accounts (see ARCHITECTURE.MD § Account Management) ─────────────────────
+    // ── Accounts ─────────────────────
 
     // Every account, insertion order, with its hashes populated.
     [[nodiscard]] QVector<Data::Account> loadAccounts() const;
 
     // Returns the new account's row id, or -1 on failure (DB not open, or a
     // UNIQUE(name) violation — callers check for duplicate names first). No
-    // iban/bic/number params — deliberately not stored (product decision,
-    // see § Account Management).
+    // iban/bic/number params — deliberately not stored (product decision).
     int  addAccount(const QString& name, const QString& type, const QString& category,
                      const QString& currency, const QString& notes);
     bool updateAccount(int accountId, const QString& name, const QString& type, const QString& category,
@@ -185,7 +174,7 @@ public:
     bool renameAccountType(int typeId, const QString& newName);
     bool removeAccountType(int typeId);
 
-    // ── Transactions (persisted, categorized — see § Statement Import) ──────────
+    // ── Transactions (persisted, categorized) ───────────────────────────────────
 
     // Appends every transaction in the batch to `accountId` (does not clear
     // existing rows — see TransactionsTable::insertBatch()).
@@ -214,7 +203,7 @@ public:
     bool updateTransaction(const Data::Transaction& tx);
     // Deletes every transaction for `accountId` but leaves the account and
     // its hashes/checkpoints in place — the "Clear transactions" action on
-    // Database Management (see ARCHITECTURE.MD § Database Management),
+    // Database Management,
     // distinct from removeAccount()'s full cascade below.
     bool clearTransactionsForAccount(int accountId);
     // Last transaction of `accountId` booked on or before `date` — see
@@ -243,8 +232,7 @@ public:
     // not a transfer any more.
     bool setInternalTransfer(int transactionId, bool on);
 
-    // ── Category rules (top rung of category prediction — see
-    //    docs/category-prediction.md) ─────────────────────────────────────────
+    // ── Category rules (top rung of category prediction) ─────────────────────────────────────────
 
     [[nodiscard]] QVector<Data::CategoryRule> loadCategoryRules() const;
     // "Teach or re-teach": if a rule already exists for this (already
@@ -255,10 +243,11 @@ public:
     // instead of leaving two contradictory ones for the predictor to pick
     // between. Returns -1 on failure or if pattern/category is empty.
     int  addCategoryRule(const QString& pattern, const QString& category, const QString& subcategory);
+    // No page calls it yet: it is for the page that will list and remove the
+    // rules (#249).
     bool removeCategoryRule(int ruleId);
 
-    // ── Balance checkpoints (the "magic number" anchor points — see
-    //    ARCHITECTURE.MD § Balance Checkpoints) ──────────────────────────────
+    // ── Balance checkpoints (the "magic number" anchor points) ──────────────────────────────
 
     [[nodiscard]] QVector<Data::AccountBalanceCheckpoint> loadBalanceCheckpoints(int accountId) const;
     // Returns the new checkpoint's row id, or -1 on failure.
@@ -282,7 +271,7 @@ public:
     // again. Returns false then (lastError() tells why).
     bool writeDefaults(Defaults set, const std::function<bool()>& write);
 
-    // ── Whole-database reset (see ARCHITECTURE.MD § Database Management) ────────
+    // ── Whole-database reset ────────
     // Drops every table this app owns and recreates them empty, in one
     // transaction. Intended for DatabaseManagementController — lets the
     // developer/user wipe the SQLite file back to a blank slate without

@@ -8,7 +8,7 @@
     AUTORCC/qml-registration generated files under the build directory,
     which are not useful to lint and are already silenced separately when
     ENABLE_CLANG_TIDY is used at build time - see CMakeLists.txt and
-    ARCHITECTURE.MD "Static Analysis" section).
+    README.md "Static analysis" section).
 
     Plain text output to the console - no HTML report. The exit code is 1
     when clang-tidy reported a warning or an error, and 0 when it did not. This script is
@@ -30,8 +30,8 @@
     ./tools/run-clang-tidy.ps1 -BuildDir cmake-build-release
 
 .NOTES
-    Requires clang-tidy on PATH (install LLVM - see ARCHITECTURE.MD
-    "Static Analysis" section for the Windows install steps). Not yet
+    Requires clang-tidy on PATH (install LLVM - see README.md
+    "Static analysis" section). Not yet
     verified end-to-end against this project's actual MinGW
     compile_commands.json - if clang-tidy errors out parsing MinGW-specific
     flags, report it so the

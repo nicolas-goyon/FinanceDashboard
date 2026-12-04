@@ -3,7 +3,7 @@
 # and whether THIS computer will be able to run the result - based on the
 # options in .env (TARGET, LINK_MODE, QT_VERSION, LLVM_MINGW_VERSION, ...).
 # Linux / macOS counterpart of tools/check-requirements.ps1 — same checks.
-# See docs/docker-build.md, section "Requirement check".
+# See README.md § Building with Docker.
 #
 #   ./tools/check-requirements.sh                    # report only
 #   ./tools/check-requirements.sh --log-file x.log   # also write the report to a file

@@ -5,8 +5,7 @@ import QtQuick
 // dialogs, "+ Add X" header buttons, Database Management's trigger buttons,
 // Import's "Choose file"/"Import"/"Link this account"). Three color
 // families, matched exactly to what every page already used before this was
-// extracted (see the component-duplication survey in ARCHITECTURE.MD §
-// Shared Components):
+// extracted:
 //   primary — blue border #89b4fa, bg #1e3a5f / hover #264d80, text #cdd6f4
 //   neutral — grey border #313244, bg #1e1e2e / hover #313244, text #cdd6f4
 //   danger  — red border #f38ba8, bg #3d2028 / hover #5a2d36, text #f38ba8

@@ -494,7 +494,7 @@ reason.
   before you make a branch or a pull request.
 - `PROJECT.md`: the product specification (pages, charts, features). Read it before you add a
   feature.
-- `TODO.md`: known limitations, bugs and clean-ups.
+- `TODO.md`: a pointer to the issue tracker, which has the backlog.
 - `version.md`: the changelog. `tools/version.py` generates it from `version.json`. Do not edit
   it by hand.
 - `LICENSE`: MIT. The Windows setup also shows it.

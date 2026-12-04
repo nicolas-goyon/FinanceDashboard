@@ -11,7 +11,11 @@ Personal finance analytics app for:
 - Savings accounts (Livret A, LDDS, assurance vie, …)
 - 1 trading account
 
-**No auto-fetching from banks.** Data comes from manual input and monthly reports. The natural data model is therefore a **monthly snapshot per account**, plus optional categorized transactions. All charts are month-bucketed (no daily granularity), typically 12–24 month windows with a range selector.
+**No auto-fetching from banks.** The data comes from the statements that the user exports from the bank and imports into the app (a CSV file), and from manual input.
+
+**Data model: one row for each transaction.** The import saves each line of a statement as a transaction of an account, with a category. The balance of an account at a date comes from its transactions and from its balance checkpoints ("the balance was X on this date"). An investment account also has manual valuations, because its value changes without a transaction. There is no monthly snapshot form: the monthly figures of the pages are sums of the transactions.
+
+The analysis charts are month-bucketed, typically 12–24 month windows with a range selector. The history of one account shows each day.
 
 ---
 
@@ -79,12 +83,22 @@ Per project:
   - "Save longer vs borrow now" comparison: cost of waiting N more months vs interest paid by borrowing today
 - Rates are **entered manually** (no market data fetching)
 
-### 6. Data Entry / Reports
+### 6. Transactions
 
-- Form: monthly snapshot per account
-- Optional transaction entry with category
-- History table of past reports — **editable**, including **re-categorizing past transactions** (see Category System)
-- Annual summary view (year vs year comparison)
+- **Import Transactions**: choose a statement file, review each row (name, category, subcategory, keep or not), choose the account, then save. The import removes the bank identifiers of each row before it shows or saves it. A check compares the balances of the statement with the balances of the account. A report shows the income, the spending and the categories of the import.
+- **Categories & Subcategories**: add, rename, recolour, remove (see Category System).
+- **View & Edit Transactions**: the saved transactions of an account — **editable**, including **re-categorizing past transactions**.
+- **Internal Transfers**: find, confirm and mark the moves of money between two accounts of the net worth.
+
+The yearly summary (savings and net worth, year by year) is on the Overview.
+
+### 7. Admin
+
+- **Manage Accounts**: the accounts (name, type, category, currency, part of the net worth or not), their link to the bank account of a statement, their balance checkpoints and valuations.
+- **Account types & categories**: the two lists that classify the accounts.
+- **Database Management**: clear the transactions of an account, reset the lists or the whole database, sample data; in the Test app, a copy of the prod database.
+- **Updates**: the version of the app, the check for a new version, and its installation.
+- **Settings**: the language of the app (English, French).
 
 ---
 
@@ -98,18 +112,19 @@ Categories of previously entered transactions/inputs can be edited at any time f
 
 ### Prediction
 
-When a new transaction is entered, the app suggests a category automatically:
+When a statement is imported, the app suggests a category for each row:
 
-1. **Exact/label match first:** if a transaction with the same (normalized) label was already categorized, reuse that category.
-2. **Fallback — simple classifier:** keyword/token matching or Naive Bayes over the user's own historical labeled transactions (tokens from label + amount range as features). No external ML dependency — plain C++.
-3. The suggestion is **always editable** before saving; user corrections feed back into the training data, so accuracy improves with use.
-4. Re-categorizing past entries (see above) also updates the classifier's data.
+1. **Rules first:** a rule that the user made in the review ("always put this merchant in this category") wins.
+2. **Same merchant:** if transactions with the same (normalized) label already have a category, reuse it.
+3. **Similar merchant:** a label close to a known one gets its category, with a lower confidence. No external ML dependency — plain C++.
+4. The suggestion is **always editable** before saving, and a badge shows its confidence. The saved transactions are the training data, so accuracy improves with use.
+5. Re-categorizing past entries (see above) also changes the next suggestions.
 
 ---
 
 ## Design Notes / Open Decisions
 
 - Cash-flow tracking depth: **category-level** (chosen — enables Cash Flow page + prediction) vs totals-only.
-- Monthly granularity everywhere; avoid daily-looking charts.
+- Monthly granularity on the analysis pages; avoid daily-looking charts there. The history of one account is the exception.
 - Emergency-fund KPI needs a user-defined "monthly essential expenses" setting.
 - Loan math: standard annuity formula (fixed-rate amortization). Insurance (assurance emprunteur) as optional flat % input for realism on house projects.

@@ -9,7 +9,7 @@ import QtQuick.Layouts
 // convention as ChartCard.content). `showBack: true` on pages reached by
 // drilling into a sidebar action (Categories/Accounts/AccountTypes/Import/
 // AccountTransactions); left false on top-level category pages and the 5
-// mock analytics pages. See ARCHITECTURE.MD § Shared Components.
+// mock analytics pages.
 RowLayout {
     id: root
     Layout.fillWidth: true
