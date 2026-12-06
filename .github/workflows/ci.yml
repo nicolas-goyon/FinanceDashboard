@@ -617,6 +617,68 @@ jobs:
             Write-Host "OK — $($m.Name): the setup closed the running app, updated it and started it again"
           }
 
+      # The real update of an installed v0.3.1, the last version with the flat
+      # layout (#93): the app was FinanceDashboard.exe at the root, with Qt next
+      # to it. Its update runs this setup while the old app is open. The setup
+      # must close the old app, remove the old Qt files, install the launcher
+      # and app\, and start the app again.
+      - name: Test the update from v0.3.1 (the layout before the launcher)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $env:QT_PLUGIN_PATH = ""
+          $env:QML2_IMPORT_PATH = ""
+          $env:QML_IMPORT_PATH = ""
+          $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -notmatch '(?i)\\Qt\\' }) -join ';'
+          $old = "$env:RUNNER_TEMP\v0.3.1"
+          $oldName = "FinanceDashboard-0.3.1-windows-x64.exe"
+          gh release download v0.3.1 --repo "${{ github.repository }}" --pattern $oldName --pattern SHA256SUMS.txt --dir $old
+          if ($LASTEXITCODE -ne 0) { throw "cannot download the v0.3.1 setup" }
+          $expected = ((Select-String -Path "$old\SHA256SUMS.txt" -Pattern ([regex]::Escape($oldName))).Line -split '\s+')[0]
+          $actual = (Get-FileHash "$old\$oldName" -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "the v0.3.1 setup does not have the SHA-256 of its release" }
+          $setup = (Get-ChildItem "${{ github.workspace }}\dist\FinanceDashboard-*.exe" | Select-Object -First 1).FullName
+          $dir = "$env:LOCALAPPDATA\Programs\FinanceDashboard"
+          $p = Start-Process -FilePath "$old\$oldName" -Wait -PassThru -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER")
+          if ($p.ExitCode -ne 0) { throw "v0.3.1 setup exit code $($p.ExitCode)" }
+          if (-not (Test-Path "$dir\Qt6Core.dll")) { throw "the v0.3.1 installation does not have the flat layout that this test is for" }
+          $oldApp = Start-Process -FilePath "$dir\FinanceDashboard.exe" -PassThru
+          $null = $oldApp.Handle
+          Start-Sleep -Seconds 10
+          if ($oldApp.HasExited) { throw "the v0.3.1 app exited early with code $($oldApp.ExitCode)" }
+          $log = "${{ github.workspace }}\dist\setup-update-from-0.3.1.log"
+          $s = Start-Process -FilePath $setup -PassThru -ArgumentList @(
+            "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/NORESTARTAPPLICATIONS",
+            "/RESTARTAPP=1", "/LOG=`"$log`"")
+          $null = $s.Handle
+          if (-not $s.WaitForExit(300000)) { throw "the setup did not end in 5 minutes" }
+          if ($s.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "update from v0.3.1: setup exit code $($s.ExitCode)" }
+          if (-not $oldApp.HasExited) { throw "the setup did not close the running v0.3.1 app" }
+          $appExe = "$dir\app\FinanceDashboardApp.exe"
+          $new = $null
+          for ($i = 0; $i -lt 30 -and -not $new; $i++) {
+            Start-Sleep -Seconds 1
+            $new = Get-Process -Name FinanceDashboardApp -ErrorAction SilentlyContinue |
+              Where-Object { $_.Path -eq $appExe } | Select-Object -First 1
+          }
+          if (-not $new) { Get-Content $log -Tail 40; throw "the setup did not start the new app after the update from v0.3.1" }
+          Start-Sleep -Seconds 8
+          if ($new.HasExited) { throw "the new app exited early after the update from v0.3.1" }
+          Stop-Process -Id $new.Id -Force
+          foreach ($rel in "Qt6Core.dll", "qt.conf", "plugins", "qml", "translations") {
+            if (Test-Path "$dir\$rel") { throw "the update from v0.3.1 left $rel of the old layout in $dir" }
+          }
+          Start-Sleep -Seconds 12 # the launcher of the [Run] entry exits after 10 s
+          $p = Start-Process -FilePath "$dir\unins000.exe" -Wait -PassThru -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
+          if ($p.ExitCode -ne 0) { throw "uninstaller exit code $($p.ExitCode)" }
+          for ($i = 0; $i -lt 60 -and (Test-Path "$dir\FinanceDashboard.exe"); $i++) { Start-Sleep -Seconds 1 }
+          $left = @(Get-ChildItem -Path $dir -Recurse -File -ErrorAction SilentlyContinue)
+          if ($left.Count -gt 0) { throw "files are still in $dir after the uninstall: $(($left | Select-Object -First 5 | ForEach-Object Name) -join ', ')" }
+          Write-Host "OK — an installed v0.3.1 updates to the launcher layout, and the app starts again"
+
       # The Test app (#130): the same build directory, with the Test identity
       # (CMakeLists.txt § App identity). Only main.cpp, the icon resources and
       # the QML caches build again.
