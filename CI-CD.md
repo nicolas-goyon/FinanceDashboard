@@ -93,11 +93,16 @@ more than copy a binary. Qt's own deployment API scans the built executable and
 brings in every Qt library it actually links, the Qt plugins, the QML modules,
 and a `qt.conf` pointing at them:
 
-* **Windows** — drives `windeployqt`; the result is flat, `FinanceDashboard.exe`
-  with its DLLs and `plugins/`, `qml/` beside it (`CMAKE_INSTALL_BINDIR` is set
-  to `.` for exactly this).
-* **Linux** — uses `file(GET_RUNTIME_DEPENDENCIES)` into `lib/`, `plugins/` and
-  `qml/`, and rewrites the RPATH to `$ORIGIN/../lib`. System libraries (glibc,
+The tree has the same layout on Windows and Linux, and in the Docker build:
+the launcher `FinanceDashboard[.exe]` at the root, and the app in `app/`
+(`app/FinanceDashboardApp[.exe]`, Qt, `plugins/`, `qml/`, `qt.conf`).
+`CMAKE_INSTALL_BINDIR` and `CMAKE_INSTALL_LIBDIR` are set for exactly this. The
+last install step writes `app/requirements.txt`, the list of files that the
+launcher checks before it starts the app (`packaging/write-requirements.cmake`).
+
+* **Windows** — drives `windeployqt`; the DLLs are next to the app in `app/`.
+* **Linux** — uses `file(GET_RUNTIME_DEPENDENCIES)` into `app/lib/`,
+  `app/plugins/` and `app/qml/`, and rewrites the RPATH to `$ORIGIN/lib`. System libraries (glibc,
   libGL, libX11) are deliberately left out.
 
 This tree answers the question "which files ship?" for the packages of CI.
@@ -113,10 +118,10 @@ Reference: <https://doc.qt.io/qt-6/cmake-deployment.html>
 | Output | Built by | Notes |
 |---|---|---|
 | `-windows-x64.exe` (setup) | CPack `INNOSETUP` generator | Inno Setup 6, preinstalled on the `windows-2025` image; the job writes its version to the log. The setup asks "for me only" or "for all users", and makes a Start-menu shortcut, an optional desktop shortcut and an uninstaller. A newer setup updates an installed copy in place, because the `AppId` in `CMakeLists.txt` never changes. |
-| `-windows-x64.zip` | CPack `ZIP` generator | Same tree, one folder deep. |
-| `-linux-x86_64.tar.gz` | CPack `TGZ` generator | Run `bin/FinanceDashboard`. |
-| `.AppImage` | `packaging/linux/make-appimage.sh` | AppDir + `AppRun` + `appimagetool` (a fixed release; the script checks its SHA-256). |
-| `.deb` | `packaging/linux/make-deb.sh` | `/opt/FinanceDashboard` + `/usr` desktop integration, built with `dpkg-deb`. |
+| `-windows-x64.zip` | CPack `ZIP` generator | Same tree, one folder deep. Run `FinanceDashboard.exe` (the launcher). |
+| `-linux-x86_64.tar.gz` | CPack `TGZ` generator | Run `FinanceDashboard` (the launcher). |
+| `.AppImage` | `packaging/linux/make-appimage.sh` | AppDir + `AppRun` (which starts the launcher) + `appimagetool` (a fixed release; the script checks its SHA-256). |
+| `.deb` | `packaging/linux/make-deb.sh` | `/opt/FinanceDashboard` + `/usr` desktop integration, built with `dpkg-deb`. The menu entry and `/usr/bin/finance-dashboard` start the launcher. |
 | source `.tar.gz` / `.zip` | `git archive` | Respects `.gitignore` by construction. |
 
 Both shell scripts take `<install-tree> <version> [output-dir]` and run fine by

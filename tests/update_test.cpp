@@ -1101,22 +1101,27 @@ void UpdateTest::installKinds()
     QVERIFY(dir.isValid());
     const QString setupDir = dir.filePath(QStringLiteral("setup"));
     const QString zipDir = dir.filePath(QStringLiteral("zip"));
-    QVERIFY(QDir().mkpath(setupDir));
-    QVERIFY(QDir().mkpath(zipDir));
+    // The app is in the app/ folder of its package (#93). The setup puts its
+    // uninstaller at the root of the package.
+    QVERIFY(QDir().mkpath(setupDir + QStringLiteral("/app")));
+    QVERIFY(QDir().mkpath(zipDir + QStringLiteral("/app")));
     writeFile(setupDir + QStringLiteral("/unins000.exe"), "uninstaller");
     const QString appImage = dir.filePath(QStringLiteral("app.AppImage"));
     writeFile(appImage, "AppImage");
 
     using Update::InstallKind;
-    QCOMPARE(Update::installKindOf(QDir(setupDir), {}, true), InstallKind::WindowsSetup);
-    QCOMPARE(Update::installKindOf(QDir(zipDir), {}, true), InstallKind::WindowsPortable);
-    QCOMPARE(Update::installKindOf(QDir(zipDir), appImage, false), InstallKind::AppImage);
+    const QDir setupApp(setupDir + QStringLiteral("/app"));
+    const QDir zipApp(zipDir + QStringLiteral("/app"));
+    QCOMPARE(Update::installKindOf(setupApp, {}, true), InstallKind::WindowsSetup);
+    QCOMPARE(Update::installKindOf(QDir(setupDir + QStringLiteral("/app/")), {}, true), InstallKind::WindowsSetup);
+    QCOMPARE(Update::installKindOf(zipApp, {}, true), InstallKind::WindowsPortable);
+    QCOMPARE(Update::installKindOf(zipApp, appImage, false), InstallKind::AppImage);
     // $APPIMAGE of a file that is not there: not an AppImage.
-    QCOMPARE(Update::installKindOf(QDir(zipDir), dir.filePath(QStringLiteral("gone.AppImage")), false),
+    QCOMPARE(Update::installKindOf(zipApp, dir.filePath(QStringLiteral("gone.AppImage")), false),
              InstallKind::LinuxArchive);
-    QCOMPARE(Update::installKindOf(QDir(QStringLiteral("/opt/FinanceDashboard/bin")), {}, false), InstallKind::LinuxPackage);
-    QCOMPARE(Update::installKindOf(QDir(QStringLiteral("/opt/FinanceDashboard/bin/")), {}, false), InstallKind::LinuxPackage);
-    QCOMPARE(Update::installKindOf(QDir(zipDir), {}, false), InstallKind::LinuxArchive);
+    QCOMPARE(Update::installKindOf(QDir(QStringLiteral("/opt/FinanceDashboard/app")), {}, false), InstallKind::LinuxPackage);
+    QCOMPARE(Update::installKindOf(QDir(QStringLiteral("/opt/FinanceDashboard/app/")), {}, false), InstallKind::LinuxPackage);
+    QCOMPARE(Update::installKindOf(zipApp, {}, false), InstallKind::LinuxArchive);
 
     QVERIFY(Update::installsItself(InstallKind::WindowsSetup));
     QVERIFY(Update::installsItself(InstallKind::AppImage));

@@ -14,16 +14,20 @@ namespace Update {
 
 InstallKind installKindOf(const QDir& appDir, const QString& appImage, bool windows)
 {
+    // The app is in the app/ folder of its package (#93): the root of the
+    // package is one level up.
+    const QDir packageDir(QDir::cleanPath(appDir.absoluteFilePath(QStringLiteral(".."))));
     if (windows) {
-        // The setup puts its uninstaller next to the .exe; the ZIP has none.
-        return QFileInfo::exists(appDir.filePath(QStringLiteral("unins000.exe"))) ? InstallKind::WindowsSetup
-                                                                                  : InstallKind::WindowsPortable;
+        // The setup puts its uninstaller at the root, next to the launcher; the
+        // ZIP has none.
+        return QFileInfo::exists(packageDir.filePath(QStringLiteral("unins000.exe"))) ? InstallKind::WindowsSetup
+                                                                                      : InstallKind::WindowsPortable;
     }
     if (!appImage.isEmpty() && QFileInfo(appImage).isFile()) {
         return InstallKind::AppImage;
     }
     // packaging/linux/make-deb.sh installs the app in /opt/FinanceDashboard.
-    if (QDir::cleanPath(appDir.absolutePath()) == QLatin1String("/opt/FinanceDashboard/bin")) {
+    if (packageDir.absolutePath() == QLatin1String("/opt/FinanceDashboard")) {
         return InstallKind::LinuxPackage;
     }
     return InstallKind::LinuxArchive;

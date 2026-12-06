@@ -29,7 +29,7 @@ one file. Qt travels inside every package — nothing else to install.
 | Windows (portable) | `…-windows-x64.zip` | Unzip, run `FinanceDashboard.exe`. |
 | Linux | `FinanceDashboard-<version>-linux-x86_64.AppImage` | `chmod +x`, run. |
 | Linux (Debian/Ubuntu) | `finance-dashboard_<version>_amd64.deb` | `sudo apt install ./…deb` |
-| Linux (portable) | `…-linux-x86_64.tar.gz` | Extract, run `bin/FinanceDashboard`. |
+| Linux (portable) | `…-linux-x86_64.tar.gz` | Extract, run `FinanceDashboard`. |
 
 The Windows setup installs "for me only" in `%LOCALAPPDATA%\Programs\FinanceDashboard` (no
 administrator rights) or "for all users" in `C:\Program Files\FinanceDashboard` (administrator
@@ -119,7 +119,7 @@ same PowerShell window):
 
 ```powershell
 $env:PATH = "C:\Qt\6.11.1\msvc2022_64\bin;$env:PATH"
-.\build\Release\FinanceDashboard.exe
+.\build\Release\FinanceDashboardApp.exe
 ```
 
 Or open the project in **Qt Creator** (`File → Open File or Project → CMakeLists.txt`) and
@@ -134,7 +134,9 @@ every Qt library, plugin and QML module the binary actually uses:
 cmake --install build --config Release --prefix stage
 ```
 
-That `stage/` directory is exactly what the installers and the AppImage are built from. The
+That `stage/` directory is exactly what the installers and the AppImage are built from: the
+launcher `FinanceDashboard` (`FinanceDashboard.exe` on Windows) at its root, which checks the
+files and starts the app, and the app with its Qt in `app/`. The
 version number comes from `version.json`, not from `CMakeLists.txt`. The release flow sets it
 (see `CI-CD.md`); to make the in-progress version a minor or major one, use
 `python tools/version.py bump minor` (or `major`).
@@ -216,10 +218,10 @@ The build script takes the options from `.env` only. A variable of the shell wit
 option (for example an exported `TARGET`) has no effect on the build.
 
 Result: `dist/<target>-<link mode>-<build type>/`, for example `dist/windows-shared-release/`.
-It holds a small launcher, `FinanceDashboard.exe` (`FinanceDashboard` on Linux), which checks
-the requirements and then starts the app, and `app/`, with the real app and the
-`requirements.txt` that the launcher reads. Copy the whole folder anywhere and start the
-launcher.
+It has the layout of every package: a small launcher, `FinanceDashboard.exe` (`FinanceDashboard`
+on Linux), which checks the requirements and then starts the app, and `app/`, with the real app
+(`FinanceDashboardApp`) and the `requirements.txt` that the launcher reads. Copy the whole
+folder anywhere and start the launcher.
 
 - `LINK_MODE=shared`: `app/` also holds the Qt DLLs (`.so` files on Linux), `plugins/` and
   `qml/`.
