@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ── FinanceDashboard launcher (Linux) ────────────────────────────────────────
 #
-# Shipped by docker/scripts/deploy.py as dist/<variant>/FinanceDashboard, next
-# to the app/ folder. Checks the requirements listed in app/requirements.txt
-# before starting app/FinanceDashboard: files present, x86_64 machine, and —
+# In every Linux package (and in the Docker build) as FinanceDashboard, next to
+# the app/ folder. Checks the requirements listed in app/requirements.txt
+# before starting app/FinanceDashboardApp: files present, x86_64 machine, and —
 # via ldd — every system library (X11/xcb, GL, fontconfig, glibc version, …)
 # the app and its Qt platform plugin need. If something is missing it lists
 # every requirement as OK / FAIL (in a dialog when zenity/kdialog/xmessage is
@@ -13,7 +13,7 @@ set -u
 
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 APP_DIR="${HERE}/app"
-APP="${APP_DIR}/FinanceDashboard"
+APP="${APP_DIR}/FinanceDashboardApp"
 REQ="${APP_DIR}/requirements.txt"
 
 lines=()

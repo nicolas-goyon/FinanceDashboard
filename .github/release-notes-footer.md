@@ -11,7 +11,7 @@ first — the runtime travels inside every package.
 | Windows | `FinanceDashboard-<version>-windows-x64.zip` | Portable. Unzip anywhere and run `FinanceDashboard.exe`. The app writes two things outside the folder: the database (see "Your data") and its settings (language, column widths, update check), in the registry under `HKEY_CURRENT_USER\Software\DataAnalysis`. |
 | **Linux** | `FinanceDashboard-<version>-linux-x86_64.AppImage` | Single file. `chmod +x` it, run it. Works across distributions. |
 | Linux | `finance-dashboard_<version>_amd64.deb` | Debian/Ubuntu: `sudo apt install ./finance-dashboard_<version>_amd64.deb`. Installs under `/opt`, adds a menu entry. |
-| Linux | `FinanceDashboard-<version>-linux-x86_64.tar.gz` | Portable. Extract and run `bin/FinanceDashboard`. |
+| Linux | `FinanceDashboard-<version>-linux-x86_64.tar.gz` | Portable. Extract and run `FinanceDashboard`. |
 | Source | `FinanceDashboard-<version>-source.tar.gz` / `.zip` | Exactly the tree this release was built from. |
 
 Linux builds are produced on Ubuntu 24.04, so they need glibc 2.39 or newer

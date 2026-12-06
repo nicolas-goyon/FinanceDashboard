@@ -3,12 +3,19 @@
 // Small Win32 program, deliberately WITHOUT any Qt dependency and linked
 // statically, so it can always start — even when the real app can't (a Qt DLL
 // missing, Windows too old). It checks the requirements listed in
-// app\requirements.txt (written by docker/scripts/deploy.py), shows a window
-// listing every requirement as met / not met if something is wrong, and
-// otherwise starts app\FinanceDashboard.exe, forwarding the command line.
+// app\requirements.txt (written by packaging/write-requirements.cmake, or by
+// docker/scripts/deploy.py in the Docker build), shows a window listing every
+// requirement as met / not met if something is wrong, and otherwise starts
+// app\FinanceDashboardApp.exe, forwarding the command line.
 // If the app then dies with a Windows loader error (DLL / entry point not
 // found), the launcher reports that too, since the app itself never got to
 // run any code. In-app checks (after Qt is up) live in src/startup/.
+//
+// The launcher does not stay for the life of the app. A loader error ends the
+// app at once, so the launcher waits a short time for it, then exits. A
+// launcher that stayed would keep FinanceDashboard.exe in use: the setup of an
+// update replaces that file, and the launcher has no window that the setup
+// can ask to close.
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -31,6 +38,10 @@ constexpr const wchar_t* kTitle = L"Finance Dashboard";
 // https://doc.qt.io/qt-6/supported-platforms.html. Overridable from
 // requirements.txt ("min-windows-build").
 constexpr unsigned long kDefaultMinWindowsBuild = 17763;
+// The file of the app (CMakeLists.txt, FD_APP_EXE_NAME).
+constexpr const wchar_t* kAppExeName = L"FinanceDashboardApp.exe";
+// How long the launcher waits for a loader error of the app.
+constexpr DWORD kLoaderErrorWaitMs = 10000;
 
 // NTSTATUS values a process exits with when the Windows loader can't start it.
 constexpr DWORD kStatusDllNotFound        = 0xC0000135;
@@ -241,13 +252,13 @@ const wchar_t* loaderErrorName(DWORD code)
 int WINAPI WinMain(HINSTANCE /*instance*/, HINSTANCE /*prev*/, LPSTR /*cmdLine*/, int /*show*/)
 {
     const std::wstring dir = moduleDir();
-    // Packaged layout (dist/…): launcher next to an app\ folder. Local build:
-    // launcher (FinanceDashboardLauncher.exe) next to FinanceDashboard.exe.
+    // A package: the launcher is next to an app\ folder. A local build: the
+    // launcher (FinanceDashboardLauncher.exe) is next to the app.
     std::wstring appDir = dir + L"\\app";
-    if (!fileExists(appDir + L"\\FinanceDashboard.exe") && fileExists(dir + L"\\FinanceDashboard.exe")) {
+    if (!fileExists(appDir + L"\\" + kAppExeName) && fileExists(dir + L"\\" + kAppExeName)) {
         appDir = dir;
     }
-    const std::wstring appExe = appDir + L"\\FinanceDashboard.exe";
+    const std::wstring appExe = appDir + L"\\" + kAppExeName;
 
     const auto lines = checkRequirements(appDir, appExe);
     if (!allOk(lines)) {
@@ -271,17 +282,22 @@ int WINAPI WinMain(HINSTANCE /*instance*/, HINSTANCE /*prev*/, LPSTR /*cmdLine*/
         showReport(s.str(), lines, L"");
         return 1;
     }
-    WaitForSingleObject(pi.hProcess, INFINITE);
+    const DWORD waited = WaitForSingleObject(pi.hProcess, kLoaderErrorWaitMs);
     DWORD exitCode = 0;
-    GetExitCodeProcess(pi.hProcess, &exitCode);
+    if (waited == WAIT_OBJECT_0) {
+        GetExitCodeProcess(pi.hProcess, &exitCode);
+    }
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
+    if (waited != WAIT_OBJECT_0) {
+        return 0; // the app runs: the launcher has no more work
+    }
 
     if (const wchar_t* why = loaderErrorName(exitCode)) {
         showReport(std::wstring(L"Finance Dashboard could not start: ") + why + L".",
                    checkRequirements(appDir, appExe),
                    L"If every requirement above is OK, the folder probably mixes files from different "
-                   L"builds: delete it and rebuild/re-copy it (tools/docker-build).");
+                   L"versions: install the app again, or copy the whole folder again.");
     }
     return static_cast<int>(exitCode);
 }

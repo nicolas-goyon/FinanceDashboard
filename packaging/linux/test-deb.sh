@@ -18,13 +18,16 @@
 set -euo pipefail
 
 DEB="${1:?usage: test-deb.sh <package.deb>}"
-APP=/opt/FinanceDashboard
+ROOT=/opt/FinanceDashboard
+APP=$ROOT/app
 export DEBIAN_FRONTEND=noninteractive
 
 echo "==> Installing $DEB and its dependencies"
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends "$DEB" >/dev/null
-test -x "$APP/bin/FinanceDashboard"
+test -x "$ROOT/FinanceDashboard"
+test -x "$APP/FinanceDashboardApp"
+test -f "$APP/requirements.txt"
 test -L /usr/bin/finance-dashboard
 
 echo "==> Checking that each library is found"
@@ -35,9 +38,9 @@ while IFS= read -r -d '' elf; do
         echo "  $elf: $lib not found"
         missing=1
     done < <(ldd "$elf" 2>/dev/null | awk '/not found/ {print $1}')
-done < <(find "$APP/bin" "$APP/lib" "$APP/plugins/platforms" \
+done < <(find "$APP/FinanceDashboardApp" "$APP/lib" "$APP/plugins/platforms" \
               "$APP/plugins/xcbglintegrations" "$APP/plugins/sqldrivers/libqsqlite.so" \
-              "$APP/plugins/tls" "$APP/qml" -type f \( -name '*.so*' -o -name FinanceDashboard \) -print0)
+              "$APP/plugins/tls" "$APP/qml" -type f \( -name '*.so*' -o -name FinanceDashboardApp \) -print0)
 if [ "$missing" -ne 0 ]; then
     echo "error: add the packages that provide these libraries to Depends in packaging/linux/make-deb.sh" >&2
     exit 1
@@ -66,5 +69,6 @@ if [ "$rc" -ne 124 ] && [ "$rc" -ne 143 ]; then
 fi
 
 apt-get remove -y -qq finance-dashboard >/dev/null
-test ! -e "$APP/bin/FinanceDashboard"
+test ! -e "$ROOT/FinanceDashboard"
+test ! -e "$APP/FinanceDashboardApp"
 echo "==> OK: the .deb installs on a clean system, and the app stays up for 20 s"

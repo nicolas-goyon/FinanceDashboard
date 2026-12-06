@@ -12,14 +12,14 @@ Why not windeployqt / Qt's CMake deploy API?
   (launcher/windows, launcher/linux — checks requirements, then starts the
   app), and the real app lives in <out>/app/ with app/requirements.txt.
 
-  windows-shared:  app/FinanceDashboard.exe + *.dll (exe dir — Windows' loader
+  windows-shared:  app/FinanceDashboardApp.exe + *.dll (exe dir — Windows' loader
                    looks there), app/plugins/<type>/*.dll, app/qml/<Module>/…,
                    app/qt.conf
-  linux-shared:    app/FinanceDashboard (RUNPATH=$ORIGIN/lib), app/lib/*.so*,
+  linux-shared:    app/FinanceDashboardApp (RUNPATH=$ORIGIN/lib), app/lib/*.so*,
                    app/plugins/<type>/*.so, app/qml/<Module>/…, app/qt.conf
                    — mirrors Qt's own prefix layout so the relative RUNPATHs
                    baked into Qt's plugins ($ORIGIN/../../lib, …) keep working.
-  *-static:        app/FinanceDashboard[.exe] only (Qt + QML plugins linked in).
+  *-static:        app/FinanceDashboardApp[.exe] only (Qt + QML plugins linked in).
 
 qt.conf keys/defaults: https://doc.qt.io/qt-6/qt-conf.html (Prefix defaults to
 the executable's directory; Plugins → "plugins", QmlImports → "qml",
@@ -40,7 +40,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-APP = "FinanceDashboard"
+APP = "FinanceDashboard"        # the launcher: the file that a user starts
+APP_EXE = "FinanceDashboardApp"  # the app (CMakeLists.txt, FD_APP_EXE_NAME)
 
 # Qt plugin types/files to ship for shared builds. Plugin directories that
 # don't exist in the Qt install are skipped silently. "tls": the HTTPS of the
@@ -80,7 +81,7 @@ def run(cmd: list[str]) -> str:
 
 
 def find_executable(build_dir: Path, target: str) -> Path:
-    name = APP + (".exe" if target == "windows" else "")
+    name = APP_EXE + (".exe" if target == "windows" else "")
     direct = build_dir / name
     if direct.is_file():
         return direct

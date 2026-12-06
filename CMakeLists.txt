@@ -84,13 +84,21 @@ message(STATUS "Version of the packages: ${FD_FULL_VERSION}")
 
 include(GNUInstallDirs)
 
-# Windows installs/portable ZIPs are flat: FinanceDashboard.exe sits at the root
-# of the install directory with its DLLs beside it, the way every other Windows
-# app does it. On Linux the FHS-ish bin/ + lib/ split is what the AppImage and
-# the .deb expect, so GNUInstallDirs' defaults stand.
-if(WIN32)
-    set(CMAKE_INSTALL_BINDIR ".")
-endif()
+# The layout of the install tree, the same for every package and for the
+# Docker build (#93):
+#   FinanceDashboard[.exe]           the launcher: checks the requirements of the
+#                                    app, then starts it (launcher/)
+#   app/FinanceDashboardApp[.exe]    the app
+#   app/*.dll (Windows), app/lib/ (Linux), app/plugins/, app/qml/, app/qt.conf
+#   app/requirements.txt             the list of files that the launcher checks
+#   share/                           Linux: desktop entry, icon, metainfo
+# Qt's deploy script takes its bin and lib folders from these two variables
+# (QT_DEPLOY_BIN_DIR, QT_DEPLOY_LIB_DIR), so set them before find_package().
+# The plugins and qml folders are set next to install(SCRIPT) below.
+set(FD_APP_DIR "app")
+set(FD_APP_EXE_NAME "FinanceDashboardApp")
+set(CMAKE_INSTALL_BINDIR "${FD_APP_DIR}")
+set(CMAKE_INSTALL_LIBDIR "${FD_APP_DIR}/lib")
 
 # Qt Quick / QML + Qt Graphs (2D). Qt Charts and Widgets are no longer used.
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml Graphs Sql QuickControls2 Network Concurrent LinguistTools)
@@ -101,9 +109,8 @@ qt_standard_project_setup(REQUIRES 6.10)
 qt_policy(SET QTP0004 NEW)
 
 # QML modules build into <build>/qml/<URI path>. For an executable, the default
-# is <build>/<URI path>, here <build>/FinanceDashboard. On Linux the executable
-# has no extension and also wants <build>/FinanceDashboard, so the link fails
-# with "cannot open output file FinanceDashboard: Is a directory". Qt adds this
+# is <build>/<URI path>, here <build>/FinanceDashboard: a folder with the name
+# of the project in the build folder, next to the executables. Qt adds this
 # directory to the import path of qmllint and qmlcachegen.
 # https://doc.qt.io/qt-6/cmake-variable-qt-qml-output-directory.html
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
@@ -386,6 +393,10 @@ if(WIN32)
     target_sources(FinanceDashboard PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
 endif()
 
+# The file of the app is FinanceDashboardApp[.exe]: the name FinanceDashboard is
+# the launcher's, which is the file that a user starts (#93).
+set_target_properties(FinanceDashboard PROPERTIES OUTPUT_NAME "${FD_APP_EXE_NAME}")
+
 # Windows: hide the console window in Release builds
 if(WIN32)
     set_target_properties(FinanceDashboard PROPERTIES
@@ -396,11 +407,14 @@ endif()
 # ── Launcher (Windows) ─────────────────────────────────────────────────────────
 # Tiny Win32 program with NO Qt dependency, linked statically, that checks the
 # app's requirements (app/requirements.txt, OS version) before starting it, and
-# reports loader failures (missing DLL) the app itself can't. The Docker build
-# ships it as dist/<variant>/FinanceDashboard.exe next to app/. (On Linux the launcher is a shell script,
+# reports loader failures (missing DLL) the app itself can't. Every package
+# has it as FinanceDashboard.exe, next to app/ (the install rules below, and
+# docker/scripts/deploy.py). It has the icon of the app: the shortcuts of the
+# setup point to it. (On Linux the launcher is a shell script,
 # launcher/linux/FinanceDashboard.sh, so nothing to build.)
 if(WIN32)
-    add_executable(FinanceDashboardLauncher WIN32 launcher/windows/main.cpp)
+    add_executable(FinanceDashboardLauncher WIN32 launcher/windows/main.cpp
+        "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
     set_target_properties(FinanceDashboardLauncher PROPERTIES
         # Not a Qt target — keep qt_standard_project_setup()'s AUTOMOC etc. off it.
         AUTOMOC OFF
@@ -476,12 +490,21 @@ install(TARGETS FinanceDashboard
 )
 
 # Belt and braces on Linux: the deploy script rewrites RPATH itself, but saying
-# it here too means the installed binary finds ../lib even if the scan is ever
-# skipped (e.g. a component-only install).
+# it here too means the installed binary finds lib/ next to it even if the scan
+# is ever skipped (e.g. a component-only install).
 if(UNIX AND NOT APPLE)
     set_target_properties(FinanceDashboard PROPERTIES
-        INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}"
+        INSTALL_RPATH "$ORIGIN/lib"
     )
+endif()
+
+# The launcher, at the root of the tree, with the name that a user starts.
+if(WIN32)
+    install(PROGRAMS $<TARGET_FILE:FinanceDashboardLauncher>
+            DESTINATION . RENAME FinanceDashboard.exe)
+elseif(UNIX AND NOT APPLE)
+    install(PROGRAMS launcher/linux/FinanceDashboard.sh
+            DESTINATION . RENAME FinanceDashboard)
 endif()
 
 # Linux desktop-integration files. Harmless on Windows (the block is skipped),
@@ -510,7 +533,21 @@ qt_generate_deploy_qml_app_script(
     NO_UNSUPPORTED_PLATFORM_ERROR
     DEPLOY_USER_QML_MODULES_ON_UNSUPPORTED_PLATFORM
 )
+# Qt's deploy script reads these two variables when it runs (they have no
+# CMAKE_INSTALL_* variable): the plugins and the QML modules go in app/ too.
+install(CODE "set(QT_DEPLOY_PLUGINS_DIR \"${FD_APP_DIR}/plugins\")\nset(QT_DEPLOY_QML_DIR \"${FD_APP_DIR}/qml\")\nset(QT_DEPLOY_TRANSLATIONS_DIR \"${FD_APP_DIR}/translations\")")
 install(SCRIPT ${deploy_script})
+
+# app/requirements.txt, after every file of app/ is there: the launcher checks
+# the list before it starts the app, so that an incomplete copy gives a clear
+# message. The same format as docker/scripts/deploy.py writes.
+if(WIN32)
+    set(FD_REQUIREMENTS_TARGET "windows")
+else()
+    set(FD_REQUIREMENTS_TARGET "linux")
+endif()
+install(CODE "set(FD_APP_DIR \"${FD_APP_DIR}\")\nset(FD_APP_EXE \"$<TARGET_FILE_NAME:FinanceDashboard>\")\nset(FD_REQUIREMENTS_TARGET \"${FD_REQUIREMENTS_TARGET}\")")
+install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/packaging/write-requirements.cmake")
 
 # ── CPack — installers and portable archives ──────────────────────────────────
 # Run from the build directory after `cmake --install`-able configure:
@@ -546,6 +583,9 @@ endif()
 # Inno Setup generator makes a shortcut for each .exe with this base name,
 # anywhere in the install tree, so the flat Windows layout set at the top of
 # this file is fine.
+# The shortcuts point to the launcher. CPack makes one for each .exe with this
+# base name in any folder of the tree: the app has another name
+# (FinanceDashboardApp.exe), so there is one shortcut.
 set(CPACK_PACKAGE_EXECUTABLES       "FinanceDashboard" "${FD_APP_DISPLAY_NAME}")
 set(CPACK_CREATE_DESKTOP_LINKS      "FinanceDashboard")
 
@@ -610,7 +650,9 @@ if(WIN32)
     # starts the new version when it ends (a [Run] entry and its check
     # function). See UpdateInstaller::setupArguments().
     # https://cmake.org/cmake/help/latest/cpack_gen/innosetup.html
-    set(CPACK_INNOSETUP_EXTRA_SCRIPTS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/update-restart.iss")
+    set(CPACK_INNOSETUP_EXTRA_SCRIPTS
+        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/update-restart.iss"
+        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/old-layout.iss")
     set(CPACK_INNOSETUP_CODE_FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/update-restart.pas")
     # One setup at a time for each identity: a second click on "Install and
     # restart" starts a setup that stops at once while the first one runs.
