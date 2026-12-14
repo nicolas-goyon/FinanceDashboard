@@ -62,7 +62,7 @@ Item {
         var a = controller.allocation
         for (var j = 0; j < a.length; j++) {
             var slice = allocationSeries.append(a[j].label, a[j].value)
-            slice.color = a[j].color
+            slice.color = Theme.adapt(a[j].color)
             // Without it, the slice gets the outline colour of the theme (#71).
             slice.borderColor = slice.color
             slice.labelVisible = true
@@ -132,7 +132,7 @@ Item {
                     anchors.fill: parent
 
                     theme: GraphsTheme {
-                        colorScheme: GraphsTheme.ColorScheme.Dark
+                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
                         plotAreaBackgroundVisible: true
                     }
 
@@ -235,7 +235,7 @@ Item {
                         GraphsView {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                            theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                             PieSeries {
                                 id: allocationSeries
@@ -269,7 +269,7 @@ Item {
 
                     GraphsView {
                         anchors.fill: parent
-                        theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                        theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                         axisY: ValueAxis {
                             min: controller.netChangeMin
@@ -358,7 +358,7 @@ Item {
                                         text: modelData
                                         font.pixelSize: 15
                                         font.bold: true
-                                        color: yearRow.modelData.colors[index]
+                                        color: Theme.adapt(yearRow.modelData.colors[index])
                                         horizontalAlignment: Text.AlignRight
                                     }
                                 }
@@ -421,7 +421,7 @@ Item {
                                 Text { Layout.fillWidth: true; text: categoryRow.modelData.category; font.pixelSize: 15; color: Theme.text; elide: Text.ElideRight }
                                 Text { Layout.preferredWidth: 140; text: categoryRow.modelData.lastYearText; font.pixelSize: 15; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
                                 Text { Layout.preferredWidth: 140; text: categoryRow.modelData.thisYearText; font.pixelSize: 15; color: Theme.text; horizontalAlignment: Text.AlignRight }
-                                Text { Layout.preferredWidth: 140; text: categoryRow.modelData.diffText; font.pixelSize: 15; color: categoryRow.modelData.diffColor; horizontalAlignment: Text.AlignRight }
+                                Text { Layout.preferredWidth: 140; text: categoryRow.modelData.diffText; font.pixelSize: 15; color: Theme.adapt(categoryRow.modelData.diffColor); horizontalAlignment: Text.AlignRight }
                             }
                         }
                     }

@@ -173,7 +173,7 @@ Item {
                                     spacing: 6
                                     Rectangle {
                                         Layout.preferredWidth: 14; Layout.preferredHeight: 14; radius: 7
-                                        color: catChip.modelData.color
+                                        color: Theme.adapt(catChip.modelData.color)
                                         border.color: Theme.surface0
                                     }
                                     Text { text: catChip.modelData.name; font.pixelSize: 14; color: Theme.text }

@@ -11,8 +11,8 @@
 // ── NetWorthScope ────────────────────────────────────────────────────────────
 //
 // The data of the pages of the net worth (#209–#212): the accounts of the
-// net worth (accounts.in_net_worth, #206), each with its rows and its
-// balance checkpoints, read from the Database in one pass. The calculations
+// net worth (accounts.in_net_worth, #206), each with its rows, its
+// balance checkpoints and its investment assets, read from the Database in one pass. The calculations
 // are in NetWorthCalc.
 namespace NetWorthScope {
 

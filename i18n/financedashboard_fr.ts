@@ -775,6 +775,21 @@
         </message>
     </context>
     <context>
+        <name>Appearance</name>
+        <message>
+            <source>System theme</source>
+            <translation>Thème du système</translation>
+        </message>
+        <message>
+            <source>Dark</source>
+            <translation>Sombre</translation>
+        </message>
+        <message>
+            <source>Light</source>
+            <translation>Clair</translation>
+        </message>
+    </context>
+    <context>
         <name>CashFlowCalc</name>
         <message>
             <source>Uncategorized</source>
@@ -1364,6 +1379,30 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
         <message>
             <source>Could not add the account category.</source>
             <translation>Impossible d'ajouter la catégorie de compte.</translation>
+        </message>
+        <message>
+            <source>The date of the operation is not valid.</source>
+            <translation>La date de l'opération n'est pas valide.</translation>
+        </message>
+        <message>
+            <source>The number of units must be more than 0.</source>
+            <translation>Le nombre de parts doit être supérieur à 0.</translation>
+        </message>
+        <message>
+            <source>The unit price must be a number, 0 or more.</source>
+            <translation>Le prix unitaire doit être un nombre, 0 ou plus.</translation>
+        </message>
+        <message>
+            <source>The fees must be a number, 0 or more.</source>
+            <translation>Les frais doivent être un nombre, 0 ou plus.</translation>
+        </message>
+        <message>
+            <source>The asset does not have that many units on that date: a sell cannot sell more units than the asset has.</source>
+            <translation>L'actif n'a pas autant de parts à cette date : une vente ne peut pas vendre plus de parts que l'actif n'en a.</translation>
+        </message>
+        <message>
+            <source>Could not remove this buy: a later sell would sell more units than the asset has. Remove that sell first.</source>
+            <translation>Impossible de supprimer cet achat : une vente plus tardive vendrait plus de parts que l'actif n'en a. Supprimez d'abord cette vente.</translation>
         </message>
     </context>
     <context>
@@ -2487,44 +2526,100 @@ Les données de test d'avant la copie se trouvent dans :
     <context>
         <name>InvestmentsController</name>
         <message>
-            <source>Total Invested</source>
-            <translation>Total investi</translation>
+            <source>Current Value</source>
+            <translation>Valeur actuelle</translation>
         </message>
         <message>
-            <source>cumulative deposits</source>
-            <translation>versements cumulés</translation>
+            <source>%1 asset(s)</source>
+            <translation>%1 actif(s)</translation>
         </message>
         <message>
-            <source>Unrealized P&amp;L</source>
+            <source>Invested</source>
+            <translation>Investi</translation>
+        </message>
+        <message>
+            <source>buys and fees, minus sells</source>
+            <translation>achats et frais, moins les ventes</translation>
+        </message>
+        <message>
+            <source>Gain / Loss</source>
+            <translation>Plus / moins-value</translation>
+        </message>
+        <message>
+            <source>%1 of the money invested</source>
+            <translation>%1 de l'argent investi</translation>
+        </message>
+        <message>
+            <source>Unrealized Gain</source>
             <translation>Plus-value latente</translation>
         </message>
         <message>
-            <source>value minus deposits</source>
-            <translation>valeur moins versements</translation>
+            <source>%1 on the units held</source>
+            <translation>%1 sur les parts détenues</translation>
         </message>
         <message>
-            <source>Simple Return</source>
-            <translation>Rendement simple</translation>
+            <source>Could not add the asset: select an investment account first.</source>
+            <translation>Impossible d'ajouter l'actif : sélectionnez d'abord un compte d'investissement.</translation>
         </message>
         <message>
-            <source>on deposited capital</source>
-            <translation>sur le capital versé</translation>
+            <source>Could not add the asset: this account already has an asset with that name.</source>
+            <translation>Impossible d'ajouter l'actif : ce compte a déjà un actif de ce nom.</translation>
         </message>
         <message>
-            <source>ETF World</source>
-            <translation>ETF Monde</translation>
+            <source>Could not add the asset: a number is not valid.</source>
+            <translation>Impossible d'ajouter l'actif : un nombre n'est pas valide.</translation>
         </message>
         <message>
-            <source>Tech stocks</source>
-            <translation>Actions tech</translation>
+            <source>Could not add the asset: %1</source>
+            <translation>Impossible d'ajouter l'actif : %1</translation>
         </message>
         <message>
-            <source>Crypto</source>
-            <translation>Crypto</translation>
+            <source>Could not save the operation: select an asset.</source>
+            <translation>Impossible d'enregistrer l'opération : sélectionnez un actif.</translation>
         </message>
         <message>
-            <source>Cash</source>
-            <translation>Liquidités</translation>
+            <source>Could not save the operation: a number is not valid.</source>
+            <translation>Impossible d'enregistrer l'opération : un nombre n'est pas valide.</translation>
+        </message>
+        <message>
+            <source>Could not save the operation: %1</source>
+            <translation>Impossible d'enregistrer l'opération : %1</translation>
+        </message>
+        <message>
+            <source>Could not rename the asset: this account already has an asset with that name.</source>
+            <translation>Impossible de renommer l'actif : ce compte a déjà un actif de ce nom.</translation>
+        </message>
+        <message>
+            <source>Could not rename the asset: %1</source>
+            <translation>Impossible de renommer l'actif : %1</translation>
+        </message>
+        <message>
+            <source>Could not remove the asset: %1</source>
+            <translation>Impossible de supprimer l'actif : %1</translation>
+        </message>
+        <message>
+            <source>Could not save the values: the price of %1 is not a number.</source>
+            <translation>Impossible d'enregistrer les valeurs : le cours de %1 n'est pas un nombre.</translation>
+        </message>
+        <message>
+            <source>Could not save the values: enter at least one price.</source>
+            <translation>Impossible d'enregistrer les valeurs : saisissez au moins un cours.</translation>
+        </message>
+        <message>
+            <source>Could not save the values: %1</source>
+            <translation>Impossible d'enregistrer les valeurs : %1</translation>
+        </message>
+        <message>
+            <source>Buy</source>
+            <translation>Achat</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vente</translation>
+        </message>
+        <message>
+            <source>Price update</source>
+            <translation>Mise à jour du cours</translation>
         </message>
     </context>
     <context>
@@ -2532,22 +2627,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Investments</source>
             <translation>Investissements</translation>
-        </message>
-        <message>
-            <source>Portfolio value vs cumulative deposits (€) — the gap is real P&amp;L</source>
-            <translation>Valeur du portefeuille et versements cumulés (€) — l'écart est la plus ou moins-value réelle</translation>
-        </message>
-        <message>
-            <source>Portfolio value</source>
-            <translation>Valeur du portefeuille</translation>
-        </message>
-        <message>
-            <source>Cumulative deposits</source>
-            <translation>Versements cumulés</translation>
-        </message>
-        <message>
-            <source>Allocation by asset class — click a slice</source>
-            <translation>Répartition par classe d'actifs — cliquez sur une part</translation>
         </message>
         <message>
             <source>Click a slice for details</source>
@@ -2564,6 +2643,186 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Loss</source>
             <translation>Perte</translation>
+        </message>
+        <message>
+            <source>＋ New asset</source>
+            <translation>＋ Nouvel actif</translation>
+        </message>
+        <message>
+            <source>Buy / Sell</source>
+            <translation>Achat / Vente</translation>
+        </message>
+        <message>
+            <source>Update the values</source>
+            <translation>Mettre à jour les valeurs</translation>
+        </message>
+        <message>
+            <source>No investment account yet. Give an account the category "Investments" (or a type such as PEA or CTO) in Account Management → Manage Accounts.</source>
+            <translation>Aucun compte d'investissement pour l'instant. Donnez à un compte la catégorie « Investissements » (ou un type comme PEA ou CTO) dans Gestion des comptes → Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>This account has no asset yet. Add the first one with "＋ New asset": its name, and the units that you bought.</source>
+            <translation>Ce compte n'a pas encore d'actif. Ajoutez le premier avec « ＋ Nouvel actif » : son nom, et les parts que vous avez achetées.</translation>
+        </message>
+        <message>
+            <source>The value of this account is the value of its assets: units held × latest price. Its valuations do not count any more.</source>
+            <translation>La valeur de ce compte est la valeur de ses actifs : parts détenues × dernier cours. Ses valorisations ne comptent plus.</translation>
+        </message>
+        <message>
+            <source>Assets</source>
+            <translation>Actifs</translation>
+        </message>
+        <message>
+            <source>Asset</source>
+            <translation>Actif</translation>
+        </message>
+        <message>
+            <source>Units</source>
+            <translation>Parts</translation>
+        </message>
+        <message>
+            <source>Avg. cost</source>
+            <translation>PRU</translation>
+        </message>
+        <message>
+            <source>Price</source>
+            <translation>Cours</translation>
+        </message>
+        <message>
+            <source>Value</source>
+            <translation>Valeur</translation>
+        </message>
+        <message>
+            <source>Unrealized</source>
+            <translation>Plus-value latente</translation>
+        </message>
+        <message>
+            <source>Hide</source>
+            <translation>Masquer</translation>
+        </message>
+        <message>
+            <source>Operations</source>
+            <translation>Opérations</translation>
+        </message>
+        <message>
+            <source>Rename</source>
+            <translation>Renommer</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Supprimer</translation>
+        </message>
+        <message>
+            <source>%1 × %2</source>
+            <translation>%1 × %2</translation>
+        </message>
+        <message>
+            <source>fees %1</source>
+            <translation>frais %1</translation>
+        </message>
+        <message>
+            <source>Value vs money invested (%1) — the gap is the gain</source>
+            <translation>Valeur et argent investi (%1) — l'écart est le gain</translation>
+        </message>
+        <message>
+            <source>Money invested</source>
+            <translation>Argent investi</translation>
+        </message>
+        <message>
+            <source>Allocation by asset — click a slice</source>
+            <translation>Répartition par actif — cliquez sur une part</translation>
+        </message>
+        <message>
+            <source>New asset</source>
+            <translation>Nouvel actif</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>A share, an ETF or a fund of this account, and the units that you bought. For an asset that you already have, enter the units held and their average cost.</source>
+            <translation>Une action, un ETF ou un fonds de ce compte, et les parts que vous avez achetées. Pour un actif que vous avez déjà, saisissez les parts détenues et leur prix de revient unitaire (PRU).</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>e.g. ETF MSCI World</source>
+            <translation>ex. ETF MSCI World</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>e.g. 12.3456</source>
+            <translation>ex. 12,3456</translation>
+        </message>
+        <message>
+            <source>Unit price</source>
+            <translation>Prix unitaire</translation>
+        </message>
+        <message>
+            <source>e.g. 98.50</source>
+            <translation>ex. 98,50</translation>
+        </message>
+        <message>
+            <source>Fees</source>
+            <translation>Frais</translation>
+        </message>
+        <message>
+            <source>optional</source>
+            <translation>facultatif</translation>
+        </message>
+        <message>
+            <source>Buy or sell</source>
+            <translation>Acheter ou vendre</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <source>Operation</source>
+            <translation>Opération</translation>
+        </message>
+        <message>
+            <source>Buy</source>
+            <translation>Achat</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vente</translation>
+        </message>
+        <message>
+            <source>Units held today: %1</source>
+            <translation>Parts détenues aujourd'hui : %1</translation>
+        </message>
+        <message>
+            <source>Enter the price of one unit, or the value of the line: the other field follows. Leave a price empty to keep the asset out of this update.</source>
+            <translation>Saisissez le cours d'une part, ou la valeur de la ligne : l'autre champ suit. Laissez un cours vide pour garder l'actif hors de cette mise à jour.</translation>
+        </message>
+        <message>
+            <source>Value of the line</source>
+            <translation>Valeur de la ligne</translation>
+        </message>
+        <message>
+            <source>%1 unit(s)</source>
+            <translation>%1 part(s)</translation>
+        </message>
+        <message>
+            <source>Rename the asset</source>
+            <translation>Renommer l'actif</translation>
+        </message>
+        <message>
+            <source>Remove the asset</source>
+            <translation>Supprimer l'actif</translation>
+        </message>
+        <message>
+            <source>Remove "%1" and all its operations? The value of the account changes.</source>
+            <translation>Supprimer « %1 » et toutes ses opérations ? La valeur du compte change.</translation>
         </message>
     </context>
     <context>
@@ -3231,6 +3490,14 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>The names of your categories are data: they do not change with the language. A new database, or "Reset categories to the defaults", gets the default categories in the language of the app.</source>
             <translation>Les noms de vos catégories sont des données : ils ne changent pas avec la langue. Une nouvelle base de données, ou « Réinitialiser les catégories », reçoit les catégories par défaut dans la langue de l'application.</translation>
+        </message>
+        <message>
+            <source>Theme</source>
+            <translation>Thème</translation>
+        </message>
+        <message>
+            <source>The colours of the app: dark or light. "System theme" follows the setting of this computer.</source>
+            <translation>Les couleurs de l'application : sombre ou claire. « Thème du système » suit le réglage de cet ordinateur.</translation>
         </message>
     </context>
     <context>

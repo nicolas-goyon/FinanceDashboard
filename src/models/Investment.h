@@ -1,0 +1,69 @@
+#ifndef FINANCEDASHBOARD_MODELS_INVESTMENT_H
+#define FINANCEDASHBOARD_MODELS_INVESTMENT_H
+
+#include <QDate>
+#include <QString>
+#include <QVector>
+
+#include <cstdint>
+
+// ── Data::InvestmentAsset / Data::AssetOperation ────────────────────────────
+//
+// The assets of an investment account: the shares, ETFs or funds that it
+// holds. The rows of the `investment_assets` and `asset_operations` tables
+// (db/tables/InvestmentAssetsTable.h, db/tables/AssetOperationsTable.h).
+// `id` is the SQLite row id (-1 for a row that is not saved yet).
+//
+// The name of an asset is free text for now. The value of an asset comes from
+// the operations that the user enters: the buys and the sells give the number
+// of units, and the price updates give the value of a unit. The calculations
+// are in calc/InvestmentCalc.h.
+
+namespace Data {
+
+enum class AssetOperationKind : std::uint8_t {
+    Buy,   // units bought at unitPrice, plus fees
+    Sell,  // units sold at unitPrice, minus fees
+    Price, // the value of one unit on the date (quantity and fees are 0)
+};
+
+// The text of a kind in the database: "buy", "sell", "price".
+[[nodiscard]] inline QString assetOperationKindToDb(AssetOperationKind kind)
+{
+    switch (kind) {
+    case AssetOperationKind::Buy: return QStringLiteral("buy");
+    case AssetOperationKind::Sell: return QStringLiteral("sell");
+    case AssetOperationKind::Price: return QStringLiteral("price");
+    }
+    return QStringLiteral("price");
+}
+
+// False when `text` is not a kind of the database.
+[[nodiscard]] inline bool assetOperationKindFromDb(const QString& text, AssetOperationKind& kind)
+{
+    if (text == QLatin1String("buy")) { kind = AssetOperationKind::Buy; return true; }
+    if (text == QLatin1String("sell")) { kind = AssetOperationKind::Sell; return true; }
+    if (text == QLatin1String("price")) { kind = AssetOperationKind::Price; return true; }
+    return false;
+}
+
+struct AssetOperation {
+    int    id = -1;
+    int    assetId = -1;
+    QDate  date;
+    AssetOperationKind kind = AssetOperationKind::Price;
+    double quantity = 0;  // units, up to 8 decimals (InvestmentCalc::kQuantityDecimals)
+    double unitPrice = 0; // in the currency of the account, up to 6 decimals
+    double fees = 0;      // in the currency of the account, to the cent
+};
+
+struct InvestmentAsset {
+    int     id = -1;
+    int     accountId = -1;
+    QString name;
+    QVector<AssetOperation> operations; // oldest first
+};
+
+} // namespace Data
+
+#endif // FINANCEDASHBOARD_MODELS_INVESTMENT_H

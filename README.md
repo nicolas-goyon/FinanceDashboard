@@ -2,14 +2,16 @@
 
 A desktop finance analytics application built with **C++17**, **Qt Quick / QML**, and **Qt
 Graphs**. It's a personal finance dashboard: import bank statements, categorize transactions,
-track accounts, and (as the analytics layer is wired up) see net worth, cash flow, savings, and
-investment trends over time — all data stays local in a SQLite file, with no bank connectivity.
+track accounts and see net worth, cash flow, savings, and investment trends over time. For an
+investment account, enter the buys, the sells and the prices of its assets. All data stays local
+in a SQLite file, with no bank connectivity.
 The app connects to GitHub only: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below).
 
 The app is in English and in French: choose the language on the **Settings** page ("System
-language" follows the language of your computer).
+language" follows the language of your computer). The same page has the theme: dark (the
+default), light, or "System theme", which follows the setting of your computer.
 
 For what the app is trying to do product-wise, see `PROJECT.md`. For how it's built, see
 `ARCHITECTURE.MD`. For how it's tested, packaged and released, see `CI-CD.md`. For the current
@@ -29,7 +31,7 @@ one file. Qt travels inside every package — nothing else to install.
 | Windows (portable) | `…-windows-x64.zip` | Unzip, run `FinanceDashboard.exe`. |
 | Linux | `FinanceDashboard-<version>-linux-x86_64.AppImage` | `chmod +x`, run. |
 | Linux (Debian/Ubuntu) | `finance-dashboard_<version>_amd64.deb` | `sudo apt install ./…deb` |
-| Linux (portable) | `…-linux-x86_64.tar.gz` | Extract, run `bin/FinanceDashboard`. |
+| Linux (portable) | `…-linux-x86_64.tar.gz` | Extract, run `FinanceDashboard`. |
 
 The Windows setup installs "for me only" in `%LOCALAPPDATA%\Programs\FinanceDashboard` (no
 administrator rights) or "for all users" in `C:\Program Files\FinanceDashboard` (administrator
@@ -119,7 +121,7 @@ same PowerShell window):
 
 ```powershell
 $env:PATH = "C:\Qt\6.11.1\msvc2022_64\bin;$env:PATH"
-.\build\Release\FinanceDashboard.exe
+.\build\Release\FinanceDashboardApp.exe
 ```
 
 Or open the project in **Qt Creator** (`File → Open File or Project → CMakeLists.txt`) and
@@ -134,7 +136,9 @@ every Qt library, plugin and QML module the binary actually uses:
 cmake --install build --config Release --prefix stage
 ```
 
-That `stage/` directory is exactly what the installers and the AppImage are built from. The
+That `stage/` directory is exactly what the installers and the AppImage are built from: the
+launcher `FinanceDashboard` (`FinanceDashboard.exe` on Windows) at its root, which checks the
+files and starts the app, and the app with its Qt in `app/`. The
 version number comes from `version.json`, not from `CMakeLists.txt`. The release flow sets it
 (see `CI-CD.md`); to make the in-progress version a minor or major one, use
 `python tools/version.py bump minor` (or `major`).
@@ -179,11 +183,12 @@ ctest --test-dir build -C Release --output-on-failure
 import, saved to a temporary database), `db_migration_test` (the schema upgrades),
 `db_write_test` (the writes of the table classes, the renames, the default data and its resets, the mock data,
 the balance history, the currency of an account, the checked database results, the amounts
-rounded to the cent and the account tags), `db_copy_test`
+rounded to the cent, the account tags and the investment assets), `db_copy_test`
 (the copy of the prod database in the Test app), `update_test` (the versions, the update check and
 the installation, with a local test server instead of GitHub, and the QML engine that reads no
 file from the network) and `calc_test` (the calculations behind the texts and charts of the pages,
-the money format and the whole cents of `Money`) and `qml_test` (the QML components, with Qt Quick
+the units, costs and values of the investment assets, the money format and the whole cents of
+`Money`) and `qml_test` (the QML components, with Qt Quick
 Test: a wheel over a wide table scrolls the page, the "＋ New…" row of a drop-down list and its
 dialog) and `translations_test` (every text has a French translation).
 `cmake --build build --target fd_tests` builds only the tests. The release tools have their own
@@ -216,10 +221,10 @@ The build script takes the options from `.env` only. A variable of the shell wit
 option (for example an exported `TARGET`) has no effect on the build.
 
 Result: `dist/<target>-<link mode>-<build type>/`, for example `dist/windows-shared-release/`.
-It holds a small launcher, `FinanceDashboard.exe` (`FinanceDashboard` on Linux), which checks
-the requirements and then starts the app, and `app/`, with the real app and the
-`requirements.txt` that the launcher reads. Copy the whole folder anywhere and start the
-launcher.
+It has the layout of every package: a small launcher, `FinanceDashboard.exe` (`FinanceDashboard`
+on Linux), which checks the requirements and then starts the app, and `app/`, with the real app
+(`FinanceDashboardApp`) and the `requirements.txt` that the launcher reads. Copy the whole
+folder anywhere and start the launcher.
 
 - `LINK_MODE=shared`: `app/` also holds the Qt DLLs (`.so` files on Linux), `plugins/` and
   `qml/`.

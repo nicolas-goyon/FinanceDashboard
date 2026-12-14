@@ -7,7 +7,7 @@
 #
 # Layout, deliberately the "vendored app" one rather than the distro one:
 #   /opt/FinanceDashboard/                 the whole install tree, Qt included
-#   /usr/bin/finance-dashboard             symlink to the binary
+#   /usr/bin/finance-dashboard             symlink to the launcher
 #   /usr/share/applications/*.desktop      menu entry
 #   /usr/share/icons/hicolor/256x256/...   icon
 #   /usr/share/metainfo/*.xml              AppStream metadata
@@ -51,8 +51,8 @@ if [[ -f "$INSTALL_TREE/share/applications/finance-dashboard-test.desktop" ]]; t
     echo "error: $INSTALL_TREE is a Test app build (FD_APP_IDENTITY=test); the .deb is for the prod app only" >&2
     exit 1
 fi
-[[ -x "$INSTALL_TREE/bin/FinanceDashboard" ]] || {
-    echo "error: $INSTALL_TREE/bin/FinanceDashboard not found or not executable" >&2
+[[ -x "$INSTALL_TREE/app/FinanceDashboardApp" && -x "$INSTALL_TREE/FinanceDashboard" ]] || {
+    echo "error: $INSTALL_TREE/FinanceDashboard or $INSTALL_TREE/app/FinanceDashboardApp not found or not executable" >&2
     exit 1
 }
 command -v dpkg-deb >/dev/null || { echo "error: dpkg-deb not found" >&2; exit 1; }
@@ -85,12 +85,12 @@ rm -rf "$ROOT/opt/FinanceDashboard/share/applications" \
        "$ROOT/opt/FinanceDashboard/share/metainfo"
 rmdir --ignore-fail-on-non-empty "$ROOT/opt/FinanceDashboard/share" 2>/dev/null || true
 
-ln -s /opt/FinanceDashboard/bin/FinanceDashboard "$ROOT/usr/bin/finance-dashboard"
+ln -s /opt/FinanceDashboard/FinanceDashboard "$ROOT/usr/bin/finance-dashboard"
 
 install -m 644 "$REPO_ROOT/packaging/linux/finance-dashboard.desktop" \
                "$ROOT/usr/share/applications/finance-dashboard.desktop"
 # Exec= must be an absolute path (or a name on PATH) for an installed package.
-sed -i 's|^Exec=FinanceDashboard|Exec=/opt/FinanceDashboard/bin/FinanceDashboard|' \
+sed -i 's|^Exec=FinanceDashboard|Exec=/opt/FinanceDashboard/FinanceDashboard|' \
        "$ROOT/usr/share/applications/finance-dashboard.desktop"
 
 install -m 644 "$REPO_ROOT/packaging/icons/finance-dashboard-256.png" \
@@ -102,13 +102,13 @@ INSTALLED_SIZE_KB="$(du -sk "$ROOT" | cut -f1)"
 
 echo "==> Finding the system libraries that the app needs"
 command -v objdump >/dev/null || { echo "error: objdump not found (binutils)" >&2; exit 1; }
-APP_ROOT="$ROOT/opt/FinanceDashboard"
-mapfile -d '' ELF_FILES < <(find "$APP_ROOT/bin" "$APP_ROOT/lib" "$APP_ROOT/qml" \
+APP_ROOT="$ROOT/opt/FinanceDashboard/app"
+mapfile -d '' ELF_FILES < <(find "$APP_ROOT/FinanceDashboardApp" "$APP_ROOT/lib" "$APP_ROOT/qml" \
         "$APP_ROOT/plugins/platforms" "$APP_ROOT/plugins/xcbglintegrations" \
         "$APP_ROOT/plugins/platforminputcontexts" "$APP_ROOT/plugins/imageformats" \
         "$APP_ROOT/plugins"/wayland-* "$APP_ROOT/plugins/sqldrivers/libqsqlite.so" \
         "$APP_ROOT/plugins/tls" \
-        -type f \( -name '*.so*' -o -name FinanceDashboard \) -print0 2>/dev/null || true)
+        -type f \( -name '*.so*' -o -name FinanceDashboardApp \) -print0 2>/dev/null || true)
 declare -A DEP_PACKAGES=()
 # Read once. awk reads all its input below (no early `exit`, no `head`): under
 # `set -o pipefail`, a reader that stops early makes the writer fail with
@@ -141,7 +141,7 @@ DEPENDS="$(printf '%s\n' "${!DEP_PACKAGES[@]}" | sort | paste -sd, - | sed 's/,/
 # on Ubuntu 24.04 and Debian 13; libssl3 is the name before the 64-bit time_t
 # change.
 [[ -f "$APP_ROOT/plugins/tls/libqopensslbackend.so" ]] || {
-    echo "error: plugins/tls/libqopensslbackend.so is not in the install tree (the update check needs it)" >&2
+    echo "error: app/plugins/tls/libqopensslbackend.so is not in the install tree (the update check needs it)" >&2
     exit 1
 }
 DEPENDS="$DEPENDS, libssl3t64 | libssl3, ca-certificates"

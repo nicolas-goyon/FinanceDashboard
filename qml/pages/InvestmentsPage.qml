@@ -7,11 +7,66 @@ import QtGraphs
 import FinanceDashboard
 
 // ── Investments — PROJECT.md page 4 ───────────────────────────────────────────
-// Portfolio value vs cumulative deposits · allocation donut · monthly perf bars
-// [MOCK DATA — InvestmentsController]
+// The assets of one investment account: buys, sells and price updates, the
+// table of the assets, the value against the money invested, the allocation
+// by asset and the monthly performance (InvestmentsController).
 
 Item {
-    InvestmentsController { id: controller }
+    id: page
+
+    InvestmentsController {
+        id: controller
+        onChanged: page.fill()
+    }
+
+    // The colours of the slices of the allocation donut, in turn.
+    readonly property var slicePalette: [Theme.blue, Theme.mauve, Theme.peach, Theme.green, Theme.yellow, Theme.red]
+    // The asset whose operations are shown (-1: none).
+    property int openAssetIndex: -1
+    // The message of an action of the table that failed (remove an operation).
+    property string tableMessage: ""
+
+    function toneColor(tone) {
+        return tone > 0 ? Theme.green : (tone < 0 ? Theme.red : Theme.text)
+    }
+
+    function fill() {
+        valueLine.clear()
+        investedLine.clear()
+        var t = controller.timestamps()
+        var v = controller.portfolioValues()
+        var d = controller.investedValues()
+        for (var i = 0; i < t.length; i++) {
+            valueLine.append(t[i], v[i])
+            investedLine.append(t[i], d[i])
+        }
+
+        allocationSeries.clear()
+        var a = controller.allocation
+        for (var j = 0; j < a.length; j++) {
+            var slice = allocationSeries.append(a[j].label, a[j].value)
+            slice.color = page.slicePalette[j % page.slicePalette.length]
+            // Without it, the slice gets the outline colour of the theme (#71).
+            slice.borderColor = slice.color
+            slice.labelVisible = true
+        }
+        allocInfo.text = qsTr("Click a slice for details")
+
+        perfAxis.categories = controller.monthLabels
+        gainSet.values = controller.perfGains
+        lossSet.values = controller.perfLosses
+    }
+
+    Component.onCompleted: page.fill()
+    // The page stays loaded in the StackLayout: read the data again each time
+    // it is shown.
+    onVisibleChanged: {
+        if (visible) {
+            page.openAssetIndex = -1
+            page.tableMessage = ""
+            controller.reload()
+        }
+    }
 
     ScrollView {
         anchors.fill: parent
@@ -25,11 +80,64 @@ Item {
 
             PageHeader {
                 title: qsTr("Investments")
-                mock: true
+
+                ComboBox {
+                    visible: controller.accountNames.length > 0
+                    Layout.preferredWidth: 220
+                    model: controller.accountNames
+                    currentIndex: controller.currentIndex
+                    onActivated: {
+                        page.openAssetIndex = -1
+                        page.tableMessage = ""
+                        controller.currentIndex = currentIndex
+                    }
+                }
+                PillButton {
+                    visible: controller.accountNames.length > 0
+                    text: qsTr("＋ New asset")
+                    variant: "neutral"
+                    onClicked: newAssetDialog.openNew()
+                }
+                PillButton {
+                    visible: controller.hasAssets
+                    text: qsTr("Buy / Sell")
+                    variant: "neutral"
+                    onClicked: tradeDialog.openFor(0)
+                }
+                PillButton {
+                    visible: controller.hasAssets
+                    text: qsTr("Update the values")
+                    onClicked: pricesDialog.openNew()
+                }
+            }
+
+            EmptyState {
+                visible: controller.accountNames.length === 0
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                message: qsTr("No investment account yet. Give an account the category \"Investments\" (or a type "
+                    + "such as PEA or CTO) in Account Management → Manage Accounts.")
+            }
+            EmptyState {
+                visible: controller.accountNames.length > 0 && !controller.hasAssets
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                message: qsTr("This account has no asset yet. Add the first one with \"＋ New asset\": its name, "
+                    + "and the units that you bought.")
+            }
+            Text {
+                visible: controller.hasAssets
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: qsTr("The value of this account is the value of its assets: units held × latest price. "
+                    + "Its valuations do not count any more.")
+                font.pixelSize: 13
+                color: Theme.overlay0
             }
 
             // ── KPI cards ─────────────────────────────────────────────────────
             RowLayout {
+                visible: controller.hasAssets
                 Layout.fillWidth: true
                 spacing: 12
                 Repeater {
@@ -40,21 +148,229 @@ Item {
                         label: modelData.label
                         value: modelData.value
                         sub: modelData.sub
-                        valueColor: modelData.color
+                        valueColor: page.toneColor(modelData.tone)
                     }
                 }
             }
 
-            // ── Portfolio value vs deposits ───────────────────────────────────
+            // ── Assets ────────────────────────────────────────────────────────
             ChartCard {
+                visible: controller.hasAssets
+                Layout.fillWidth: true
+                implicitHeight: assetColumn.implicitHeight + 60
+                title: qsTr("Assets")
+
+                ColumnLayout {
+                    id: assetColumn
+                    anchors.fill: parent
+                    spacing: 0
+
+                    Text {
+                        visible: page.tableMessage.length > 0
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: 8
+                        wrapMode: Text.WordWrap
+                        text: page.tableMessage
+                        font.pixelSize: 14
+                        color: Theme.red
+                    }
+
+                    // Header
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 10
+                        Layout.rightMargin: 10
+                        Layout.bottomMargin: 6
+                        spacing: 10
+                        Text { Layout.fillWidth: true; Layout.minimumWidth: 140; text: qsTr("Asset"); font.pixelSize: 13; color: Theme.overlay0 }
+                        Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Units"); font.pixelSize: 13; color: Theme.overlay0 }
+                        Text { Layout.preferredWidth: 90; horizontalAlignment: Text.AlignRight; text: qsTr("Avg. cost"); font.pixelSize: 13; color: Theme.overlay0 }
+                        Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Price"); font.pixelSize: 13; color: Theme.overlay0 }
+                        Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Value"); font.pixelSize: 13; color: Theme.overlay0 }
+                        Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Unrealized"); font.pixelSize: 13; color: Theme.overlay0 }
+                        Item { Layout.preferredWidth: 310 }
+                    }
+
+                    Repeater {
+                        model: controller.assets
+                        delegate: ColumnLayout {
+                            id: assetRow
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            spacing: 0
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 48
+                                color: assetRow.index % 2 === 0 ? "transparent" : Theme.mantle
+                                radius: 4
+
+                                RowLayout {
+                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                    spacing: 10
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 140
+                                        text: assetRow.modelData.name
+                                        font.pixelSize: 15
+                                        font.bold: true
+                                        color: Theme.text
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        Layout.preferredWidth: 110
+                                        horizontalAlignment: Text.AlignRight
+                                        text: assetRow.modelData.unitsText
+                                        font.pixelSize: 14
+                                        font.family: Fonts.monospace
+                                        color: Theme.text
+                                    }
+                                    Text {
+                                        Layout.preferredWidth: 90
+                                        horizontalAlignment: Text.AlignRight
+                                        text: assetRow.modelData.averageCostText
+                                        font.pixelSize: 14
+                                        color: Theme.subtext0
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: false
+                                        Layout.preferredWidth: 110
+                                        spacing: 0
+                                        Text {
+                                            Layout.alignment: Qt.AlignRight
+                                            text: assetRow.modelData.priceText
+                                            font.pixelSize: 14
+                                            color: Theme.text
+                                        }
+                                        Text {
+                                            Layout.alignment: Qt.AlignRight
+                                            text: assetRow.modelData.priceDateText
+                                            font.pixelSize: 11
+                                            color: Theme.overlay0
+                                        }
+                                    }
+                                    Text {
+                                        Layout.preferredWidth: 110
+                                        horizontalAlignment: Text.AlignRight
+                                        text: assetRow.modelData.valueText
+                                        font.pixelSize: 15
+                                        font.bold: true
+                                        color: Theme.text
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: false
+                                        Layout.preferredWidth: 110
+                                        spacing: 0
+                                        Text {
+                                            Layout.alignment: Qt.AlignRight
+                                            text: assetRow.modelData.gainText
+                                            font.pixelSize: 14
+                                            color: page.toneColor(assetRow.modelData.tone)
+                                        }
+                                        Text {
+                                            Layout.alignment: Qt.AlignRight
+                                            text: assetRow.modelData.gainPctText
+                                            font.pixelSize: 11
+                                            color: page.toneColor(assetRow.modelData.tone)
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: false
+                                        Layout.preferredWidth: 310
+                                        spacing: 2
+                                        Item { Layout.fillWidth: true }
+                                        GhostButton {
+                                            text: qsTr("Buy / Sell")
+                                            onClicked: tradeDialog.openFor(assetRow.index)
+                                        }
+                                        GhostButton {
+                                            text: page.openAssetIndex === assetRow.index ? qsTr("Hide") : qsTr("Operations")
+                                            onClicked: {
+                                                page.tableMessage = ""
+                                                page.openAssetIndex = page.openAssetIndex === assetRow.index ? -1 : assetRow.index
+                                            }
+                                        }
+                                        GhostButton {
+                                            text: qsTr("Rename")
+                                            onClicked: renameDialog.openFor(assetRow.index, assetRow.modelData.name)
+                                        }
+                                        GhostButton {
+                                            text: qsTr("Remove")
+                                            variant: "danger"
+                                            onClicked: removeAssetDialog.openFor(assetRow.index, assetRow.modelData.name)
+                                        }
+                                    }
+                                }
+                            }
+
+                            // The operations of the asset, newest first.
+                            ColumnLayout {
+                                visible: page.openAssetIndex === assetRow.index
+                                Layout.fillWidth: true
+                                Layout.leftMargin: 30
+                                Layout.rightMargin: 10
+                                Layout.topMargin: 4
+                                Layout.bottomMargin: 8
+                                spacing: 2
+
+                                Repeater {
+                                    model: page.openAssetIndex === assetRow.index ? controller.operations(assetRow.index) : []
+                                    delegate: RowLayout {
+                                        id: opRow
+                                        required property var modelData
+                                        Layout.fillWidth: true
+                                        spacing: 10
+                                        Text { Layout.preferredWidth: 90; text: opRow.modelData.dateText; font.pixelSize: 13; color: Theme.subtext0 }
+                                        Text { Layout.preferredWidth: 110; text: opRow.modelData.kindText; font.pixelSize: 13; color: Theme.text }
+                                        Text {
+                                            Layout.preferredWidth: 160
+                                            text: opRow.modelData.unitsText.length > 0
+                                                ? qsTr("%1 × %2").arg(opRow.modelData.unitsText).arg(opRow.modelData.priceText)
+                                                : opRow.modelData.priceText
+                                            font.pixelSize: 13
+                                            color: Theme.text
+                                        }
+                                        Text {
+                                            Layout.preferredWidth: 110
+                                            text: opRow.modelData.feesText.length > 0 ? qsTr("fees %1").arg(opRow.modelData.feesText) : ""
+                                            font.pixelSize: 13
+                                            color: Theme.overlay0
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: opRow.modelData.amountText
+                                            font.pixelSize: 13
+                                            color: Theme.subtext0
+                                        }
+                                        GhostButton {
+                                            text: qsTr("Remove")
+                                            variant: "danger"
+                                            onClicked: {
+                                                page.tableMessage = controller.removeOperation(opRow.modelData.id) ? "" : controller.error
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Item { Layout.fillHeight: true }
+                }
+            }
+
+            // ── Value vs money invested ───────────────────────────────────────
+            ChartCard {
+                visible: controller.hasAssets
                 Layout.fillWidth: true
                 implicitHeight: 360
-                title: qsTr("Portfolio value vs cumulative deposits (€) — the gap is real P&L")
+                title: qsTr("Value vs money invested (%1) — the gap is the gain").arg(controller.currencySymbol)
 
                 GraphsView {
                     anchors.fill: parent
                     theme: GraphsTheme {
-                        colorScheme: GraphsTheme.ColorScheme.Dark
+                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
                         plotAreaBackgroundVisible: true
                     }
 
@@ -71,28 +387,23 @@ Item {
                         labelFormat: "%.0f"
                     }
 
+                    // Filled by page.fill().
                     LineSeries {
-                        name: qsTr("Portfolio value")
+                        id: valueLine
+                        name: qsTr("Value")
                         color: Theme.blue
                         width: 2.5
-                        Component.onCompleted: {
-                            var t = controller.timestamps(); var v = controller.portfolioValues()
-                            for (var i = 0; i < t.length; i++) append(t[i], v[i])
-                        }
                         pointDelegate: Component {
-                            HoverPoint { seriesName: qsTr("Portfolio value"); pointColor: Theme.blue }
+                            HoverPoint { seriesName: qsTr("Value"); suffix: " " + controller.currencySymbol }
                         }
                     }
                     LineSeries {
-                        name: qsTr("Cumulative deposits")
+                        id: investedLine
+                        name: qsTr("Money invested")
                         color: Theme.overlay0
                         width: 2
-                        Component.onCompleted: {
-                            var t = controller.timestamps(); var v = controller.depositValues()
-                            for (var i = 0; i < t.length; i++) append(t[i], v[i])
-                        }
                         pointDelegate: Component {
-                            HoverPoint { seriesName: qsTr("Cumulative deposits"); pointColor: Theme.overlay0 }
+                            HoverPoint { seriesName: qsTr("Money invested"); suffix: " " + controller.currencySymbol }
                         }
                     }
                 }
@@ -100,6 +411,7 @@ Item {
 
             // ── Allocation + monthly performance ──────────────────────────────
             RowLayout {
+                visible: controller.hasAssets
                 Layout.fillWidth: true
                 spacing: 16
 
@@ -107,7 +419,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     implicitHeight: 320
-                    title: qsTr("Allocation by asset class — click a slice")
+                    title: qsTr("Allocation by asset — click a slice")
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -116,23 +428,14 @@ Item {
                         GraphsView {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                            theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                             PieSeries {
+                                id: allocationSeries
                                 // Without it the renderer emits no clicked signal (default false).
                                 selectable: true
                                 pieSize: 0.75
                                 holeSize: 0.42
-                                Component.onCompleted: {
-                                    var a = controller.allocation
-                                    for (var i = 0; i < a.length; i++) {
-                                        var slice = append(a[i].label, a[i].value)
-                                        slice.color = a[i].color
-                                        // Without it, the slice gets the outline colour of the theme (#71).
-                                        slice.borderColor = slice.color
-                                        slice.labelVisible = true
-                                    }
-                                }
                                 onClicked: (slice) => {
                                     allocInfo.text = slice.label + "  —  "
                                         + Math.round(slice.percentage * 100) + " %"
@@ -157,7 +460,7 @@ Item {
 
                     GraphsView {
                         anchors.fill: parent
-                        theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                        theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                         axisY: ValueAxis {
                             min: controller.perfMin
@@ -168,18 +471,17 @@ Item {
                         BarSeries {
                             barDelegate: Component { HoverBar { suffix: " %"; decimals: 1 } }
 
-                            axisX: BarCategoryAxis {
-                                Component.onCompleted: categories = controller.monthLabels
-                            }
+                            // Filled by page.fill().
+                            axisX: BarCategoryAxis { id: perfAxis }
                             BarSet {
+                                id: gainSet
                                 label: qsTr("Gain")
                                 color: Theme.green
-                                Component.onCompleted: values = controller.perfGains
                             }
                             BarSet {
+                                id: lossSet
                                 label: qsTr("Loss")
                                 color: Theme.red
-                                Component.onCompleted: values = controller.perfLosses
                             }
                         }
                     }
@@ -187,6 +489,273 @@ Item {
             }
 
             Item { Layout.preferredHeight: 8 }
+        }
+    }
+
+    // ── New asset: its name and its first buy ─────────────────────────────────
+    FormDialog {
+        id: newAssetDialog
+        dialogTitle: qsTr("New asset")
+        saveText: qsTr("Add")
+        width: 440
+
+        property string message: ""
+
+        function openNew() {
+            message = ""
+            assetNameRow.text = ""
+            assetDateRow.text = controller.todayIso()
+            assetUnitsRow.text = ""
+            assetPriceRow.text = ""
+            assetFeesRow.text = ""
+            open()
+        }
+
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: qsTr("A share, an ETF or a fund of this account, and the units that you bought. For an asset "
+                + "that you already have, enter the units held and their average cost.")
+            font.pixelSize: 13
+            color: Theme.overlay0
+        }
+        FormRow { id: assetNameRow; label: qsTr("Name"); labelWidth: 90; placeholderText: qsTr("e.g. ETF MSCI World") }
+        FormRow { id: assetDateRow; label: qsTr("Date"); labelWidth: 90; placeholderText: "yyyy-MM-dd" }
+        FormRow { id: assetUnitsRow; label: qsTr("Units"); labelWidth: 90; placeholderText: qsTr("e.g. 12.3456") }
+        FormRow { id: assetPriceRow; label: qsTr("Unit price"); labelWidth: 90; placeholderText: qsTr("e.g. 98.50") }
+        FormRow { id: assetFeesRow; label: qsTr("Fees"); labelWidth: 90; placeholderText: qsTr("optional") }
+        Text {
+            visible: newAssetDialog.message.length > 0
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: newAssetDialog.message
+            font.pixelSize: 13
+            color: Theme.red
+        }
+
+        onSaveClicked: {
+            if (controller.addAsset(assetNameRow.text, assetDateRow.text, assetUnitsRow.text,
+                                    assetPriceRow.text, assetFeesRow.text))
+                close()
+            else
+                message = controller.error
+        }
+    }
+
+    // ── Buy or sell units of an asset ─────────────────────────────────────────
+    FormDialog {
+        id: tradeDialog
+        dialogTitle: qsTr("Buy or sell")
+        saveText: qsTr("Save")
+        width: 440
+
+        property string message: ""
+
+        function openFor(index) {
+            message = ""
+            tradeAssetBox.currentIndex = index
+            tradeKindBox.currentIndex = 0
+            tradeDateRow.text = controller.todayIso()
+            tradeUnitsRow.text = ""
+            tradePriceRow.text = ""
+            tradeFeesRow.text = ""
+            open()
+        }
+
+        RowLayout {
+            spacing: 10
+            Text { Layout.preferredWidth: 90; text: qsTr("Asset"); font.pixelSize: 15; color: Theme.overlay0 }
+            ComboBox {
+                id: tradeAssetBox
+                Layout.fillWidth: true
+                model: controller.assets
+                textRole: "name"
+            }
+        }
+        RowLayout {
+            spacing: 10
+            Text { Layout.preferredWidth: 90; text: qsTr("Operation"); font.pixelSize: 15; color: Theme.overlay0 }
+            ComboBox {
+                id: tradeKindBox
+                Layout.fillWidth: true
+                model: [qsTr("Buy"), qsTr("Sell")]
+            }
+        }
+        Text {
+            Layout.fillWidth: true
+            text: tradeAssetBox.currentIndex >= 0 && tradeAssetBox.currentIndex < controller.assets.length
+                ? qsTr("Units held today: %1").arg(controller.assets[tradeAssetBox.currentIndex].unitsText) : ""
+            font.pixelSize: 13
+            color: Theme.overlay0
+        }
+        FormRow { id: tradeDateRow; label: qsTr("Date"); labelWidth: 90; placeholderText: "yyyy-MM-dd" }
+        FormRow { id: tradeUnitsRow; label: qsTr("Units"); labelWidth: 90; placeholderText: qsTr("e.g. 12.3456") }
+        FormRow { id: tradePriceRow; label: qsTr("Unit price"); labelWidth: 90; placeholderText: qsTr("e.g. 98.50") }
+        FormRow { id: tradeFeesRow; label: qsTr("Fees"); labelWidth: 90; placeholderText: qsTr("optional") }
+        Text {
+            visible: tradeDialog.message.length > 0
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: tradeDialog.message
+            font.pixelSize: 13
+            color: Theme.red
+        }
+
+        onSaveClicked: {
+            if (controller.addTrade(tradeAssetBox.currentIndex, tradeKindBox.currentIndex === 1, tradeDateRow.text,
+                                    tradeUnitsRow.text, tradePriceRow.text, tradeFeesRow.text))
+                close()
+            else
+                message = controller.error
+        }
+    }
+
+    // ── Update the values: one date, one price for each asset held ────────────
+    FormDialog {
+        id: pricesDialog
+        dialogTitle: qsTr("Update the values")
+        saveText: qsTr("Save")
+        width: 620
+
+        property string message: ""
+        property var rows: []
+        // The text of the price field of each row (same order as rows).
+        property var entered: []
+
+        function openNew() {
+            message = ""
+            var r = controller.priceRows()
+            var e = []
+            for (var i = 0; i < r.length; i++)
+                e.push(r[i].priceText)
+            entered = e
+            rows = r
+            pricesDateRow.text = controller.todayIso()
+            open()
+        }
+
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: qsTr("Enter the price of one unit, or the value of the line: the other field follows. "
+                + "Leave a price empty to keep the asset out of this update.")
+            font.pixelSize: 13
+            color: Theme.overlay0
+        }
+        FormRow { id: pricesDateRow; label: qsTr("Date"); labelWidth: 90; placeholderText: "yyyy-MM-dd" }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            Text { Layout.fillWidth: true; text: qsTr("Asset"); font.pixelSize: 13; color: Theme.overlay0 }
+            Text { Layout.preferredWidth: 140; text: qsTr("Unit price"); font.pixelSize: 13; color: Theme.overlay0 }
+            Text { Layout.preferredWidth: 140; text: qsTr("Value of the line"); font.pixelSize: 13; color: Theme.overlay0 }
+        }
+        Repeater {
+            model: pricesDialog.rows
+            delegate: RowLayout {
+                id: priceRow
+                required property var modelData
+                required property int index
+                Layout.fillWidth: true
+                spacing: 10
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    Text { text: priceRow.modelData.name; font.pixelSize: 15; color: Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
+                    Text { text: qsTr("%1 unit(s)").arg(priceRow.modelData.unitsText); font.pixelSize: 12; color: Theme.overlay0 }
+                }
+                TextField {
+                    id: priceField
+                    Layout.preferredWidth: 140
+                    text: priceRow.modelData.priceText
+                    color: Theme.text
+                    font.pixelSize: 15
+                    background: Rectangle { color: Theme.crust; radius: 4; border.color: priceField.activeFocus ? Theme.blue : Theme.surface0 }
+                    onTextChanged: pricesDialog.entered[priceRow.index] = text
+                    onTextEdited: valueField.text = controller.valueForPrice(priceRow.modelData.assetIndex, text)
+                }
+                TextField {
+                    id: valueField
+                    Layout.preferredWidth: 140
+                    text: controller.valueForPrice(priceRow.modelData.assetIndex, priceRow.modelData.priceText)
+                    color: Theme.text
+                    font.pixelSize: 15
+                    background: Rectangle { color: Theme.crust; radius: 4; border.color: valueField.activeFocus ? Theme.blue : Theme.surface0 }
+                    onTextEdited: priceField.text = controller.priceForValue(priceRow.modelData.assetIndex, text)
+                }
+            }
+        }
+        Text {
+            visible: pricesDialog.message.length > 0
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: pricesDialog.message
+            font.pixelSize: 13
+            color: Theme.red
+        }
+
+        onSaveClicked: {
+            var prices = []
+            for (var i = 0; i < pricesDialog.rows.length; i++)
+                prices.push({ assetIndex: pricesDialog.rows[i].assetIndex, price: pricesDialog.entered[i] })
+            if (controller.setPrices(pricesDateRow.text, prices))
+                close()
+            else
+                message = controller.error
+        }
+    }
+
+    // ── Rename an asset ───────────────────────────────────────────────────────
+    FormDialog {
+        id: renameDialog
+        dialogTitle: qsTr("Rename the asset")
+        width: 400
+
+        property int assetIndex: -1
+        property string message: ""
+
+        function openFor(index, name) {
+            assetIndex = index
+            message = ""
+            renameRow.text = name
+            open()
+        }
+
+        FormRow { id: renameRow; label: qsTr("Name"); labelWidth: 70 }
+        Text {
+            visible: renameDialog.message.length > 0
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: renameDialog.message
+            font.pixelSize: 13
+            color: Theme.red
+        }
+
+        onSaveClicked: {
+            if (controller.renameAsset(renameDialog.assetIndex, renameRow.text))
+                close()
+            else
+                message = controller.error
+        }
+    }
+
+    // ── Remove an asset and its operations ────────────────────────────────────
+    ConfirmDialog {
+        id: removeAssetDialog
+        dialogTitle: qsTr("Remove the asset")
+
+        property int assetIndex: -1
+
+        function openFor(index, name) {
+            assetIndex = index
+            message = qsTr("Remove \"%1\" and all its operations? The value of the account changes.").arg(name)
+            open()
+        }
+
+        onConfirmed: {
+            page.openAssetIndex = -1
+            page.tableMessage = controller.removeAsset(removeAssetDialog.assetIndex) ? "" : controller.error
         }
     }
 }

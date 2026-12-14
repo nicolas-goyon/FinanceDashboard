@@ -7,7 +7,7 @@
 #   ./packaging/linux/make-appimage.sh <install-tree> <version> [output-dir]
 #
 #   <install-tree>  a prefix produced by `cmake --install build --prefix <dir>`,
-#                   i.e. containing bin/FinanceDashboard, lib/, plugins/, qml/
+#                   i.e. containing FinanceDashboard (the launcher) and app/
 #                   and share/ — see the install() rules in CMakeLists.txt.
 #   <version>       X.Y.Z (from version.json), or X.Y.Z-exp.<run> / -rc.<run> for a
 #                   pre-release of the Test app (#129). Used in the output file
@@ -37,8 +37,8 @@ INSTALL_TREE="${1:-}"
 VERSION="${2:-}"
 OUT_DIR="${3:-dist}"
 [[ -n "$INSTALL_TREE" && -n "$VERSION" ]] || usage
-[[ -x "$INSTALL_TREE/bin/FinanceDashboard" ]] || {
-    echo "error: $INSTALL_TREE/bin/FinanceDashboard not found or not executable" >&2
+[[ -x "$INSTALL_TREE/app/FinanceDashboardApp" && -x "$INSTALL_TREE/FinanceDashboard" ]] || {
+    echo "error: $INSTALL_TREE/FinanceDashboard or $INSTALL_TREE/app/FinanceDashboardApp not found or not executable" >&2
     echo "       (did you run \`cmake --install <build> --prefix $INSTALL_TREE\`?)" >&2
     exit 1
 }
@@ -106,12 +106,12 @@ VENDOR_LIBS=(
     libxcb-xinerama.so.0 libxcb-xkb.so.1
     libxkbcommon.so.0 libxkbcommon-x11.so.0
 )
-mkdir -p "$APPDIR/usr/lib"
+mkdir -p "$APPDIR/usr/app/lib"
 for lib in "${VENDOR_LIBS[@]}"; do
-    if [[ -e "$APPDIR/usr/lib/$lib" ]]; then continue; fi
+    if [[ -e "$APPDIR/usr/app/lib/$lib" ]]; then continue; fi
     src="$(ldconfig -p 2>/dev/null | awk -v n="$lib" '$1 == n { print $NF; exit }')"
     if [[ -n "$src" && -e "$src" ]]; then
-        cp -L "$src" "$APPDIR/usr/lib/$lib"
+        cp -L "$src" "$APPDIR/usr/app/lib/$lib"
         echo "    + $lib"
     else
         echo "    - $lib (not found on this builder, skipped)"
@@ -127,12 +127,12 @@ done
 cat > "$APPDIR/AppRun" <<'APPRUN'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
-export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export QT_PLUGIN_PATH="$HERE/usr/plugins"
-export QML_IMPORT_PATH="$HERE/usr/qml"
-export QML2_IMPORT_PATH="$HERE/usr/qml"
+export LD_LIBRARY_PATH="$HERE/usr/app/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export QT_PLUGIN_PATH="$HERE/usr/app/plugins"
+export QML_IMPORT_PATH="$HERE/usr/app/qml"
+export QML2_IMPORT_PATH="$HERE/usr/app/qml"
 export XDG_DATA_DIRS="$HERE/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-exec "$HERE/usr/bin/FinanceDashboard" "$@"
+exec "$HERE/usr/FinanceDashboard" "$@"
 APPRUN
 chmod +x "$APPDIR/AppRun"
 

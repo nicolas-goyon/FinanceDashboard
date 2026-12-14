@@ -5,9 +5,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // ── App shell ─────────────────────────────────────────────────────────────────
-// Replaces the Qt Widgets MainWindow. Catppuccin Mocha palette:
-//   Base #11111b · Mantle #181825 · Surface0 #1e1e2e · Surface1 #313244
-//   Overlay0 #6c7086 · Text #cdd6f4 · Blue #89b4fa
+// Replaces the Qt Widgets MainWindow. Colours: components/Theme.qml
+// (Catppuccin Mocha, or Latte when the Settings page chose the light theme).
 //
 // Layout: left sidebar (collapsible category list) instead of a top TabBar.
 // Each of the 9 categories mirrors a PROJECT.md page, a Transactions/
@@ -41,6 +40,14 @@ ApplicationWindow {
     // singleton: https://doc.qt.io/qt-6/qml-qtquick-application.html).
     title: Application.displayName
     color: Theme.crust
+
+    // Light or dark, as chosen on the Settings page: Theme.qml has the two
+    // palettes, the Appearance singleton keeps the choice.
+    Binding {
+        target: Theme
+        property: "dark"
+        value: Appearance.dark
+    }
 
     property string currentViewId: "overview"
 

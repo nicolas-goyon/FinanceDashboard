@@ -6,8 +6,11 @@
 //   #42   Cash Flow: the two sides of the money flow have the same total, also
 //         when the spending is more than the income
 //   #210  Cash Flow on real data: no internal transfer, the top 5 categories
-//   #56   Cash Flow: the 3-month average starts at the third month;
-//         Investments: the deposit of the month is not performance
+//   #56   Cash Flow: the 3-month average starts at the third month
+//   InvestmentCalc: units in 10^-8, the average cost after a sell, the price
+//         of a buy and of a price update, the gain of a sell, a sell of too
+//         many units, the deposit of a month is not performance, and the value
+//         of an account with assets in NetWorthCalc
 //   #48   Fmt::money(): rounded to cents before the sign, "—" for NaN and
 //         infinity, and the currency of the amount
 //   #207  TransferMatcher: a debit and a credit of the same amount on two
@@ -19,9 +22,9 @@
 //   #33   Money: whole cents (half away from zero), the amounts that the app
 //         can store, and cents that survive a round trip through a double
 
-#include "InvestmentsController.h"
 #include "ProjectsController.h"
 #include "calc/CashFlowCalc.h"
+#include "calc/InvestmentCalc.h"
 #include "calc/NetWorthCalc.h"
 #include "calc/SavingsCalc.h"
 #include "calc/TransferMatcher.h"
@@ -103,6 +106,11 @@ private slots:
     void rollingAverageStartsAtTheThirdMonth();
     void cashFlowLeavesTheTransfersOut();
     void monthlyPerformanceLeavesTheDepositOut();
+    void unitsAreExactWithFractions();
+    void averageCostStaysAfterASell();
+    void priceUpdateWinsOverTheTradeOfTheSameDay();
+    void sellOfTooManyUnitsIsRefused();
+    void accountWithAssetsIsWorthItsAssets();
     void moneyIsRoundedBeforeItsSign();
     void moneyOfNotANumberIsADash();
     void moneyUsesTheGivenCurrency();
@@ -294,15 +302,132 @@ void CalcTest::cashFlowLeavesTheTransfersOut()
     QCOMPARE(result.biggest.last().first().category, QStringLiteral("A"));
 }
 
+namespace {
+Data::AssetOperation op(int id, const QDate& date, Data::AssetOperationKind kind, double quantity, double price,
+                        double fees = 0)
+{
+    Data::AssetOperation operation;
+    operation.id = id;
+    operation.assetId = 1;
+    operation.date = date;
+    operation.kind = kind;
+    operation.quantity = quantity;
+    operation.unitPrice = price;
+    operation.fees = fees;
+    return operation;
+}
+} // namespace
+
 void CalcTest::monthlyPerformanceLeavesTheDepositOut()
 {
-    InvestmentsController controller;
-    // Month 2 of the mock data: 10 100 € → 10 600 €, with a 250 € deposit.
-    const double gain = controller.perfGains().at(1).toDouble();
-    QVERIFY2(qAbs(gain - ((10600.0 - 10100.0 - 250.0) / 10100.0 * 100.0)) < 1e-9, qPrintable(QString::number(gain)));
-    // Month 3: 10 600 € → 10 200 €, a loss on top of the deposit.
-    const double loss = controller.perfLosses().at(2).toDouble();
-    QVERIFY2(qAbs(loss - ((10200.0 - 10600.0 - 250.0) / 10600.0 * 100.0)) < 1e-9, qPrintable(QString::number(loss)));
+    // 10 100 € → 10 600 € with a deposit of 250 €: a gain of 250 € on 10 350 €.
+    const double gain = InvestmentCalc::performancePercent(1010000, 1060000, 25000);
+    QVERIFY2(qAbs(gain - (250.0 / 10350.0 * 100.0)) < 1e-9, qPrintable(QString::number(gain)));
+    // 10 600 € → 10 200 € with a deposit of 250 €: a loss on top of the deposit.
+    const double loss = InvestmentCalc::performancePercent(1060000, 1020000, 25000);
+    QVERIFY2(qAbs(loss - (-650.0 / 10850.0 * 100.0)) < 1e-9, qPrintable(QString::number(loss)));
+    // No money at work: 0, not a division by 0.
+    QCOMPARE(InvestmentCalc::performancePercent(0, 0, 0), 0.0);
+}
+
+void CalcTest::unitsAreExactWithFractions()
+{
+    // Three buys of 0.1 unit, then a sell of 0.3: 0 units left, not 5.5e-17.
+    Data::InvestmentAsset asset;
+    asset.operations = {
+        op(1, QDate(2026, 1, 5), Data::AssetOperationKind::Buy, 0.1, 100.0),
+        op(2, QDate(2026, 1, 6), Data::AssetOperationKind::Buy, 0.1, 100.0),
+        op(3, QDate(2026, 1, 7), Data::AssetOperationKind::Buy, 0.1, 100.0),
+    };
+    QCOMPARE(InvestmentCalc::positionAt(asset, QDate(2026, 1, 7)).units, qint64(30000000));
+    asset.operations.append(op(4, QDate(2026, 1, 8), Data::AssetOperationKind::Sell, 0.3, 110.0));
+    const InvestmentCalc::Position position = InvestmentCalc::positionAt(asset, QDate(2026, 1, 8));
+    QCOMPARE(position.units, qint64(0));
+    QCOMPARE(position.costCents, qint64(0));
+    QCOMPARE(position.realizedCents, qint64(300)); // 33 € - 30 €
+    // 8 decimals are kept; the 9th is rounded.
+    QCOMPARE(InvestmentCalc::toUnits(0.123456789), qint64(12345679));
+    QVERIFY(!InvestmentCalc::isValidQuantity(0.000000004));
+    QVERIFY(InvestmentCalc::isValidQuantity(0.00000001));
+}
+
+void CalcTest::averageCostStaysAfterASell()
+{
+    // 10 units at 50 € + 5 € of fees, 10 units at 70 € + 5 €: 1 210 €, 60.50 € a unit.
+    Data::InvestmentAsset asset;
+    asset.operations = {
+        op(1, QDate(2026, 2, 1), Data::AssetOperationKind::Buy, 10, 50.0, 5.0),
+        op(2, QDate(2026, 3, 1), Data::AssetOperationKind::Buy, 10, 70.0, 5.0),
+        op(3, QDate(2026, 4, 1), Data::AssetOperationKind::Sell, 5, 80.0, 2.0),
+    };
+    const InvestmentCalc::Position before = InvestmentCalc::positionAt(asset, QDate(2026, 3, 31));
+    QCOMPARE(before.costCents, qint64(121000));
+    QCOMPARE(before.averageCost(), 60.5);
+    // A sell of 5 units at 80 € - 2 €: 398 € received, the cost of 5 units is 302.50 €.
+    const InvestmentCalc::Position after = InvestmentCalc::positionAt(asset, QDate(2026, 4, 1));
+    QCOMPARE(after.units, qint64(15) * InvestmentCalc::kUnitsPerUnit);
+    QCOMPARE(after.averageCost(), 60.5);
+    QCOMPARE(after.costCents, qint64(90750));
+    QCOMPARE(after.realizedCents, qint64(39800 - 30250));
+    QCOMPARE(after.investedCents, qint64(121000 - 39800));
+    QCOMPARE(after.valueCents, qint64(120000));                       // 15 × 80 €, the price of the sell
+    QCOMPARE(after.unrealizedCents(), qint64(120000 - 90750));
+    // Before the first buy: nothing.
+    QCOMPARE(InvestmentCalc::positionAt(asset, QDate(2026, 1, 31)).valueCents, qint64(0));
+}
+
+void CalcTest::priceUpdateWinsOverTheTradeOfTheSameDay()
+{
+    Data::InvestmentAsset asset;
+    asset.operations = {
+        op(5, QDate(2026, 5, 10), Data::AssetOperationKind::Price, 0, 101.0), // entered before the buy
+        op(6, QDate(2026, 5, 10), Data::AssetOperationKind::Buy, 2, 100.0),
+        op(7, QDate(2026, 6, 30), Data::AssetOperationKind::Price, 0, 120.123456),
+    };
+    QCOMPARE(InvestmentCalc::positionAt(asset, QDate(2026, 5, 10)).valueCents, qint64(20200));
+    QCOMPARE(InvestmentCalc::positionAt(asset, QDate(2026, 6, 29)).valueCents, qint64(20200));
+    const InvestmentCalc::Position june = InvestmentCalc::positionAt(asset, QDate(2026, 6, 30));
+    QCOMPARE(june.valueCents, qint64(24025)); // 240.246912 €
+    QCOMPARE(june.priceDate, QDate(2026, 6, 30));
+}
+
+void CalcTest::sellOfTooManyUnitsIsRefused()
+{
+    QVector<Data::AssetOperation> operations = {
+        op(1, QDate(2026, 1, 1), Data::AssetOperationKind::Buy, 1.5, 10.0),
+        op(2, QDate(2026, 2, 1), Data::AssetOperationKind::Sell, 1.5, 12.0),
+    };
+    QVERIFY(InvestmentCalc::unitsNeverNegative(operations));
+    // A sell before the buy that it needs.
+    operations.append(op(3, QDate(2025, 12, 31), Data::AssetOperationKind::Sell, 0.5, 9.0));
+    QVERIFY(!InvestmentCalc::unitsNeverNegative(operations));
+    // A buy and a sell on the same day: the buy comes first.
+    const QVector<Data::AssetOperation> sameDay = {
+        op(9, QDate(2026, 3, 1), Data::AssetOperationKind::Sell, 1, 10.0),
+        op(8, QDate(2026, 3, 1), Data::AssetOperationKind::Buy, 1, 10.0),
+    };
+    QVERIFY(InvestmentCalc::unitsNeverNegative(sameDay));
+}
+
+void CalcTest::accountWithAssetsIsWorthItsAssets()
+{
+    // The account has a valuation of 9 999 € too: its assets win.
+    NetWorthCalc::AccountHistory account;
+    account.accountId = 1;
+    account.checkpoints = {Data::AccountBalanceCheckpoint{1, 1, QDate(2026, 1, 31), 9999.0, QString()}};
+    Data::InvestmentAsset etf;
+    etf.operations = {op(1, QDate(2026, 2, 1), Data::AssetOperationKind::Buy, 3.25, 100.0),
+                      op(2, QDate(2026, 3, 1), Data::AssetOperationKind::Price, 0, 110.0)};
+    Data::InvestmentAsset share;
+    share.operations = {op(3, QDate(2026, 2, 15), Data::AssetOperationKind::Buy, 2, 40.0)};
+    account.assets = {etf, share};
+    QCOMPARE(NetWorthCalc::valueCentsAt(account, QDate(2026, 1, 31)), qint64(0));
+    QCOMPARE(NetWorthCalc::valueCentsAt(account, QDate(2026, 2, 20)), qint64(32500 + 8000));
+    QCOMPARE(NetWorthCalc::valueCentsAt(account, QDate(2026, 3, 1)), qint64(35750 + 8000));
+    const InvestmentCalc::Totals totals = InvestmentCalc::totalsAt(account.assets, QDate(2026, 3, 1));
+    QCOMPARE(totals.investedCents, qint64(40500));
+    QCOMPARE(totals.gainCents(), qint64(3250));
+    QCOMPARE(InvestmentCalc::firstDate(account.assets), QDate(2026, 2, 1));
 }
 
 void CalcTest::moneyIsRoundedBeforeItsSign()

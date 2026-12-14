@@ -23,7 +23,7 @@ enum class InstallKind : std::uint8_t {
     WindowsSetup,    // installed by the setup: unins000.exe is next to the .exe
     WindowsPortable, // the portable ZIP (or a build directory on Windows)
     AppImage,        // started from an AppImage: $APPIMAGE gives its file
-    LinuxPackage,    // the .deb: /opt/FinanceDashboard/bin
+    LinuxPackage,    // the .deb: /opt/FinanceDashboard/app
     LinuxArchive,    // the .tar.gz (or a build directory on Linux)
 };
 

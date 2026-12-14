@@ -94,8 +94,9 @@ set_tests_properties(db_migration_test PROPERTIES
 #   default data written once per database (#37), the mock data (#38), the
 #   order of the balance history (#36), the currency of an account (#48), and
 #   the checked results of prepare(), BEGIN and COMMIT (#49), the net worth
-#   flag (#206) and the internal transfers (#207). It compiles the core sources
-#   plus four controllers.
+#   flag (#206), the internal transfers (#207) and the investment assets (their
+#   writes, the checks of a sell, the value of the account in the net worth). It
+#   compiles the core sources plus five controllers and NetWorthScope.
 
 qt_add_executable(db_write_test
     db_write_test.cpp
@@ -108,6 +109,10 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/database/DatabaseManagementController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/TransfersController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/TransfersController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.cpp
 )
 target_include_directories(db_write_test PRIVATE
     ${CMAKE_SOURCE_DIR}/src
@@ -197,7 +202,8 @@ set_tests_properties(update_test PROPERTIES
 # calc_test
 #   The calculations behind the texts and charts of the pages: the Projects page
 #   (#41), the money flow, the rolling average and the figures of the Cash Flow page
-#   (#42, #56, #210), the performance of the Investments page (#56), the money format
+#   (#42, #56, #210), the units, costs, values and performance of the investment
+#   assets (InvestmentCalc), the money format
 #   (#48), the whole cents of Money (#33) and the internal transfers that
 #   TransferMatcher finds (#207). No database. It compiles the page
 #   controllers that it tests.
@@ -212,8 +218,9 @@ qt_add_executable(calc_test
     ${CMAKE_SOURCE_DIR}/src/calc/CashFlowCalc.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/SavingsCalc.h
     ${CMAKE_SOURCE_DIR}/src/calc/SavingsCalc.cpp
-    ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.h
-    ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/InvestmentCalc.h
+    ${CMAKE_SOURCE_DIR}/src/calc/InvestmentCalc.cpp
+    ${CMAKE_SOURCE_DIR}/src/models/Investment.h
     ${CMAKE_SOURCE_DIR}/src/models/Transaction.h
     ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.h
     ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.cpp
@@ -224,7 +231,6 @@ qt_add_executable(calc_test
 target_include_directories(calc_test PRIVATE
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/src/controllers/projects
-    ${CMAKE_SOURCE_DIR}/src/controllers/investments
 )
 # Qt6::Qml for the QML_ELEMENT macros in the controller headers.
 target_link_libraries(calc_test PRIVATE Qt6::Core Qt6::Qml Qt6::Test)

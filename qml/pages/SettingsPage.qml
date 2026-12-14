@@ -8,7 +8,9 @@ import FinanceDashboard
 // ── Settings ──────────────────────────────────────────────────────────────────
 // The preferences of this computer. Language: the Language singleton
 // (src/controllers/ui/Language.h) keeps the choice in QSettings and
-// translates the app at once (QQmlEngine::retranslate()).
+// translates the app at once (QQmlEngine::retranslate()). Theme: the
+// Appearance singleton (src/controllers/ui/Appearance.h) keeps the choice in
+// QSettings; Main.qml binds Theme.dark to it, so the colours change at once.
 Item {
     id: page
 
@@ -69,6 +71,43 @@ Item {
                                    + "categories in the language of the app.")
                         font.pixelSize: 13
                         color: Theme.overlay0
+                    }
+                }
+            }
+
+            ChartCard {
+                Layout.fillWidth: true
+                implicitHeight: themeCol.implicitHeight + 50
+                title: qsTr("Theme")
+
+                ColumnLayout {
+                    id: themeCol
+                    anchors.fill: parent
+                    spacing: 10
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 16
+
+                        Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            text: qsTr("The colours of the app: dark or light. \"System theme\" follows the setting "
+                                       + "of this computer.")
+                            font.pixelSize: 14
+                            color: Theme.overlay0
+                        }
+
+                        ComboBox {
+                            id: themeBox
+                            Layout.preferredWidth: 220
+                            model: Appearance.choices
+                            textRole: "name"
+                            valueRole: "code"
+                            // Bound to the singleton: it stays right after a change.
+                            currentIndex: indexOfValue(Appearance.theme)
+                            onActivated: Appearance.theme = currentValue
+                        }
                     }
                 }
             }

@@ -13,7 +13,7 @@ Personal finance analytics app for:
 
 **No auto-fetching from banks.** The data comes from the statements that the user exports from the bank and imports into the app (a CSV file), and from manual input.
 
-**Data model: one row for each transaction.** The import saves each line of a statement as a transaction of an account, with a category. The balance of an account at a date comes from its transactions and from its balance checkpoints ("the balance was X on this date"). An investment account also has manual valuations, because its value changes without a transaction. There is no monthly snapshot form: the monthly figures of the pages are sums of the transactions.
+**Data model: one row for each transaction.** The import saves each line of a statement as a transaction of an account, with a category. The balance of an account at a date comes from its transactions and from its balance checkpoints ("the balance was X on this date"). An investment account holds assets (shares, ETFs, funds). The user enters each buy and sell (units, unit price, fees). From time to time, the user enters the price of one unit of each asset. Its value is the units held × the latest price. An investment account with no asset yet can still have manual valuations, because its value changes without a transaction. There is no monthly snapshot form: the monthly figures of the pages are sums of the transactions.
 
 The analysis charts are month-bucketed, typically 12–24 month windows with a range selector. The history of one account shows each day.
 
@@ -63,10 +63,20 @@ Landing page — "how am I doing overall?"
 
 "Am I actually making money, or just depositing it?"
 
-- Line chart, two series: **portfolio value vs cumulative deposits** — the gap is real P&L (the single most useful investing chart)
-- Donut: allocation by asset / asset class
-- Bar: monthly/yearly performance %
-- KPIs: total invested, unrealized P&L, simple return %
+One investment account at a time (PEA, CTO…), chosen at the top of the page.
+
+- Assets: each asset has a free name (a link to a market identifier, for automatic prices, comes later). The first buy creates it.
+- **Buy / sell**: date, units with up to 8 decimals, unit price, fees.
+- **Update the values**: one date, and one price for each asset held.
+- In the update form, the user types the unit price or the value of the line. The other field follows.
+- The app keeps every price with its date, so the value has a history. The user can remove each operation.
+- Table of the assets: units, average cost (PRU), latest price and its date, value, unrealized gain (€ and %).
+- Line chart, two series: **value vs money invested** (buys and fees, minus sells). The gap is the real gain.
+- Donut: allocation by asset
+- Bar: monthly performance % (the change of the value without the new money of the month)
+- KPIs: current value, money invested, gain / loss (€ and % of the money invested), unrealized gain
+- Dividends are not entered here: they arrive on another account as a transaction.
+- Later: allocation by asset class, automatic prices from the internet.
 
 ### 5. Projects (mid/long-term goals)
 
