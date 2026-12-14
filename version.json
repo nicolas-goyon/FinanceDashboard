@@ -8,6 +8,17 @@
       "summary": "",
       "sections": [
         {
+          "name": "Added",
+          "groups": [
+            {
+              "title": null,
+              "entries": [
+                "Follow the assets of an investment account (Investments page, #246): add an asset (a free name) with its first buy, then buys and sells (date, units with up to 8 decimals, unit price, fees) and price updates. \"Update the values\" takes one date and one price for each asset held: type the unit price or the value of the line, and the other field follows. Each price is kept with its date. The table shows the units, the average cost (PRU), the latest price, the value and the unrealized gain of each asset; each operation can be removed (a sell of more units than held is refused). The page now shows real data: value against money invested, allocation by asset and monthly performance. The value of an account with assets is the value of its assets, also on the Overview. New tables investment_assets and asset_operations (schema step 11)."
+              ]
+            }
+          ]
+        },
+        {
           "name": "Changed",
           "groups": [
             {

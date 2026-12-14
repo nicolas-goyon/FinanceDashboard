@@ -2,6 +2,7 @@
 #define FINANCEDASHBOARD_CALC_NETWORTHCALC_H
 
 #include "models/Account.h"
+#include "models/Investment.h"
 #include "models/Transaction.h"
 
 #include <QDate>
@@ -23,6 +24,10 @@
 // So between two valuations of an investment account, the value is the last
 // valuation plus the deposits and withdrawals after it.
 //
+// An account with investment assets is the exception: its value is the value
+// of its assets (InvestmentCalc::valueCentsAt()). Its rows and checkpoints do
+// not count in its value. Its rows still count in the flows.
+//
 // Flows of a period, for the accounts of the net worth: the rows that are not
 // internal transfers (#207). Income = their credits, spending = their debits,
 // savings = income - spending.
@@ -38,6 +43,7 @@ struct AccountHistory {
     int accountId = -1;
     QVector<Data::Transaction> rows;                       // any order
     QVector<Data::AccountBalanceCheckpoint> checkpoints;   // any order
+    QVector<Data::InvestmentAsset> assets;                 // when not empty: the value
 };
 
 [[nodiscard]] qint64 valueCentsAt(const AccountHistory& account, const QDate& date);

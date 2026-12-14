@@ -1,0 +1,138 @@
+#include "InvestmentAssetsTable.h"
+#include "SqlPrepare.h"
+
+#include <QDebug>
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QVariant>
+#include <QtLogging>
+#include <utility>
+
+InvestmentAssetsTable::InvestmentAssetsTable(QString connectionName)
+    : m_connectionName(std::move(connectionName))
+{}
+
+QSqlDatabase InvestmentAssetsTable::db() const
+{
+    return QSqlDatabase::database(m_connectionName);
+}
+
+bool InvestmentAssetsTable::createTable()
+{
+    QSqlQuery query(db());
+    const bool success =
+        query.exec(QStringLiteral(
+            "CREATE TABLE IF NOT EXISTS investment_assets ("
+            "  id         INTEGER PRIMARY KEY AUTOINCREMENT,"
+            "  account_id INTEGER NOT NULL,"
+            "  name       TEXT    NOT NULL"
+            ");"
+        )) &&
+        query.exec(QStringLiteral(
+            "CREATE INDEX IF NOT EXISTS idx_investment_assets_account ON investment_assets(account_id);"
+        ));
+    if (!success) {
+        qWarning() << "[InvestmentAssetsTable] createTable error:" << query.lastError().text();
+    }
+    return success;
+}
+
+int InvestmentAssetsTable::insert(int accountId, const QString& name)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("INSERT INTO investment_assets (account_id, name) VALUES (?, ?);"))) {
+        Sql::logPrepareError(query, "[InvestmentAssetsTable] insert");
+        return -1;
+    }
+    query.addBindValue(accountId);
+    query.addBindValue(name); // required: Database refuses an empty name
+    if (!query.exec()) {
+        qWarning() << "[InvestmentAssetsTable] insert error:" << query.lastError().text();
+        return -1;
+    }
+    return query.lastInsertId().toInt();
+}
+
+bool InvestmentAssetsTable::rename(int assetId, const QString& name)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("UPDATE investment_assets SET name = ? WHERE id = ?;"))) {
+        Sql::logPrepareError(query, "[InvestmentAssetsTable] rename");
+        return false;
+    }
+    query.addBindValue(name);
+    query.addBindValue(assetId);
+    const bool success = query.exec();
+    if (!success) {
+        qWarning() << "[InvestmentAssetsTable] rename error:" << query.lastError().text();
+    }
+    return success;
+}
+
+bool InvestmentAssetsTable::remove(int assetId)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("DELETE FROM investment_assets WHERE id = ?;"))) {
+        Sql::logPrepareError(query, "[InvestmentAssetsTable] remove");
+        return false;
+    }
+    query.addBindValue(assetId);
+    const bool success = query.exec();
+    if (!success) {
+        qWarning() << "[InvestmentAssetsTable] remove error:" << query.lastError().text();
+    }
+    return success;
+}
+
+bool InvestmentAssetsTable::removeForAccount(int accountId)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("DELETE FROM investment_assets WHERE account_id = ?;"))) {
+        Sql::logPrepareError(query, "[InvestmentAssetsTable] removeForAccount");
+        return false;
+    }
+    query.addBindValue(accountId);
+    const bool success = query.exec();
+    if (!success) {
+        qWarning() << "[InvestmentAssetsTable] removeForAccount error:" << query.lastError().text();
+    }
+    return success;
+}
+
+QVector<Data::InvestmentAsset> InvestmentAssetsTable::allForAccount(int accountId) const
+{
+    QVector<Data::InvestmentAsset> result;
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral(
+            "SELECT id, account_id, name FROM investment_assets WHERE account_id = ? ORDER BY id ASC;"))) {
+        Sql::logPrepareError(query, "[InvestmentAssetsTable] allForAccount");
+        return result;
+    }
+    query.addBindValue(accountId);
+    if (!query.exec()) {
+        qWarning() << "[InvestmentAssetsTable] allForAccount error:" << query.lastError().text();
+        return result;
+    }
+    while (query.next()) {
+        Data::InvestmentAsset asset;
+        asset.id = query.value(0).toInt();
+        asset.accountId = query.value(1).toInt();
+        asset.name = query.value(2).toString();
+        result.append(asset);
+    }
+    return result;
+}
+
+int InvestmentAssetsTable::accountOf(int assetId) const
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("SELECT account_id FROM investment_assets WHERE id = ?;"))) {
+        Sql::logPrepareError(query, "[InvestmentAssetsTable] accountOf");
+        return -1;
+    }
+    query.addBindValue(assetId);
+    if (!query.exec() || !query.next()) {
+        return -1;
+    }
+    return query.value(0).toInt();
+}

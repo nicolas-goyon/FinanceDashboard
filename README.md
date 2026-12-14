@@ -2,8 +2,8 @@
 
 A desktop finance analytics application built with **C++17**, **Qt Quick / QML**, and **Qt
 Graphs**. It's a personal finance dashboard: import bank statements, categorize transactions,
-track accounts, and (as the analytics layer is wired up) see net worth, cash flow, savings, and
-investment trends over time — all data stays local in a SQLite file, with no bank connectivity.
+track accounts, follow the assets of an investment account (buys, sells and the prices that you
+enter), and see net worth, cash flow, savings, and investment trends over time — all data stays local in a SQLite file, with no bank connectivity.
 The app connects to GitHub only: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below).
@@ -181,11 +181,12 @@ ctest --test-dir build -C Release --output-on-failure
 import, saved to a temporary database), `db_migration_test` (the schema upgrades),
 `db_write_test` (the writes of the table classes, the renames, the default data and its resets, the mock data,
 the balance history, the currency of an account, the checked database results, the amounts
-rounded to the cent and the account tags), `db_copy_test`
+rounded to the cent, the account tags and the investment assets), `db_copy_test`
 (the copy of the prod database in the Test app), `update_test` (the versions, the update check and
 the installation, with a local test server instead of GitHub, and the QML engine that reads no
 file from the network) and `calc_test` (the calculations behind the texts and charts of the pages,
-the money format and the whole cents of `Money`) and `qml_test` (the QML components, with Qt Quick
+the units, costs and values of the investment assets, the money format and the whole cents of
+`Money`) and `qml_test` (the QML components, with Qt Quick
 Test: a wheel over a wide table scrolls the page, the "＋ New…" row of a drop-down list and its
 dialog) and `translations_test` (every text has a French translation).
 `cmake --build build --target fd_tests` builds only the tests. The release tools have their own

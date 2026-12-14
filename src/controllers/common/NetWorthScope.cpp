@@ -28,6 +28,7 @@ QVector<ScopeAccount> load(bool all)
         scoped.group = groupOf(account);
         scoped.history.accountId = account.id;
         scoped.history.checkpoints = db.loadBalanceCheckpoints(account.id);
+        scoped.history.assets = db.loadInvestmentAssets(account.id);
         indexOf.insert(account.id, result.size());
         result.append(scoped);
     }

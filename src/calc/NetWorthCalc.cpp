@@ -1,5 +1,6 @@
 #include "calc/NetWorthCalc.h"
 
+#include "calc/InvestmentCalc.h"
 #include "utils/Money.h"
 
 #include <algorithm>
@@ -20,6 +21,9 @@ qint64 valueCentsAt(const AccountHistory& account, const QDate& date)
 {
     if (!date.isValid()) {
         return 0;
+    }
+    if (!account.assets.isEmpty()) {
+        return InvestmentCalc::valueCentsAt(account.assets, date);
     }
     std::optional<Data::AccountBalanceCheckpoint> checkpoint;
     for (const Data::AccountBalanceCheckpoint& candidate : account.checkpoints) {

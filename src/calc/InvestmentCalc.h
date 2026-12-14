@@ -1,0 +1,99 @@
+#ifndef FINANCEDASHBOARD_CALC_INVESTMENTCALC_H
+#define FINANCEDASHBOARD_CALC_INVESTMENTCALC_H
+
+#include "models/Investment.h"
+
+#include <QDate>
+#include <QVector>
+#include <QtTypes>
+
+// ── InvestmentCalc ───────────────────────────────────────────────────────────
+//
+// The figures of the assets of an investment account: units held, average
+// cost, value, gains. No database: the controllers load the assets and give
+// them here, so calc_test can check the figures.
+//
+// Units are counted in whole 10^-8 units (a qint64), so that a sum of buys and
+// sells is exact: the platforms sell fractions of a unit. Amounts are whole
+// cents, as in NetWorthCalc.
+//
+// The operations of an asset, in this order: by date; on one date, the buys,
+// then the sells, then the price updates; then by id.
+//   - Buy:  units += q; cost += q × price + fees; invested += q × price + fees.
+//   - Sell: units -= q; cost -= cost × q / units (the average cost of a unit
+//           does not change); invested -= q × price - fees;
+//           realized += q × price - fees - the cost removed.
+//   - The price of a unit on a date is the latest price update on or before
+//     the date. The price of a buy or a sell counts as a price too, but a
+//     price update of the same date wins.
+//   - Value = units × price.
+namespace InvestmentCalc {
+
+inline constexpr int kQuantityDecimals = 8;
+inline constexpr int kPriceDecimals = 6;
+inline constexpr qint64 kUnitsPerUnit = 100000000; // 10^kQuantityDecimals
+// The largest quantity of one operation.
+inline constexpr double kMaxQuantity = 1e9;
+
+// `quantity` in whole 10^-8 units, rounded half away from zero.
+[[nodiscard]] qint64 toUnits(double quantity);
+[[nodiscard]] double fromUnits(qint64 units);
+[[nodiscard]] double roundQuantity(double quantity);
+[[nodiscard]] double roundPrice(double price);
+// A quantity of a buy or a sell: more than 0 (after the rounding), not
+// larger than kMaxQuantity.
+[[nodiscard]] bool isValidQuantity(double quantity);
+// A unit price: 0 or more, not larger than Money::kMaxAmount.
+[[nodiscard]] bool isValidPrice(double price);
+
+// The operations in the order of the calculation (see above).
+[[nodiscard]] QVector<Data::AssetOperation> sorted(QVector<Data::AssetOperation> operations);
+
+struct Position {
+    qint64 units = 0;          // in 10^-8 units
+    double unitPrice = 0;      // the latest price on or before the date
+    QDate  priceDate;          // its date; invalid when the asset has no price yet
+    qint64 valueCents = 0;     // units × unitPrice
+    qint64 costCents = 0;      // what the units held cost, with the fees
+    qint64 investedCents = 0;  // the buys and their fees, less what the sells gave
+    qint64 realizedCents = 0;  // the gains (or losses) of the sells
+
+    // The average cost of one unit held ("PRU"), 0 with no unit.
+    [[nodiscard]] double averageCost() const;
+    [[nodiscard]] qint64 unrealizedCents() const { return valueCents - costCents; }
+};
+
+// The position of `asset` at the end of `date`.
+[[nodiscard]] Position positionAt(const Data::InvestmentAsset& asset, const QDate& date);
+
+// The sum of the positions of several assets (an account).
+struct Totals {
+    qint64 valueCents = 0;
+    qint64 costCents = 0;
+    qint64 investedCents = 0;
+    qint64 realizedCents = 0;
+
+    // Value - invested: the gain since the first buy, sold units included.
+    [[nodiscard]] qint64 gainCents() const { return valueCents - investedCents; }
+    [[nodiscard]] qint64 unrealizedCents() const { return valueCents - costCents; }
+};
+
+[[nodiscard]] Totals totalsAt(const QVector<Data::InvestmentAsset>& assets, const QDate& date);
+[[nodiscard]] qint64 valueCentsAt(const QVector<Data::InvestmentAsset>& assets, const QDate& date);
+
+// True when the units held never go below 0 with these operations (any
+// order): a sell of more units than the asset has on its date is an error.
+// The controllers check it before they add a sell or remove a buy.
+[[nodiscard]] bool unitsNeverNegative(const QVector<Data::AssetOperation>& operations);
+
+// The date of the first operation of the assets; invalid when there is none.
+[[nodiscard]] QDate firstDate(const QVector<Data::InvestmentAsset>& assets);
+
+// The performance of a period, in percent: the change of the value that is
+// not new money, against the money at work (the value at the start plus the
+// new money of the period). 0 when there was no money at work.
+[[nodiscard]] double performancePercent(qint64 startValueCents, qint64 endValueCents, qint64 netInvestedCents);
+
+} // namespace InvestmentCalc
+
+#endif // FINANCEDASHBOARD_CALC_INVESTMENTCALC_H

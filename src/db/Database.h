@@ -11,12 +11,15 @@
 #include "db/tables/AccountBalanceCheckpointsTable.h"
 #include "db/tables/CategoryRulesTable.h"
 #include "db/tables/SettingsTable.h"
+#include "db/tables/InvestmentAssetsTable.h"
+#include "db/tables/AssetOperationsTable.h"
 #include "models/Category.h"
 #include "models/DefaultAccounts.h"
 #include "models/DefaultCategories.h"
 #include "models/CategoryRule.h"
 #include "models/Account.h"
 #include "models/Transaction.h"
+#include "models/Investment.h"
 
 #include <QHash>
 #include <QSet>
@@ -71,7 +74,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 10;
+    static constexpr int kSchemaVersion = 11;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -244,6 +247,31 @@ public:
     // AccountBalanceCheckpointsTable::latestOnOrBefore().
     [[nodiscard]] std::optional<Data::AccountBalanceCheckpoint> latestCheckpointOnOrBefore(int accountId, const QDate& date) const;
 
+    // ── Assets of the investment accounts (schema step 11) ──────────────────────
+    // An asset has a name, and its operations: buys, sells and price updates
+    // (models/Investment.h, calc/InvestmentCalc.h). The write methods refuse a
+    // value that is not valid before any write, with a message in lastError():
+    // an empty name, an invalid date, a quantity of 0 or less, a negative
+    // price or fee, and a sell of more units than the asset has on its date.
+
+    // The assets of an account, in the order of creation, each with its
+    // operations (oldest first).
+    [[nodiscard]] QVector<Data::InvestmentAsset> loadInvestmentAssets(int accountId) const;
+    // Adds an asset and its first buy (`firstBuy.assetId` is ignored), in one
+    // SQL transaction. Returns the id of the asset, or -1.
+    int  addInvestmentAsset(int accountId, const QString& name, const Data::AssetOperation& firstBuy);
+    bool renameInvestmentAsset(int assetId, const QString& name);
+    // Removes the asset and its operations (one SQL transaction).
+    bool removeInvestmentAsset(int assetId);
+    // Adds a buy or a sell. Returns the new id, or -1.
+    int  addAssetTrade(const Data::AssetOperation& trade);
+    // The price of one unit of each asset on `date` (asset id → price), in
+    // one SQL transaction. A price of the same asset and date is replaced.
+    bool setAssetPrices(const QDate& date, const QHash<int, double>& prices);
+    // Removes one operation. A buy is refused when a later sell would then
+    // sell more units than the asset has.
+    bool removeAssetOperation(int operationId);
+
     // ── Default data (#37) ─────────────────────────────────────────────────────
     // The controllers write their default data the first time that a database
     // is used, and the settings table records it, so that an empty table is
@@ -364,6 +392,7 @@ private:
     bool migrateTo8(UpgradeStats& stats); // accounts.in_net_worth (#206)
     bool migrateTo9(UpgradeStats& stats); // transactions.transfer_id (#207)
     bool migrateTo10(UpgradeStats& stats); // the snapshots and asset_entries tables are removed (#112)
+    bool migrateTo11();                    // investment_assets and asset_operations
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
@@ -404,6 +433,8 @@ private:
     AccountBalanceCheckpointsTable m_balanceCheckpointsTable;
     CategoryRulesTable      m_categoryRulesTable;
     SettingsTable           m_settingsTable;
+    InvestmentAssetsTable   m_investmentAssetsTable;
+    AssetOperationsTable    m_assetOperationsTable;
 };
 
 #endif // FINANCEDASHBOARD_DB_DATABASE_H
