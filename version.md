@@ -29,7 +29,13 @@ builds, source archives). Then CI opens a pull request that merges the release b
 
 ---
 
-## v0.3.2 (current)
+## v0.3.3 (current)
+
+_No changes logged yet — add one with `python tools/version.py add <Section> "<text>"`._
+
+---
+
+## v0.3.2 (release in progress)
 
 ### Added
 - A light theme (Settings → Theme): dark (the default, Catppuccin Mocha), light (Catppuccin
