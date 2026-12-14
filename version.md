@@ -35,7 +35,7 @@ _No changes logged yet — add one with `python tools/version.py add <Section> "
 
 ---
 
-## v0.3.2 (release in progress)
+## v0.3.2 — 2026-12-14
 
 ### Added
 - A light theme (Settings → Theme): dark (the default, Catppuccin Mocha), light (Catppuccin
