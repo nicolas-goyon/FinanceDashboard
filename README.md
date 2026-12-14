@@ -9,7 +9,8 @@ check off on the Updates page), and with the setup and the AppImage it downloads
 when you click **Install** (see "Updates" below).
 
 The app is in English and in French: choose the language on the **Settings** page ("System
-language" follows the language of your computer).
+language" follows the language of your computer). The same page has the theme: dark (the
+default), light, or "System theme", which follows the setting of your computer.
 
 For what the app is trying to do product-wise, see `PROJECT.md`. For how it's built, see
 `ARCHITECTURE.MD`. For how it's tested, packaged and released, see `CI-CD.md`. For the current

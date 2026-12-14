@@ -248,13 +248,13 @@ Item {
                                             visible: !txRow.modelData.internalTransfer && txRow.modelData.category.length > 0
                                             Layout.preferredHeight: 20
                                             radius: 10
-                                            color: Qt.rgba(1, 1, 1, 0.08)
-                                            border.color: CategoryController.categoryColor(txRow.modelData.category) || Theme.overlay0
+                                            color: Theme.chipBg
+                                            border.color: Theme.adapt(CategoryController.categoryColor(txRow.modelData.category)) || Theme.overlay0
                                             Text {
                                                 anchors.centerIn: parent
                                                 text: txRow.modelData.category
                                                 font.pixelSize: 12
-                                                color: CategoryController.categoryColor(txRow.modelData.category) || Theme.overlay0
+                                                color: Theme.adapt(CategoryController.categoryColor(txRow.modelData.category)) || Theme.overlay0
                                                 elide: Text.ElideRight
                                                 width: Math.min(implicitWidth, 118)
                                             }
@@ -266,13 +266,13 @@ Item {
                                             visible: txRow.modelData.subcategory.length > 0
                                             Layout.preferredHeight: 20
                                             radius: 10
-                                            color: Qt.rgba(1, 1, 1, 0.08)
-                                            border.color: CategoryController.subcategoryColor(txRow.modelData.category, txRow.modelData.subcategory) || Theme.overlay0
+                                            color: Theme.chipBg
+                                            border.color: Theme.adapt(CategoryController.subcategoryColor(txRow.modelData.category, txRow.modelData.subcategory)) || Theme.overlay0
                                             Text {
                                                 anchors.centerIn: parent
                                                 text: txRow.modelData.subcategory
                                                 font.pixelSize: 12
-                                                color: CategoryController.subcategoryColor(txRow.modelData.category, txRow.modelData.subcategory) || Theme.overlay0
+                                                color: Theme.adapt(CategoryController.subcategoryColor(txRow.modelData.category, txRow.modelData.subcategory)) || Theme.overlay0
                                                 elide: Text.ElideRight
                                                 width: Math.min(implicitWidth, 118)
                                             }

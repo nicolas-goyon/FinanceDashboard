@@ -99,7 +99,7 @@ Item {
 
                                 Rectangle {
                                     Layout.preferredWidth: 18; Layout.preferredHeight: 18; radius: 9
-                                    color: catRow.modelData.color
+                                    color: Theme.adapt(catRow.modelData.color)
                                     border.color: Theme.surface0
                                 }
                                 Text {
@@ -152,7 +152,7 @@ Item {
 
                                     Rectangle {
                                         Layout.preferredWidth: 14; Layout.preferredHeight: 14; radius: 7
-                                        color: subRow.modelData.color
+                                        color: Theme.adapt(subRow.modelData.color)
                                         border.color: Theme.surface0
                                     }
                                     Text {

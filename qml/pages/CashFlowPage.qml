@@ -28,7 +28,7 @@ Item {
         return i < controller.categories.length ? controller.categories[i].name : ""
     }
     function categoryColor(i) {
-        return i < controller.categories.length ? controller.categories[i].color : Theme.overlay0
+        return i < controller.categories.length ? Theme.adapt(controller.categories[i].color) : Theme.overlay0
     }
 
     // Fills the charts that are not bound to a property. Also after a reload.
@@ -110,7 +110,7 @@ Item {
 
                 GraphsView {
                     anchors.fill: parent
-                    theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                    theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                     axisY: ValueAxis {
                         min: 0
@@ -146,7 +146,7 @@ Item {
                 GraphsView {
                     anchors.fill: parent
                     theme: GraphsTheme {
-                        colorScheme: GraphsTheme.ColorScheme.Dark
+                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
                         plotAreaBackgroundVisible: true
                     }
 
@@ -197,7 +197,7 @@ Item {
                         GraphsView {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                            theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                             PieSeries {
                                 id: categoryDonut
@@ -212,7 +212,7 @@ Item {
                                     var s = controller.monthSlices
                                     for (var i = 0; i < s.length; i++) {
                                         var slice = append(s[i].label, s[i].value)
-                                        slice.color = s[i].color
+                                        slice.color = Theme.adapt(s[i].color)
                                         // Without it, the slice gets the outline colour of the theme (#71).
                                         slice.borderColor = slice.color
                                         slice.labelVisible = true
@@ -269,7 +269,7 @@ Item {
                                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                                     spacing: 10
 
-                                    Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: expenseRow.modelData.color }
+                                    Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 4; color: Theme.adapt(expenseRow.modelData.color) }
                                     Text {
                                         Layout.fillWidth: true
                                         text: expenseRow.modelData.label
@@ -295,7 +295,7 @@ Item {
 
                 GraphsView {
                     anchors.fill: parent
-                    theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                    theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                     axisY: ValueAxis {
                         min: 0

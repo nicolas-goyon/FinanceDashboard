@@ -222,14 +222,14 @@ Item {
         for (var i = 0; i < categories.length; i++) {
             var cat = categories[i]
             var catSlice = categoryRing.append(cat.category, cat.totalRaw)
-            catSlice.color = CategoryController.categoryColor(cat.category) || Theme.overlay0
+            catSlice.color = Theme.adapt(CategoryController.categoryColor(cat.category)) || Theme.overlay0
             // Without it, the slice gets the outline colour of the theme (#71).
             catSlice.borderColor = catSlice.color
             catSlice.labelVisible = true
             for (var j = 0; j < cat.subcategories.length; j++) {
                 var sub = cat.subcategories[j]
                 var subSlice = subcategoryRing.append(sub.subcategory, sub.totalRaw)
-                subSlice.color = CategoryController.subcategoryColor(cat.category, sub.subcategory) || Theme.overlay0
+                subSlice.color = Theme.adapt(CategoryController.subcategoryColor(cat.category, sub.subcategory)) || Theme.overlay0
                 // Without it, the slice gets the outline colour of the theme (#71).
                 subSlice.borderColor = subSlice.color
                 // Was missing — the outer ring showed no labels at all, only
@@ -480,7 +480,7 @@ Item {
                         anchors { top: chartControls.bottom; topMargin: 6; left: parent.left; right: parent.right; bottom: parent.bottom }
                         visible: page.history.length > 0
                         theme: GraphsTheme {
-                            colorScheme: GraphsTheme.ColorScheme.Dark
+                            colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
                             plotAreaBackgroundVisible: true
                             plotAreaBackgroundColor: Theme.mantle
                             backgroundVisible: false
@@ -569,7 +569,7 @@ Item {
                                     property point lastPress
                                     anchors.fill: parent
                                     theme: GraphsTheme {
-                                        colorScheme: GraphsTheme.ColorScheme.Dark
+                                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
                                         plotAreaBackgroundVisible: true
                                         plotAreaBackgroundColor: Theme.mantle
                                         backgroundVisible: false
@@ -647,7 +647,7 @@ Item {
                                     property point lastPress
                                     anchors.fill: parent
                                     theme: GraphsTheme {
-                                        colorScheme: GraphsTheme.ColorScheme.Dark
+                                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
                                         plotAreaBackgroundVisible: true
                                         plotAreaBackgroundColor: Theme.mantle
                                         backgroundVisible: false
@@ -795,13 +795,13 @@ Item {
                                             visible: txRow.modelData.category.length > 0
                                             Layout.preferredHeight: 20
                                             radius: 10
-                                            color: Qt.rgba(1, 1, 1, 0.08)
-                                            border.color: CategoryController.categoryColor(txRow.modelData.category) || Theme.overlay0
+                                            color: Theme.chipBg
+                                            border.color: Theme.adapt(CategoryController.categoryColor(txRow.modelData.category)) || Theme.overlay0
                                             Text {
                                                 anchors.centerIn: parent
                                                 text: txRow.modelData.category
                                                 font.pixelSize: 12
-                                                color: CategoryController.categoryColor(txRow.modelData.category) || Theme.overlay0
+                                                color: Theme.adapt(CategoryController.categoryColor(txRow.modelData.category)) || Theme.overlay0
                                                 elide: Text.ElideRight
                                                 width: Math.min(implicitWidth, 118)
                                             }
@@ -813,13 +813,13 @@ Item {
                                             visible: txRow.modelData.subcategory.length > 0
                                             Layout.preferredHeight: 20
                                             radius: 10
-                                            color: Qt.rgba(1, 1, 1, 0.08)
-                                            border.color: CategoryController.subcategoryColor(txRow.modelData.category, txRow.modelData.subcategory) || Theme.overlay0
+                                            color: Theme.chipBg
+                                            border.color: Theme.adapt(CategoryController.subcategoryColor(txRow.modelData.category, txRow.modelData.subcategory)) || Theme.overlay0
                                             Text {
                                                 anchors.centerIn: parent
                                                 text: txRow.modelData.subcategory
                                                 font.pixelSize: 12
-                                                color: CategoryController.subcategoryColor(txRow.modelData.category, txRow.modelData.subcategory) || Theme.overlay0
+                                                color: Theme.adapt(CategoryController.subcategoryColor(txRow.modelData.category, txRow.modelData.subcategory)) || Theme.overlay0
                                                 elide: Text.ElideRight
                                                 width: Math.min(implicitWidth, 118)
                                             }

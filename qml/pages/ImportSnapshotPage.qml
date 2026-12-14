@@ -997,7 +997,7 @@ Item {
                             visible: reportStep.byCategory.length > 0
                             Layout.fillWidth: true
                             Layout.preferredHeight: 260
-                            theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                            theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                             PieSeries {
                                 id: categoryPie
@@ -1015,7 +1015,7 @@ Item {
                                         if (magnitude <= 0)
                                             continue
                                         var slice = append(cats[i].category, magnitude)
-                                        slice.color = CategoryController.categoryColor(cats[i].category) || Theme.overlay0
+                                        slice.color = Theme.adapt(CategoryController.categoryColor(cats[i].category)) || Theme.overlay0
                                         // Without it, the slice gets the outline colour of the theme (#71).
                                         slice.borderColor = slice.color
                                         slice.labelVisible = true
@@ -1065,14 +1065,14 @@ Item {
                                         Layout.preferredWidth: catBadge.implicitWidth + 16
                                         Layout.preferredHeight: 22
                                         radius: 11
-                                        color: Qt.rgba(1, 1, 1, 0.08)
-                                        border.color: CategoryController.categoryColor(catRow.modelData.category) || Theme.overlay0
+                                        color: Theme.chipBg
+                                        border.color: Theme.adapt(CategoryController.categoryColor(catRow.modelData.category)) || Theme.overlay0
                                         Text {
                                             id: catBadge
                                             anchors.centerIn: parent
                                             text: catRow.modelData.category
                                             font.pixelSize: 13
-                                            color: CategoryController.categoryColor(catRow.modelData.category) || Theme.overlay0
+                                            color: Theme.adapt(CategoryController.categoryColor(catRow.modelData.category)) || Theme.overlay0
                                         }
                                     }
                                     Text {
@@ -1097,7 +1097,7 @@ Item {
                                             height: 20
                                             radius: 10
                                             color: Theme.mantle
-                                            border.color: CategoryController.subcategoryColor(catRow.modelData.category, subChip.modelData.subcategory) || Theme.surface0
+                                            border.color: Theme.adapt(CategoryController.subcategoryColor(catRow.modelData.category, subChip.modelData.subcategory)) || Theme.surface0
 
                                             RowLayout {
                                                 id: subChipRow

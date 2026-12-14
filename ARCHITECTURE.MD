@@ -31,7 +31,8 @@ database").
 qml/Main.qml          The window, the list of sidebar categories and the navigation (currentViewId).
 qml/pages/            One file for each page. Display only.
 qml/components/       Shared QML components (ChartCard, PillButton, FormDialog, HoverPoint, …).
-qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`).
+qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`), dark and light. See
+                      § Theme rule.
 qml/components/Sidebar.qml  The sidebar: one category open at a time (the category of the current
                       view), and a scroll bar in a small window. SidebarCategory.qml is one entry.
 qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
@@ -42,7 +43,8 @@ qml/components/AddOptionComboBox.qml  A ComboBox with a last row "＋ New…" (s
 qml/components/TableScrollView.qml  The ScrollView of a wide table in a page: a vertical wheel
                       scrolls the page, a sideways wheel scrolls the table.
 src/controllers/      One subfolder for each domain. One controller class for each page.
-src/controllers/ui/   QML singletons with no page, for example Fonts (the fixed-pitch font).
+src/controllers/ui/   QML singletons with no page: Fonts (the fixed-pitch font), Language and Appearance
+                      (the language and the theme of the Settings page).
 src/db/               Database (connection, transactions, upgrades) and tables/ (one class per table).
 src/models/           Plain data structs (Account, Transaction, Category, …).
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
@@ -373,6 +375,30 @@ when it closes.
   are shown).
 - A date that the user sees uses `QLocale().toString(date, format)`, so the month names follow
   the language.
+
+## Theme rule
+
+- The Settings page has the theme: `dark` (the default), `light` or `system`. The `Appearance`
+  singleton (`src/controllers/ui/Appearance.h`) keeps the choice in QSettings (`ui/theme`) and
+  gives `Appearance.dark`. With `system`, it follows `QStyleHints::colorScheme()` while the app
+  runs, and is dark when the computer does not say.
+- `Theme.qml` has two palettes: Catppuccin Mocha when `Theme.dark` is true, Catppuccin Latte
+  when it is false. The names are the Mocha names. In light mode each one is its Latte twin
+  (`overlay0` is Latte overlay2, so the secondary text stays readable). Main.qml and
+  StartupErrorWindow.qml bind `Theme.dark` to `Appearance.dark` with a `Binding`. Theme.qml
+  does not read `Appearance` itself: the QML tests load the components without the C++ types.
+- A change of theme repaints the app at once: every `Theme.<name>` is a binding. A `Canvas`
+  that paints with Theme colours must call `requestPaint()` on `Theme.darkChanged`
+  (MoneyFlow.qml does).
+- The colours that C++ gives (categories, accounts, KPI values) are Mocha colours. Show them
+  through `Theme.adapt(color)`: in light mode a Mocha colour becomes its Latte twin, and any
+  other colour (a colour that the user chose) stays as it is. The database keeps the Mocha
+  colour.
+- A chart takes `colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark :
+  GraphsTheme.ColorScheme.Light`. A pie slice gets its colour in a `fill()` function, so the
+  pie takes the new theme when the page reads its data again (at the next show).
+- A colour that must contrast with the theme (text on a swatch, ColorComboBox) picks it with
+  `Theme.dark`: `Theme.crust` is the dark colour in the dark theme only.
 
 ## Network rule
 
