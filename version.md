@@ -42,6 +42,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   allocation by asset and monthly performance. The value of an account with assets is the value
   of its assets, also on the Overview. New tables investment_assets and asset_operations
   (schema step 11).
+- A light theme (Settings → Theme): dark (the default, Catppuccin Mocha), light (Catppuccin
+  Latte) or "System theme", which follows the setting of the computer. The choice is kept on
+  this computer (QSettings `ui/theme`, the `Appearance` singleton) and the app changes its
+  colours at once, charts included. In the light theme, the colours that come from the data
+  (categories, accounts, KPI values) are shown as their Latte twin (`Theme.adapt()`), so they
+  stay readable; the colour in the database does not change.
 
 ### Changed
 - Every package starts with the launcher (#93). The launcher FinanceDashboard.exe
@@ -53,6 +59,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   of the old layout when it updates an installed copy. For the portable ZIP and the .tar.gz,
   delete the old folder before you extract this version (your data is not in that folder). The
   .tar.gz starts with FinanceDashboard, not bin/FinanceDashboard.
+
+### Docs
+- ARCHITECTURE.MD: § Theme rule (the two palettes, `Appearance`, `Theme.adapt()` for the
+  colours of the data, the theme of the charts). README: the theme on the Settings page.
 
 ---
 

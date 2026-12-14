@@ -128,14 +128,14 @@ Item {
                                     Layout.preferredWidth: catBadgeText.implicitWidth + 16
                                     Layout.preferredHeight: 20
                                     radius: 10
-                                    color: Qt.rgba(1, 1, 1, 0.08)
-                                    border.color: AccountController.accountCategoryColor(accRow.modelData.category) || Theme.overlay0
+                                    color: Theme.chipBg
+                                    border.color: Theme.adapt(AccountController.accountCategoryColor(accRow.modelData.category)) || Theme.overlay0
                                     Text {
                                         id: catBadgeText
                                         anchors.centerIn: parent
                                         text: accRow.modelData.category
                                         font.pixelSize: 12
-                                        color: AccountController.accountCategoryColor(accRow.modelData.category) || Theme.overlay0
+                                        color: Theme.adapt(AccountController.accountCategoryColor(accRow.modelData.category)) || Theme.overlay0
                                     }
                                 }
                                 StatusBadge {

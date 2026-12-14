@@ -89,7 +89,10 @@ ComboBox {
     // used to pick a readable dark-or-light text color against it.
     function readableTextColor(bg) {
         var luminance = 0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b
-        return luminance > 0.6 ? Theme.crust : Theme.text
+        // Theme.crust is the dark colour in the dark theme, Theme.text in the light one.
+        var darkInk = Theme.dark ? Theme.crust : Theme.text
+        var lightInk = Theme.dark ? Theme.text : Theme.crust
+        return luminance > 0.6 ? darkInk : lightInk
     }
 
     currentIndex: indexForName(currentName)

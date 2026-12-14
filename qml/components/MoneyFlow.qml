@@ -21,6 +21,11 @@ Item {
 
     onInputsChanged: canvas.requestPaint()
     onOutputsChanged: canvas.requestPaint()
+    // Light or dark theme (Settings page): paint again in the new colours.
+    Connections {
+        target: Theme
+        function onDarkChanged() { canvas.requestPaint() }
+    }
 
     Canvas {
         id: canvas
@@ -98,7 +103,7 @@ Item {
                 var h = inp[i].value * scale
                 ribbon(ctx, xLeft + nodeW, ly, ly + h,
                             xCentre,       cy, cy + h,
-                            withAlpha(inp[i].color, 0.45))
+                            withAlpha(Theme.adapt(inp[i].color), 0.45))
                 ly += h + gap
                 cy += h
             }
@@ -109,7 +114,7 @@ Item {
                 var ho = out[j].value * scale
                 ribbon(ctx, xCentre + nodeW, cyR, cyR + ho,
                             xRight,          ry,  ry + ho,
-                            withAlpha(out[j].color, 0.45))
+                            withAlpha(Theme.adapt(out[j].color), 0.45))
                 cyR += ho
                 ry += ho + gap
             }
@@ -119,7 +124,7 @@ Item {
             ctx.textAlign = "right"
             for (i = 0; i < n; i++) {
                 var hi = inp[i].value * scale
-                ctx.fillStyle = inp[i].color
+                ctx.fillStyle = Theme.adapt(inp[i].color)
                 ctx.fillRect(xLeft, ly, nodeW, hi)
                 ctx.fillStyle = Theme.text
                 ctx.fillText(inp[i].name, xLeft - labelGap, ly + hi / 2 - 7)
@@ -133,7 +138,7 @@ Item {
             ctx.textAlign = "left"
             for (j = 0; j < m; j++) {
                 var hj = out[j].value * scale
-                ctx.fillStyle = out[j].color
+                ctx.fillStyle = Theme.adapt(out[j].color)
                 ctx.fillRect(xRight, ry, nodeW, hj)
                 ctx.fillStyle = Theme.text
                 ctx.fillText(out[j].name, xRight + nodeW + labelGap, ry + hj / 2 - 7)

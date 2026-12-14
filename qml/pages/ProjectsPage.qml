@@ -226,7 +226,7 @@ Item {
                 GraphsView {
                     anchors.fill: parent
                     theme: GraphsTheme {
-                        colorScheme: GraphsTheme.ColorScheme.Dark
+                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
                         plotAreaBackgroundVisible: true
                     }
 
