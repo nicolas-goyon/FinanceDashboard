@@ -130,6 +130,7 @@ set(FD_CORE_SOURCES
     src/models/DefaultAccounts.cpp
     src/models/Transaction.h
     src/models/CategoryRule.h
+    src/models/Investment.h
     src/db/tables/CategoriesTable.h
     src/db/tables/CategoriesTable.cpp
     src/db/tables/SubcategoriesTable.h
@@ -150,6 +151,10 @@ set(FD_CORE_SOURCES
     src/db/tables/CategoryRulesTable.cpp
     src/db/tables/SettingsTable.h
     src/db/tables/SettingsTable.cpp
+    src/db/tables/InvestmentAssetsTable.h
+    src/db/tables/InvestmentAssetsTable.cpp
+    src/db/tables/AssetOperationsTable.h
+    src/db/tables/AssetOperationsTable.cpp
     src/db/tables/SqlPrepare.h
     src/db/tables/SqlText.h
     src/db/Database.h
@@ -165,6 +170,8 @@ set(FD_CORE_SOURCES
     src/calc/CashFlowCalc.cpp
     src/calc/SavingsCalc.h
     src/calc/SavingsCalc.cpp
+    src/calc/InvestmentCalc.h
+    src/calc/InvestmentCalc.cpp
     src/utils/StatusMessage.h
     src/utils/StatusMessage.cpp
     # Category prediction. UI-independent

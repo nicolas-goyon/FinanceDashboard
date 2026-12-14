@@ -8,6 +8,7 @@
 #include "predict/LabelNormalizer.h"
 #include "utils/AccountHashing.h"
 #include "utils/Money.h"
+#include "calc/InvestmentCalc.h"
 
 #include <QCoreApplication>
 #include <QDate>
@@ -90,6 +91,8 @@ Database::Database()
     , m_balanceCheckpointsTable(kConnection)
     , m_categoryRulesTable(kConnection)
     , m_settingsTable(kConnection)
+    , m_investmentAssetsTable(kConnection)
+    , m_assetOperationsTable(kConnection)
 {}
 
 Database& Database::instance()
@@ -507,6 +510,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 8: ok = migrateTo8(stats); break;
         case 9: ok = migrateTo9(stats); break;
         case 10: ok = migrateTo10(stats); break;
+        case 11: ok = migrateTo11(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -742,6 +746,20 @@ bool Database::migrateTo8(UpgradeStats& stats)
     }
     if (!query.exec(QStringLiteral("ALTER TABLE accounts ADD COLUMN in_net_worth INTEGER NOT NULL DEFAULT 1;"))) {
         m_lastError = sqlText(query.lastError());
+        return false;
+    }
+    return true;
+}
+
+// Version 11 — the assets of the investment accounts: the tables
+// investment_assets and asset_operations (InvestmentAssetsTable,
+// AssetOperationsTable). New tables only, so an older database keeps all its
+// data.
+bool Database::migrateTo11()
+{
+    if (!m_investmentAssetsTable.createTable() || !m_assetOperationsTable.createTable()) {
+        m_lastError = QStringLiteral("Cannot create the tables of the investment assets (the application log has "
+                                     "the SQLite error).");
         return false;
     }
     return true;
@@ -1469,6 +1487,8 @@ bool Database::removeAccount(int accountId)
         return m_accountHashesTable.removeForAccount(accountId)      &&
                m_transactionsTable.removeForAccount(accountId)       &&
                m_balanceCheckpointsTable.removeForAccount(accountId) &&
+               m_assetOperationsTable.removeForAccount(accountId)    &&
+               m_investmentAssetsTable.removeForAccount(accountId)   &&
                m_accountsTable.remove(accountId);
     });
 }
@@ -1912,6 +1932,150 @@ std::optional<Data::AccountBalanceCheckpoint> Database::latestCheckpointOnOrBefo
     return m_balanceCheckpointsTable.latestOnOrBefore(accountId, date);
 }
 
+// ── Assets of the investment accounts (schema step 11) ───────────────────────
+
+namespace {
+
+// The checks of a buy or a sell before any write; a message, or empty.
+QString tradeError(const Data::AssetOperation& trade)
+{
+    if (trade.kind == Data::AssetOperationKind::Price) {
+        return QStringLiteral("not a buy or a sell"); // a bug of the caller, not shown
+    }
+    if (!trade.date.isValid()) {
+        return QCoreApplication::translate("Database", "The date of the operation is not valid.");
+    }
+    if (!InvestmentCalc::isValidQuantity(trade.quantity)) {
+        return QCoreApplication::translate("Database", "The number of units must be more than 0.");
+    }
+    if (!InvestmentCalc::isValidPrice(trade.unitPrice)) {
+        return QCoreApplication::translate("Database", "The unit price must be a number, 0 or more.");
+    }
+    if (!Money::isValid(trade.fees) || trade.fees < 0) {
+        return QCoreApplication::translate("Database", "The fees must be a number, 0 or more.");
+    }
+    return {};
+}
+
+constexpr const char* kTooManyUnitsSold = QT_TRANSLATE_NOOP(
+    "Database", "The asset does not have that many units on that date: a sell cannot sell more units than the asset has.");
+
+} // namespace
+
+QVector<Data::InvestmentAsset> Database::loadInvestmentAssets(int accountId) const
+{
+    if (!isOpen()) { return {}; }
+    QVector<Data::InvestmentAsset> assets = m_investmentAssetsTable.allForAccount(accountId);
+    for (Data::InvestmentAsset& asset : assets) {
+        asset.operations = m_assetOperationsTable.allForAsset(asset.id);
+    }
+    return assets;
+}
+
+int Database::addInvestmentAsset(int accountId, const QString& name, const Data::AssetOperation& firstBuy)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
+    if (!hasText(name)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return -1; }
+    if (firstBuy.kind != Data::AssetOperationKind::Buy) { m_lastError = QStringLiteral("The first operation is not a buy."); return -1; }
+    if (const QString error = tradeError(firstBuy); !error.isEmpty()) { m_lastError = error; return -1; }
+
+    int assetId = -1;
+    const bool ok = inTransaction(QStringLiteral("addInvestmentAsset"), [&]() {
+        assetId = m_investmentAssetsTable.insert(accountId, name.trimmed());
+        if (assetId < 0) {
+            return false;
+        }
+        Data::AssetOperation buy = firstBuy;
+        buy.assetId = assetId;
+        return m_assetOperationsTable.insert(buy) >= 0;
+    });
+    return ok ? assetId : -1;
+}
+
+bool Database::renameInvestmentAsset(int assetId, const QString& name)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    if (!hasText(name)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return false; }
+    return m_investmentAssetsTable.rename(assetId, name.trimmed());
+}
+
+bool Database::removeInvestmentAsset(int assetId)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    return inTransaction(QStringLiteral("removeInvestmentAsset"), [this, assetId]() {
+        return m_assetOperationsTable.removeForAsset(assetId) && m_investmentAssetsTable.remove(assetId);
+    });
+}
+
+int Database::addAssetTrade(const Data::AssetOperation& trade)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
+    if (const QString error = tradeError(trade); !error.isEmpty()) { m_lastError = error; return -1; }
+    if (m_investmentAssetsTable.accountOf(trade.assetId) < 0) {
+        m_lastError = QStringLiteral("The asset %1 does not exist.").arg(trade.assetId);
+        return -1;
+    }
+    if (trade.kind == Data::AssetOperationKind::Sell) {
+        QVector<Data::AssetOperation> operations = m_assetOperationsTable.allForAsset(trade.assetId);
+        operations.append(trade);
+        if (!InvestmentCalc::unitsNeverNegative(operations)) {
+            m_lastError = QCoreApplication::translate("Database", kTooManyUnitsSold);
+            return -1;
+        }
+    }
+    return m_assetOperationsTable.insert(trade);
+}
+
+bool Database::setAssetPrices(const QDate& date, const QHash<int, double>& prices)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    if (!date.isValid()) { m_lastError = QCoreApplication::translate("Database", "The date of the operation is not valid."); return false; }
+    for (auto it = prices.cbegin(); it != prices.cend(); ++it) {
+        if (!InvestmentCalc::isValidPrice(it.value())) {
+            m_lastError = QCoreApplication::translate("Database", "The unit price must be a number, 0 or more.");
+            return false;
+        }
+        if (m_investmentAssetsTable.accountOf(it.key()) < 0) {
+            m_lastError = QStringLiteral("The asset %1 does not exist.").arg(it.key());
+            return false;
+        }
+    }
+    return inTransaction(QStringLiteral("setAssetPrices"), [&]() {
+        for (auto it = prices.cbegin(); it != prices.cend(); ++it) {
+            Data::AssetOperation price;
+            price.assetId = it.key();
+            price.date = date;
+            price.kind = Data::AssetOperationKind::Price;
+            price.unitPrice = it.value();
+            if (!m_assetOperationsTable.removePricesOn(it.key(), date) || m_assetOperationsTable.insert(price) < 0) {
+                return false;
+            }
+        }
+        return true;
+    });
+}
+
+bool Database::removeAssetOperation(int operationId)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const Data::AssetOperation operation = m_assetOperationsTable.byId(operationId);
+    if (operation.id < 0) {
+        m_lastError = QStringLiteral("The operation %1 does not exist.").arg(operationId);
+        return false;
+    }
+    if (operation.kind == Data::AssetOperationKind::Buy) {
+        QVector<Data::AssetOperation> operations = m_assetOperationsTable.allForAsset(operation.assetId);
+        operations.removeIf([operationId](const Data::AssetOperation& op) { return op.id == operationId; });
+        if (!InvestmentCalc::unitsNeverNegative(operations)) {
+            m_lastError = QCoreApplication::translate(
+                "Database", "Could not remove this buy: a later sell would sell more units than the asset has. "
+                            "Remove that sell first.");
+            return false;
+        }
+    }
+    return m_assetOperationsTable.remove(operationId);
+}
+
 // ── Whole-database reset ──────────────────────────────────────────────────────
 
 namespace {
@@ -2117,11 +2281,12 @@ bool Database::resetAll()
     // this schema — but listed in roughly the same order tables were
     // introduced for readability). Not the settings table: it records that
     // the defaults were written, so that they do not come back (#37).
-    static const std::array<const char*, 9> kTables = {
+    static const std::array<const char*, 11> kTables = {
         "subcategories", "categories",
         "account_hashes", "transactions", "account_balance_checkpoints", "accounts",
         "account_categories", "account_types",
         "category_rules",
+        "asset_operations", "investment_assets",
     };
 
     QSqlQuery query(m_db);

@@ -46,11 +46,11 @@ src/controllers/      One subfolder for each domain. One controller class for ea
 src/controllers/ui/   QML singletons with no page: Fonts (the fixed-pitch font), Language and Appearance
                       (the language and the theme of the Settings page).
 src/db/               Database (connection, transactions, upgrades) and tables/ (one class per table).
-src/models/           Plain data structs (Account, Transaction, Category, …).
+src/models/           Plain data structs (Account, Transaction, Category, InvestmentAsset, …).
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
 src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, NetWorthCalc,
-                      CashFlowCalc, SavingsCalc). calc_test checks them.
+                      CashFlowCalc, SavingsCalc, InvestmentCalc). calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
 src/startup/          Start-up checks (StartupChecks) and the QML network block (LocalOnlyNetwork).
 src/utils/            Money, AccountHashing and other helpers.
@@ -291,6 +291,8 @@ when it closes.
     plus the rows.
   - On an investment account (`Data::isInvestment()`), a checkpoint is a valuation, from the
     statement of the bank. The UI calls it "Valuation".
+  - An account with investment assets is the exception: its value is the value of its assets
+    (§ Investment assets). Its checkpoints and rows do not count in its value.
   - The savings of a period: the income minus the spending of the accounts of the net worth,
     without the internal transfers.
   - The change of the net worth = the savings + the gains. The gains are the rest: valuations,
@@ -312,6 +314,34 @@ when it closes.
 - A page on real data reads the database again when it is shown (`onVisibleChanged` →
   `reload()`): the pages stay loaded in the StackLayout. It clears its series before it fills
   them again.
+
+### Investment assets
+
+- An investment account holds assets (shares, ETFs, funds): the table `investment_assets`
+  (schema step 11, `InvestmentAssetsTable`). An asset has a free name for now. A later link to
+  a market identifier (automatic prices) is a new column, not a new model.
+- The table `asset_operations` (`AssetOperationsTable`) has the operations of each asset: `buy`,
+  `sell` and `price` (the value of one unit on a date). `Data::InvestmentAsset` holds its
+  operations, as `Data::Account` holds its tags.
+- A quantity has 8 decimals, a unit price 6, fees are in cents. The table class rounds them
+  before it writes them. `InvestmentCalc` counts the units in whole 10^-8 units (a `qint64`), so a
+  sum of buys and sells is exact.
+- `InvestmentCalc` (`src/calc/`) replays the operations in this order: by date, then on one date
+  the buys, the sells and the prices. The value of an asset = units held × the latest price on or
+  before the date. The price of a buy or a sell counts as a price. A price update of the same date
+  wins. The average cost ("PRU") does not change with a sell. Money invested = the buys and their
+  fees, minus what the sells gave.
+- `Database` refuses a sell of more units than the asset has on its date, and the removal of a
+  buy that a later sell needs (`InvestmentCalc::unitsNeverNegative()`). One price a day for an
+  asset: a new price of the same date replaces the old one (`setAssetPrices()`, one SQL
+  transaction).
+- The first buy creates the asset (`addInvestmentAsset()`, one SQL transaction). The removal of
+  an asset or an account removes its operations.
+- The dividends are not operations: they arrive on another account as a transaction.
+- The Investments page (`InvestmentsController`) shows one investment account at a time. The
+  page gives the numbers as the user types them. `InvestmentsController::parseNumber()` reads
+  "," and "." as the decimal separator and ignores the spaces. The numbers that it shows in a
+  field have no group separator.
 
 ### Account tags
 
@@ -505,6 +535,7 @@ reason.
 | Categories, accounts, account types | `src/controllers/dataentry/CategoryController.h`, `AccountController.h` |
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
+| Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `src/controllers/investments/InvestmentsController.h`, `qml/pages/InvestmentsPage.qml` |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
 | Update check and installation | `src/controllers/updates/UpdateController.h`, `UpdateInstaller.h`, `src/update/`, `packaging/windows/update-restart.iss`, `README.md` § Updates |
 | Start-up checks and the launcher | `src/startup/StartupChecks.h`, `launcher/` |

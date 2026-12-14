@@ -32,7 +32,8 @@
 //     an open does not add the old index again (#47);
 //   - step 6 normalizes the patterns of the category rules again: a pattern
 //     with only generic words goes, two that become one keep the newer rule,
-//     and the others are rewritten; the report counts them (#40, #55).
+//     and the others are rewritten; the report counts them (#40, #55);
+//   - step 11 adds the tables of the investment assets, and keeps the data.
 
 #include "db/Database.h"
 #include "db/tables/TransactionsTable.h"
@@ -138,6 +139,7 @@ private slots:
     void version6BankIdentifiersAreRemoved();
     void version5RulesAreNormalizedAgain();
     void version9SnapshotTablesAreRemoved();
+    void version10InvestmentTablesAreAdded();
 
 private:
     // Runs SQL on `path` through its own connection, then closes it.
@@ -898,6 +900,40 @@ void DbMigrationTest::version9SnapshotTablesAreRemoved()
     QVERIFY(db.upgradeReport().isEmpty());
     db.close();
     QCOMPARE(countOn(fresh, tables), 0);
+}
+
+void DbMigrationTest::version10InvestmentTablesAreAdded()
+{
+    // A file of schema version 10: no table for the investment assets.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v10.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    db.close();
+    execOn(path, {
+        QStringLiteral("DROP TABLE asset_operations;"),
+        QStringLiteral("DROP TABLE investment_assets;"),
+        QStringLiteral("INSERT INTO accounts (name, type, category, currency, notes)"
+                       " VALUES ('PEA', 'PEA', '', 'EUR', '');"),
+        QStringLiteral("PRAGMA user_version = 10;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+    const QString tables = QStringLiteral("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'"
+                                          " AND name IN ('investment_assets', 'asset_operations');");
+    QCOMPARE(countOn(path, tables), 0);
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    // The new tables work at once.
+    Data::AssetOperation buy;
+    buy.kind = Data::AssetOperationKind::Buy;
+    buy.date = QDate(2026, 12, 1);
+    buy.quantity = 1.5;
+    buy.unitPrice = 100.0;
+    QVERIFY2(db.addInvestmentAsset(1, QStringLiteral("ETF World"), buy) > 0, qPrintable(db.lastError()));
+    db.close();
+    QCOMPARE(countOn(path, tables), 2);
+    QCOMPARE(countOn(path, QStringLiteral("SELECT COUNT(*) FROM accounts;")), 1);
+    QCOMPARE(countOn(path, QStringLiteral("SELECT COUNT(*) FROM asset_operations WHERE kind = 'buy';")), 1);
 }
 
 QTEST_GUILESS_MAIN(DbMigrationTest)
