@@ -29,7 +29,7 @@ builds, source archives). Then CI opens a pull request that merges the release b
 
 ---
 
-## v0.3.2 (current)
+## v0.3.2 — 2026-12-14
 
 ### Added
 - A light theme (Settings → Theme): dark (the default, Catppuccin Mocha), light (Catppuccin
