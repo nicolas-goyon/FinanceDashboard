@@ -31,7 +31,8 @@ Rectangle {
             text: root.value
             font.pixelSize: 22
             font.bold: true
-            color: root.valueColor
+            // Colours from C++ are Mocha: their Latte twin in light mode.
+            color: Theme.adapt(root.valueColor)
         }
         Text {
             visible: root.sub.length > 0

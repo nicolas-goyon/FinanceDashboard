@@ -370,7 +370,7 @@ Item {
                 GraphsView {
                     anchors.fill: parent
                     theme: GraphsTheme {
-                        colorScheme: GraphsTheme.ColorScheme.Dark
+                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
                         plotAreaBackgroundVisible: true
                     }
 
@@ -428,7 +428,7 @@ Item {
                         GraphsView {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                            theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                             PieSeries {
                                 id: allocationSeries
@@ -460,7 +460,7 @@ Item {
 
                     GraphsView {
                         anchors.fill: parent
-                        theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                        theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                         axisY: ValueAxis {
                             min: controller.perfMin

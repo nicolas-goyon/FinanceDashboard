@@ -21,7 +21,7 @@ Item {
         return i < controller.seriesSlots.length ? controller.seriesSlots[i].name : ""
     }
     function slotColor(i) {
-        return i < controller.seriesSlots.length ? controller.seriesSlots[i].color : Theme.overlay0
+        return i < controller.seriesSlots.length ? Theme.adapt(controller.seriesSlots[i].color) : Theme.overlay0
     }
 
     function fill() {
@@ -96,7 +96,7 @@ Item {
                 GraphsView {
                     anchors.fill: parent
                     theme: GraphsTheme {
-                        colorScheme: GraphsTheme.ColorScheme.Dark
+                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
                         plotAreaBackgroundVisible: true
                     }
 
@@ -197,7 +197,7 @@ Item {
                                     width: parent.width * goalRow.modelData.pct
                                     height: parent.height
                                     radius: 4
-                                    color: goalRow.modelData.color
+                                    color: Theme.adapt(goalRow.modelData.color)
                                 }
                             }
                         }
@@ -214,7 +214,7 @@ Item {
 
                 GraphsView {
                     anchors.fill: parent
-                    theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                    theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                     axisY: ValueAxis {
                         min: 0
