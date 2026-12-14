@@ -256,6 +256,9 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/ui/Fonts.h
         src/controllers/ui/Language.h
         src/controllers/ui/Language.cpp
+        # The light or dark theme of the Settings page (Theme.qml has the colours).
+        src/controllers/ui/Appearance.h
+        src/controllers/ui/Appearance.cpp
     QML_FILES
         qml/Main.qml
         qml/StartupErrorWindow.qml

@@ -8,12 +8,34 @@
       "summary": "",
       "sections": [
         {
+          "name": "Added",
+          "groups": [
+            {
+              "title": null,
+              "entries": [
+                "A light theme (Settings → Theme): dark (the default, Catppuccin Mocha), light (Catppuccin Latte) or \"System theme\", which follows the setting of the computer. The choice is kept on this computer (QSettings `ui/theme`, the `Appearance` singleton) and the app changes its colours at once, charts included. In the light theme, the colours that come from the data (categories, accounts, KPI values) are shown as their Latte twin (`Theme.adapt()`), so they stay readable; the colour in the database does not change."
+              ]
+            }
+          ]
+        },
+        {
           "name": "Changed",
           "groups": [
             {
               "title": null,
               "entries": [
                 "Every package starts with the launcher (#93). The launcher FinanceDashboard.exe (FinanceDashboard on Linux) is at the root of the setup, the ZIP, the AppImage, the .deb and the .tar.gz. It checks that each file of the app is there (app/requirements.txt), and on Linux the system libraries, then starts the app: an incomplete copy gives a list of what is missing, not a loader error. The app and its Qt are in the app folder, and the file of the app is FinanceDashboardApp. The Docker build has the same layout. The setup removes the files of the old layout when it updates an installed copy. For the portable ZIP and the .tar.gz, delete the old folder before you extract this version (your data is not in that folder). The .tar.gz starts with FinanceDashboard, not bin/FinanceDashboard."
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Docs",
+          "groups": [
+            {
+              "title": null,
+              "entries": [
+                "ARCHITECTURE.MD: § Theme rule (the two palettes, `Appearance`, `Theme.adapt()` for the colours of the data, the theme of the charts). README: the theme on the Settings page."
               ]
             }
           ]

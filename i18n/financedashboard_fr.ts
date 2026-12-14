@@ -775,6 +775,21 @@
         </message>
     </context>
     <context>
+        <name>Appearance</name>
+        <message>
+            <source>System theme</source>
+            <translation>Thème du système</translation>
+        </message>
+        <message>
+            <source>Dark</source>
+            <translation>Sombre</translation>
+        </message>
+        <message>
+            <source>Light</source>
+            <translation>Clair</translation>
+        </message>
+    </context>
+    <context>
         <name>CashFlowCalc</name>
         <message>
             <source>Uncategorized</source>
@@ -3231,6 +3246,14 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>The names of your categories are data: they do not change with the language. A new database, or "Reset categories to the defaults", gets the default categories in the language of the app.</source>
             <translation>Les noms de vos catégories sont des données : ils ne changent pas avec la langue. Une nouvelle base de données, ou « Réinitialiser les catégories », reçoit les catégories par défaut dans la langue de l'application.</translation>
+        </message>
+        <message>
+            <source>Theme</source>
+            <translation>Thème</translation>
+        </message>
+        <message>
+            <source>The colours of the app: dark or light. "System theme" follows the setting of this computer.</source>
+            <translation>Les couleurs de l'application : sombre ou claire. « Thème du système » suit le réglage de cet ordinateur.</translation>
         </message>
     </context>
     <context>

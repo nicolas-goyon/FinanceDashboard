@@ -54,7 +54,7 @@ Item {
                 GraphsView {
                     anchors.fill: parent
                     theme: GraphsTheme {
-                        colorScheme: GraphsTheme.ColorScheme.Dark
+                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
                         plotAreaBackgroundVisible: true
                     }
 
@@ -116,7 +116,7 @@ Item {
                         GraphsView {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                            theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                             PieSeries {
                                 // Without it the renderer emits no clicked signal (default false).
@@ -127,7 +127,7 @@ Item {
                                     var a = controller.allocation
                                     for (var i = 0; i < a.length; i++) {
                                         var slice = append(a[i].label, a[i].value)
-                                        slice.color = a[i].color
+                                        slice.color = Theme.adapt(a[i].color)
                                         // Without it, the slice gets the outline colour of the theme (#71).
                                         slice.borderColor = slice.color
                                         slice.labelVisible = true
@@ -157,7 +157,7 @@ Item {
 
                     GraphsView {
                         anchors.fill: parent
-                        theme: GraphsTheme { colorScheme: GraphsTheme.ColorScheme.Dark }
+                        theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
 
                         axisY: ValueAxis {
                             min: controller.perfMin

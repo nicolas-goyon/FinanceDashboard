@@ -10,7 +10,8 @@ import QtQuick.Layouts
 // every start-up step as met / not met with its detail and, for failures, the
 // fix hint. `steps` is set by main.cpp via setInitialProperties() as a list of
 // { name, ok, fatal, detail, hint } maps (StartupChecks::toVariantList()).
-// Catppuccin Mocha palette, the colours of components/Theme.qml.
+// The colours of components/Theme.qml, in the theme of the Settings page
+// (Appearance).
 ApplicationWindow {
     id: root
 
@@ -24,6 +25,13 @@ ApplicationWindow {
     // at the end of a window title that does not end with it.
     title: qsTr("Can't start — %1").arg(Application.displayName)
     color: Theme.crust
+
+    // Light or dark, as chosen on the Settings page (Theme.qml).
+    Binding {
+        target: Theme
+        property: "dark"
+        value: Appearance.dark
+    }
 
     ColumnLayout {
         anchors.fill: parent
