@@ -1,6 +1,13 @@
 {
-  "current": "0.3.2",
+  "current": "0.3.3",
   "releases": [
+    {
+      "version": "0.3.3",
+      "date": null,
+      "title": null,
+      "summary": "",
+      "sections": []
+    },
     {
       "version": "0.3.2",
       "date": null,
