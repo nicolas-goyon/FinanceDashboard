@@ -324,9 +324,9 @@ when it closes.
 - A quantity has 8 decimals, a unit price 6, fees are in cents. The table class rounds them
   before it writes them. `InvestmentCalc` counts the units in whole 10^-8 units (a `qint64`), so a
   sum of buys and sells is exact.
-- `InvestmentCalc` (`src/calc/`) replays the operations in order (by date; on one date the buys,
-  then the sells, then the prices). The value of an asset = units held × the latest price on or
-  before the date. The price of a buy or a sell counts as a price; a price update of the same date
+- `InvestmentCalc` (`src/calc/`) replays the operations in this order: by date, then on one date
+  the buys, the sells and the prices. The value of an asset = units held × the latest price on or
+  before the date. The price of a buy or a sell counts as a price. A price update of the same date
   wins. The average cost ("PRU") does not change with a sell. Money invested = the buys and their
   fees, minus what the sells gave.
 - `Database` refuses a sell of more units than the asset has on its date, and the removal of a
@@ -337,7 +337,7 @@ when it closes.
   an asset or an account removes its operations.
 - The dividends are not operations: they arrive on another account as a transaction.
 - The Investments page (`InvestmentsController`) shows one investment account at a time. The
-  page gives the numbers as the user types them; `InvestmentsController::parseNumber()` reads
+  page gives the numbers as the user types them. `InvestmentsController::parseNumber()` reads
   "," and "." as the decimal separator and ignores the spaces. The numbers that it shows in a
   field have no group separator.
 

@@ -2,8 +2,9 @@
 
 A desktop finance analytics application built with **C++17**, **Qt Quick / QML**, and **Qt
 Graphs**. It's a personal finance dashboard: import bank statements, categorize transactions,
-track accounts, follow the assets of an investment account (buys, sells and the prices that you
-enter), and see net worth, cash flow, savings, and investment trends over time — all data stays local in a SQLite file, with no bank connectivity.
+track accounts and see net worth, cash flow, savings, and investment trends over time. For an
+investment account, enter the buys, the sells and the prices of its assets. All data stays local
+in a SQLite file, with no bank connectivity.
 The app connects to GitHub only: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below).
