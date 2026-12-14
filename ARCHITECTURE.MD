@@ -383,7 +383,7 @@ when it closes.
   gives `Appearance.dark`. With `system`, it follows `QStyleHints::colorScheme()` while the app
   runs, and is dark when the computer does not say.
 - `Theme.qml` has two palettes: Catppuccin Mocha when `Theme.dark` is true, Catppuccin Latte
-  when it is false. The names are the Mocha names; in light mode each one is its Latte twin
+  when it is false. The names are the Mocha names. In light mode each one is its Latte twin
   (`overlay0` is Latte overlay2, so the secondary text stays readable). Main.qml and
   StartupErrorWindow.qml bind `Theme.dark` to `Appearance.dark` with a `Binding`. Theme.qml
   does not read `Appearance` itself: the QML tests load the components without the C++ types.
