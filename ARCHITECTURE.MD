@@ -414,14 +414,14 @@ when it closes.
   gives `Appearance.dark`. With `system`, it follows `QStyleHints::colorScheme()` while the app
   runs, and is dark when the computer does not say.
 - `Theme.qml` has two palettes, dark when `Theme.dark` is true and light when it is false
-  (v0.3.3; Catppuccin Mocha and Latte before). Three planes are clearly apart: the sidebar
-  (`sidebarBg`), the window (`crust`) and the cards (`base`); dialogs and tooltips use
-  `elevatedBg`, input fields `inputBg`. Every text colour has 4.5:1 or more on these
-  backgrounds, and `surface1` (strong border) 3:1 on a card; `tst_theme.qml` checks it.
-- The names are kept from the Catppuccin days (`crust`, `mantle`, `surface0`, `overlay0`…), so
-  the pages did not change; the top of Theme.qml says which role each name has. A fill in
-  the accent colour (primary button) is `accent` with `textOnAccent` on it; `blue` is the
-  accent as a text or a line. A new property must not start with `on` + a capital letter:
+  (since v0.3.3, Catppuccin Mocha and Latte before). Three planes are clearly apart: the
+  sidebar (`sidebarBg`), the window (`crust`) and the cards (`base`). Dialogs and tooltips use
+  `elevatedBg`, input fields use `inputBg`. Every text colour has 4.5:1 or more on these
+  backgrounds, and `surface1` (strong border) has 3:1 on a card. `tst_theme.qml` checks it.
+- Theme.qml keeps the names of the Catppuccin days (`crust`, `mantle`, `surface0`,
+  `overlay0`…), so the pages did not change. The top of Theme.qml says which role each name
+  has. A fill in the accent colour (primary button) is `accent` with `textOnAccent` on it.
+  `blue` is the accent as a text or a line. A new property must not start with `on` + a capital letter:
   QML reads it as a signal handler (`onAccent` is the handler of `accent`). Main.qml and
   StartupErrorWindow.qml bind `Theme.dark` to `Appearance.dark` with a `Binding`. Theme.qml
   does not read `Appearance` itself: the QML tests load the components without the C++ types.
@@ -431,7 +431,7 @@ when it closes.
 - The colours that C++ gives (categories, accounts, KPI values) are Catppuccin Mocha colours.
   Show them through `Theme.adapt(color)`: each Mocha colour becomes its twin of the current
   palette (`darkOf`, `lightOf`). The main hues (blue, green, yellow, red, mauve, teal, pink)
-  take the colours of the palette; the others keep their Catppuccin hue, darker in light mode
+  take the colours of the palette. The others keep their Catppuccin hue, darker in light mode
   so that they read on white (3.3:1 or more). Any other colour (a colour that the user chose)
   stays as it is. The database keeps the Mocha colour: no migration.
 - A chart takes `colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark :
@@ -447,7 +447,7 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
 - A dialog (`FormDialog`, `ConfirmDialog` and the dialogs built on them) takes
   `preferredWidth`, not `width`: its width is `preferredWidth` but at most the page minus
   48 px, and its height at most the page minus 48 px. The title wraps. The body (the form,
-  the message) scrolls in a `Flickable` when the dialog is at its maximum height; the title
+  the message) scrolls in a `Flickable` when the dialog is at its maximum height. The title
   and the buttons stay in view. A custom `Popup` uses `Math.min(<size>, parent.width - 48)`
   and the same for the height.
 - A row of buttons that can be wider than its box is a `Flow`, not a `RowLayout`, so that
