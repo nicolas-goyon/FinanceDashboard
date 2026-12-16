@@ -297,6 +297,20 @@ public:
     // Removes one operation. A buy is refused when a later sell would then
     // sell more units than the asset has.
     bool removeAssetOperation(int operationId);
+    // The bulk import of the history of an account (import/AssetHistoryImport.h):
+    // one SQL transaction for every row, all or nothing. A row whose asset
+    // (same name, case ignored) is not in the account creates the asset, with
+    // `category` (an asset category that does not exist yet is added). A
+    // price replaces the price of the same asset and date. Refused, before
+    // any write, for an account that is not an investment account, a value
+    // that is not valid, and a sell of more units than the asset has.
+    // `newAssets`, when not null, receives the number of assets created.
+    struct ImportedAssetOperation {
+        QString assetName;
+        QString category;
+        Data::AssetOperation operation; // assetId is ignored
+    };
+    bool importAssetOperations(int accountId, const QVector<ImportedAssetOperation>& rows, int* newAssets = nullptr);
 
     // ── Default data (#37) ─────────────────────────────────────────────────────
     // The controllers write their default data the first time that a database

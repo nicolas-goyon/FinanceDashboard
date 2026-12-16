@@ -2255,6 +2255,122 @@ bool Database::removeAssetOperation(int operationId)
     return m_assetOperationsTable.remove(operationId);
 }
 
+bool Database::importAssetOperations(int accountId, const QVector<ImportedAssetOperation>& rows, int* newAssets)
+{
+    if (newAssets != nullptr) { *newAssets = 0; }
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    if (accountKindOf(accountId) != Data::AccountKind::Investment) {
+        m_lastError = QCoreApplication::translate("Database", "The history can only be imported into an investment account.");
+        return false;
+    }
+    if (rows.isEmpty()) {
+        m_lastError = QCoreApplication::translate("Database", "There is no operation to import.");
+        return false;
+    }
+
+    // The checks, before any write: the values, then the units of each asset.
+    QVector<Data::InvestmentAsset> assets = m_investmentAssetsTable.allForAccount(accountId);
+    for (Data::InvestmentAsset& asset : assets) {
+        asset.operations = m_assetOperationsTable.allForAsset(asset.id);
+    }
+    QHash<QString, int> indexOf; // the case-folded name → index in `assets`
+    for (int i = 0; i < assets.size(); ++i) {
+        indexOf.insert(assets.at(i).name.trimmed().toCaseFolded(), i);
+    }
+    QVector<int> assetOfRow(rows.size(), -1);
+    for (int r = 0; r < rows.size(); ++r) {
+        const ImportedAssetOperation& row = rows.at(r);
+        if (!hasText(row.assetName)) {
+            m_lastError = QCoreApplication::translate("Database", "The name is empty.");
+            return false;
+        }
+        const Data::AssetOperation& op = row.operation;
+        if (op.kind == Data::AssetOperationKind::Price) {
+            if (!op.date.isValid()) {
+                m_lastError = QCoreApplication::translate("Database", "The date of the operation is not valid.");
+                return false;
+            }
+            if (!InvestmentCalc::isValidPrice(op.unitPrice)) {
+                m_lastError = QCoreApplication::translate("Database", "The unit price must be a number, 0 or more.");
+                return false;
+            }
+        } else if (const QString error = tradeError(op); !error.isEmpty()) {
+            m_lastError = error;
+            return false;
+        }
+        const QString key = row.assetName.trimmed().toCaseFolded();
+        if (!indexOf.contains(key)) {
+            Data::InvestmentAsset asset; // id -1: created below
+            asset.accountId = accountId;
+            asset.name = row.assetName.trimmed();
+            asset.category = row.category.trimmed();
+            indexOf.insert(key, static_cast<int>(assets.size()));
+            assets.append(asset);
+        }
+        const int index = indexOf.value(key);
+        assetOfRow[r] = index;
+        Data::AssetOperation copy = op;
+        if (copy.kind == Data::AssetOperationKind::Price) {
+            assets[index].operations.removeIf([&copy](const Data::AssetOperation& other) {
+                return other.kind == Data::AssetOperationKind::Price && other.date == copy.date;
+            });
+        }
+        assets[index].operations.append(copy);
+    }
+    for (const Data::InvestmentAsset& asset : std::as_const(assets)) {
+        if (!InvestmentCalc::unitsNeverNegative(asset.operations)) {
+            m_lastError = QStringLiteral("%1: %2").arg(asset.name, QCoreApplication::translate("Database", kTooManyUnitsSold));
+            return false;
+        }
+    }
+
+    // The categories of the new assets that the list does not have yet.
+    QHash<QString, QString> categories; // case-folded → stored name
+    for (const Data::AssetCategory& category : m_assetCategoriesTable.all()) {
+        categories.insert(category.name.toCaseFolded(), category.name);
+    }
+
+    int created = 0;
+    const bool ok = inTransaction(QStringLiteral("importAssetOperations"), [&]() {
+        for (Data::InvestmentAsset& asset : assets) {
+            if (asset.id >= 0) {
+                continue;
+            }
+            if (!asset.category.isEmpty()) {
+                const QString folded = asset.category.toCaseFolded();
+                if (const auto found = categories.constFind(folded); found != categories.cend()) {
+                    asset.category = *found;
+                } else {
+                    if (m_assetCategoriesTable.insert(asset.category) < 0) {
+                        return false;
+                    }
+                    categories.insert(folded, asset.category);
+                }
+            }
+            asset.id = m_investmentAssetsTable.insert(accountId, asset.name, asset.category);
+            if (asset.id < 0) {
+                return false;
+            }
+            ++created;
+        }
+        for (int r = 0; r < rows.size(); ++r) {
+            Data::AssetOperation op = rows.at(r).operation;
+            op.assetId = assets.at(assetOfRow.at(r)).id;
+            if (op.kind == Data::AssetOperationKind::Price && !m_assetOperationsTable.removePricesOn(op.assetId, op.date)) {
+                return false;
+            }
+            if (m_assetOperationsTable.insert(op) < 0) {
+                return false;
+            }
+        }
+        return true;
+    });
+    if (ok && newAssets != nullptr) {
+        *newAssets = created;
+    }
+    return ok;
+}
+
 // ── Whole-database reset ──────────────────────────────────────────────────────
 
 namespace {
