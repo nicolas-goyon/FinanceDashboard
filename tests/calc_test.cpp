@@ -124,6 +124,7 @@ private slots:
     void savingsPlusGainsIsTheChangeOfTheNetWorth();
     void savingsCeilingsAndInterest();
     void accountGroupsInEnglishAndFrench();
+    void accountKindDecidesTheGroup();
 };
 
 namespace {
@@ -673,22 +674,44 @@ void CalcTest::savingsCeilingsAndInterest()
 
 void CalcTest::accountGroupsInEnglishAndFrench()
 {
-    // A database made in French has the default account categories in
-    // French: the savings and investment groups still find them.
+    // The upgrade to the kinds (schema step 12) guesses the kind of an old
+    // account from its names. A database made in French has the default
+    // account categories in French: the guess still finds them.
+    using Data::AccountKind;
+    const QString other = QStringLiteral("Other");
+    QCOMPARE(Data::guessKindFromNames(other, QStringLiteral("\u00c9pargne")), AccountKind::Savings);
+    QCOMPARE(Data::guessKindFromNames(other, QStringLiteral("Savings")), AccountKind::Savings);
+    QCOMPARE(Data::guessKindFromNames(other, QStringLiteral("Investissements")), AccountKind::Investment);
+    QCOMPARE(Data::guessKindFromNames(other, QStringLiteral("investments")), AccountKind::Investment);
+    QCOMPARE(Data::guessKindFromNames(other, QStringLiteral("Courant")), AccountKind::Current);
+    QCOMPARE(Data::guessKindFromNames(QStringLiteral("PEA"), QString()), AccountKind::Investment);
+    QCOMPARE(Data::guessKindFromNames(QStringLiteral("livret a"), QString()), AccountKind::Savings);
+    // An investment type wins over the category "Savings".
+    QCOMPARE(Data::guessKindFromNames(QStringLiteral("CTO"), QStringLiteral("Savings")), AccountKind::Investment);
+}
+
+void CalcTest::accountKindDecidesTheGroup()
+{
+    // After the upgrade, only the kind counts: the names are labels.
     Data::Account account;
-    account.type = QStringLiteral("Other");
-    account.category = QStringLiteral("\u00c9pargne");
-    QVERIFY(Data::isSavings(account));
-    account.category = QStringLiteral("Savings");
-    QVERIFY(Data::isSavings(account));
-    account.category = QStringLiteral("Investissements");
-    QVERIFY(Data::isInvestment(account));
-    QVERIFY(!Data::isSavings(account));
-    account.category = QStringLiteral("investments");
-    QVERIFY(Data::isInvestment(account));
-    account.category = QStringLiteral("Courant");
-    QVERIFY(!Data::isSavings(account));
+    account.type = QStringLiteral("PEA");
+    account.category = QStringLiteral("Investments");
     QVERIFY(!Data::isInvestment(account));
+    QVERIFY(!Data::isSavings(account));
+    account.kind = Data::AccountKind::Savings;
+    QVERIFY(Data::isSavings(account));
+    QVERIFY(!Data::isInvestment(account));
+    account.kind = Data::AccountKind::Investment;
+    QVERIFY(Data::isInvestment(account));
+    QVERIFY(!Data::isSavings(account));
+    // The stored text: an unknown value (a newer app) reads as Current.
+    for (const Data::AccountKind kind : {Data::AccountKind::Current, Data::AccountKind::Investment,
+                                         Data::AccountKind::Savings}) {
+        QCOMPARE(Data::kindFromString(Data::kindToString(kind)), kind);
+        QVERIFY(Data::isKnownKind(Data::kindToString(kind)));
+    }
+    QCOMPARE(Data::kindFromString(u"loan"), Data::AccountKind::Current);
+    QVERIFY(!Data::isKnownKind(u"loan"));
 }
 
 QTEST_GUILESS_MAIN(CalcTest)

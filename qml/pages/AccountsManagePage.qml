@@ -107,9 +107,9 @@ Item {
                             Layout.fillWidth: true
                             spacing: 8
 
-                            // Header row: name, type, category badge, actions. The name
-                            // and the badges are in a Flow (v0.3.3): in a narrow window the
-                            // badges go to a second line, and the buttons stay in the card.
+                            // Header row: name, kind, type, category badge, actions. The
+                            // name and the badges are in a Flow (v0.3.3): in a narrow window
+                            // the badges go to a second line, and the buttons stay in the card.
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
@@ -129,6 +129,12 @@ Item {
                                         font.pixelSize: 16
                                         font.bold: true
                                         color: Theme.text
+                                    }
+                                    // The fixed kind of the account: it decides how
+                                    // the app handles it (models/Account.h).
+                                    AccountKindBadge {
+                                        kind: accRow.modelData.kind
+                                        pillHeight: 20
                                     }
                                     Text {
                                         text: accRow.modelData.type
@@ -150,7 +156,9 @@ Item {
                                             color: Theme.adapt(AccountController.accountCategoryColor(accRow.modelData.category)) || Theme.overlay0
                                         }
                                     }
+                                    // An investment account has no statement import.
                                     StatusBadge {
+                                        visible: !accRow.modelData.isInvestment
                                         variant: accRow.modelData.linked ? "success" : "warning"
                                         pillHeight: 20
                                         text: accRow.modelData.linked ? qsTr("✓ linked") : qsTr("⚠ not linked")

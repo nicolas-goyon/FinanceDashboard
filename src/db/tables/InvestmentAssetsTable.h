@@ -18,6 +18,8 @@
 //     account_id INTEGER NOT NULL,
 //     name       TEXT    NOT NULL
 //   );
+//   Later column: category TEXT NOT NULL DEFAULT '' (schema step 13, the name
+//   of an asset category).
 //   CREATE INDEX idx_investment_assets_account ON investment_assets(account_id);
 //
 // No foreign key, as in the other tables: Database::removeAccount() and
@@ -31,8 +33,13 @@ public:
     bool createTable();
 
     // Returns the new row id, or -1 on failure.
-    int  insert(int accountId, const QString& name);
+    int  insert(int accountId, const QString& name, const QString& category);
     bool rename(int assetId, const QString& name);
+    bool setCategory(int assetId, const QString& category);
+    // Database::renameAssetCategory()/removeAssetCategory() call these in the
+    // same SQL transaction as the change of the list.
+    bool renameCategory(const QString& oldName, const QString& newName);
+    bool clearCategory(const QString& name);
     bool remove(int assetId);
     bool removeForAccount(int accountId);
 

@@ -28,6 +28,8 @@
 //     currency TEXT    NOT NULL DEFAULT 'EUR',
 //     notes    TEXT    NOT NULL DEFAULT ''
 //   );
+//   Later columns (Database migrations): in_net_worth (step 8), kind (step 12,
+//   "current", "investment" or "savings", see Data::AccountKind).
 
 class AccountsTable
 {
@@ -39,13 +41,13 @@ public:
     // Returns the new row id, or -1 on failure (including a UNIQUE(name)
     // violation — callers check for duplicate names themselves first).
     int insert(const QString& name, const QString& type, const QString& category,
-               const QString& currency, const QString& notes);
+               const QString& currency, const QString& notes, Data::AccountKind kind);
 
     // Full-row update (all fields at once — no per-field setters, unlike
     // CategoriesTable, since AccountController's edit dialog always submits
     // every field together).
     bool update(int accountId, const QString& name, const QString& type, const QString& category,
-                const QString& currency, const QString& notes);
+                const QString& currency, const QString& notes, Data::AccountKind kind);
 
     // Deletes the account row itself only — does NOT cascade to hashes or
     // transactions. Callers must delete those first (see

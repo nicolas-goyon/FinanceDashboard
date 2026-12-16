@@ -32,6 +32,8 @@ Popup {
 
     property string dialogTitle: ""
     property string saveText: qsTr("Save")
+    // False turns the Save button off (the form says why).
+    property bool saveEnabled: true
     default property alias content: formColumn.data
 
     signal saveClicked()
@@ -90,6 +92,7 @@ Popup {
             PillButton {
                 text: root.saveText
                 variant: "primary"
+                enabled: root.saveEnabled
                 onClicked: root.saveClicked()
             }
             PillButton { text: qsTr("Cancel"); variant: "neutral"; onClicked: root.close() }

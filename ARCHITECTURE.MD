@@ -41,6 +41,10 @@ qml/components/AccountFormDialog.qml  The form of an account (add, edit). The ac
 qml/components/AddOptionComboBox.qml  A ComboBox with a last row "＋ New…" (see § Drop-down lists).
                       AddOptionPopup.qml is its popup; ColorComboBox uses it too.
                       NewOptionDialog.qml is the dialog of the row (a name, and a colour).
+qml/components/DateField.qml  A form row for a date: a "yyyy-MM-dd" field that stays editable, and a
+                      button that opens a month calendar (MonthGrid, DayOfWeekRow). The calendar
+                      keeps inside the window (Popup.margins). The dialogs of the Investments page
+                      use it.
 qml/components/TableScrollView.qml  The ScrollView of a wide table in a page: a vertical wheel
                       scrolls the page, a sideways wheel scrolls the table.
 src/controllers/      One subfolder for each domain. One controller class for each page.
@@ -104,11 +108,12 @@ A list of things that are simple to make (a name, and sometimes a colour) has a 
   account form for an account), calls the controller to add the item, then selects it. The
   controllers refuse a name that is already in the list (case-insensitive): the page then
   selects that item.
+- The asset category of the forms of an asset (Investments page) has the row too.
 - These lists have the row: the account type and the account category (account form); the
   category and the subcategory (each row of the import review, and the edit dialog of a
   transaction); the target account (import review, it opens the account form).
-- Keep a plain `ComboBox` for a fixed list (currency, language, update channel, import template,
-  month) and for a list that selects an existing item to show or change (the account selectors
+- Keep a plain `ComboBox` for a fixed list (account kind, currency, language, update channel,
+  import template, month) and for a list that selects an existing item to show or change (the account selectors
   of the Transactions, Account Details and Database Management pages).
 
 ## Add a page
@@ -187,9 +192,12 @@ database, the files and the logs must see nothing more than the user sees in the
 
 - Transactions and category rules keep the category and subcategory names as text, not as ids.
 - Accounts keep their type and category names as text, not as ids.
+- Investment assets keep the name of their asset category as text
+  (`investment_assets.category`).
 - So a rename also changes those rows, in the same SQL transaction. The methods are
-  `Database::renameCategory()`, `renameSubcategory()`, `renameAccountType()` and
-  `renameAccountCategory()`.
+  `Database::renameCategory()`, `renameSubcategory()`, `renameAccountType()`,
+  `renameAccountCategory()` and `renameAssetCategory()`. `removeAssetCategory()` leaves the
+  assets of the category with no category, in the same SQL transaction.
 - A subcategory rename changes only the rows of its own category.
 - The controllers refuse a rename to a name that exists, in any case, as `add` does.
 
@@ -268,6 +276,32 @@ when it closes.
   Examples: the reconciliation of an import, a running balance, a total.
 - Do not add doubles for these. In a double, 0.10 + 0.20 is not 0.30.
 
+### Account kinds
+
+- Each account has a kind (`accounts.kind`, schema step 12, maintainer decision of
+  2026-12-16): `current`, `investment` or `savings` (`Data::AccountKind`,
+  `src/models/Account.h`). It is a fixed list in the code: the user cannot rename it or add
+  to it.
+- The kind decides how the app handles the account:
+  - current: imported transactions with categories, category rules, balance checkpoints.
+  - investment: assets, buys and sells, price updates, valuations (§ Investment assets). No
+    statement import: `Database::saveImport()` and `SnapshotImportController::save()` refuse
+    it, and the import review turns Save off.
+  - savings: works as a current account for now. The Savings page shows it. A lighter way to
+    follow a savings account (deposits, interest, ceiling) is for later.
+- The type (CCP, PEA…) and the category (Day-to-day, Savings…) of an account are labels only.
+  No code reads their names to decide a behaviour. Use `Data::isInvestment()` and
+  `Data::isSavings()`, which read the kind.
+- `Database::kindChangeBlocker()` refuses a change of kind when the account has data that the
+  new kind does not show: assets for a move out of investment, transactions for a
+  move to investment. The account form shows the reason and turns Save off.
+- Schema step 12 writes the kind of each existing account once, with the rule of the app before
+  the kinds (`Data::guessKindFromNames()`: the category "Investments" or "Savings", in English
+  or French, or a type of the default lists). An account with assets is an investment account.
+  So no account changes its behaviour with the upgrade.
+- The names of the kinds are in the QML (`qsTr`, `AccountFormDialog.qml`,
+  `AccountKindBadge.qml`), so that a change of language shows them at once.
+
 ### Net worth
 
 - The net worth is a set of accounts: the accounts with `accounts.in_net_worth = 1` (#206). A
@@ -299,8 +333,9 @@ when it closes.
   - The change of the net worth = the savings + the gains. The gains are the rest: valuations,
     interest that is not in a row, corrections, a transfer with one side only.
 - `NetWorthScope` (`src/controllers/common/`) reads the accounts of the net worth, with their
-  rows and checkpoints, in one pass. It puts each account in a group: day-to-day, savings
-  (`Data::isSavings()`), investments (`Data::isInvestment()`).
+  rows and checkpoints, in one pass. It puts each account in a group from its kind
+  (§ Account kinds): day-to-day, savings (`Data::isSavings()`), investments
+  (`Data::isInvestment()`).
 - `CashFlowCalc` (`src/calc/`) gives the figures of the Cash Flow page (#210): income and
   spending of the last 12 months, by category, without the internal transfers. The stacked bars
   show the 5 categories with the most spending and "Other".
@@ -319,7 +354,12 @@ when it closes.
 ### Investment assets
 
 - An investment account holds assets (shares, ETFs, funds): the table `investment_assets`
-  (schema step 11, `InvestmentAssetsTable`). An asset has a free name for now. A later link to
+  (schema step 11, `InvestmentAssetsTable`). An asset has a free name, and an asset category
+  (schema step 13): a name of the list `asset_categories` (`AssetCategoriesTable`), or empty.
+  The user manages the list on the "Account types & categories" page. The defaults are ETF,
+  Stocks, Crypto and Metals (`Data::defaultAssetCategories()`, context
+  `DefaultAssetCategories`), written once with their own record
+  (`Database::Defaults::AssetCategories`), so that a database of before gets them too. A later link to
   a market identifier (automatic prices) is a new column, not a new model.
 - The table `asset_operations` (`AssetOperationsTable`) has the operations of each asset: `buy`,
   `sell` and `price` (the value of one unit on a date). `Data::InvestmentAsset` holds its

@@ -92,6 +92,7 @@ Database::Database()
     , m_categoryRulesTable(kConnection)
     , m_settingsTable(kConnection)
     , m_investmentAssetsTable(kConnection)
+    , m_assetCategoriesTable(kConnection)
     , m_assetOperationsTable(kConnection)
 {}
 
@@ -511,6 +512,8 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 9: ok = migrateTo9(stats); break;
         case 10: ok = migrateTo10(stats); break;
         case 11: ok = migrateTo11(); break;
+        case 12: ok = migrateTo12(); break;
+        case 13: ok = migrateTo13(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -762,6 +765,81 @@ bool Database::migrateTo11()
                                      "the SQLite error).");
         return false;
     }
+    return true;
+}
+
+// Version 13 — the categories of the investment assets (maintainer request of
+// 2026-12-16): the table asset_categories, and the column
+// investment_assets.category (the name of the category, as text). The
+// default categories come at the next start (AccountController, Defaults::
+// AssetCategories); the assets of before have no category.
+bool Database::migrateTo13()
+{
+    if (!m_assetCategoriesTable.createTable()) {
+        m_lastError = QStringLiteral("Cannot create the table of the asset categories (the application log has "
+                                     "the SQLite error).");
+        return false;
+    }
+    if (!columnsOf(QStringLiteral("investment_assets")).contains(QLatin1String("category"))) {
+        QSqlQuery alter(m_db);
+        if (!alter.exec(QStringLiteral("ALTER TABLE investment_assets ADD COLUMN category TEXT NOT NULL DEFAULT '';"))) {
+            m_lastError = sqlText(alter.lastError());
+            return false;
+        }
+    }
+    return true;
+}
+
+// Version 12 — the kind of each account (maintainer decision of 2026-12-16):
+// the column accounts.kind, a fixed list in the code (Data::AccountKind).
+// Before, the app guessed the kind from the names of the type and the
+// category; the step writes that guess once (Data::guessKindFromNames()), so
+// no account changes its behaviour. An account with assets is an investment
+// account, whatever its names. The log has the counts only (#205).
+bool Database::migrateTo12()
+{
+    if (!columnsOf(QStringLiteral("accounts")).contains(QLatin1String("kind"))) {
+        QSqlQuery alter(m_db);
+        if (!alter.exec(QStringLiteral("ALTER TABLE accounts ADD COLUMN kind TEXT NOT NULL DEFAULT 'current';"))) {
+            m_lastError = sqlText(alter.lastError());
+            return false;
+        }
+    }
+    QSqlQuery select(m_db);
+    if (!select.exec(QStringLiteral(
+            "SELECT a.id, a.type, a.category,"
+            " EXISTS (SELECT 1 FROM investment_assets i WHERE i.account_id = a.id)"
+            " FROM accounts a;"))) {
+        m_lastError = sqlText(select.lastError());
+        return false;
+    }
+    QVector<std::pair<int, Data::AccountKind>> kinds;
+    while (select.next()) {
+        const Data::AccountKind kind = select.value(3).toInt() != 0
+            ? Data::AccountKind::Investment
+            : Data::guessKindFromNames(select.value(1).toString(), select.value(2).toString());
+        kinds.append({ select.value(0).toInt(), kind });
+    }
+    select.finish();
+    QSqlQuery update(m_db);
+    if (!update.prepare(QStringLiteral("UPDATE accounts SET kind = ? WHERE id = ?;"))) {
+        m_lastError = sqlText(update.lastError());
+        return false;
+    }
+    int investments = 0;
+    int savings = 0;
+    for (const auto& [accountId, kind] : std::as_const(kinds)) {
+        update.addBindValue(Data::kindToString(kind));
+        update.addBindValue(accountId);
+        if (!update.exec()) {
+            m_lastError = sqlText(update.lastError());
+            return false;
+        }
+        investments += kind == Data::AccountKind::Investment ? 1 : 0;
+        savings += kind == Data::AccountKind::Savings ? 1 : 0;
+    }
+    qInfo().noquote() << "[Database] migration step 12:" << kinds.size() << "account(s):" << investments
+                      << "investment," << savings << "savings," << (kinds.size() - investments - savings) << "current";
     return true;
 }
 
@@ -1334,6 +1412,7 @@ constexpr const char* kNotAFingerprint = QT_TRANSLATE_NOOP("Database", "An accou
 // app rounds amounts to the cent before it writes them. Refused before any
 // write, as an empty name.
 constexpr const char* kInvalidAmount = QT_TRANSLATE_NOOP("Database", "An amount is not a number, or it is too large.");
+constexpr const char* kNoImportToInvestment = QT_TRANSLATE_NOOP("Database", "An investment account has no transactions: pick a current or savings account for this statement.");
 
 bool hasValidAmounts(const QVector<Data::Transaction>& txs)
 {
@@ -1449,21 +1528,58 @@ QVector<Data::Account> Database::loadAccounts() const
 }
 
 int Database::addAccount(const QString& name, const QString& type, const QString& category,
-                          const QString& currency, const QString& notes)
+                          const QString& currency, const QString& notes, Data::AccountKind kind)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return -1; }
     if (!hasText(name)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return -1; }
     if (!hasText(currency)) { m_lastError = QCoreApplication::translate("Database", "The currency is empty."); return -1; }
-    return m_accountsTable.insert(name, type, category, currency, notes);
+    return m_accountsTable.insert(name, type, category, currency, notes, kind);
 }
 
 bool Database::updateAccount(int accountId, const QString& name, const QString& type, const QString& category,
-                              const QString& currency, const QString& notes)
+                              const QString& currency, const QString& notes, Data::AccountKind kind)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
     if (!hasText(name)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return false; }
     if (!hasText(currency)) { m_lastError = QCoreApplication::translate("Database", "The currency is empty."); return false; }
-    return m_accountsTable.update(accountId, name, type, category, currency, notes);
+    const QString blocker = kindChangeBlocker(accountId, kind);
+    if (!blocker.isEmpty()) {
+        m_lastError = blocker;
+        return false;
+    }
+    return m_accountsTable.update(accountId, name, type, category, currency, notes, kind);
+}
+
+Data::AccountKind Database::accountKindOf(int accountId) const
+{
+    if (!isOpen()) {
+        return Data::AccountKind::Current;
+    }
+    const QVector<Data::Account> accounts = m_accountsTable.all();
+    const auto account = std::find_if(accounts.cbegin(), accounts.cend(),
+        [accountId](const Data::Account& a) { return a.id == accountId; });
+    return account != accounts.cend() ? account->kind : Data::AccountKind::Current;
+}
+
+QString Database::kindChangeBlocker(int accountId, Data::AccountKind kind) const
+{
+    if (!isOpen()) {
+        return {};
+    }
+    const Data::AccountKind current = accountKindOf(accountId);
+    if (current == kind) {
+        return {};
+    }
+    if (current == Data::AccountKind::Investment && !loadInvestmentAssets(accountId).isEmpty()) {
+        return QCoreApplication::translate("Database",
+            "The account has assets. Remove its assets on the Investments page before you change its kind.");
+    }
+    if (kind == Data::AccountKind::Investment && transactionCountForAccount(accountId) > 0) {
+        return QCoreApplication::translate("Database",
+            "The account has transactions. An investment account has no transactions: clear them on the "
+            "Database Management page before you change its kind.");
+    }
+    return {};
 }
 
 bool Database::setAccountInNetWorth(int accountId, bool inNetWorth)
@@ -1722,6 +1838,11 @@ bool Database::saveImport(int accountId, const QVector<Data::Transaction>& txs, 
         qWarning() << "[Database] saveImport:" << m_lastError << "— nothing saved";
         return false;
     }
+    if (accountKindOf(accountId) == Data::AccountKind::Investment) {
+        m_lastError = QCoreApplication::translate("Database", kNoImportToInvestment);
+        qWarning() << "[Database] saveImport: the account" << accountId << "is an investment account — nothing saved";
+        return false;
+    }
 
     if (!m_db.transaction()) {
         m_lastError = QStringLiteral("Cannot start a transaction: %1").arg(m_db.lastError().text());
@@ -1972,7 +2093,8 @@ QVector<Data::InvestmentAsset> Database::loadInvestmentAssets(int accountId) con
     return assets;
 }
 
-int Database::addInvestmentAsset(int accountId, const QString& name, const Data::AssetOperation& firstBuy)
+int Database::addInvestmentAsset(int accountId, const QString& name, const Data::AssetOperation& firstBuy,
+                                 const QString& category)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return -1; }
     if (!hasText(name)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return -1; }
@@ -1981,7 +2103,7 @@ int Database::addInvestmentAsset(int accountId, const QString& name, const Data:
 
     int assetId = -1;
     const bool ok = inTransaction(QStringLiteral("addInvestmentAsset"), [&]() {
-        assetId = m_investmentAssetsTable.insert(accountId, name.trimmed());
+        assetId = m_investmentAssetsTable.insert(accountId, name.trimmed(), category);
         if (assetId < 0) {
             return false;
         }
@@ -1997,6 +2119,63 @@ bool Database::renameInvestmentAsset(int assetId, const QString& name)
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
     if (!hasText(name)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return false; }
     return m_investmentAssetsTable.rename(assetId, name.trimmed());
+}
+
+bool Database::setInvestmentAssetCategory(int assetId, const QString& category)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    if (!m_investmentAssetsTable.setCategory(assetId, category)) {
+        m_lastError = QCoreApplication::translate("Database", "Could not change the category of the asset.");
+        return false;
+    }
+    return true;
+}
+
+QVector<Data::AssetCategory> Database::loadAssetCategories() const
+{
+    if (!isOpen()) { return {}; }
+    return m_assetCategoriesTable.all();
+}
+
+int Database::addAssetCategory(const QString& name)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
+    if (!hasText(name)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return -1; }
+    return m_assetCategoriesTable.insert(name);
+}
+
+bool Database::renameAssetCategory(int categoryId, const QString& newName)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    if (!hasText(newName)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return false; }
+    const QVector<Data::AssetCategory> categories = loadAssetCategories();
+    const auto category = std::find_if(categories.cbegin(), categories.cend(),
+                                       [categoryId](const Data::AssetCategory& c) { return c.id == categoryId; });
+    if (category == categories.cend()) {
+        m_lastError = QStringLiteral("No asset category with id %1.").arg(categoryId);
+        return false;
+    }
+    const QString oldName = category->name;
+    return inTransaction(QStringLiteral("renameAssetCategory"), [&]() {
+        return m_assetCategoriesTable.rename(categoryId, newName)
+            && m_investmentAssetsTable.renameCategory(oldName, newName);
+    });
+}
+
+bool Database::removeAssetCategory(int categoryId)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const QVector<Data::AssetCategory> categories = loadAssetCategories();
+    const auto category = std::find_if(categories.cbegin(), categories.cend(),
+                                       [categoryId](const Data::AssetCategory& c) { return c.id == categoryId; });
+    if (category == categories.cend()) {
+        m_lastError = QStringLiteral("No asset category with id %1.").arg(categoryId);
+        return false;
+    }
+    const QString name = category->name;
+    return inTransaction(QStringLiteral("removeAssetCategory"), [&]() {
+        return m_investmentAssetsTable.clearCategory(name) && m_assetCategoriesTable.remove(categoryId);
+    });
 }
 
 bool Database::removeInvestmentAsset(int assetId)
@@ -2081,8 +2260,12 @@ bool Database::removeAssetOperation(int operationId)
 namespace {
 QString defaultsKey(Database::Defaults set)
 {
-    return set == Database::Defaults::Categories ? QStringLiteral("seeded.categories")
-                                                 : QStringLiteral("seeded.accounts");
+    switch (set) {
+    case Database::Defaults::Categories:      return QStringLiteral("seeded.categories");
+    case Database::Defaults::AssetCategories: return QStringLiteral("seeded.asset_categories");
+    case Database::Defaults::Accounts:        break;
+    }
+    return QStringLiteral("seeded.accounts");
 }
 } // namespace
 
@@ -2281,12 +2464,12 @@ bool Database::resetAll()
     // this schema — but listed in roughly the same order tables were
     // introduced for readability). Not the settings table: it records that
     // the defaults were written, so that they do not come back (#37).
-    static const std::array<const char*, 11> kTables = {
+    static const std::array<const char*, 12> kTables = {
         "subcategories", "categories",
         "account_hashes", "transactions", "account_balance_checkpoints", "accounts",
         "account_categories", "account_types",
         "category_rules",
-        "asset_operations", "investment_assets",
+        "asset_operations", "investment_assets", "asset_categories",
     };
 
     QSqlQuery query(m_db);
@@ -2312,7 +2495,8 @@ bool Database::resetAll()
         return false;
     }
     // The user asked for an empty database: no default data at the next start.
-    if (!recordDefaults(Defaults::Categories) || !recordDefaults(Defaults::Accounts)) {
+    if (!recordDefaults(Defaults::Categories) || !recordDefaults(Defaults::Accounts)
+        || !recordDefaults(Defaults::AssetCategories)) {
         m_db.rollback();
         m_lastError = QStringLiteral("Failed to record the reset in the settings table.");
         return false;

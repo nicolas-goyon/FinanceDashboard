@@ -3,8 +3,11 @@
 A desktop finance analytics application built with **C++17**, **Qt Quick / QML**, and **Qt
 Graphs**. It's a personal finance dashboard: import bank statements, categorize transactions,
 track accounts and see net worth, cash flow, savings, and investment trends over time. For an
-investment account, enter the buys, the sells and the prices of its assets. All data stays local
-in a SQLite file, with no bank connectivity.
+investment account, enter the buys, the sells and the prices of its assets, each in a category
+(ETF, stocks, crypto, metals, or your own). Each account has a
+kind (current account, investment or savings) that decides how the app handles it. Its type
+(CCP, PEA…) and its category are free labels. All data stays local in a SQLite file, with no
+bank connectivity.
 The app connects to GitHub only: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below).
@@ -190,8 +193,9 @@ file from the network) and `calc_test` (the calculations behind the texts and ch
 the units, costs and values of the investment assets, the money format and the whole cents of
 `Money`) and `qml_test` (the QML components, with Qt Quick
 Test: a wheel over a wide table scrolls the page, the "＋ New…" row of a drop-down list and its
-dialog, the sidebar and its long labels, the dialogs in a small window, the contrast of the two
-palettes) and `translations_test` (every text has a French translation).
+dialog, the calendar of a date field, the sidebar and its long labels, the dialogs in a small
+window, the contrast of the two palettes) and `translations_test` (every text has a French
+translation).
 `cmake --build build --target fd_tests` builds only the tests. The release tools have their own
 tests: `python -m unittest discover -s tools -p "test_*.py"`.
 

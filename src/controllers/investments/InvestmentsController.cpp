@@ -193,6 +193,7 @@ void InvestmentsController::compute()
         m_assetRows.append(QVariantMap{
             {"id", asset.id},
             {"name", asset.name},
+            {"category", asset.category},
             {"unitsText", number(InvestmentCalc::fromUnits(position.units), InvestmentCalc::kQuantityDecimals)},
             {"averageCostText", held ? number(position.averageCost(), kAverageCostDecimals, kMoneyDecimals) : QStringLiteral("—")},
             {"priceText", position.priceDate.isValid()
@@ -257,7 +258,7 @@ void InvestmentsController::compute()
 }
 
 bool InvestmentsController::addAsset(const QString& name, const QString& dateIso, const QString& quantity,
-                                     const QString& unitPrice, const QString& fees)
+                                     const QString& unitPrice, const QString& fees, const QString& category)
 {
     const int accountId = currentAccountId();
     if (accountId < 0) {
@@ -277,7 +278,7 @@ bool InvestmentsController::addAsset(const QString& name, const QString& dateIso
         setError(tr("Could not add the asset: a number is not valid."));
         return false;
     }
-    if (Database::instance().addInvestmentAsset(accountId, name, buy) < 0) {
+    if (Database::instance().addInvestmentAsset(accountId, name, buy, category.trimmed()) < 0) {
         setError(tr("Could not add the asset: %1").arg(Database::instance().lastError()));
         return false;
     }
@@ -325,6 +326,24 @@ bool InvestmentsController::renameAsset(int assetIndex, const QString& name)
     }
     if (!Database::instance().renameInvestmentAsset(asset->id, name)) {
         setError(tr("Could not rename the asset: %1").arg(Database::instance().lastError()));
+        return false;
+    }
+    setError(QString());
+    reload();
+    return true;
+}
+
+bool InvestmentsController::setAssetCategory(int assetIndex, const QString& category)
+{
+    const Data::InvestmentAsset* asset = assetAt(assetIndex);
+    if (asset == nullptr) {
+        return false;
+    }
+    if (asset->category == category.trimmed()) {
+        return true;
+    }
+    if (!Database::instance().setInvestmentAssetCategory(asset->id, category.trimmed())) {
+        setError(tr("Could not change the category of the asset: %1").arg(Database::instance().lastError()));
         return false;
     }
     setError(QString());

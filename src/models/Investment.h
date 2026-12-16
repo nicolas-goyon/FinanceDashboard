@@ -61,7 +61,17 @@ struct InvestmentAsset {
     int     id = -1;
     int     accountId = -1;
     QString name;
+    // The name of its category (asset_categories), or empty. Stored as text,
+    // as the type of an account: a rename changes the assets too.
+    QString category;
     QVector<AssetOperation> operations; // oldest first
+};
+
+// A category of assets (ETF, Stocks, Crypto, Metals, …): a DB-managed list
+// (`asset_categories`, db/tables/AssetCategoriesTable.h).
+struct AssetCategory {
+    int     id = -1;
+    QString name;
 };
 
 } // namespace Data

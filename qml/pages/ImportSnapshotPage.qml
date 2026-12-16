@@ -412,6 +412,14 @@ Item {
                                 addText: qsTr("＋ New account…")
                                 onAddRequested: newAccountDialog.openForNew()
                             }
+                            // An investment account has no transactions
+                            // (Data::AccountKind): Save is off for it.
+                            Text {
+                                visible: page.selectedAccount !== null && page.selectedAccount.isInvestment
+                                text: qsTr("⚠ an investment account has no transactions: pick another account")
+                                font.pixelSize: 13
+                                color: Theme.yellow
+                            }
                             Text {
                                 visible: page.matchedAccountIndex >= 0 && page.matchedAccountIndex === page.selectedAccountIndex
                                 text: qsTr("✓ suggested by the account tag")
@@ -826,7 +834,8 @@ Item {
                         text: page.saveBusy ? qsTr("Saving…") : qsTr("Save")
                         variant: "primary"
                         // The suggestions come from a worker thread (#52): wait for them.
-                        enabled: !page.saveBusy && page.selectedAccount !== null && !controller.predicting
+                        enabled: !page.saveBusy && page.selectedAccount !== null && !page.selectedAccount.isInvestment
+                                 && !controller.predicting
                         onClicked: page.requestSave()
                     }
                 }

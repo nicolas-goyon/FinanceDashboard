@@ -41,6 +41,23 @@ AccountController::AccountController(QObject* parent)
         seedDefaults();
         loadFromDb(); // all of them, or none
     }
+    // The asset categories have their own record (schema step 13): a database
+    // of before gets them once too.
+    if (m_assetCategories.isEmpty() && !Database::instance().defaultsWritten(Database::Defaults::AssetCategories)) {
+        Database& database = Database::instance();
+        const bool written = database.writeDefaults(Database::Defaults::AssetCategories, [&database]() {
+            for (const QString& name : Data::defaultAssetCategories()) {
+                if (database.addAssetCategory(name) < 0) {
+                    return false;
+                }
+            }
+            return true;
+        });
+        if (!written) {
+            qWarning() << "[AccountController] could not write the default asset categories:" << database.lastError();
+        }
+        m_assetCategories = database.loadAssetCategories();
+    }
 }
 
 void AccountController::loadFromDb()
@@ -48,6 +65,7 @@ void AccountController::loadFromDb()
     m_accounts          = Database::instance().loadAccounts();
     m_accountCategories = Database::instance().loadAccountCategories();
     m_accountTypes       = Database::instance().loadAccountTypes();
+    m_assetCategories    = Database::instance().loadAssetCategories();
 }
 
 void AccountController::reload()
@@ -57,6 +75,7 @@ void AccountController::reload()
     emit accountsChanged();
     emit accountCategoriesChanged();
     emit accountTypesChanged();
+    emit assetCategoriesChanged();
 }
 
 void AccountController::seedDefaults()
@@ -71,14 +90,15 @@ void AccountController::seedDefaults()
     // statement import or a manually-added hash.
     struct SeedAcc {
         QString name, type, category, currency, notes;
+        Data::AccountKind kind;
     };
     const QVector<SeedAcc> kAccSeed = {
-        { "Checking — Bank A", "CCP",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Day-to-day")),  "EUR", "" },
-        { "Checking — Bank B", "CCP",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Day-to-day")),  "EUR", "" },
-        { "Livret A",          "Livret A",      Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Savings")),     "EUR", "" },
-        { "LDDS",              "LDDS",          Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Savings")),     "EUR", "" },
-        { "Assurance Vie",     "Assurance Vie", Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Investments")), "EUR", "" },
-        { "Trading account",  "CTO",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Investments")), "EUR", "" },
+        { "Checking — Bank A", "CCP",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Day-to-day")),  "EUR", "", Data::AccountKind::Current },
+        { "Checking — Bank B", "CCP",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Day-to-day")),  "EUR", "", Data::AccountKind::Current },
+        { "Livret A",          "Livret A",      Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Savings")),     "EUR", "", Data::AccountKind::Savings },
+        { "LDDS",              "LDDS",          Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Savings")),     "EUR", "", Data::AccountKind::Savings },
+        { "Assurance Vie",     "Assurance Vie", Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Investments")), "EUR", "", Data::AccountKind::Investment },
+        { "Trading account",  "CTO",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Investments")), "EUR", "", Data::AccountKind::Investment },
     };
 
     // All the defaults and their record in one SQL transaction: when a write
@@ -96,7 +116,7 @@ void AccountController::seedDefaults()
             }
         }
         for (const SeedAcc& seedAcc : kAccSeed) {
-            if (database.addAccount(seedAcc.name, seedAcc.type, seedAcc.category, seedAcc.currency, seedAcc.notes) < 0) {
+            if (database.addAccount(seedAcc.name, seedAcc.type, seedAcc.category, seedAcc.currency, seedAcc.notes, seedAcc.kind) < 0) {
                 return false;
             }
         }
@@ -132,10 +152,19 @@ QVariantList AccountController::accounts() const
             { "hashCount", acc.hashes.size() },
             { "linked",    !acc.hashes.isEmpty() },
             { "inNetWorth", acc.inNetWorth },
+            { "kind",      Data::kindToString(acc.kind) },
             { "isInvestment", Data::isInvestment(acc) },
         });
     }
     return out;
+}
+
+QString AccountController::kindChangeBlocker(int index, const QString& kind) const
+{
+    if (index < 0 || index >= m_accounts.size() || !Data::isKnownKind(kind)) {
+        return {};
+    }
+    return Database::instance().kindChangeBlocker(m_accounts.at(index).id, Data::kindFromString(kind));
 }
 
 QVariantList AccountController::accountCategories() const
@@ -161,6 +190,75 @@ QVariantList AccountController::accountTypes() const
     return out;
 }
 
+QVariantList AccountController::assetCategories() const
+{
+    QVariantList out;
+    out.reserve(m_assetCategories.size());
+    for (const Data::AssetCategory& category : m_assetCategories) {
+        out.append(QVariantMap{ { "name", category.name } });
+    }
+    return out;
+}
+
+void AccountController::addAssetCategory(const QString& name)
+{
+    const QString trimmed = name.trimmed();
+    if (trimmed.isEmpty()) {
+        return;
+    }
+    for (const Data::AssetCategory& category : m_assetCategories) {
+        if (category.name.compare(trimmed, Qt::CaseInsensitive) == 0) {
+            return;
+        }
+    }
+    const int categoryId = Database::instance().addAssetCategory(trimmed);
+    if (categoryId < 0) {
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not add the asset category"));
+        return;
+    }
+    m_assetCategories.append(Data::AssetCategory{ categoryId, trimmed });
+    emit assetCategoriesChanged();
+}
+
+void AccountController::renameAssetCategory(int index, const QString& newName)
+{
+    if (index < 0 || index >= m_assetCategories.size()) {
+        return;
+    }
+    const QString trimmed = newName.trimmed();
+    if (trimmed.isEmpty() || trimmed == m_assetCategories.at(index).name) {
+        return;
+    }
+    for (qsizetype i = 0; i < m_assetCategories.size(); ++i) {
+        if (i != index && m_assetCategories.at(i).name.compare(trimmed, Qt::CaseInsensitive) == 0) {
+            setStatus(StatusMessage::Level::Warning, tr("⚠  An asset category with this name already exists"));
+            return;
+        }
+    }
+    if (!Database::instance().renameAssetCategory(m_assetCategories.at(index).id, trimmed)) {
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not rename the asset category"));
+        return;
+    }
+    // index bounds-checked above; QList's at() is const-only.
+    m_assetCategories[index].name = trimmed; // NOLINT(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    emit assetCategoriesChanged();
+    setStatus(StatusMessage::Level::Success, tr("✓  Asset category renamed"));
+}
+
+void AccountController::removeAssetCategory(int index)
+{
+    if (index < 0 || index >= m_assetCategories.size()) {
+        return;
+    }
+    if (!Database::instance().removeAssetCategory(m_assetCategories.at(index).id)) {
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not remove the asset category"));
+        return;
+    }
+    m_assetCategories.removeAt(index);
+    emit assetCategoriesChanged();
+    setStatus(StatusMessage::Level::Success, tr("✓  Asset category removed"));
+}
+
 QString AccountController::accountCategoryColor(const QString& categoryName) const
 {
     for (const Data::AccountCategory& cat : m_accountCategories) {
@@ -175,10 +273,10 @@ QString AccountController::accountCategoryColor(const QString& categoryName) con
 // positionally from AccountsManagePage.qml in this exact order; wrapping
 // params in a struct would require rewriting the QML call site too.
 void AccountController::addAccount(const QString& name, const QString& type, const QString& category,
-                                    const QString& currency, const QString& notes)
+                                    const QString& currency, const QString& notes, const QString& kind)
 {
     const QString trimmed = name.trimmed();
-    if (trimmed.isEmpty()) {
+    if (trimmed.isEmpty() || !Data::isKnownKind(kind)) {
         return;
     }
     for (const Data::Account& acc : m_accounts) {
@@ -188,7 +286,8 @@ void AccountController::addAccount(const QString& name, const QString& type, con
         }
     }
 
-    const int accountId = Database::instance().addAccount(trimmed, type, category, currency, notes);
+    const Data::AccountKind accountKind = Data::kindFromString(kind);
+    const int accountId = Database::instance().addAccount(trimmed, type, category, currency, notes, accountKind);
     if (accountId < 0) {
         setStatus(StatusMessage::Level::Danger, tr("⚠  Could not save the account"));
         return;
@@ -201,6 +300,7 @@ void AccountController::addAccount(const QString& name, const QString& type, con
     acc.category = category;
     acc.currency = currency;
     acc.notes    = notes;
+    acc.kind     = accountKind;
 
     m_accounts.append(acc);
     emit accountsChanged();
@@ -211,9 +311,9 @@ void AccountController::addAccount(const QString& name, const QString& type, con
 // positionally from AccountsManagePage.qml in this exact order; wrapping
 // params in a struct would require rewriting the QML call site too.
 void AccountController::updateAccount(int index, const QString& name, const QString& type, const QString& category,
-                                       const QString& currency, const QString& notes)
+                                       const QString& currency, const QString& notes, const QString& kind)
 {
-    if (index < 0 || index >= m_accounts.size()) {
+    if (index < 0 || index >= m_accounts.size() || !Data::isKnownKind(kind)) {
         return;
     }
     const QString trimmed = name.trimmed();
@@ -227,7 +327,14 @@ void AccountController::updateAccount(int index, const QString& name, const QStr
         }
     }
 
-    if (!Database::instance().updateAccount(m_accounts.at(index).id, trimmed, type, category, currency, notes)) {
+    const Data::AccountKind accountKind = Data::kindFromString(kind);
+    const QString blocker = Database::instance().kindChangeBlocker(m_accounts.at(index).id, accountKind);
+    if (!blocker.isEmpty()) {
+        setStatus(StatusMessage::Level::Warning, QStringLiteral("⚠  ") + blocker);
+        return;
+    }
+    if (!Database::instance().updateAccount(m_accounts.at(index).id, trimmed, type, category, currency, notes,
+                                            accountKind)) {
         setStatus(StatusMessage::Level::Danger, tr("⚠  Could not save the account"));
         return;
     }
@@ -240,6 +347,7 @@ void AccountController::updateAccount(int index, const QString& name, const QStr
     acc.category = category;
     acc.currency = currency;
     acc.notes    = notes;
+    acc.kind     = accountKind;
 
     emit accountsChanged();
     setStatus(StatusMessage::Level::Success, tr("✓  Account updated"));

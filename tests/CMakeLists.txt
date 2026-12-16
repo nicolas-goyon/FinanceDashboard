@@ -247,10 +247,11 @@ set_tests_properties(calc_test PROPERTIES
 #   wheel over a wide table scroll the page; AddOptionComboBox and
 #   ColorComboBox have a last row "＋ New…" (#237); Sidebar keeps one category
 #   open at a time and shows a scroll bar in a small window (#241), and a long
-#   label wraps instead of being cut; FormDialog and ConfirmDialog stay inside
-#   a small page; the two palettes of Theme have enough contrast; PageHeader
-#   puts its buttons under the title and KpiCard keeps its value inside a
-#   narrow page (v0.3.3).
+#   label wraps instead of being cut; DateField opens its calendar on the month
+#   of the field, writes the clicked day and keeps the calendar inside the
+#   window; FormDialog and ConfirmDialog stay inside a small window; the two
+#   palettes of Theme have enough contrast; PageHeader puts its buttons under
+#   the title and KpiCard keeps its value inside a narrow page (v0.3.3).
 #
 #   A test imports the components with `import FinanceDashboard`: a copy of
 #   qml/components/*.qml in the build folder (qml_modules/FinanceDashboard),
