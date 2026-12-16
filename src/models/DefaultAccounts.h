@@ -5,7 +5,7 @@
 #include <QStringList>
 #include <QVector>
 
-// ── Default account types and account categories ─────────────────────────────
+// ── Default account types, account categories and asset categories ───────────
 //
 // The account types and the account categories that a new database gets
 // (AccountController::seedDefaults()), that "Reset … to the defaults" writes
@@ -26,6 +26,10 @@ struct DefaultAccountCategory {
 
 [[nodiscard]] QStringList defaultAccountTypes();
 [[nodiscard]] QVector<DefaultAccountCategory> defaultAccountCategories();
+// The default categories of the investment assets (ETF, Stocks, Crypto,
+// Metals), translated with the language of the app at the time they are
+// written (context "DefaultAssetCategories"); after that they are data.
+[[nodiscard]] QStringList defaultAssetCategories();
 
 } // namespace Data
 

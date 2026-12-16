@@ -155,6 +155,7 @@ private slots:
     void investmentAssetsAreSavedAndChecked();
     void investmentsPageWorksOnTheAssets();
     void accountKindIsSavedAndChecked();
+    void assetCategoriesAreSeededRenamedAndRemoved();
 
 private:
     QTemporaryDir m_dir;
@@ -1105,11 +1106,13 @@ void DbWriteTest::investmentsPageWorksOnTheAssets()
     const QString today = controller.todayIso();
     const QString earlier = QDate::currentDate().addMonths(-2).toString(Qt::ISODate);
     QVERIFY2(controller.addAsset(QStringLiteral("ETF World"), earlier, QStringLiteral("2,5"),
-                                 QStringLiteral("100"), QStringLiteral("1")),
+                                 QStringLiteral("100"), QStringLiteral("1"), QStringLiteral("ETF")),
              qPrintable(controller.error()));
     QVERIFY(controller.hasAssets());
+    QCOMPARE(controller.assets().first().toMap().value(QStringLiteral("category")).toString(), QStringLiteral("ETF"));
     // The same name in another case is refused.
-    QVERIFY(!controller.addAsset(QStringLiteral("etf world"), today, QStringLiteral("1"), QStringLiteral("1"), QString()));
+    QVERIFY(!controller.addAsset(QStringLiteral("etf world"), today, QStringLiteral("1"), QStringLiteral("1"), QString(),
+                                 QString()));
     QVERIFY(controller.error().startsWith(QStringLiteral("Could not add the asset")));
     // A sell of more units than held.
     QVERIFY(!controller.addTrade(0, true, today, QStringLiteral("3"), QStringLiteral("110"), QString()));
@@ -1224,6 +1227,65 @@ void DbWriteTest::accountKindIsSavedAndChecked()
                           QStringLiteral("savings"));
     QCOMPARE(controller.accounts().size(), before + 1);
     QCOMPARE(controller.accounts().last().toMap().value(QStringLiteral("kind")).toString(), QStringLiteral("savings"));
+}
+
+void DbWriteTest::assetCategoriesAreSeededRenamedAndRemoved()
+{
+    // The default asset categories are written once (their own record); a
+    // rename reaches the assets, a removal leaves them with no category. A
+    // new file: the reset of init() records the defaults as written.
+    Database& db = Database::instance();
+    db.close();
+    const auto reopen = qScopeGuard([this, &db]() {
+        db.close();
+        db.open(m_dir.filePath(QStringLiteral("test.db")));
+    });
+    QVERIFY2(db.open(m_dir.filePath(QStringLiteral("asset-categories.db"))), qPrintable(db.lastError()));
+    QVERIFY(!db.defaultsWritten(Database::Defaults::AssetCategories));
+    {
+        AccountController controller;
+        QCOMPARE(controller.assetCategories().size(), 4);
+        QCOMPARE(controller.assetCategories().first().toMap().value(QStringLiteral("name")).toString(),
+                 QStringLiteral("ETF"));
+    }
+    QVERIFY(db.defaultsWritten(Database::Defaults::AssetCategories));
+
+    const int pea = db.addAccount(QStringLiteral("PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    Data::AssetOperation buy;
+    buy.kind = Data::AssetOperationKind::Buy;
+    buy.date = QDate(2026, 1, 15);
+    buy.quantity = 1.0;
+    buy.unitPrice = 100.0;
+    const int gold = db.addInvestmentAsset(pea, QStringLiteral("Gold"), buy, QStringLiteral("Metals"));
+    const int etf = db.addInvestmentAsset(pea, QStringLiteral("World"), buy);
+    QVERIFY(gold > 0 && etf > 0);
+    QVERIFY(db.setInvestmentAssetCategory(etf, QStringLiteral("ETF")));
+    const auto categoryOf = [&db, pea](int assetId) {
+        for (const Data::InvestmentAsset& asset : db.loadInvestmentAssets(pea)) {
+            if (asset.id == assetId) {
+                return asset.category;
+            }
+        }
+        return QStringLiteral("?");
+    };
+    QCOMPARE(categoryOf(gold), QStringLiteral("Metals"));
+    QCOMPARE(categoryOf(etf), QStringLiteral("ETF"));
+
+    AccountController controller;   // the record is there: no new defaults
+    QCOMPARE(controller.assetCategories().size(), 4);
+    const int metals = indexOfName(controller.assetCategories(), QStringLiteral("Metals"));
+    controller.renameAssetCategory(metals, QStringLiteral("etf"));
+    QCOMPARE(controller.statusLevel(), QStringLiteral("warning"));
+    controller.renameAssetCategory(metals, QStringLiteral("Precious metals"));
+    QCOMPARE(categoryOf(gold), QStringLiteral("Precious metals"));
+    controller.removeAssetCategory(indexOfName(controller.assetCategories(), QStringLiteral("ETF")));
+    QCOMPARE(controller.assetCategories().size(), 3);
+    QCOMPARE(categoryOf(etf), QString());
+    QCOMPARE(categoryOf(gold), QStringLiteral("Precious metals"));
+    controller.addAssetCategory(QStringLiteral("bonds"));
+    controller.addAssetCategory(QStringLiteral("Bonds")); // same name, another case: refused
+    QCOMPARE(controller.assetCategories().size(), 4);
 }
 
 QTEST_GUILESS_MAIN(DbWriteTest)

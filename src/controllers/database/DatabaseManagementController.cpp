@@ -254,6 +254,9 @@ bool DatabaseManagementController::seedMockData() // static, see header
     for (const QString& name : Data::defaultAccountTypes()) {
         check(database.addAccountType(name) >= 0, "an account type");
     }
+    for (const QString& name : Data::defaultAssetCategories()) {
+        check(database.addAssetCategory(name) >= 0, "an asset category");
+    }
 
     struct SeedAcc { QString name, type, category, currency, notes; Data::AccountKind kind; };
     static const QVector<SeedAcc> kAccountSeed = {

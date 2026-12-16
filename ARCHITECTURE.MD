@@ -103,6 +103,7 @@ A list of things that are simple to make (a name, and sometimes a colour) has a 
   account form for an account), calls the controller to add the item, then selects it. The
   controllers refuse a name that is already in the list (case-insensitive): the page then
   selects that item.
+- The asset category of the forms of an asset (Investments page) has the row too.
 - These lists have the row: the account type and the account category (account form); the
   category and the subcategory (each row of the import review, and the edit dialog of a
   transaction); the target account (import review, it opens the account form).
@@ -186,9 +187,12 @@ database, the files and the logs must see nothing more than the user sees in the
 
 - Transactions and category rules keep the category and subcategory names as text, not as ids.
 - Accounts keep their type and category names as text, not as ids.
+- Investment assets keep the name of their asset category as text
+  (`investment_assets.category`).
 - So a rename also changes those rows, in the same SQL transaction. The methods are
-  `Database::renameCategory()`, `renameSubcategory()`, `renameAccountType()` and
-  `renameAccountCategory()`.
+  `Database::renameCategory()`, `renameSubcategory()`, `renameAccountType()`,
+  `renameAccountCategory()` and `renameAssetCategory()`. `removeAssetCategory()` leaves the
+  assets of the category with no category, in the same SQL transaction.
 - A subcategory rename changes only the rows of its own category.
 - The controllers refuse a rename to a name that exists, in any case, as `add` does.
 
@@ -345,7 +349,12 @@ when it closes.
 ### Investment assets
 
 - An investment account holds assets (shares, ETFs, funds): the table `investment_assets`
-  (schema step 11, `InvestmentAssetsTable`). An asset has a free name for now. A later link to
+  (schema step 11, `InvestmentAssetsTable`). An asset has a free name, and an asset category
+  (schema step 13): a name of the list `asset_categories` (`AssetCategoriesTable`), or empty.
+  The user manages the list on the "Account types & categories" page. The defaults are ETF,
+  Stocks, Crypto and Metals (`Data::defaultAssetCategories()`, context
+  `DefaultAssetCategories`), written once with their own record
+  (`Database::Defaults::AssetCategories`), so that a database of before gets them too. A later link to
   a market identifier (automatic prices) is a new column, not a new model.
 - The table `asset_operations` (`AssetOperationsTable`) has the operations of each asset: `buy`,
   `sell` and `price` (the value of one unit on a date). `Data::InvestmentAsset` holds its

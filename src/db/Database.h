@@ -12,6 +12,7 @@
 #include "db/tables/CategoryRulesTable.h"
 #include "db/tables/SettingsTable.h"
 #include "db/tables/InvestmentAssetsTable.h"
+#include "db/tables/AssetCategoriesTable.h"
 #include "db/tables/AssetOperationsTable.h"
 #include "models/Category.h"
 #include "models/DefaultAccounts.h"
@@ -74,7 +75,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 12;
+    static constexpr int kSchemaVersion = 13;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -272,8 +273,20 @@ public:
     [[nodiscard]] QVector<Data::InvestmentAsset> loadInvestmentAssets(int accountId) const;
     // Adds an asset and its first buy (`firstBuy.assetId` is ignored), in one
     // SQL transaction. Returns the id of the asset, or -1.
-    int  addInvestmentAsset(int accountId, const QString& name, const Data::AssetOperation& firstBuy);
+    // `category`: the name of an asset category, or empty.
+    int  addInvestmentAsset(int accountId, const QString& name, const Data::AssetOperation& firstBuy,
+                            const QString& category = {});
     bool renameInvestmentAsset(int assetId, const QString& name);
+    bool setInvestmentAssetCategory(int assetId, const QString& category);
+
+    // ── Asset categories (schema step 13) ─────────────────────────────────────
+    // The assets store the name as text: a rename changes the assets of that
+    // category, and a removal leaves them with no category, in the same SQL
+    // transaction.
+    [[nodiscard]] QVector<Data::AssetCategory> loadAssetCategories() const;
+    int  addAssetCategory(const QString& name);
+    bool renameAssetCategory(int categoryId, const QString& newName);
+    bool removeAssetCategory(int categoryId);
     // Removes the asset and its operations (one SQL transaction).
     bool removeInvestmentAsset(int assetId);
     // Adds a buy or a sell. Returns the new id, or -1.
@@ -290,7 +303,7 @@ public:
     // is used, and the settings table records it, so that an empty table is
     // not taken for a first run: after "Reset Database", the lists stay empty,
     // across restarts too.
-    enum class Defaults : std::uint8_t { Categories, Accounts };
+    enum class Defaults : std::uint8_t { Categories, Accounts, AssetCategories };
     [[nodiscard]] bool defaultsWritten(Defaults set) const;
     // Runs `write` (the add*() calls of the defaults of `set`; false when one
     // fails) and records the defaults as written, in one SQL transaction. If a
@@ -407,6 +420,7 @@ private:
     bool migrateTo10(UpgradeStats& stats); // the snapshots and asset_entries tables are removed (#112)
     bool migrateTo11();                    // investment_assets and asset_operations
     bool migrateTo12();                    // accounts.kind: the fixed kind of each account
+    bool migrateTo13();                    // asset_categories, investment_assets.category
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
@@ -448,6 +462,7 @@ private:
     CategoryRulesTable      m_categoryRulesTable;
     SettingsTable           m_settingsTable;
     InvestmentAssetsTable   m_investmentAssetsTable;
+    AssetCategoriesTable    m_assetCategoriesTable;
     AssetOperationsTable    m_assetOperationsTable;
 };
 

@@ -34,6 +34,7 @@
 //     with only generic words goes, two that become one keep the newer rule,
 //     and the others are rewritten; the report counts them (#40, #55);
 //   - step 11 adds the tables of the investment assets, and keeps the data.
+//   - step 13 adds asset_categories and investment_assets.category.
 //   - step 12 gives each account its kind (accounts.kind), from its old names
 //     or its assets.
 
@@ -145,6 +146,7 @@ private slots:
     void version9SnapshotTablesAreRemoved();
     void version10InvestmentTablesAreAdded();
     void version11AccountsGetTheirKind();
+    void version12AssetCategoriesAreAdded();
 
 private:
     // Runs SQL on `path` through its own connection, then closes it.
@@ -980,6 +982,38 @@ void DbMigrationTest::version11AccountsGetTheirKind()
     db.close();
     QCOMPARE(countOn(path, QStringLiteral("SELECT COUNT(*) FROM accounts WHERE kind NOT IN"
                                           " ('current', 'investment', 'savings');")), 0);
+}
+
+void DbMigrationTest::version12AssetCategoriesAreAdded()
+{
+    // A file of schema version 12: no asset_categories table, no
+    // investment_assets.category. The assets keep their data, with no
+    // category.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v12.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    db.close();
+    execOn(path, {
+        QStringLiteral("DROP TABLE asset_categories;"),
+        QStringLiteral("ALTER TABLE investment_assets DROP COLUMN category;"),
+        QStringLiteral("INSERT INTO accounts (id, name, type, category, currency, notes, kind)"
+                       " VALUES (1, 'PEA', 'PEA', '', 'EUR', '', 'investment');"),
+        QStringLiteral("INSERT INTO investment_assets (account_id, name) VALUES (1, 'ETF World');"),
+        QStringLiteral("PRAGMA user_version = 12;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    QVERIFY(columns(QStringLiteral("investment_assets")).contains(QStringLiteral("category")));
+    const QVector<Data::InvestmentAsset> assets = db.loadInvestmentAssets(1);
+    QCOMPARE(assets.size(), 1);
+    QCOMPARE(assets.first().name, QStringLiteral("ETF World"));
+    QVERIFY(assets.first().category.isEmpty());
+    // The new table works at once.
+    QVERIFY(db.addAssetCategory(QStringLiteral("ETF")) > 0);
+    QVERIFY(db.setInvestmentAssetCategory(assets.first().id, QStringLiteral("ETF")));
+    QCOMPARE(db.loadInvestmentAssets(1).first().category, QStringLiteral("ETF"));
 }
 
 QTEST_GUILESS_MAIN(DbMigrationTest)

@@ -3,7 +3,8 @@
 A desktop finance analytics application built with **C++17**, **Qt Quick / QML**, and **Qt
 Graphs**. It's a personal finance dashboard: import bank statements, categorize transactions,
 track accounts and see net worth, cash flow, savings, and investment trends over time. For an
-investment account, enter the buys, the sells and the prices of its assets. Each account has a
+investment account, enter the buys, the sells and the prices of its assets, each in a category
+(ETF, stocks, crypto, metals, or your own). Each account has a
 kind (current account, investment or savings) that decides how the app handles it. Its type
 (CCP, PEA…) and its category are free labels. All data stays local in a SQLite file, with no
 bank connectivity.

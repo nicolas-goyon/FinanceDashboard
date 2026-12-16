@@ -41,6 +41,23 @@ AccountController::AccountController(QObject* parent)
         seedDefaults();
         loadFromDb(); // all of them, or none
     }
+    // The asset categories have their own record (schema step 13): a database
+    // of before gets them once too.
+    if (m_assetCategories.isEmpty() && !Database::instance().defaultsWritten(Database::Defaults::AssetCategories)) {
+        Database& database = Database::instance();
+        const bool written = database.writeDefaults(Database::Defaults::AssetCategories, [&database]() {
+            for (const QString& name : Data::defaultAssetCategories()) {
+                if (database.addAssetCategory(name) < 0) {
+                    return false;
+                }
+            }
+            return true;
+        });
+        if (!written) {
+            qWarning() << "[AccountController] could not write the default asset categories:" << database.lastError();
+        }
+        m_assetCategories = database.loadAssetCategories();
+    }
 }
 
 void AccountController::loadFromDb()
@@ -48,6 +65,7 @@ void AccountController::loadFromDb()
     m_accounts          = Database::instance().loadAccounts();
     m_accountCategories = Database::instance().loadAccountCategories();
     m_accountTypes       = Database::instance().loadAccountTypes();
+    m_assetCategories    = Database::instance().loadAssetCategories();
 }
 
 void AccountController::reload()
@@ -57,6 +75,7 @@ void AccountController::reload()
     emit accountsChanged();
     emit accountCategoriesChanged();
     emit accountTypesChanged();
+    emit assetCategoriesChanged();
 }
 
 void AccountController::seedDefaults()
@@ -169,6 +188,75 @@ QVariantList AccountController::accountTypes() const
         out.append(QVariantMap{ { "name", type.name } });
     }
     return out;
+}
+
+QVariantList AccountController::assetCategories() const
+{
+    QVariantList out;
+    out.reserve(m_assetCategories.size());
+    for (const Data::AssetCategory& category : m_assetCategories) {
+        out.append(QVariantMap{ { "name", category.name } });
+    }
+    return out;
+}
+
+void AccountController::addAssetCategory(const QString& name)
+{
+    const QString trimmed = name.trimmed();
+    if (trimmed.isEmpty()) {
+        return;
+    }
+    for (const Data::AssetCategory& category : m_assetCategories) {
+        if (category.name.compare(trimmed, Qt::CaseInsensitive) == 0) {
+            return;
+        }
+    }
+    const int categoryId = Database::instance().addAssetCategory(trimmed);
+    if (categoryId < 0) {
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not add the asset category"));
+        return;
+    }
+    m_assetCategories.append(Data::AssetCategory{ categoryId, trimmed });
+    emit assetCategoriesChanged();
+}
+
+void AccountController::renameAssetCategory(int index, const QString& newName)
+{
+    if (index < 0 || index >= m_assetCategories.size()) {
+        return;
+    }
+    const QString trimmed = newName.trimmed();
+    if (trimmed.isEmpty() || trimmed == m_assetCategories.at(index).name) {
+        return;
+    }
+    for (qsizetype i = 0; i < m_assetCategories.size(); ++i) {
+        if (i != index && m_assetCategories.at(i).name.compare(trimmed, Qt::CaseInsensitive) == 0) {
+            setStatus(StatusMessage::Level::Warning, tr("⚠  An asset category with this name already exists"));
+            return;
+        }
+    }
+    if (!Database::instance().renameAssetCategory(m_assetCategories.at(index).id, trimmed)) {
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not rename the asset category"));
+        return;
+    }
+    // index bounds-checked above; QList's at() is const-only.
+    m_assetCategories[index].name = trimmed; // NOLINT(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    emit assetCategoriesChanged();
+    setStatus(StatusMessage::Level::Success, tr("✓  Asset category renamed"));
+}
+
+void AccountController::removeAssetCategory(int index)
+{
+    if (index < 0 || index >= m_assetCategories.size()) {
+        return;
+    }
+    if (!Database::instance().removeAssetCategory(m_assetCategories.at(index).id)) {
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not remove the asset category"));
+        return;
+    }
+    m_assetCategories.removeAt(index);
+    emit assetCategoriesChanged();
+    setStatus(StatusMessage::Level::Success, tr("✓  Asset category removed"));
 }
 
 QString AccountController::accountCategoryColor(const QString& categoryName) const

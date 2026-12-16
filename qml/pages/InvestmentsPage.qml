@@ -26,6 +26,22 @@ Item {
     // The message of an action of the table that failed (remove an operation).
     property string tableMessage: ""
 
+    // The asset categories (AccountController.assetCategories, a list that the
+    // user manages): the name at `index` ("" for -1), and the index of `name`
+    // (case-insensitive, -1 when it is not there).
+    function assetCategoryName(index) {
+        var categories = AccountController.assetCategories
+        return index >= 0 && index < categories.length ? categories[index].name : ""
+    }
+    function assetCategoryIndex(name) {
+        var categories = AccountController.assetCategories
+        var wanted = name.toLowerCase()
+        for (var i = 0; i < categories.length; ++i)
+            if (categories[i].name.toLowerCase() === wanted)
+                return i
+        return -1
+    }
+
     function toneColor(tone) {
         return tone > 0 ? Theme.green : (tone < 0 ? Theme.red : Theme.text)
     }
@@ -210,14 +226,27 @@ Item {
                                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                                     spacing: 10
 
-                                    Text {
+                                    // The name, and the category of the asset under it.
+                                    ColumnLayout {
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 140
-                                        text: assetRow.modelData.name
-                                        font.pixelSize: 15
-                                        font.bold: true
-                                        color: Theme.text
-                                        elide: Text.ElideRight
+                                        spacing: 0
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: assetRow.modelData.name
+                                            font.pixelSize: 15
+                                            font.bold: true
+                                            color: Theme.text
+                                            elide: Text.ElideRight
+                                        }
+                                        Text {
+                                            visible: assetRow.modelData.category.length > 0
+                                            Layout.fillWidth: true
+                                            text: assetRow.modelData.category
+                                            font.pixelSize: 12
+                                            color: Theme.overlay0
+                                            elide: Text.ElideRight
+                                        }
                                     }
                                     Text {
                                         Layout.preferredWidth: 110
@@ -293,8 +322,9 @@ Item {
                                             }
                                         }
                                         GhostButton {
-                                            text: qsTr("Rename")
-                                            onClicked: renameDialog.openFor(assetRow.index, assetRow.modelData.name)
+                                            text: qsTr("Edit")
+                                            onClicked: renameDialog.openFor(assetRow.index, assetRow.modelData.name,
+                                                                            assetRow.modelData.category)
                                         }
                                         GhostButton {
                                             text: qsTr("Remove")
@@ -508,6 +538,7 @@ Item {
             assetUnitsRow.text = ""
             assetPriceRow.text = ""
             assetFeesRow.text = ""
+            assetCategoryBox.currentIndex = -1
             open()
         }
 
@@ -520,6 +551,20 @@ Item {
             color: Theme.overlay0
         }
         FormRow { id: assetNameRow; label: qsTr("Name"); labelWidth: 90; placeholderText: qsTr("e.g. ETF MSCI World") }
+        RowLayout {
+            spacing: 10
+            Text { Layout.preferredWidth: 90; text: qsTr("Category"); font.pixelSize: 15; color: Theme.overlay0 }
+            // "＋ New category…" adds an asset category and selects it (#237).
+            AddOptionComboBox {
+                id: assetCategoryBox
+                Layout.fillWidth: true
+                model: AccountController.assetCategories
+                textRole: "name"
+                displayText: currentIndex >= 0 ? currentText : qsTr("(none)")
+                addText: qsTr("＋ New category…")
+                onAddRequested: newAssetCategoryDialog.openWith(qsTr("New asset category"), qsTr("e.g. Bonds"))
+            }
+        }
         FormRow { id: assetDateRow; label: qsTr("Date"); labelWidth: 90; placeholderText: "yyyy-MM-dd" }
         FormRow { id: assetUnitsRow; label: qsTr("Units"); labelWidth: 90; placeholderText: qsTr("e.g. 12.3456") }
         FormRow { id: assetPriceRow; label: qsTr("Unit price"); labelWidth: 90; placeholderText: qsTr("e.g. 98.50") }
@@ -535,7 +580,8 @@ Item {
 
         onSaveClicked: {
             if (controller.addAsset(assetNameRow.text, assetDateRow.text, assetUnitsRow.text,
-                                    assetPriceRow.text, assetFeesRow.text))
+                                    assetPriceRow.text, assetFeesRow.text,
+                                    page.assetCategoryName(assetCategoryBox.currentIndex)))
                 close()
             else
                 message = controller.error
@@ -706,23 +752,42 @@ Item {
         }
     }
 
-    // ── Rename an asset ───────────────────────────────────────────────────────
+    // ── Edit an asset: its name and its category ─────────────────────────────
     FormDialog {
         id: renameDialog
-        dialogTitle: qsTr("Rename the asset")
+        dialogTitle: qsTr("Edit the asset")
         width: 400
 
         property int assetIndex: -1
         property string message: ""
+        // The category of the asset when it is not in the list any more
+        // (-1 in the box): Save keeps it.
+        property string keptCategory: ""
 
-        function openFor(index, name) {
+        function openFor(index, name, category) {
             assetIndex = index
             message = ""
             renameRow.text = name
+            keptCategory = category
+            editCategoryBox.currentIndex = page.assetCategoryIndex(category)
             open()
         }
 
         FormRow { id: renameRow; label: qsTr("Name"); labelWidth: 70 }
+        RowLayout {
+            spacing: 10
+            Text { Layout.preferredWidth: 70; text: qsTr("Category"); font.pixelSize: 15; color: Theme.overlay0 }
+            AddOptionComboBox {
+                id: editCategoryBox
+                Layout.fillWidth: true
+                model: AccountController.assetCategories
+                textRole: "name"
+                displayText: currentIndex >= 0 ? currentText
+                           : (renameDialog.keptCategory.length > 0 ? renameDialog.keptCategory : qsTr("(none)"))
+                addText: qsTr("＋ New category…")
+                onAddRequested: newAssetCategoryDialog.openWith(qsTr("New asset category"), qsTr("e.g. Bonds"))
+            }
+        }
         Text {
             visible: renameDialog.message.length > 0
             Layout.fillWidth: true
@@ -733,10 +798,28 @@ Item {
         }
 
         onSaveClicked: {
-            if (controller.renameAsset(renameDialog.assetIndex, renameRow.text))
+            var ci = editCategoryBox.currentIndex
+            var category = ci >= 0 ? page.assetCategoryName(ci) : renameDialog.keptCategory
+            if (controller.renameAsset(renameDialog.assetIndex, renameRow.text)
+                    && controller.setAssetCategory(renameDialog.assetIndex, category))
                 close()
             else
                 message = controller.error
+        }
+    }
+
+    // The dialog of the "＋ New category…" rows of the two asset forms (#237).
+    // A name that is already in the list (AccountController refuses it,
+    // case-insensitive) selects that item.
+    NewOptionDialog {
+        id: newAssetCategoryDialog
+        onOptionAccepted: (name) => {
+            AccountController.addAssetCategory(name)
+            var index = page.assetCategoryIndex(name)
+            if (newAssetDialog.opened)
+                assetCategoryBox.currentIndex = index
+            if (renameDialog.opened)
+                editCategoryBox.currentIndex = index
         }
     }
 

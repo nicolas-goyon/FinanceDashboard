@@ -39,6 +39,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   of kind is refused while the account has data that the new kind does not show (assets, or
   transactions for an investment account). The upgrade gives each account the kind that the app
   guessed from its names before, so nothing changes (schema step 12, column accounts.kind).
+- Categories for the investment assets (Investments page): each asset has a category, chosen
+  when you add it or with "Edit" (the name and the category). The list starts with ETF, Stocks,
+  Crypto and Metals; add, rename or remove categories on the "Account types & categories" page,
+  or with "＋ New category…" in the forms of an asset. A rename changes the assets of the
+  category; a removal leaves them with no category. The assets of before have no category
+  (schema step 13: table asset_categories, column investment_assets.category).
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.

@@ -33,4 +33,20 @@ QVector<DefaultAccountCategory> defaultAccountCategories()
     };
 }
 
+QStringList defaultAssetCategories()
+{
+    // QT_TRANSLATE_NOOP marks the names for lupdate.
+    static const char* const kNames[] = {
+        QT_TRANSLATE_NOOP("DefaultAssetCategories", "ETF"),
+        QT_TRANSLATE_NOOP("DefaultAssetCategories", "Stocks"),
+        QT_TRANSLATE_NOOP("DefaultAssetCategories", "Crypto"),
+        QT_TRANSLATE_NOOP("DefaultAssetCategories", "Metals"),
+    };
+    QStringList names;
+    for (const char* name : kNames) {
+        names.append(QCoreApplication::translate("DefaultAssetCategories", name));
+    }
+    return names;
+}
+
 } // namespace Data

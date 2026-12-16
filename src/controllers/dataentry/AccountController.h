@@ -2,6 +2,7 @@
 #define FINANCEDASHBOARD_CONTROLLERS_DATAENTRY_ACCOUNTCONTROLLER_H
 
 #include "models/Account.h"
+#include "models/Investment.h"
 #include "models/Transaction.h"
 #include "utils/Formatter.h"
 #include "utils/StatusMessage.h"
@@ -60,6 +61,7 @@
 //                (kind: "current", "investment" or "savings")
 //   accountCategories: [{ name, color }, ...]
 //   accountTypes: [{ name }, ...]
+//   assetCategories: [{ name }, ...]
 
 class AccountController : public QObject
 {
@@ -70,6 +72,8 @@ class AccountController : public QObject
     Q_PROPERTY(QVariantList accounts READ accounts NOTIFY accountsChanged)
     Q_PROPERTY(QVariantList accountCategories READ accountCategories NOTIFY accountCategoriesChanged)
     Q_PROPERTY(QVariantList accountTypes READ accountTypes NOTIFY accountTypesChanged)
+    // The categories of the investment assets: [{ name }, ...] (schema step 13).
+    Q_PROPERTY(QVariantList assetCategories READ assetCategories NOTIFY assetCategoriesChanged)
     Q_PROPERTY(QString      statusText READ statusText NOTIFY statusChanged)
     // "success", "warning" or "danger": the StatusBadge variant of statusText (#54).
     Q_PROPERTY(QString      statusLevel READ statusLevel NOTIFY statusChanged)
@@ -80,6 +84,7 @@ public:
     [[nodiscard]] QVariantList accounts() const;
     [[nodiscard]] QVariantList accountCategories() const;
     [[nodiscard]] QVariantList accountTypes() const;
+    [[nodiscard]] QVariantList assetCategories() const;
     [[nodiscard]] QString      statusText() const   { return m_status.text(); }
     [[nodiscard]] QString      statusLevel() const  { return m_status.variant(); }
 
@@ -119,6 +124,15 @@ public:
     Q_INVOKABLE void addAccountType(const QString& name);
     Q_INVOKABLE void renameAccountType(int index, const QString& newName);
     Q_INVOKABLE void removeAccountType(int index);
+
+    // Asset category CRUD (index into assetCategories()). A plain name list,
+    // as the account types. The Investments page reads the list (the asset
+    // forms); AccountTypesCategoriesPage.qml manages it. A rename reaches the
+    // assets of the category; a removal leaves them with no category (the
+    // Investments page reads its assets again when it is shown).
+    Q_INVOKABLE void addAssetCategory(const QString& name);
+    Q_INVOKABLE void renameAssetCategory(int index, const QString& newName);
+    Q_INVOKABLE void removeAssetCategory(int index);
 
     // Import links (index into accounts()). A link is a tag of one byte
     // (utils/AccountHashing.h, #203): many bank accounts have the same tag,
@@ -234,6 +248,7 @@ signals:
     void accountsChanged();
     void accountCategoriesChanged();
     void accountTypesChanged();
+    void assetCategoriesChanged();
     void statusChanged();
 
 private:
@@ -256,6 +271,7 @@ private:
     QVector<Data::Account>         m_accounts;
     QVector<Data::AccountCategory> m_accountCategories;
     QVector<Data::AccountType>     m_accountTypes;
+    QVector<Data::AssetCategory>   m_assetCategories;
     StatusMessage                  m_status;
 };
 
