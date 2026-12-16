@@ -6,7 +6,9 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QUrl>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QVector>
 #include <QtQml/qqml.h>
 
@@ -50,6 +52,9 @@ class InvestmentsController : public QObject
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
     // The message of the last refused write; empty after a write that worked.
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+    // What the last importHistory() added: "12 operations added, 2 new
+    // assets, 3 already in the account".
+    Q_PROPERTY(QString importResult READ importResult NOTIFY changed)
 
 public:
     explicit InvestmentsController(QObject* parent = nullptr);
@@ -111,6 +116,22 @@ public:
     Q_INVOKABLE [[nodiscard]] QVariantList operations(int assetIndex) const;
     Q_INVOKABLE bool removeOperation(int operationId);
 
+    // ── Bulk import of the history (import/AssetHistoryImport.h) ────────────
+    // The text of a file, for the import dialog (UTF-8, or Latin-1 when the
+    // file is not UTF-8). Empty, with `error`, when the file cannot be read.
+    Q_INVOKABLE QString readHistoryFile(const QUrl& fileUrl);
+    // The preview of the text against the assets of the account:
+    // { error, newCount, duplicateCount, errorCount, newAssets (names),
+    //   rows: [{ line, dateText, asset, kindText, unitsText, priceText,
+    //            feesText, status ("new", "duplicate", "error"), message,
+    //            newAsset }] }
+    Q_INVOKABLE [[nodiscard]] QVariantMap previewHistory(const QString& text) const;
+    // Saves the new rows of the text (one SQL transaction). Refused when a
+    // row has an error or there is no new row. `importResult` then says what
+    // was added.
+    Q_INVOKABLE bool importHistory(const QString& text);
+    [[nodiscard]] QString importResult() const { return m_importResult; }
+
     Q_INVOKABLE void reload();
 
     // A number typed by the user: spaces removed, "," or "." as the decimal
@@ -138,6 +159,7 @@ private:
     QVector<Data::InvestmentAsset> m_assets;
     QString m_currencySymbol;
     QString m_error;
+    QString m_importResult;
 
     QVariantList m_kpis, m_assetRows, m_allocation;
     QVariantList m_timestamps, m_portfolioValues, m_investedValues;

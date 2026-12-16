@@ -53,6 +53,15 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - tools/ui-snapshots: screenshots of every page at 8 window sizes, landscape and portrait, in
   English or French, dark or light, on a virtual screen (Linux), to find the text and the
   controls that a small window cuts
+- Import the history of an investment account (Investments page → **Import the history**): many
+  buys, sells and price updates at once, from rows pasted from a spreadsheet or a CSV file
+  (`date;asset;operation;quantity;unit price;fees;category`, or a first line with the column
+  names in French or English). A preview shows each line as new, already in the account (a
+  second import of the same file adds nothing) or an error (a date or number that is not valid,
+  a sell of more units than held). Import stays off while a line has an error. Unknown names
+  create the assets, and everything is saved in one SQL transaction
+  (`src/import/AssetHistoryImport`, `Database::importAssetOperations()`,
+  `AssetHistoryImportDialog.qml`).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
