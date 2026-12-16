@@ -79,6 +79,20 @@ Item {
             verify(inside(title, confirm), "the title is outside the dialog")
         }
 
+        // A path has no space: WordWrap could not break it, and it went
+        // past the right edge of the dialog.
+        function test_longPathWrapsInsideTheDialog() {
+            const kept = confirm.message
+            confirm.message = "Une copie se trouve dans : C:\\Users\\Nico\\AppData\\Roaming\\DataAnalysis\\"
+                + "FinanceDashboardTest\\financedashboard-before-schema-13-2026-12-16.sqlite"
+            confirm.open()
+            tryVerify(() => confirm.opened, 2000)
+            const text = findChild(confirm.contentItem, "confirmMessage")
+            verify(text !== null)
+            tryVerify(() => text.contentWidth <= text.width + 0.5, 1000, "the path is wider than the dialog")
+            confirm.message = kept
+        }
+
         function test_formDialogScrollsInALowPage() {
             form.open()
             tryVerify(() => form.opened, 2000)

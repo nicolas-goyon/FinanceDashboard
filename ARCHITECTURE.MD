@@ -505,6 +505,8 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
 - A table with columns of fixed width (transactions, investment assets) is in a
   `TableScrollView`. Its width is the larger of the card width and the sum of the columns,
   so a narrow window scrolls the table sideways.
+- A text that can hold a path or a file name (the message of a dialog, the database notice)
+  uses `wrapMode: Text.Wrap`. `Text.WordWrap` cannot break a word with no space.
 - A label of the sidebar wraps (`wrapMode: Text.WordWrap`, two lines at most, then "…" and a
   tool tip with the full text). Keep the labels of the sidebar short: the page title can be
   longer (`i18n`, context `Main`).

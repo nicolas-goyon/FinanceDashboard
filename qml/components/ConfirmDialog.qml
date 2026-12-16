@@ -62,11 +62,13 @@ Popup {
 
             Text {
                 id: messageText
+                objectName: "confirmMessage"
                 // The strip of the scroll bar is always kept: a width that
                 // follows the bar would change the height of the text, and so
                 // the bar (a binding loop).
                 width: messageFlick.width - messageScrollBar.implicitWidth - 4
-                wrapMode: Text.WordWrap
+                // Text.Wrap: a long word (a path, a file name) breaks too.
+                wrapMode: Text.Wrap
                 text: root.message
                 font.pixelSize: 14
                 color: Theme.subtext0

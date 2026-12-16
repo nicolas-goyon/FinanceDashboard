@@ -546,7 +546,9 @@ ApplicationWindow {
             }
             Text {
                 Layout.fillWidth: true
-                wrapMode: Text.WordWrap
+                // Text.Wrap, not WordWrap: the notice has a long path with no
+                // space, which WordWrap cannot break (it went past the dialog).
+                wrapMode: Text.Wrap
                 text: root.databaseNotice
                 font.pixelSize: 14
                 color: Theme.subtext0

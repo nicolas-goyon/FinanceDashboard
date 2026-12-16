@@ -69,9 +69,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
   window (before, on their page, which can be wider than the window, so in a narrow window
   their right side and their buttons were cut) and are never wider or higher than the window
-  (their title wraps, their form or message scrolls, their buttons go to a second line), and
-  the buttons of an investment asset (Buy / Sell, Operations, Rename, Remove) go to a second
-  line in a narrow window instead of leaving the card.
+  (their title wraps, their form or message scrolls, a long path breaks to the next line, as in
+  the notice of a database upgrade, their buttons go to a second line), and the buttons of an
+  investment asset (Buy / Sell, Operations, Rename, Remove) go to a second line in a narrow
+  window instead of leaving the card.
 - Settings: the Language and Theme lists show their value again (they showed an empty field):
   the box takes its index once its list is there.
 - The pages follow a narrow window instead of being cut at the right edge: the buttons of a
