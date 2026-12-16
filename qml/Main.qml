@@ -228,7 +228,9 @@ ApplicationWindow {
     Sidebar {
         id: sidebar
         anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
-        width: 240
+        // 264 px (240 before v0.3.3): with the labels on two lines at most,
+        // no entry of the sidebar is cut.
+        width: 264
         categories: root.categories
         currentViewId: root.currentViewId
         onCategorySelected: (categoryId) => root.currentViewId = categoryId
@@ -268,7 +270,7 @@ ApplicationWindow {
         anchors { top: parent.top; left: sidebarDivider.right; right: parent.right }
         height: UpdateController.bannerVisible && root.currentViewId !== "updates" ? 40 : 0
         visible: height > 0
-        color: UpdateController.installState === "failed" ? Theme.dangerBannerBg : Theme.primaryBg
+        color: UpdateController.installState === "failed" ? Theme.dangerBannerBg : Theme.selectedBg
 
         RowLayout {
             anchors { fill: parent; leftMargin: 20; rightMargin: 12 }
@@ -525,16 +527,18 @@ ApplicationWindow {
     Popup {
         id: databaseNoticePopup
         anchors.centerIn: Overlay.overlay
-        width: 460
+        width: Math.min(460, parent.width - 48)
         padding: 20
         modal: true
 
-        background: Rectangle { color: Theme.mantle; border.color: Theme.surface1; radius: 8 }
+        background: Rectangle { color: Theme.elevatedBg; border.color: Theme.surface1; radius: 8 }
 
         contentItem: ColumnLayout {
             spacing: 14
 
             Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
                 text: qsTr("Database upgraded")
                 font.pixelSize: 19
                 font.bold: true
@@ -542,7 +546,9 @@ ApplicationWindow {
             }
             Text {
                 Layout.fillWidth: true
-                wrapMode: Text.WordWrap
+                // Text.Wrap, not WordWrap: the notice has a long path with no
+                // space, which WordWrap cannot break (it went past the dialog).
+                wrapMode: Text.Wrap
                 text: root.databaseNotice
                 font.pixelSize: 14
                 color: Theme.subtext0

@@ -76,6 +76,7 @@ Item {
 
             Flow {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0 // else the layout keeps it as wide as one line
                 spacing: 14
 
                 Repeater {
@@ -201,9 +202,14 @@ Item {
             }
 
             // ── KPI cards ─────────────────────────────────────────────────────
-            RowLayout {
+            // A grid, not a row (v0.3.3): as many cards on a line as have 200 px
+            // or more, so a narrow window puts them on two lines instead of
+            // cutting their values.
+            GridLayout {
                 Layout.fillWidth: true
-                spacing: 12
+                columns: Math.max(1, Math.min(controller.kpis.length, Math.floor((width + columnSpacing) / (200 + columnSpacing))))
+                columnSpacing: 12
+                rowSpacing: 12
                 Repeater {
                     model: controller.kpis
                     delegate: KpiCard {
@@ -286,7 +292,7 @@ Item {
                             font.pixelSize: 15
                             inputMethodHints: Qt.ImhFormattedNumbersOnly
                             background: Rectangle {
-                                color: Theme.crust
+                                color: Theme.inputBg
                                 radius: 4
                                 border.color: rateField.activeFocus ? Theme.blue : Theme.surface0
                             }
@@ -368,7 +374,7 @@ Item {
         id: newProjectDialog
         dialogTitle: qsTr("New project")
         saveText: qsTr("Create")
-        width: 420
+        preferredWidth: 420
 
         FormRow { id: fName;      label: qsTr("Name");                     labelWidth: 150; placeholderText: qsTr("e.g. House deposit") }
         FormRow { id: fTarget;    label: qsTr("Target amount (€)");        labelWidth: 150; placeholderText: "40000" }

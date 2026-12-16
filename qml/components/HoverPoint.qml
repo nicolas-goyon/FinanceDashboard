@@ -74,7 +74,7 @@ Item {
 
         background: Rectangle {
             radius: 4
-            color: Theme.mantle
+            color: Theme.elevatedBg
             border.color: Theme.surface1
         }
 

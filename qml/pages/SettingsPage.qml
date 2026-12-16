@@ -58,7 +58,10 @@ Item {
                             textRole: "name"
                             valueRole: "code"
                             // Bound to the singleton: it stays right after a change.
-                            currentIndex: indexOfValue(Language.language)
+                            // `count` is read so that the binding runs again once
+                            // the model is there: before, indexOfValue() ran on an
+                            // empty box, gave -1, and the box showed no value.
+                            currentIndex: count > 0 ? indexOfValue(Language.language) : -1
                             onActivated: Language.language = currentValue
                         }
                     }
@@ -105,7 +108,10 @@ Item {
                             textRole: "name"
                             valueRole: "code"
                             // Bound to the singleton: it stays right after a change.
-                            currentIndex: indexOfValue(Appearance.theme)
+                            // `count` is read so that the binding runs again once
+                            // the model is there: before, indexOfValue() ran on an
+                            // empty box, gave -1, and the box showed no value.
+                            currentIndex: count > 0 ? indexOfValue(Appearance.theme) : -1
                             onActivated: Appearance.theme = currentValue
                         }
                     }

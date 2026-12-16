@@ -6,9 +6,10 @@ import FinanceDashboard
 // in the default window (1280 x 780) and its last entries stay visible. A
 // small window shows a scroll bar. Before, each visited category stayed open,
 // and "Updates" and "Settings" went below the bottom edge of the window.
+// A long label wraps to a second line instead of being cut (v0.3.3).
 Item {
     id: root
-    width: 240
+    width: 264
     height: 780
 
     // The shape of the list of Main.qml: 5, 4, 4, 3, 3, 4, 2, 0, 0, 0 actions,
@@ -34,6 +35,17 @@ Item {
         categories: root.makeCategories()
         currentViewId: "cat0"
         onCategorySelected: (categoryId) => sidebar.currentViewId = categoryId
+    }
+
+    // A narrow sidebar with long labels, out of the way of the main one.
+    Sidebar {
+        id: narrow
+        x: root.width + 20
+        width: 200
+        height: 300
+        categories: [{ id: "long", label: "Gestion de la base de données",
+                       actions: [{ id: "longAction", label: "Types et catégories de compte" }] }]
+        currentViewId: "long"
     }
 
     SignalSpy { id: selectedSpy; target: sidebar; signalName: "categorySelected" }
@@ -148,6 +160,21 @@ Item {
             const last = category(9)
             const bottom = last.mapToItem(sidebar, 0, last.height).y
             verify(bottom <= sidebar.height)
+        }
+
+        // "Gestion de la base de données" was cut at the right edge.
+        function test_longLabelsWrapInsteadOfBeingCut() {
+            const header = findChild(narrow, "sidebarCategoryText")
+            const action = findChild(narrow, "sidebarActionText")
+            verify(header !== null && action !== null)
+            tryVerify(() => header.lineCount === 2, 1000, "the category label is on one line")
+            verify(!header.truncated)
+            verify(action.lineCount === 2)
+            verify(!action.truncated)
+            const item = findChild(narrow, "sidebarCategory_long")
+            // The rows grow with their text.
+            tryVerify(() => item.height > 40 + 30)
+            verify(header.width <= item.width)
         }
     }
 }

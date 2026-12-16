@@ -32,7 +32,7 @@ RowLayout {
         color: Theme.text
         font.pixelSize: 15
         background: Rectangle {
-            color: Theme.crust
+            color: Theme.inputBg
             radius: 4
             border.color: field.activeFocus ? Theme.blue : Theme.surface0
         }

@@ -193,7 +193,9 @@ file from the network) and `calc_test` (the calculations behind the texts and ch
 the units, costs and values of the investment assets, the money format and the whole cents of
 `Money`) and `qml_test` (the QML components, with Qt Quick
 Test: a wheel over a wide table scrolls the page, the "＋ New…" row of a drop-down list and its
-dialog, the calendar of a date field) and `translations_test` (every text has a French translation).
+dialog, the calendar of a date field, the sidebar and its long labels, the dialogs in a small
+window, the contrast of the two palettes) and `translations_test` (every text has a French
+translation).
 `cmake --build build --target fd_tests` builds only the tests. The release tools have their own
 tests: `python -m unittest discover -s tools -p "test_*.py"`.
 

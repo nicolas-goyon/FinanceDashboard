@@ -3073,7 +3073,7 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
         <message>
             <source>Livret Ceilings &amp; Goals</source>
-            <translation>Plafonds des livrets et objectifs</translation>
+            <translation>Plafonds et objectifs</translation>
         </message>
         <message>
             <source>Interest Earned</source>
@@ -3089,7 +3089,7 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
         <message>
             <source>Portfolio vs Deposits (P&amp;L)</source>
-            <translation>Portefeuille et versements (plus et moins-values)</translation>
+            <translation>Portefeuille et versements</translation>
         </message>
         <message>
             <source>Asset Allocation</source>
@@ -3125,11 +3125,11 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
         <message>
             <source>Categories &amp; Subcategories</source>
-            <translation>Catégories et sous-catégories</translation>
+            <translation>Catégories</translation>
         </message>
         <message>
             <source>View &amp; Edit Transactions</source>
-            <translation>Voir et modifier les opérations</translation>
+            <translation>Liste des opérations</translation>
         </message>
         <message>
             <source>Internal Transfers</source>
@@ -3137,7 +3137,7 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
         <message>
             <source>Account Management</source>
-            <translation>Gestion des comptes</translation>
+            <translation>Comptes</translation>
         </message>
         <message>
             <source>ADMIN</source>
@@ -3149,11 +3149,11 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
         <message>
             <source>Account types &amp; categories</source>
-            <translation>Types et catégories de compte</translation>
+            <translation>Types et catégories</translation>
         </message>
         <message>
             <source>Database Management</source>
-            <translation>Gestion de la base de données</translation>
+            <translation>Base de données</translation>
         </message>
         <message>
             <source>Updates</source>

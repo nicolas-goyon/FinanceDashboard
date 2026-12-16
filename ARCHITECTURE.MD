@@ -33,8 +33,9 @@ qml/pages/            One file for each page. Display only.
 qml/components/       Shared QML components (ChartCard, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`), dark and light. See
                       § Theme rule.
-qml/components/Sidebar.qml  The sidebar: one category open at a time (the category of the current
-                      view), and a scroll bar in a small window. SidebarCategory.qml is one entry.
+qml/components/Sidebar.qml  The sidebar (264 px): one category open at a time (the category of the
+                      current view), and a scroll bar in a small window. SidebarCategory.qml is one
+                      entry; a long label wraps to two lines instead of being cut.
 qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
                       import review ("＋ New account…" in the target account list) use it.
 qml/components/AddOptionComboBox.qml  A ComboBox with a last row "＋ New…" (see § Drop-down lists).
@@ -455,23 +456,66 @@ when it closes.
   singleton (`src/controllers/ui/Appearance.h`) keeps the choice in QSettings (`ui/theme`) and
   gives `Appearance.dark`. With `system`, it follows `QStyleHints::colorScheme()` while the app
   runs, and is dark when the computer does not say.
-- `Theme.qml` has two palettes: Catppuccin Mocha when `Theme.dark` is true, Catppuccin Latte
-  when it is false. The names are the Mocha names. In light mode each one is its Latte twin
-  (`overlay0` is Latte overlay2, so the secondary text stays readable). Main.qml and
+- `Theme.qml` has two palettes, dark when `Theme.dark` is true and light when it is false
+  (since v0.3.3, Catppuccin Mocha and Latte before). Three planes are clearly apart: the
+  sidebar (`sidebarBg`), the window (`crust`) and the cards (`base`). Dialogs and tooltips use
+  `elevatedBg`, input fields use `inputBg`. Every text colour has 4.5:1 or more on these
+  backgrounds, and `surface1` (strong border) has 3:1 on a card. `tst_theme.qml` checks it.
+- Theme.qml keeps the names of the Catppuccin days (`crust`, `mantle`, `surface0`,
+  `overlay0`…), so the pages did not change. The top of Theme.qml says which role each name
+  has. A fill in the accent colour (primary button) is `accent` with `textOnAccent` on it.
+  `blue` is the accent as a text or a line. A new property must not start with `on` + a capital letter:
+  QML reads it as a signal handler (`onAccent` is the handler of `accent`). Main.qml and
   StartupErrorWindow.qml bind `Theme.dark` to `Appearance.dark` with a `Binding`. Theme.qml
   does not read `Appearance` itself: the QML tests load the components without the C++ types.
 - A change of theme repaints the app at once: every `Theme.<name>` is a binding. A `Canvas`
   that paints with Theme colours must call `requestPaint()` on `Theme.darkChanged`
   (MoneyFlow.qml does).
-- The colours that C++ gives (categories, accounts, KPI values) are Mocha colours. Show them
-  through `Theme.adapt(color)`: in light mode a Mocha colour becomes its Latte twin, and any
-  other colour (a colour that the user chose) stays as it is. The database keeps the Mocha
-  colour.
+- The colours that C++ gives (categories, accounts, KPI values) are Catppuccin Mocha colours.
+  Show them through `Theme.adapt(color)`: each Mocha colour becomes its twin of the current
+  palette (`darkOf`, `lightOf`). The main hues (blue, green, yellow, red, mauve, teal, pink)
+  take the colours of the palette. The others keep their Catppuccin hue, darker in light mode
+  so that they read on white (3.3:1 or more). Any other colour (a colour that the user chose)
+  stays as it is. The database keeps the Mocha colour: no migration.
 - A chart takes `colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark :
   GraphsTheme.ColorScheme.Light`. A pie slice gets its colour in a `fill()` function, so the
   pie takes the new theme when the page reads its data again (at the next show).
 - A colour that must contrast with the theme (text on a swatch, ColorComboBox) picks it with
   `Theme.dark`: `Theme.crust` is the dark colour in the dark theme only.
+
+## Overflow rule
+
+Nothing goes past the edge of its box, in any window size (v0.3.3).
+
+- A dialog (`FormDialog`, `ConfirmDialog` and the dialogs built on them) is on the window
+  (`parent: Overlay.overlay`), not on its page: a page can be wider than the window. It takes
+  `preferredWidth`, not `width`. Its width is `preferredWidth` but at most the window minus
+  48 px, and its height is at most the window minus 48 px. The title wraps. The body (the form,
+  the message) scrolls in a `Flickable` when the dialog is at its maximum height. The title
+  and the buttons stay in view. A custom `Popup` also takes `parent: Overlay.overlay`, and
+  `Math.min(<size>, parent.width - 48)` and the same for the height.
+- A row of buttons that can be wider than its box is a `Flow`, not a `RowLayout`, so that
+  the buttons go to a second line. In a layout, give the `Flow` `Layout.fillWidth: true` and
+  `Layout.minimumWidth: 0` (or a small minimum): without it the layout keeps the Flow as wide
+  as all its buttons on one line. `layoutDirection: Qt.RightToLeft` keeps the buttons at the
+  right edge (list them from right to left).
+- `PageHeader` puts its trailing items (buttons, lists) in a `Flow`. When the title and the
+  items do not fit on one line, the items go under the title. Give a trailing item `width`,
+  not `Layout.preferredWidth`: a `Flow` does not read the `Layout` properties.
+- A row of KPI cards is a `GridLayout` whose `columns` follow the width (200 px or more for
+  each card). `KpiCard` wraps its label and its sub-line, and the value gets a smaller font,
+  down to 14 px.
+- A table with columns of fixed width (transactions, investment assets) is in a
+  `TableScrollView`. Its width is the larger of the card width and the sum of the columns,
+  so a narrow window scrolls the table sideways.
+- A text that can hold a path or a file name (the message of a dialog, the database notice)
+  uses `wrapMode: Text.Wrap`. `Text.WordWrap` cannot break a word with no space.
+- A label of the sidebar wraps (`wrapMode: Text.WordWrap`, two lines at most, then "…" and a
+  tool tip with the full text). Keep the labels of the sidebar short: the page title can be
+  longer (`i18n`, context `Main`).
+- A strip for a scroll bar that changes the width of wrapped text makes a binding loop
+  (width → height → scroll bar → width): keep the strip always (`scrollBar.implicitWidth`).
+- `tst_dialogs.qml` and `tst_sidebar.qml` check it.
 
 ## Network rule
 

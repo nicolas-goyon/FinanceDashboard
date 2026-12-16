@@ -305,7 +305,7 @@ Item {
                 onBackClicked: page.closeRequested()
 
                 ComboBox {
-                    Layout.preferredWidth: 240
+                    width: 240
                     model: AccountController.accounts
                     textRole: "name"
                     currentIndex: page.selectedAccountIndex

@@ -57,7 +57,7 @@ RowLayout {
         color: Theme.text
         font.pixelSize: 15
         background: Rectangle {
-            color: Theme.crust
+            color: Theme.inputBg
             radius: 4
             border.color: dateInput.activeFocus ? Theme.blue : Theme.surface0
         }
@@ -70,7 +70,7 @@ RowLayout {
         Layout.preferredWidth: dateInput.implicitHeight
         Layout.preferredHeight: dateInput.implicitHeight
         radius: 4
-        color: buttonHover.hovered || picker.visible ? Theme.surfaceHover : Theme.crust
+        color: buttonHover.hovered || picker.visible ? Theme.surfaceHover : Theme.inputBg
         border.color: picker.visible ? Theme.blue : Theme.surface0
 
         Accessible.role: Accessible.Button
@@ -131,7 +131,7 @@ RowLayout {
             showMonth(p ? p.year : today.getFullYear(), p ? p.month : today.getMonth())
         }
 
-        background: Rectangle { color: Theme.mantle; border.color: Theme.surface1; radius: 8 }
+        background: Rectangle { color: Theme.elevatedBg; border.color: Theme.surface1; radius: 8 }
 
         contentItem: ColumnLayout {
             spacing: 8

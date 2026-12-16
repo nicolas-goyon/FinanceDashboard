@@ -96,6 +96,7 @@ Item {
 
                     Flow {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0 // else the layout keeps it as wide as one line
                         spacing: 10
 
                         Repeater {
@@ -154,6 +155,7 @@ Item {
 
                     Flow {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0 // else the layout keeps it as wide as one line
                         spacing: 10
 
                         Repeater {
@@ -327,7 +329,7 @@ Item {
         id: typeDialog
         dialogTitle: typeDialog.editIndex < 0 ? qsTr("New account type") : qsTr("Edit account type")
         saveText: typeDialog.editIndex < 0 ? qsTr("Add") : qsTr("Save")
-        width: 360
+        preferredWidth: 360
 
         property int editIndex: -1
 

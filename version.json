@@ -22,12 +22,38 @@
           ]
         },
         {
+          "name": "Changed",
+          "groups": [
+            {
+              "title": null,
+              "entries": [
+                "A new look for the dark and the light theme: the sidebar, the window and the cards are clearly apart (three planes), the borders and the secondary text have enough contrast (4.5:1 for every text, 3:1 for the borders of inputs and buttons, checked by tst_theme.qml), and the primary buttons are filled with the accent colour. The palette was designed without the old one in view; it replaces Catppuccin Mocha and Latte. The colours of the categories stay in the database as they are: Theme.adapt() shows each one as its twin of the new palette, in the dark theme too.",
+                "The sidebar is 264 px wide and a long label wraps to a second line instead of being cut (\"Types et catégories de compte\", \"Gestion de la base de données\"). Shorter French labels in the sidebar: Comptes, Types et catégories, Base de données, Catégories, Liste des opérations, Portefeuille et versements, Plafonds et objectifs. The current entry has a coloured background, and the actions of an open category hang from a thin line."
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Fixed",
+          "groups": [
+            {
+              "title": null,
+              "entries": [
+                "Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the window (before, on their page, which can be wider than the window, so in a narrow window their right side and their buttons were cut) and are never wider or higher than the window (their title wraps, their form or message scrolls, a long path breaks to the next line, as in the notice of a database upgrade, their buttons go to a second line), and the buttons of an investment asset (Buy / Sell, Operations, Rename, Remove) go to a second line in a narrow window instead of leaving the card.",
+                "Settings: the Language and Theme lists show their value again (they showed an empty field): the box takes its index once its list is there.",
+                "The pages follow a narrow window instead of being cut at the right edge: the buttons of a page header go under the title (Investments, Account types and categories, Transactions), the KPI cards go to a second line and their values get a smaller font (Overview, Investments, Savings, Projects), the table of investment assets scrolls sideways, and on Manage Accounts the badges of an account and the \"Add checkpoint\" button stay in the card."
+              ]
+            }
+          ]
+        },
+        {
           "name": "Docs",
           "groups": [
             {
               "title": null,
               "entries": [
-                "ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is."
+                "ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.",
+                "ARCHITECTURE.MD: the new palette and the roles of the Theme names (§ Theme rule), and a new § Overflow rule for dialogs, rows of buttons and sidebar labels."
               ]
             }
           ]

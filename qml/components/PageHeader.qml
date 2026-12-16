@@ -10,10 +10,18 @@ import QtQuick.Layouts
 // drilling into a sidebar action (Categories/Accounts/AccountTypes/Import/
 // AccountTransactions); left false on top-level category pages and the 5
 // mock analytics pages.
-RowLayout {
+//
+// A narrow page (v0.3.3): the title wraps, and when the title and the
+// trailing content do not fit side by side, the trailing content goes under
+// the title, in a Flow that wraps its items. Before, the buttons went past
+// the right edge of the window. A trailing item is in a Flow, not a layout:
+// give it `width`, not `Layout.preferredWidth`.
+GridLayout {
     id: root
     Layout.fillWidth: true
-    spacing: 12
+    columns: root.stacked ? 1 : 2
+    columnSpacing: 12
+    rowSpacing: 8
 
     property bool showBack: false
     property string title: ""
@@ -22,38 +30,68 @@ RowLayout {
 
     signal backClicked()
 
-    Rectangle {
-        visible: root.showBack
-        width: 26; height: 26; radius: 4
-        color: backHover.hovered ? Theme.mantle : "transparent"
-        Text {
-            anchors.centerIn: parent
-            text: "←"
-            font.pixelSize: 19
-            color: Theme.blue
+    // The width of the trailing items on one line.
+    readonly property real trailingWidth: {
+        let w = 0
+        let n = 0
+        for (let i = 0; i < trailingRow.children.length; ++i) {
+            const child = trailingRow.children[i]
+            if (!child.visible)
+                continue
+            w += child.width
+            ++n
         }
-        HoverHandler { id: backHover }
-        TapHandler { onTapped: root.backClicked() }
+        return n > 0 ? w + trailingRow.spacing * (n - 1) : 0
     }
-
-    Text {
-        text: root.title
-        font.pixelSize: 23
-        font.bold: true
-        color: Theme.text
-    }
-
-    Text {
-        visible: root.mock
-        text: qsTr("[MOCK]")
-        font.pixelSize: 14
-        color: Theme.red
-    }
-
-    Item { Layout.fillWidth: true }
+    // True when the title and the trailing items do not fit on one line.
+    readonly property bool stacked: titleRow.implicitWidth + root.columnSpacing + root.trailingWidth > root.width
 
     RowLayout {
+        id: titleRow
+        Layout.fillWidth: true
+        spacing: 12
+
+        Rectangle {
+            visible: root.showBack
+            Layout.alignment: Qt.AlignTop
+            width: 26; height: 26; radius: 4
+            color: backHover.hovered ? Theme.surfaceHover : "transparent"
+            Text {
+                anchors.centerIn: parent
+                text: "←"
+                font.pixelSize: 19
+                color: Theme.blue
+            }
+            HoverHandler { id: backHover }
+            TapHandler { onTapped: root.backClicked() }
+        }
+
+        Text {
+            objectName: "pageHeaderTitle"
+            Layout.fillWidth: true
+            text: root.title
+            wrapMode: Text.WordWrap
+            font.pixelSize: 23
+            font.bold: true
+            color: Theme.text
+        }
+
+        Text {
+            visible: root.mock
+            text: qsTr("[MOCK]")
+            font.pixelSize: 14
+            color: Theme.red
+        }
+    }
+
+    Flow {
         id: trailingRow
+        objectName: "pageHeaderTrailing"
+        visible: root.trailingWidth > 0
+        Layout.alignment: root.stacked ? Qt.AlignLeft : (Qt.AlignRight | Qt.AlignVCenter)
+        Layout.fillWidth: root.stacked
+        Layout.minimumWidth: 0
+        Layout.preferredWidth: root.stacked ? -1 : root.trailingWidth
         spacing: 12
     }
 }

@@ -11,10 +11,22 @@ import QtQuick.Layouts
 // `saveClicked()` so the caller can validate first and decide whether to
 // actually close (matches every existing dialog's "trim, bail out on empty,
 // otherwise call the controller and close" pattern).
+//
+// Never wider or higher than the window (v0.3.3): the width is
+// `preferredWidth` (set it instead of `width`) but at most the window width
+// minus 48 px, the title wraps, the form scrolls when the dialog is higher
+// than the window minus 48 px (the title and the buttons stay in view), and the
+// buttons go to a second line when they do not fit side by side.
 Popup {
     id: root
+    // On the window, not on the page that declares it: a page wider than the
+    // window (a wide table) put the dialog, and its buttons, past the right
+    // edge of a narrow window.
+    parent: Overlay.overlay
     anchors.centerIn: parent
-    width: 380
+    property real preferredWidth: 380
+    width: Math.min(root.preferredWidth, root.parent ? root.parent.width - 48 : root.preferredWidth)
+    height: Math.min(root.implicitHeight, root.parent ? root.parent.height - 48 : root.implicitHeight)
     padding: 20
     modal: true
 
@@ -26,34 +38,64 @@ Popup {
 
     signal saveClicked()
 
-    background: Rectangle { color: Theme.mantle; border.color: Theme.surface1; radius: 8 }
+    background: Rectangle { color: Theme.elevatedBg; border.color: Theme.surface1; radius: 8 }
 
     contentItem: ColumnLayout {
         spacing: 14
 
         Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
             text: root.dialogTitle
             font.pixelSize: 19
             font.bold: true
             color: Theme.text
         }
 
-        ColumnLayout {
-            id: formColumn
+        // The form. It scrolls when the dialog is at its maximum height.
+        Flickable {
+            id: formFlick
+            objectName: "formDialogFlickable"
             Layout.fillWidth: true
-            spacing: 14
+            Layout.fillHeight: true
+            Layout.preferredHeight: formColumn.implicitHeight
+            contentHeight: formColumn.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+
+            ScrollBar.vertical: ScrollBar {
+                id: formScrollBar
+                policy: formFlick.contentHeight > formFlick.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+            }
+
+            ColumnLayout {
+                id: formColumn
+                // The scroll bar has its own strip, always kept: it does not
+                // cover the fields, and a width that followed the bar would
+                // change the height of wrapped texts, and so the bar (a
+                // binding loop).
+                width: formFlick.width - formScrollBar.implicitWidth - 4
+                spacing: 14
+            }
         }
 
-        RowLayout {
+        // Right to left: Save at the right edge, Cancel before it. A narrow
+        // dialog puts Cancel on a second line instead of past the border.
+        Flow {
+            Layout.fillWidth: true
+            // Without it the layout keeps the Flow as wide as all its
+            // buttons on one line, and nothing wraps.
+            Layout.minimumWidth: 0
             Layout.topMargin: 6
-            Item { Layout.fillWidth: true }
-            PillButton { text: qsTr("Cancel"); variant: "neutral"; onClicked: root.close() }
+            layoutDirection: Qt.RightToLeft
+            spacing: 8
             PillButton {
                 text: root.saveText
                 variant: "primary"
                 enabled: root.saveEnabled
                 onClicked: root.saveClicked()
             }
+            PillButton { text: qsTr("Cancel"); variant: "neutral"; onClicked: root.close() }
         }
     }
 }

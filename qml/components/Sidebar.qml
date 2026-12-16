@@ -34,7 +34,7 @@ Rectangle {
     // A click on an action of a category.
     signal actionTriggered(string actionId)
 
-    color: Theme.mantle
+    color: Theme.sidebarBg
 
     // True when `viewId` is the page of this category or one of its actions.
     function categoryHolds(category, viewId) {

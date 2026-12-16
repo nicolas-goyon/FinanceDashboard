@@ -23,7 +23,7 @@ Rectangle {
 
     readonly property color restingTextColor: root.variant === "danger" ? Theme.overlay0 : root.textColor
     readonly property color activeTextColor: root.variant === "danger" ? Theme.red : root.textColor
-    readonly property color hoverBg: root.variant === "danger" ? Theme.dangerBg : Theme.base
+    readonly property color hoverBg: root.variant === "danger" ? Theme.dangerBg : Theme.surfaceHover
     readonly property color hoverBorderColor: root.variant === "danger" ? Theme.red : Theme.surface0
 
     implicitWidth: label.implicitWidth + root.horizontalPadding * 2

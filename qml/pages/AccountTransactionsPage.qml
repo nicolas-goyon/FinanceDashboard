@@ -93,14 +93,15 @@ Item {
                 // doc comment above for why plain ComboBox + onActivated is
                 // safe here.
                 ComboBox {
-                    Layout.preferredWidth: 240
+                    id: accountPicker
+                    width: 240
                     model: AccountController.accounts
                     textRole: "name"
                     currentIndex: page.selectedAccountIndex
                     onActivated: page.selectedAccountIndex = currentIndex
                 }
 
-                Text { text: qsTr("%1 row(s)").arg(page.rows.length); font.pixelSize: 14; color: Theme.overlay0 }
+                Text { height: accountPicker.height; verticalAlignment: Text.AlignVCenter; text: qsTr("%1 row(s)").arg(page.rows.length); font.pixelSize: 14; color: Theme.overlay0 }
             }
 
             Text {
@@ -303,16 +304,17 @@ Item {
     // (TextEdit.selectByMouse) so the raw bank description can be copy-pasted.
     Popup {
         id: descriptionPopup
+        parent: Overlay.overlay // centred on the window (see FormDialog.qml)
         anchors.centerIn: parent
-        width: 480
-        height: 280
+        width: Math.min(480, parent.width - 48)
+        height: Math.min(280, parent.height - 48)
         padding: 16
         modal: true
 
         property string descriptionText: ""
 
         background: Rectangle {
-            color: Theme.mantle
+            color: Theme.elevatedBg
             border.color: Theme.surface1
             radius: 8
         }
@@ -371,7 +373,7 @@ Item {
         id: editDialog
         dialogTitle: qsTr("Edit transaction")
         saveText: qsTr("Save")
-        width: 460
+        preferredWidth: 460
 
         property int transactionId: -1
         property bool wasTransfer: false
