@@ -273,6 +273,8 @@ qt_add_qml_module(FinanceDashboard
         qml/StartupErrorWindow.qml
         qml/components/KpiCard.qml
         qml/components/ChartCard.qml
+        qml/components/ChartTheme.qml
+        qml/components/DonutChart.qml
         qml/components/HoverPoint.qml
         qml/components/HoverBar.qml
         qml/components/MoneyFlow.qml

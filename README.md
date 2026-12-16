@@ -314,3 +314,5 @@ python tools/ste-lint/ste-lint.py README.md
 Chart patterns come from [QtGraphsExamples](https://github.com/nicolas-goyon/QtGraphsExamples)
 — always check that project and https://doc.qt.io/qt-6/qtgraphs-index.html before adding a new
 chart property.
+A new chart takes `theme: ChartTheme {}`, and a pie is a `DonutChart`: see ARCHITECTURE.MD
+§ Charts → Chart style.

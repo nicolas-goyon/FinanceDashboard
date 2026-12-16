@@ -19,8 +19,6 @@ Item {
         onChanged: page.fill()
     }
 
-    // The colours of the slices of the allocation donut, in turn.
-    readonly property var slicePalette: [Theme.blue, Theme.mauve, Theme.peach, Theme.green, Theme.yellow, Theme.red]
     // The asset whose operations are shown (-1: none).
     property int openAssetIndex: -1
     // The message of an action of the table that failed (remove an operation).
@@ -46,6 +44,16 @@ Item {
         return tone > 0 ? Theme.green : (tone < 0 ? Theme.red : Theme.text)
     }
 
+    // One value a month from the gains (0 or more) and the losses (0 or
+    // less) of the controller: one bar a month, coloured by its sign
+    // (HoverBar.colorBySign).
+    function signedValues(gains, losses) {
+        var values = []
+        for (var i = 0; i < gains.length; i++)
+            values.push(gains[i] + (i < losses.length ? losses[i] : 0))
+        return values
+    }
+
     function fill() {
         valueLine.clear()
         investedLine.clear()
@@ -57,20 +65,15 @@ Item {
             investedLine.append(t[i], d[i])
         }
 
-        allocationSeries.clear()
+        // The slices take the colours of the donut palette, in turn.
         var a = controller.allocation
-        for (var j = 0; j < a.length; j++) {
-            var slice = allocationSeries.append(a[j].label, a[j].value)
-            slice.color = page.slicePalette[j % page.slicePalette.length]
-            // Without it, the slice gets the outline colour of the theme (#71).
-            slice.borderColor = slice.color
-            slice.labelVisible = true
-        }
-        allocInfo.text = qsTr("Click a slice for details")
+        var items = []
+        for (var j = 0; j < a.length; j++)
+            items.push({ label: a[j].label, value: a[j].value })
+        allocation.setSlices(items)
 
         perfAxis.categories = controller.monthLabels
-        gainSet.values = controller.perfGains
-        lossSet.values = controller.perfLosses
+        perfSet.values = page.signedValues(controller.perfGains, controller.perfLosses)
     }
 
     Component.onCompleted: page.fill()
@@ -445,12 +448,11 @@ Item {
 
                 GraphsView {
                     anchors.fill: parent
-                    theme: GraphsTheme {
-                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
-                        plotAreaBackgroundVisible: true
-                    }
+                    theme: ChartTheme {}
 
                     axisX: DateTimeAxis {
+                        gridVisible: false
+                        subGridVisible: false
                         min: new Date(controller.minTimeMs)
                         max: new Date(controller.maxTimeMs)
                         // Month names in the language of the app (DateAxisLabel).
@@ -458,6 +460,8 @@ Item {
                         labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
                     }
                     axisY: ValueAxis {
+                        subGridVisible: false
+                        lineVisible: false
                         min: 0
                         max: controller.valueMax
                         labelFormat: "%.0f"
@@ -468,7 +472,7 @@ Item {
                         id: valueLine
                         name: qsTr("Value")
                         color: Theme.blue
-                        width: 2.5
+                        width: 2
                         pointDelegate: Component {
                             HoverPoint { seriesName: qsTr("Value"); suffix: " " + controller.currencySymbol }
                         }
@@ -477,7 +481,7 @@ Item {
                         id: investedLine
                         name: qsTr("Money invested")
                         color: Theme.overlay0
-                        width: 2
+                        width: 1.5
                         pointDelegate: Component {
                             HoverPoint { seriesName: qsTr("Money invested"); suffix: " " + controller.currencySymbol }
                         }
@@ -497,34 +501,11 @@ Item {
                     implicitHeight: 320
                     title: qsTr("Allocation by asset — click a slice")
 
-                    ColumnLayout {
+                    // Filled by page.fill().
+                    DonutChart {
+                        id: allocation
                         anchors.fill: parent
-                        spacing: 4
-
-                        GraphsView {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
-
-                            PieSeries {
-                                id: allocationSeries
-                                // Without it the renderer emits no clicked signal (default false).
-                                selectable: true
-                                pieSize: 0.75
-                                holeSize: 0.42
-                                onClicked: (slice) => {
-                                    allocInfo.text = slice.label + "  —  "
-                                        + Math.round(slice.percentage * 100) + " %"
-                                }
-                            }
-                        }
-                        Text {
-                            id: allocInfo
-                            Layout.alignment: Qt.AlignHCenter
-                            text: qsTr("Click a slice for details")
-                            font.pixelSize: 14
-                            color: Theme.overlay0
-                        }
+                        suffix: " " + controller.currencySymbol
                     }
                 }
 
@@ -536,28 +517,25 @@ Item {
 
                     GraphsView {
                         anchors.fill: parent
-                        theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
+                        theme: ChartTheme {}
 
                         axisY: ValueAxis {
+                            subGridVisible: false
+                            lineVisible: false
                             min: controller.perfMin
                             max: controller.perfMax
                             labelFormat: "%.1f %%"
                         }
 
                         BarSeries {
-                            barDelegate: Component { HoverBar { suffix: " %"; decimals: 1 } }
+                            barDelegate: Component { HoverBar { suffix: " %"; decimals: 1; colorBySign: true } }
 
                             // Filled by page.fill().
-                            axisX: BarCategoryAxis { id: perfAxis }
+                            axisX: BarCategoryAxis { id: perfAxis; gridVisible: false; subGridVisible: false }
                             BarSet {
-                                id: gainSet
-                                label: qsTr("Gain")
+                                id: perfSet
+                                label: qsTr("Performance")
                                 color: Theme.green
-                            }
-                            BarSet {
-                                id: lossSet
-                                label: qsTr("Loss")
-                                color: Theme.red
                             }
                         }
                     }

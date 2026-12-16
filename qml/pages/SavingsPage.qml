@@ -100,12 +100,11 @@ Item {
 
                 GraphsView {
                     anchors.fill: parent
-                    theme: GraphsTheme {
-                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
-                        plotAreaBackgroundVisible: true
-                    }
+                    theme: ChartTheme {}
 
                     axisX: DateTimeAxis {
+                        gridVisible: false
+                        subGridVisible: false
                         min: new Date(controller.minTimeMs)
                         max: new Date(controller.maxTimeMs)
                         // Month names in the language of the app (DateAxisLabel).
@@ -113,6 +112,8 @@ Item {
                         labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
                     }
                     axisY: ValueAxis {
+                        subGridVisible: false
+                        lineVisible: false
                         min: 0
                         max: controller.balanceMax
                         labelFormat: "%.0f"
@@ -219,9 +220,11 @@ Item {
 
                 GraphsView {
                     anchors.fill: parent
-                    theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
+                    theme: ChartTheme {}
 
                     axisY: ValueAxis {
+                        subGridVisible: false
+                        lineVisible: false
                         min: 0
                         max: controller.interestMax
                         labelFormat: "%.0f"
@@ -231,7 +234,7 @@ Item {
                         barDelegate: Component { HoverBar {} }
 
                         // Filled by page.fill().
-                        axisX: BarCategoryAxis { id: yearAxis }
+                        axisX: BarCategoryAxis { id: yearAxis; gridVisible: false; subGridVisible: false }
                         BarSet { id: interest0; label: page.slotName(0); color: page.slotColor(0) }
                         BarSet { id: interest1; label: page.slotName(1); color: page.slotColor(1) }
                         BarSet { id: interest2; label: page.slotName(2); color: page.slotColor(2) }

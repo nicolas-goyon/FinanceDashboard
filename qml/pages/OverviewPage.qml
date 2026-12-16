@@ -29,6 +29,16 @@ Item {
     property var savingsOwn: []
     property var tradingOwn: []
 
+    // One value a month from the gains (0 or more) and the losses (0 or
+    // less) of the controller: one bar a month, coloured by its sign
+    // (HoverBar.colorBySign).
+    function signedValues(gains, losses) {
+        var values = []
+        for (var i = 0; i < gains.length; i++)
+            values.push(gains[i] + (i < losses.length ? losses[i] : 0))
+        return values
+    }
+
     // Fills the series from the controller. Also after a reload: the series
     // are cleared first.
     function fill() {
@@ -58,19 +68,9 @@ Item {
         savingsOwn = own2
         tradingOwn = own3
 
-        allocationSeries.clear()
-        var a = controller.allocation
-        for (var j = 0; j < a.length; j++) {
-            var slice = allocationSeries.append(a[j].label, a[j].value)
-            slice.color = Theme.adapt(a[j].color)
-            // Without it, the slice gets the outline colour of the theme (#71).
-            slice.borderColor = slice.color
-            slice.labelVisible = true
-        }
-        allocationInfo.text = qsTr("Click a slice for details")
+        allocation.setSlices(controller.allocation)
         monthAxis.categories = controller.monthLabels
-        gainSet.values = controller.netGains
-        lossSet.values = controller.netLosses
+        changeSet.values = page.signedValues(controller.netGains, controller.netLosses)
     }
 
     // Hover-carrier lines are children of the GraphsView: they complete before
@@ -136,12 +136,11 @@ Item {
                 GraphsView {
                     anchors.fill: parent
 
-                    theme: GraphsTheme {
-                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
-                        plotAreaBackgroundVisible: true
-                    }
+                    theme: ChartTheme {}
 
                     axisX: DateTimeAxis {
+                        gridVisible: false
+                        subGridVisible: false
                         min: new Date(controller.minTimeMs)
                         max: new Date(controller.maxTimeMs)
                         // Month names in the language of the app (DateAxisLabel).
@@ -149,6 +148,8 @@ Item {
                         labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
                     }
                     axisY: ValueAxis {
+                        subGridVisible: false
+                        lineVisible: false
                         min: controller.minTotal
                         max: controller.maxTotal
                         labelFormat: "%.0f"
@@ -233,36 +234,11 @@ Item {
                     implicitHeight: 320
                     title: qsTr("Current allocation — click a slice for details")
 
-                    ColumnLayout {
+                    // Filled by page.fill(): label, value and colour of each
+                    // slice (controller.allocation).
+                    DonutChart {
+                        id: allocation
                         anchors.fill: parent
-                        spacing: 4
-
-                        GraphsView {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
-
-                            PieSeries {
-                                id: allocationSeries
-                                // Without it the renderer emits no clicked signal (default false).
-                                selectable: true
-                                pieSize: 0.75
-                                holeSize: 0.42
-                                // Filled by page.fill().
-                                onClicked: (slice) => {
-                                    allocationInfo.text = slice.label + "  —  "
-                                        + slice.value.toLocaleString(Qt.locale("fr-FR"), 'f', 0)
-                                        + " €  (" + Math.round(slice.percentage * 100) + " %)"
-                                }
-                            }
-                        }
-                        Text {
-                            id: allocationInfo
-                            Layout.alignment: Qt.AlignHCenter
-                            text: qsTr("Click a slice for details")
-                            font.pixelSize: 14
-                            color: Theme.overlay0
-                        }
                     }
                 }
 
@@ -274,28 +250,25 @@ Item {
 
                     GraphsView {
                         anchors.fill: parent
-                        theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
+                        theme: ChartTheme {}
 
                         axisY: ValueAxis {
+                            subGridVisible: false
+                            lineVisible: false
                             min: controller.netChangeMin
                             max: controller.netChangeMax
                             labelFormat: "%.0f"
                         }
 
                         BarSeries {
-                            barDelegate: Component { HoverBar {} }
+                            barDelegate: Component { HoverBar { colorBySign: true } }
 
                             // Filled by page.fill().
-                            axisX: BarCategoryAxis { id: monthAxis }
+                            axisX: BarCategoryAxis { id: monthAxis; gridVisible: false; subGridVisible: false }
                             BarSet {
-                                id: gainSet
-                                label: qsTr("Gain")
+                                id: changeSet
+                                label: qsTr("Change")
                                 color: Theme.green
-                            }
-                            BarSet {
-                                id: lossSet
-                                label: qsTr("Loss")
-                                color: Theme.red
                             }
                         }
                     }

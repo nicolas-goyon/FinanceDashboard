@@ -19,6 +19,9 @@ Rectangle {
 
         Text {
             visible: root.title.length > 0
+            // Elided: a long title made the card content wider than the card.
+            Layout.fillWidth: true
+            elide: Text.ElideRight
             text: root.title
             font.pixelSize: 16
             font.bold: true

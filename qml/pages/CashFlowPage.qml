@@ -110,9 +110,11 @@ Item {
 
                 GraphsView {
                     anchors.fill: parent
-                    theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
+                    theme: ChartTheme {}
 
                     axisY: ValueAxis {
+                        subGridVisible: false
+                        lineVisible: false
                         min: 0
                         max: controller.barsMax
                         labelFormat: "%.0f"
@@ -122,7 +124,7 @@ Item {
                         barDelegate: Component { HoverBar {} }
 
                         // Filled by page.fill().
-                        axisX: BarCategoryAxis { id: monthAxis }
+                        axisX: BarCategoryAxis { id: monthAxis; gridVisible: false; subGridVisible: false }
                         BarSet {
                             id: incomeSet
                             label: qsTr("Income")
@@ -145,12 +147,11 @@ Item {
 
                 GraphsView {
                     anchors.fill: parent
-                    theme: GraphsTheme {
-                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
-                        plotAreaBackgroundVisible: true
-                    }
+                    theme: ChartTheme {}
 
                     axisX: DateTimeAxis {
+                        gridVisible: false
+                        subGridVisible: false
                         min: new Date(controller.minTimeMs)
                         max: new Date(controller.maxTimeMs)
                         // Month names in the language of the app (DateAxisLabel).
@@ -158,6 +159,8 @@ Item {
                         labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
                     }
                     axisY: ValueAxis {
+                        subGridVisible: false
+                        lineVisible: false
                         min: 0
                         max: controller.barsMax
                         labelFormat: "%.0f"
@@ -190,53 +193,16 @@ Item {
                     implicitHeight: 360
                     title: qsTr("Spending by category — %1 — click a slice").arg(page.selectedMonthLabel)
 
-                    ColumnLayout {
+                    // label, value and colour of each slice: controller.monthSlices.
+                    DonutChart {
+                        id: categoryDonut
                         anchors.fill: parent
-                        spacing: 4
 
-                        GraphsView {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
+                        function rebuild() { categoryDonut.setSlices(controller.monthSlices) }
 
-                            PieSeries {
-                                id: categoryDonut
-                                // Without it the renderer emits no clicked signal (default false).
-                                selectable: true
-                                pieSize: 0.75
-                                holeSize: 0.42
-
-                                function rebuild() {
-                                    clear()
-                                    sliceInfo.text = qsTr("Click a slice for details")
-                                    var s = controller.monthSlices
-                                    for (var i = 0; i < s.length; i++) {
-                                        var slice = append(s[i].label, s[i].value)
-                                        slice.color = Theme.adapt(s[i].color)
-                                        // Without it, the slice gets the outline colour of the theme (#71).
-                                        slice.borderColor = slice.color
-                                        slice.labelVisible = true
-                                    }
-                                }
-
-                                onClicked: (slice) => {
-                                    sliceInfo.text = slice.label + "  —  "
-                                        + slice.value.toLocaleString(Qt.locale("fr-FR"), 'f', 0)
-                                        + " €  (" + Math.round(slice.percentage * 100) + " %)"
-                                }
-                            }
-
-                            Connections {
-                                target: controller
-                                function onMonthChanged() { categoryDonut.rebuild() }
-                            }
-                        }
-                        Text {
-                            id: sliceInfo
-                            Layout.alignment: Qt.AlignHCenter
-                            text: qsTr("Click a slice for details")
-                            font.pixelSize: 14
-                            color: Theme.overlay0
+                        Connections {
+                            target: controller
+                            function onMonthChanged() { categoryDonut.rebuild() }
                         }
                     }
                 }
@@ -295,9 +261,11 @@ Item {
 
                 GraphsView {
                     anchors.fill: parent
-                    theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
+                    theme: ChartTheme {}
 
                     axisY: ValueAxis {
+                        subGridVisible: false
+                        lineVisible: false
                         min: 0
                         max: controller.stackedMax
                         labelFormat: "%.0f"
@@ -314,7 +282,7 @@ Item {
                         barDelegate: Component { HoverBar {} }
 
                         // Filled by page.fill().
-                        axisX: BarCategoryAxis { id: stackedAxis }
+                        axisX: BarCategoryAxis { id: stackedAxis; gridVisible: false; subGridVisible: false }
 
                         BarSet { id: stacked0; label: page.categoryName(0); color: page.categoryColor(0) }
                         BarSet { id: stacked1; label: page.categoryName(1); color: page.categoryColor(1) }
