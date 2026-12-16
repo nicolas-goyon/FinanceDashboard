@@ -11,10 +11,14 @@ import QtQuick.Layouts
 // a per-call override rather than being hard-coded red.
 //
 // Same limits as FormDialog (v0.3.3): `preferredWidth` (set it instead of
-// `width`) but never wider or higher than the page minus 48 px, a title that
+// `width`) but never wider or higher than the window minus 48 px, a title that
 // wraps, a message that scrolls, buttons that go to a second line.
 Popup {
     id: root
+    // On the window, not on the page that declares it: a page wider than the
+    // window (a wide table) put the dialog, and its buttons, past the right
+    // edge of a narrow window.
+    parent: Overlay.overlay
     anchors.centerIn: parent
     property real preferredWidth: 380
     width: Math.min(root.preferredWidth, root.parent ? root.parent.width - 48 : root.preferredWidth)

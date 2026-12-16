@@ -444,12 +444,13 @@ when it closes.
 
 Nothing goes past the edge of its box, in any window size (v0.3.3).
 
-- A dialog (`FormDialog`, `ConfirmDialog` and the dialogs built on them) takes
-  `preferredWidth`, not `width`: its width is `preferredWidth` but at most the page minus
-  48 px, and its height at most the page minus 48 px. The title wraps. The body (the form,
+- A dialog (`FormDialog`, `ConfirmDialog` and the dialogs built on them) is on the window
+  (`parent: Overlay.overlay`), not on its page: a page can be wider than the window. It takes
+  `preferredWidth`, not `width`. Its width is `preferredWidth` but at most the window minus
+  48 px, and its height is at most the window minus 48 px. The title wraps. The body (the form,
   the message) scrolls in a `Flickable` when the dialog is at its maximum height. The title
-  and the buttons stay in view. A custom `Popup` uses `Math.min(<size>, parent.width - 48)`
-  and the same for the height.
+  and the buttons stay in view. A custom `Popup` also takes `parent: Overlay.overlay`, and
+  `Math.min(<size>, parent.width - 48)` and the same for the height.
 - A row of buttons that can be wider than its box is a `Flow`, not a `RowLayout`, so that
   the buttons go to a second line. In a layout, give the `Flow` `Layout.fillWidth: true` and
   `Layout.minimumWidth: 0` (or a small minimum): without it the layout keeps the Flow as wide

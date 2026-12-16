@@ -303,6 +303,7 @@ Item {
     // (TextEdit.selectByMouse) so the raw bank description can be copy-pasted.
     Popup {
         id: descriptionPopup
+        parent: Overlay.overlay // centred on the window (see FormDialog.qml)
         anchors.centerIn: parent
         width: Math.min(480, parent.width - 48)
         height: Math.min(280, parent.height - 48)

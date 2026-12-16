@@ -1142,6 +1142,7 @@ Item {
     // ── Log / console popup ─────────────────────────────────────────────────────
     Popup {
         id: logPopup
+        parent: Overlay.overlay // centred on the window (see FormDialog.qml)
         anchors.centerIn: parent
         width: Math.min(640, parent.width - 48)
         height: Math.min(420, parent.height - 48)
@@ -1249,6 +1250,7 @@ Item {
     // (refs included) can be copy-pasted elsewhere.
     Popup {
         id: descriptionPopup
+        parent: Overlay.overlay // centred on the window (see FormDialog.qml)
         anchors.centerIn: parent
         width: Math.min(480, parent.width - 48)
         height: Math.min(280, parent.height - 48)
@@ -1309,6 +1311,7 @@ Item {
     // dialog re-triggering the save on their behalf.
     Popup {
         id: reconciliationDialog
+        parent: Overlay.overlay // centred on the window (see FormDialog.qml)
         anchors.centerIn: parent
         width: Math.min(480, parent.width - 48)
         padding: 16

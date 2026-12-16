@@ -46,10 +46,14 @@ builds, source archives). Then CI opens a pull request that merges the release b
   background, and the actions of an open category hang from a thin line.
 
 ### Fixed
-- Nothing goes past the edge of a dialog or a card any more: the dialogs are never wider or
-  higher than the page (their title wraps, their form or message scrolls, their buttons go to a
-  second line), and the buttons of an investment asset (Buy / Sell, Operations, Rename, Remove)
-  go to a second line in a narrow window instead of leaving the card.
+- Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
+  window (before, on their page, which can be wider than the window, so in a narrow window
+  their right side and their buttons were cut) and are never wider or higher than the window
+  (their title wraps, their form or message scrolls, their buttons go to a second line), and
+  the buttons of an investment asset (Buy / Sell, Operations, Rename, Remove) go to a second
+  line in a narrow window instead of leaving the card.
+- Settings: the Language and Theme lists show their value again (they showed an empty field):
+  the box takes its index once its list is there.
 
 ### Docs
 - ARCHITECTURE.MD: the new palette and the roles of the Theme names (§ Theme rule), and a new §

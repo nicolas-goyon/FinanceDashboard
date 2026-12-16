@@ -12,13 +12,17 @@ import QtQuick.Layouts
 // actually close (matches every existing dialog's "trim, bail out on empty,
 // otherwise call the controller and close" pattern).
 //
-// Never wider or higher than the page that holds it (v0.3.3): the width is
-// `preferredWidth` (set it instead of `width`) but at most the page width
+// Never wider or higher than the window (v0.3.3): the width is
+// `preferredWidth` (set it instead of `width`) but at most the window width
 // minus 48 px, the title wraps, the form scrolls when the dialog is higher
-// than the page minus 48 px (the title and the buttons stay in view), and the
+// than the window minus 48 px (the title and the buttons stay in view), and the
 // buttons go to a second line when they do not fit side by side.
 Popup {
     id: root
+    // On the window, not on the page that declares it: a page wider than the
+    // window (a wide table) put the dialog, and its buttons, past the right
+    // edge of a narrow window.
+    parent: Overlay.overlay
     anchors.centerIn: parent
     property real preferredWidth: 380
     width: Math.min(root.preferredWidth, root.parent ? root.parent.width - 48 : root.preferredWidth)

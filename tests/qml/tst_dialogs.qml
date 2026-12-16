@@ -2,9 +2,11 @@ import QtQuick
 import QtTest
 import FinanceDashboard
 
-// FormDialog and ConfirmDialog (v0.3.3): never wider or higher than the page
-// that holds them. Before, a dialog had a fixed width (340, 380 px…), a title
-// that did not wrap and a row of buttons that went past its border.
+// FormDialog and ConfirmDialog (v0.3.3): on the window (Overlay.overlay), and
+// never wider or higher than the window. Before, a dialog had a fixed width
+// (340, 380 px…), a title that did not wrap and a row of buttons that went
+// past its border, and it was centred on its page, which can be wider than
+// the window.
 Item {
     id: root
     width: 400
@@ -64,8 +66,8 @@ Item {
         function test_confirmDialogFitsANarrowPage() {
             confirm.open()
             tryVerify(() => confirm.opened, 2000)
-            compare(confirm.width, root.width - 48)
-            verify(confirm.height <= root.height - 48)
+            compare(confirm.width, root.Window.window.width - 48)
+            verify(confirm.height <= root.Window.window.height - 48)
             const cancel = findByText(confirm.contentItem, "Cancel")
             const ok = findByText(confirm.contentItem, "Rétablir les valeurs par défaut")
             verify(cancel !== null && ok !== null)
@@ -80,8 +82,8 @@ Item {
         function test_formDialogScrollsInALowPage() {
             form.open()
             tryVerify(() => form.opened, 2000)
-            compare(form.width, root.width - 48)
-            compare(form.height, root.height - 48)
+            compare(form.width, root.Window.window.width - 48)
+            compare(form.height, root.Window.window.height - 48)
             const flick = findChild(form.contentItem, "formDialogFlickable")
             verify(flick !== null)
             verify(flick.contentHeight > flick.height, "the form does not scroll")
@@ -90,14 +92,28 @@ Item {
             verify(inside(findByText(form.contentItem, "Cancel"), form))
         }
 
-        function test_wideEnoughPageKeepsThePreferredWidth() {
-            root.width = 800
-            root.height = 700
+        function test_wideEnoughWindowKeepsThePreferredWidth() {
+            const win = root.Window.window
+            win.width = 800
+            win.height = 700
             confirm.open()
             tryVerify(() => confirm.opened, 2000)
-            compare(confirm.width, 480)
+            tryCompare(confirm, "width", 480)
+            win.width = 400
+            win.height = 300
+        }
+
+        // A page wider than the window (a wide table) does not move the
+        // dialog: it is centred on the window.
+        function test_dialogIsCentredOnTheWindow() {
+            root.width = 1200
+            confirm.open()
+            tryVerify(() => confirm.opened, 2000)
+            const win = root.Window.window
+            compare(confirm.width, win.width - 48)
+            const p = confirm.background.mapToItem(null, 0, 0)
+            verify(Math.abs(p.x - 24) <= 1, "x = " + p.x)
             root.width = 400
-            root.height = 300
         }
     }
 }
