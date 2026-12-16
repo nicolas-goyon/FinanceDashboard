@@ -578,12 +578,13 @@ The charts are light: the data is what you see first.
 - Every `GraphsView` takes `theme: ChartTheme {}`. It hides the background and the plot-area
   background (the chart is on its card), and gives the grid and the axes the border colour
   (`Theme.surface0`) and the axis labels the secondary text colour (`Theme.overlay0`).
-- The grid is set on each axis: a `DateTimeAxis` or a `BarCategoryAxis` sets `gridVisible:
-  false` and `subGridVisible: false` (no vertical lines); a `ValueAxis` sets `subGridVisible:
-  false` and `lineVisible: false` (its horizontal grid lines stay, its axis line goes).
+- Each axis turns its own grid on or off. A `DateTimeAxis` or a `BarCategoryAxis` sets
+  `gridVisible: false` and `subGridVisible: false` (no vertical lines). A `ValueAxis` sets
+  `subGridVisible: false` and `lineVisible: false` (its horizontal grid lines stay, its axis
+  line goes).
 - A line is 2 px wide, a second line (a reference: money invested, target) 1.5 px.
-  `HoverPoint` shows its dot only under the cursor; set `markerVisible: true` where a series can
-  have one point (a line of one point is not drawn).
+  `HoverPoint` shows its dot only under the cursor. Set `markerVisible: true` where a series can
+  have one point (Qt Graphs draws no line for one point).
 - Monthly gains and losses are one `BarSet` of signed values with `HoverBar { colorBySign: true
   }`: green above zero, red below. Two sets (gains, losses) put two bars side by side each month,
   one of them empty. `BarSeries.BarsType.Stacked` does not work for this: Qt Graphs 6.10 stacks
@@ -625,7 +626,7 @@ reason.
 - A change of `GraphsTheme.colorScheme` puts back the grid and axis colours of the scheme
   (`grid`, `axisX`, `axisY`, `labelTextColor`): a colour set on them did not stay after a change
   between dark and light. `ChartTheme.apply()` sets them again on `colorSchemeChanged`. Do not
-  set these colours on a chart; change them in `ChartTheme`.
+  set these colours on a chart. Change them in `ChartTheme`.
 - A delegate gets the colour of its series as `pointColor`. A value that you give to
   `pointColor` does not stay.
 - In a `barDelegate` or a `pointDelegate`, show the tooltip with a `ToolTip`
