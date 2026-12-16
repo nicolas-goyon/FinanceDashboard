@@ -50,6 +50,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   click on a day writes it, "Today" writes the date of today. The date can still be typed
   (yyyy-MM-dd). The calendar stays inside the window, also in a small window (new component
   DateField).
+- tools/ui-snapshots: screenshots of every page at 8 window sizes, landscape and portrait, in
+  English or French, dark or light, on a virtual screen (Linux), to find the text and the
+  controls that a small window cuts
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

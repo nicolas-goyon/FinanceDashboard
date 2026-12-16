@@ -199,6 +199,13 @@ translation).
 `cmake --build build --target fd_tests` builds only the tests. The release tools have their own
 tests: `python -m unittest discover -s tools -p "test_*.py"`.
 
+### Window sizes (UI snapshots)
+
+`tools/ui-snapshots/run.sh <AppImage or binary> <out-dir>` opens every page on a virtual screen
+and takes a screenshot of it at 8 window sizes, landscape and portrait, with sample data (Linux
+or WSL, with Xvfb, xdotool and ImageMagick). Use it to find the text and the controls that a
+small window cuts. See `tools/ui-snapshots/README.md`.
+
 ---
 
 ## Building with Docker (no local Qt / compiler needed)
@@ -255,7 +262,8 @@ FinanceDashboard/
 ├── tests/      — The CTest suites: predictor, import, database, update check, calculations.
 ├── tools/      — Static-analysis runners, ste-lint (writing check), version.py (version/changelog),
 │                 release_flow.py (the branches that CI makes for a release) and their tests,
-│                 Docker build wrappers + requirement check (docker-build.*, check-requirements.*).
+│                 Docker build wrappers + requirement check (docker-build.*, check-requirements.*),
+│                 ui-snapshots (screenshots of every page at several window sizes).
 ├── docker/     — Docker build toolchain image + in-container build scripts.
 ├── launcher/   — Start-up launcher (Windows Win32 exe / Linux script).
 ├── packaging/  — App icon, Linux .desktop/AppStream metadata, AppImage and .deb build scripts.
