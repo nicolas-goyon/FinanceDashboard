@@ -1734,6 +1734,25 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
+        <name>DateField</name>
+        <message>
+            <source>Choose a date</source>
+            <translation>Choisir une date</translation>
+        </message>
+        <message>
+            <source>Previous month</source>
+            <translation>Mois précédent</translation>
+        </message>
+        <message>
+            <source>Next month</source>
+            <translation>Mois suivant</translation>
+        </message>
+        <message>
+            <source>Today</source>
+            <translation>Aujourd'hui</translation>
+        </message>
+    </context>
+    <context>
         <name>DefaultAccountCategories</name>
         <message>
             <source>Day-to-day</source>
