@@ -54,6 +54,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   line in a narrow window instead of leaving the card.
 - Settings: the Language and Theme lists show their value again (they showed an empty field):
   the box takes its index once its list is there.
+- The pages follow a narrow window instead of being cut at the right edge: the buttons of a
+  page header go under the title (Investments, Account types and categories, Transactions), the
+  KPI cards go to a second line and their values get a smaller font (Overview, Investments,
+  Savings, Projects), the table of investment assets scrolls sideways, and on Manage Accounts
+  the badges of an account and the "Add checkpoint" button stay in the card.
 
 ### Docs
 - ARCHITECTURE.MD: the new palette and the roles of the Theme names (§ Theme rule), and a new §

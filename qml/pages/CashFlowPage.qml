@@ -71,10 +71,10 @@ Item {
             PageHeader {
                 title: qsTr("Cash Flow")
 
-                Text { text: qsTr("Month:"); font.pixelSize: 15; color: Theme.overlay0 }
+                Text { height: monthSelector.height; verticalAlignment: Text.AlignVCenter; text: qsTr("Month:"); font.pixelSize: 15; color: Theme.overlay0 }
                 ComboBox {
                     id: monthSelector
-                    Layout.preferredWidth: 120
+                    width: 120
                     model: controller.monthLabels
                     currentIndex: controller.selectedMonth
                     onActivated: (index) => controller.selectedMonth = index

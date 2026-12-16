@@ -1085,6 +1085,7 @@ Item {
 
                                 Flow {
                                     Layout.fillWidth: true
+                                    Layout.minimumWidth: 0 // else the layout keeps it as wide as one line
                                     Layout.leftMargin: 20
                                     spacing: 6
 

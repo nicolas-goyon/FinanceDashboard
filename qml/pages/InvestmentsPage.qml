@@ -83,7 +83,7 @@ Item {
 
                 ComboBox {
                     visible: controller.accountNames.length > 0
-                    Layout.preferredWidth: 220
+                    width: 220
                     model: controller.accountNames
                     currentIndex: controller.currentIndex
                     onActivated: {
@@ -136,10 +136,15 @@ Item {
             }
 
             // ── KPI cards ─────────────────────────────────────────────────────
-            RowLayout {
+            // A grid, not a row (v0.3.3): as many cards on a line as have 200 px
+            // or more, so a narrow window puts them on two lines instead of
+            // cutting their values.
+            GridLayout {
                 visible: controller.hasAssets
                 Layout.fillWidth: true
-                spacing: 12
+                columns: Math.max(1, Math.min(controller.kpis.length, Math.floor((width + columnSpacing) / (200 + columnSpacing))))
+                columnSpacing: 12
+                rowSpacing: 12
                 Repeater {
                     model: controller.kpis
                     delegate: KpiCard {
@@ -175,191 +180,221 @@ Item {
                         color: Theme.red
                     }
 
-                    // Header
-                    RowLayout {
+                    // The columns need about 950 px; a narrow window has less. The header
+                    // and the rows then scroll sideways instead of going past the card
+                    // (v0.3.3), as the table of transactions does (#61).
+                    // TableScrollView: a vertical wheel over the table scrolls the page.
+                    TableScrollView {
+                        id: assetScroll
                         Layout.fillWidth: true
-                        Layout.leftMargin: 10
-                        Layout.rightMargin: 10
-                        Layout.bottomMargin: 6
-                        spacing: 10
-                        // The Asset column and the buttons share the free width
-                        // the same way in the header and in each row: same
-                        // minimum and preferred widths on both sides.
-                        Text { Layout.fillWidth: true; Layout.minimumWidth: 140; Layout.preferredWidth: 140; text: qsTr("Asset"); font.pixelSize: 13; color: Theme.overlay0 }
-                        Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Units"); font.pixelSize: 13; color: Theme.overlay0 }
-                        Text { Layout.preferredWidth: 90; horizontalAlignment: Text.AlignRight; text: qsTr("Avg. cost"); font.pixelSize: 13; color: Theme.overlay0 }
-                        Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Price"); font.pixelSize: 13; color: Theme.overlay0 }
-                        Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Value"); font.pixelSize: 13; color: Theme.overlay0 }
-                        Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Unrealized"); font.pixelSize: 13; color: Theme.overlay0 }
-                        Item { Layout.fillWidth: true; Layout.minimumWidth: 120; Layout.preferredWidth: 360 }
-                    }
+                        // The layout gives the width, and the table scrolls in it (see
+                        // AccountTransactionsPage.qml: the implicit width is a binding loop).
+                        Layout.preferredWidth: 0
+                        Layout.preferredHeight: assetTable.implicitHeight
+                            + (assetScroll.ScrollBar.horizontal.visible ? assetScroll.ScrollBar.horizontal.height : 0)
+                        ScrollBar.vertical.policy: ScrollBar.AlwaysOff
+                        ScrollBar.horizontal.policy: assetTable.columnsWidth > assetScroll.availableWidth
+                            ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                        contentWidth: assetTable.width
+                        contentHeight: assetTable.implicitHeight
 
-                    Repeater {
-                        model: controller.assets
-                        delegate: ColumnLayout {
-                            id: assetRow
-                            required property var modelData
-                            required property int index
-                            Layout.fillWidth: true
+                        ColumnLayout {
+                            id: assetTable
+                            // The minimum widths of the columns (140 + 110 + 90 + 110 + 110
+                            // + 110 + 200 = 870), 6 spacings of 10 and the 10 + 10 margins of
+                            // a row. Keep it equal to the widths below.
+                            readonly property real columnsWidth: 870 + 6 * 10 + 20
+                            // Delayed: see txTable in AccountTransactionsPage.qml.
+                            Binding on width { value: Math.max(assetScroll.availableWidth, assetTable.columnsWidth); delayed: true }
                             spacing: 0
 
-                            Rectangle {
+                            // Header
+                            RowLayout {
                                 Layout.fillWidth: true
-                                // 48 px, higher when the buttons wrap.
-                                Layout.preferredHeight: Math.max(48, assetRowLayout.implicitHeight + 8)
-                                color: assetRow.index % 2 === 0 ? "transparent" : Theme.mantle
-                                radius: 4
-
-                                RowLayout {
-                                    id: assetRowLayout
-                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                    spacing: 10
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        Layout.minimumWidth: 140
-                                        Layout.preferredWidth: 140
-                                        text: assetRow.modelData.name
-                                        font.pixelSize: 15
-                                        font.bold: true
-                                        color: Theme.text
-                                        elide: Text.ElideRight
-                                    }
-                                    Text {
-                                        Layout.preferredWidth: 110
-                                        horizontalAlignment: Text.AlignRight
-                                        text: assetRow.modelData.unitsText
-                                        font.pixelSize: 14
-                                        font.family: Fonts.monospace
-                                        color: Theme.text
-                                    }
-                                    Text {
-                                        Layout.preferredWidth: 90
-                                        horizontalAlignment: Text.AlignRight
-                                        text: assetRow.modelData.averageCostText
-                                        font.pixelSize: 14
-                                        color: Theme.subtext0
-                                    }
-                                    ColumnLayout {
-                                        Layout.fillWidth: false
-                                        Layout.preferredWidth: 110
-                                        spacing: 0
-                                        Text {
-                                            Layout.alignment: Qt.AlignRight
-                                            text: assetRow.modelData.priceText
-                                            font.pixelSize: 14
-                                            color: Theme.text
-                                        }
-                                        Text {
-                                            Layout.alignment: Qt.AlignRight
-                                            text: assetRow.modelData.priceDateText
-                                            font.pixelSize: 11
-                                            color: Theme.overlay0
-                                        }
-                                    }
-                                    Text {
-                                        Layout.preferredWidth: 110
-                                        horizontalAlignment: Text.AlignRight
-                                        text: assetRow.modelData.valueText
-                                        font.pixelSize: 15
-                                        font.bold: true
-                                        color: Theme.text
-                                    }
-                                    ColumnLayout {
-                                        Layout.fillWidth: false
-                                        Layout.preferredWidth: 110
-                                        spacing: 0
-                                        Text {
-                                            Layout.alignment: Qt.AlignRight
-                                            text: assetRow.modelData.gainText
-                                            font.pixelSize: 14
-                                            color: page.toneColor(assetRow.modelData.tone)
-                                        }
-                                        Text {
-                                            Layout.alignment: Qt.AlignRight
-                                            text: assetRow.modelData.gainPctText
-                                            font.pixelSize: 11
-                                            color: page.toneColor(assetRow.modelData.tone)
-                                        }
-                                    }
-                                    // A Flow, right to left: the buttons stay at
-                                    // the right edge, and in a narrow window they
-                                    // go to a second line instead of past the
-                                    // border of the card (v0.3.3).
-                                    Flow {
-                                        Layout.fillWidth: true
-                                        Layout.minimumWidth: 120
-                                        Layout.preferredWidth: 360
-                                        layoutDirection: Qt.RightToLeft
-                                        spacing: 4
-                                        GhostButton {
-                                            text: qsTr("Remove")
-                                            variant: "danger"
-                                            onClicked: removeAssetDialog.openFor(assetRow.index, assetRow.modelData.name)
-                                        }
-                                        GhostButton {
-                                            text: qsTr("Rename")
-                                            onClicked: renameDialog.openFor(assetRow.index, assetRow.modelData.name)
-                                        }
-                                        GhostButton {
-                                            text: page.openAssetIndex === assetRow.index ? qsTr("Hide") : qsTr("Operations")
-                                            onClicked: {
-                                                page.tableMessage = ""
-                                                page.openAssetIndex = page.openAssetIndex === assetRow.index ? -1 : assetRow.index
-                                            }
-                                        }
-                                        GhostButton {
-                                            text: qsTr("Buy / Sell")
-                                            onClicked: tradeDialog.openFor(assetRow.index)
-                                        }
-                                    }
-                                }
+                                Layout.leftMargin: 10
+                                Layout.rightMargin: 10
+                                Layout.bottomMargin: 6
+                                spacing: 10
+                                // The Asset column and the buttons share the free width
+                                // the same way in the header and in each row: same
+                                // minimum and preferred widths on both sides.
+                                Text { Layout.fillWidth: true; Layout.minimumWidth: 140; Layout.preferredWidth: 220; text: qsTr("Asset"); font.pixelSize: 13; color: Theme.overlay0 }
+                                Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Units"); font.pixelSize: 13; color: Theme.overlay0 }
+                                Text { Layout.preferredWidth: 90; horizontalAlignment: Text.AlignRight; text: qsTr("Avg. cost"); font.pixelSize: 13; color: Theme.overlay0 }
+                                Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Price"); font.pixelSize: 13; color: Theme.overlay0 }
+                                Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Value"); font.pixelSize: 13; color: Theme.overlay0 }
+                                Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Unrealized"); font.pixelSize: 13; color: Theme.overlay0 }
+                                Item { Layout.fillWidth: true; Layout.minimumWidth: 200; Layout.preferredWidth: 360 }
                             }
 
-                            // The operations of the asset, newest first.
-                            ColumnLayout {
-                                visible: page.openAssetIndex === assetRow.index
-                                Layout.fillWidth: true
-                                Layout.leftMargin: 30
-                                Layout.rightMargin: 10
-                                Layout.topMargin: 4
-                                Layout.bottomMargin: 8
-                                spacing: 2
+                            Repeater {
+                                model: controller.assets
+                                delegate: ColumnLayout {
+                                    id: assetRow
+                                    required property var modelData
+                                    required property int index
+                                    Layout.fillWidth: true
+                                    spacing: 0
 
-                                Repeater {
-                                    model: page.openAssetIndex === assetRow.index ? controller.operations(assetRow.index) : []
-                                    delegate: RowLayout {
-                                        id: opRow
-                                        required property var modelData
+                                    Rectangle {
                                         Layout.fillWidth: true
-                                        spacing: 10
-                                        Text { Layout.preferredWidth: 90; text: opRow.modelData.dateText; font.pixelSize: 13; color: Theme.subtext0 }
-                                        Text { Layout.preferredWidth: 110; text: opRow.modelData.kindText; font.pixelSize: 13; color: Theme.text }
-                                        Text {
-                                            Layout.preferredWidth: 160
-                                            text: opRow.modelData.unitsText.length > 0
-                                                ? qsTr("%1 × %2").arg(opRow.modelData.unitsText).arg(opRow.modelData.priceText)
-                                                : opRow.modelData.priceText
-                                            font.pixelSize: 13
-                                            color: Theme.text
+                                        // 48 px, higher when the buttons wrap.
+                                        Layout.preferredHeight: Math.max(48, assetRowLayout.implicitHeight + 8)
+                                        color: assetRow.index % 2 === 0 ? "transparent" : Theme.mantle
+                                        radius: 4
+
+                                        RowLayout {
+                                            id: assetRowLayout
+                                            anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                            spacing: 10
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                Layout.minimumWidth: 140
+                                                Layout.preferredWidth: 220
+                                                text: assetRow.modelData.name
+                                                font.pixelSize: 15
+                                                font.bold: true
+                                                color: Theme.text
+                                                elide: Text.ElideRight
+                                            }
+                                            Text {
+                                                Layout.preferredWidth: 110
+                                                horizontalAlignment: Text.AlignRight
+                                                text: assetRow.modelData.unitsText
+                                                font.pixelSize: 14
+                                                font.family: Fonts.monospace
+                                                color: Theme.text
+                                            }
+                                            Text {
+                                                Layout.preferredWidth: 90
+                                                horizontalAlignment: Text.AlignRight
+                                                text: assetRow.modelData.averageCostText
+                                                font.pixelSize: 14
+                                                color: Theme.subtext0
+                                            }
+                                            ColumnLayout {
+                                                Layout.fillWidth: false
+                                                Layout.preferredWidth: 110
+                                                spacing: 0
+                                                Text {
+                                                    Layout.alignment: Qt.AlignRight
+                                                    text: assetRow.modelData.priceText
+                                                    font.pixelSize: 14
+                                                    color: Theme.text
+                                                }
+                                                Text {
+                                                    Layout.alignment: Qt.AlignRight
+                                                    text: assetRow.modelData.priceDateText
+                                                    font.pixelSize: 11
+                                                    color: Theme.overlay0
+                                                }
+                                            }
+                                            Text {
+                                                Layout.preferredWidth: 110
+                                                horizontalAlignment: Text.AlignRight
+                                                text: assetRow.modelData.valueText
+                                                font.pixelSize: 15
+                                                font.bold: true
+                                                color: Theme.text
+                                            }
+                                            ColumnLayout {
+                                                Layout.fillWidth: false
+                                                Layout.preferredWidth: 110
+                                                spacing: 0
+                                                Text {
+                                                    Layout.alignment: Qt.AlignRight
+                                                    text: assetRow.modelData.gainText
+                                                    font.pixelSize: 14
+                                                    color: page.toneColor(assetRow.modelData.tone)
+                                                }
+                                                Text {
+                                                    Layout.alignment: Qt.AlignRight
+                                                    text: assetRow.modelData.gainPctText
+                                                    font.pixelSize: 11
+                                                    color: page.toneColor(assetRow.modelData.tone)
+                                                }
+                                            }
+                                            // A Flow, right to left: the buttons stay at
+                                            // the right edge, and in a narrow window they
+                                            // go to a second line instead of past the
+                                            // border of the card (v0.3.3).
+                                            Flow {
+                                                Layout.fillWidth: true
+                                                Layout.minimumWidth: 200
+                                                Layout.preferredWidth: 360
+                                                layoutDirection: Qt.RightToLeft
+                                                spacing: 4
+                                                GhostButton {
+                                                    text: qsTr("Remove")
+                                                    variant: "danger"
+                                                    onClicked: removeAssetDialog.openFor(assetRow.index, assetRow.modelData.name)
+                                                }
+                                                GhostButton {
+                                                    text: qsTr("Rename")
+                                                    onClicked: renameDialog.openFor(assetRow.index, assetRow.modelData.name)
+                                                }
+                                                GhostButton {
+                                                    text: page.openAssetIndex === assetRow.index ? qsTr("Hide") : qsTr("Operations")
+                                                    onClicked: {
+                                                        page.tableMessage = ""
+                                                        page.openAssetIndex = page.openAssetIndex === assetRow.index ? -1 : assetRow.index
+                                                    }
+                                                }
+                                                GhostButton {
+                                                    text: qsTr("Buy / Sell")
+                                                    onClicked: tradeDialog.openFor(assetRow.index)
+                                                }
+                                            }
                                         }
-                                        Text {
-                                            Layout.preferredWidth: 110
-                                            text: opRow.modelData.feesText.length > 0 ? qsTr("fees %1").arg(opRow.modelData.feesText) : ""
-                                            font.pixelSize: 13
-                                            color: Theme.overlay0
-                                        }
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: opRow.modelData.amountText
-                                            font.pixelSize: 13
-                                            color: Theme.subtext0
-                                        }
-                                        GhostButton {
-                                            text: qsTr("Remove")
-                                            variant: "danger"
-                                            onClicked: {
-                                                page.tableMessage = controller.removeOperation(opRow.modelData.id) ? "" : controller.error
+                                    }
+
+                                    // The operations of the asset, newest first.
+                                    ColumnLayout {
+                                        visible: page.openAssetIndex === assetRow.index
+                                        Layout.fillWidth: true
+                                        Layout.leftMargin: 30
+                                        Layout.rightMargin: 10
+                                        Layout.topMargin: 4
+                                        Layout.bottomMargin: 8
+                                        spacing: 2
+
+                                        Repeater {
+                                            model: page.openAssetIndex === assetRow.index ? controller.operations(assetRow.index) : []
+                                            delegate: RowLayout {
+                                                id: opRow
+                                                required property var modelData
+                                                Layout.fillWidth: true
+                                                spacing: 10
+                                                Text { Layout.preferredWidth: 90; text: opRow.modelData.dateText; font.pixelSize: 13; color: Theme.subtext0 }
+                                                Text { Layout.preferredWidth: 110; text: opRow.modelData.kindText; font.pixelSize: 13; color: Theme.text }
+                                                Text {
+                                                    Layout.preferredWidth: 160
+                                                    text: opRow.modelData.unitsText.length > 0
+                                                        ? qsTr("%1 × %2").arg(opRow.modelData.unitsText).arg(opRow.modelData.priceText)
+                                                        : opRow.modelData.priceText
+                                                    font.pixelSize: 13
+                                                    color: Theme.text
+                                                }
+                                                Text {
+                                                    Layout.preferredWidth: 110
+                                                    text: opRow.modelData.feesText.length > 0 ? qsTr("fees %1").arg(opRow.modelData.feesText) : ""
+                                                    font.pixelSize: 13
+                                                    color: Theme.overlay0
+                                                }
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: opRow.modelData.amountText
+                                                    font.pixelSize: 13
+                                                    color: Theme.subtext0
+                                                }
+                                                GhostButton {
+                                                    text: qsTr("Remove")
+                                                    variant: "danger"
+                                                    onClicked: {
+                                                        page.tableMessage = controller.removeOperation(opRow.modelData.id) ? "" : controller.error
+                                                    }
+                                                }
                                             }
                                         }
                                     }

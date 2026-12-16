@@ -107,51 +107,63 @@ Item {
                             Layout.fillWidth: true
                             spacing: 8
 
-                            // Header row: name, type, category badge, actions
+                            // Header row: name, type, category badge, actions. The name
+                            // and the badges are in a Flow (v0.3.3): in a narrow window the
+                            // badges go to a second line, and the buttons stay in the card.
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
 
-                                Text {
-                                    text: accRow.modelData.name
-                                    font.pixelSize: 16
-                                    font.bold: true
-                                    color: Theme.text
-                                }
-                                Text {
-                                    text: accRow.modelData.type
-                                    font.pixelSize: 13
-                                    color: Theme.overlay0
-                                }
-                                Rectangle {
-                                    visible: accRow.modelData.category.length > 0
-                                    Layout.preferredWidth: catBadgeText.implicitWidth + 16
-                                    Layout.preferredHeight: 20
-                                    radius: 10
-                                    color: Theme.chipBg
-                                    border.color: Theme.adapt(AccountController.accountCategoryColor(accRow.modelData.category)) || Theme.overlay0
+                                Flow {
+                                    id: accHeaderFlow
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    Layout.alignment: Qt.AlignVCenter
+                                    spacing: 10
+
                                     Text {
-                                        id: catBadgeText
-                                        anchors.centerIn: parent
-                                        text: accRow.modelData.category
-                                        font.pixelSize: 12
-                                        color: Theme.adapt(AccountController.accountCategoryColor(accRow.modelData.category)) || Theme.overlay0
+                                        // A long name ends with "…" instead of going past the card.
+                                        width: Math.min(implicitWidth, accHeaderFlow.width)
+                                        elide: Text.ElideRight
+                                        text: accRow.modelData.name
+                                        font.pixelSize: 16
+                                        font.bold: true
+                                        color: Theme.text
+                                    }
+                                    Text {
+                                        text: accRow.modelData.type
+                                        font.pixelSize: 13
+                                        color: Theme.overlay0
+                                    }
+                                    Rectangle {
+                                        visible: accRow.modelData.category.length > 0
+                                        width: catBadgeText.implicitWidth + 16
+                                        height: 20
+                                        radius: 10
+                                        color: Theme.chipBg
+                                        border.color: Theme.adapt(AccountController.accountCategoryColor(accRow.modelData.category)) || Theme.overlay0
+                                        Text {
+                                            id: catBadgeText
+                                            anchors.centerIn: parent
+                                            text: accRow.modelData.category
+                                            font.pixelSize: 12
+                                            color: Theme.adapt(AccountController.accountCategoryColor(accRow.modelData.category)) || Theme.overlay0
+                                        }
+                                    }
+                                    StatusBadge {
+                                        variant: accRow.modelData.linked ? "success" : "warning"
+                                        pillHeight: 20
+                                        text: accRow.modelData.linked ? qsTr("✓ linked") : qsTr("⚠ not linked")
+                                    }
+                                    // #206: an account outside the net worth (a joint
+                                    // account, the account of a child).
+                                    StatusBadge {
+                                        visible: !accRow.modelData.inNetWorth
+                                        variant: "warning"
+                                        pillHeight: 20
+                                        text: qsTr("outside net worth")
                                     }
                                 }
-                                StatusBadge {
-                                    variant: accRow.modelData.linked ? "success" : "warning"
-                                    pillHeight: 20
-                                    text: accRow.modelData.linked ? qsTr("✓ linked") : qsTr("⚠ not linked")
-                                }
-                                // #206: an account outside the net worth (a joint
-                                // account, the account of a child).
-                                StatusBadge {
-                                    visible: !accRow.modelData.inNetWorth
-                                    variant: "warning"
-                                    pillHeight: 20
-                                    text: qsTr("outside net worth")
-                                }
-                                Item { Layout.fillWidth: true }
 
                                 GhostButton {
                                     text: qsTr("Transactions")
@@ -236,6 +248,9 @@ Item {
 
                                 Flow {
                                     Layout.fillWidth: true
+                                    // Without it the layout keeps the Flow as wide as all its
+                                    // chips on one line, and the button goes past the card.
+                                    Layout.minimumWidth: 0
                                     spacing: 6
 
                                     Repeater {

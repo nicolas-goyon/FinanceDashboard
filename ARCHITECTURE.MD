@@ -456,6 +456,15 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
   `Layout.minimumWidth: 0` (or a small minimum): without it the layout keeps the Flow as wide
   as all its buttons on one line. `layoutDirection: Qt.RightToLeft` keeps the buttons at the
   right edge (list them from right to left).
+- `PageHeader` puts its trailing items (buttons, lists) in a `Flow`. When the title and the
+  items do not fit on one line, the items go under the title. Give a trailing item `width`,
+  not `Layout.preferredWidth`: a `Flow` does not read the `Layout` properties.
+- A row of KPI cards is a `GridLayout` whose `columns` follow the width (200 px or more for
+  each card). `KpiCard` wraps its label and its sub-line, and the value gets a smaller font,
+  down to 14 px.
+- A table with columns of fixed width (transactions, investment assets) is in a
+  `TableScrollView`. Its width is the larger of the card width and the sum of the columns,
+  so a narrow window scrolls the table sideways.
 - A label of the sidebar wraps (`wrapMode: Text.WordWrap`, two lines at most, then "…" and a
   tool tip with the full text). Keep the labels of the sidebar short: the page title can be
   longer (`i18n`, context `Main`).

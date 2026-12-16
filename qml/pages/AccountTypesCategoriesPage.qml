@@ -95,6 +95,7 @@ Item {
 
                     Flow {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0 // else the layout keeps it as wide as one line
                         spacing: 10
 
                         Repeater {
@@ -153,6 +154,7 @@ Item {
 
                     Flow {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0 // else the layout keeps it as wide as one line
                         spacing: 10
 
                         Repeater {

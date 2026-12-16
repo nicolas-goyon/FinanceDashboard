@@ -93,14 +93,15 @@ Item {
                 // doc comment above for why plain ComboBox + onActivated is
                 // safe here.
                 ComboBox {
-                    Layout.preferredWidth: 240
+                    id: accountPicker
+                    width: 240
                     model: AccountController.accounts
                     textRole: "name"
                     currentIndex: page.selectedAccountIndex
                     onActivated: page.selectedAccountIndex = currentIndex
                 }
 
-                Text { text: qsTr("%1 row(s)").arg(page.rows.length); font.pixelSize: 14; color: Theme.overlay0 }
+                Text { height: accountPicker.height; verticalAlignment: Text.AlignVCenter; text: qsTr("%1 row(s)").arg(page.rows.length); font.pixelSize: 14; color: Theme.overlay0 }
             }
 
             Text {
