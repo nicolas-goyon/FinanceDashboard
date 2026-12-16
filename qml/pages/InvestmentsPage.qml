@@ -565,7 +565,7 @@ Item {
                 onAddRequested: newAssetCategoryDialog.openWith(qsTr("New asset category"), qsTr("e.g. Bonds"))
             }
         }
-        FormRow { id: assetDateRow; label: qsTr("Date"); labelWidth: 90; placeholderText: "yyyy-MM-dd" }
+        DateField { id: assetDateRow; label: qsTr("Date"); labelWidth: 90 }
         FormRow { id: assetUnitsRow; label: qsTr("Units"); labelWidth: 90; placeholderText: qsTr("e.g. 12.3456") }
         FormRow { id: assetPriceRow; label: qsTr("Unit price"); labelWidth: 90; placeholderText: qsTr("e.g. 98.50") }
         FormRow { id: assetFeesRow; label: qsTr("Fees"); labelWidth: 90; placeholderText: qsTr("optional") }
@@ -634,7 +634,7 @@ Item {
             font.pixelSize: 13
             color: Theme.overlay0
         }
-        FormRow { id: tradeDateRow; label: qsTr("Date"); labelWidth: 90; placeholderText: "yyyy-MM-dd" }
+        DateField { id: tradeDateRow; label: qsTr("Date"); labelWidth: 90 }
         FormRow { id: tradeUnitsRow; label: qsTr("Units"); labelWidth: 90; placeholderText: qsTr("e.g. 12.3456") }
         FormRow { id: tradePriceRow; label: qsTr("Unit price"); labelWidth: 90; placeholderText: qsTr("e.g. 98.50") }
         FormRow { id: tradeFeesRow; label: qsTr("Fees"); labelWidth: 90; placeholderText: qsTr("optional") }
@@ -688,7 +688,7 @@ Item {
             font.pixelSize: 13
             color: Theme.overlay0
         }
-        FormRow { id: pricesDateRow; label: qsTr("Date"); labelWidth: 90; placeholderText: "yyyy-MM-dd" }
+        DateField { id: pricesDateRow; label: qsTr("Date"); labelWidth: 90 }
         RowLayout {
             Layout.fillWidth: true
             spacing: 10

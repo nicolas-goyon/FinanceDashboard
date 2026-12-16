@@ -45,6 +45,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   or with "＋ New category…" in the forms of an asset. A rename changes the assets of the
   category; a removal leaves them with no category. The assets of before have no category
   (schema step 13: table asset_categories, column investment_assets.category).
+- A calendar to choose a date in the dialogs of the Investments page (new asset, buy or sell,
+  update the values). The button next to the date opens the month of the date in the field; a
+  click on a day writes it, "Today" writes the date of today. The date can still be typed
+  (yyyy-MM-dd). The calendar stays inside the window, also in a small window (new component
+  DateField).
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.
