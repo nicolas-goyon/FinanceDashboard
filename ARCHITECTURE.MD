@@ -64,6 +64,9 @@ tests/qml/            The QML tests (Qt Quick Test, run by qml_test). A test imp
                       singleton (tests/CMakeLists.txt), with no C++ type of the app.
 i18n/                 The translations (financedashboard_fr.ts). See § Text and language rule.
 tools/                version.py, release_flow.py, Docker wrappers, requirement checks, analyzers.
+tools/ui-snapshots/   Screenshots of every page at several window sizes, on Xvfb (run.sh, snap.py,
+                      seed.py). snap.py clicks the sidebar at fixed points: change BASE_Y and
+                      ACTION_COUNT there when the sidebar changes.
 launcher/             The start-up launcher (Windows exe, Linux script): FinanceDashboard[.exe] at the
                       root of every package. It checks app/requirements.txt, then starts
                       app/FinanceDashboardApp[.exe].
