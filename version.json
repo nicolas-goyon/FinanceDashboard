@@ -6,7 +6,19 @@
       "date": null,
       "title": null,
       "summary": "",
-      "sections": []
+      "sections": [
+        {
+          "name": "Added",
+          "groups": [
+            {
+              "title": null,
+              "entries": [
+                "tools/ui-snapshots: screenshots of every page at 8 window sizes, landscape and portrait, in English or French, dark or light, on a virtual screen (Linux), to find the text and the controls that a small window cuts"
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "version": "0.3.2",

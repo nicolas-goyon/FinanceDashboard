@@ -31,7 +31,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
 
 ## v0.3.3 (current)
 
-_No changes logged yet — add one with `python tools/version.py add <Section> "<text>"`._
+### Added
+- tools/ui-snapshots: screenshots of every page at 8 window sizes, landscape and portrait, in
+  English or French, dark or light, on a virtual screen (Linux), to find the text and the
+  controls that a small window cuts
 
 ---
 
