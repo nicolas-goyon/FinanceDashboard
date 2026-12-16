@@ -1,0 +1,105 @@
+#ifndef FINANCEDASHBOARD_MARKET_YAHOOFINANCE_H
+#define FINANCEDASHBOARD_MARKET_YAHOOFINANCE_H
+
+#include "market/MarketTypes.h"
+
+#include <QByteArray>
+#include <QString>
+#include <QStringList>
+#include <QUrl>
+#include <QVector>
+
+// ── YahooFinance — the addresses and the answers of Yahoo Finance ────────────
+//
+// The market explorer reads Yahoo Finance (decision of the maintainer,
+// 2026-12-16): it covers Euronext (Paris, Amsterdam), XETRA and the US
+// markets, with no key. Its API is not official: it can change without
+// notice. This file has no network, so tests/market_test.cpp checks it with
+// saved answers (tests/data/market/).
+//
+// The four addresses that the app reads (query1.finance.yahoo.com):
+//   - v1/finance/search: the assets whose name or code matches a text (about
+//     ten, every market). No price.
+//   - v1/finance/screener/predefined/saved: a list of Yahoo ("most active",
+//     "day gainers"…), with prices and figures. Mostly US markets.
+//   - v8/finance/spark: the last prices of up to 20 codes. The app uses it for
+//     its own lists (European ETFs, French stocks, world indices) and for the
+//     prices of the results of a search.
+//   - v8/finance/chart: the price history of one asset.
+//
+// The pages that the app opens in the browser of the user (finance.yahoo.com):
+// the page of an asset, its history, and the page of a list or of a kind of
+// asset.
+
+namespace YahooFinance {
+
+// The name of the source, as the pages show it.
+inline constexpr const char* kSourceName = "Yahoo Finance";
+// The most codes in one spark address.
+inline constexpr int kMaxSparkSymbols = 20;
+// The most rows of one screener answer.
+inline constexpr int kScreenerPageSize = 100;
+
+// A list of the explorer: a predefined screener of Yahoo, or a list of codes
+// of the app (read with spark).
+struct ListDefinition {
+    QString id;                  // e.g. "most_actives", "eu_etfs"
+    Market::AssetClass assetClass = Market::AssetClass::Other;
+    bool screener = false;       // true: a Yahoo screener whose id is `id`
+    QString pagePath;            // the page of the list on finance.yahoo.com, or empty
+};
+
+// One asset of a list of the app: its code, its name and its currency (spark
+// gives neither the name nor the currency).
+struct KnownSymbol {
+    QString symbol;
+    QString name;
+    QString currency;
+    QString exchange;
+};
+
+// Every list, in the order of the explorer.
+[[nodiscard]] const QVector<ListDefinition>& lists();
+// The lists of one kind of asset.
+[[nodiscard]] QVector<ListDefinition> listsOf(Market::AssetClass assetClass);
+// The list `id`; nullptr when there is none.
+[[nodiscard]] const ListDefinition* findList(const QString& id);
+// The codes of a list of the app (empty for a screener).
+[[nodiscard]] QVector<KnownSymbol> knownSymbols(const QString& listId);
+
+// ── Addresses ────────────────────────────────────────────────────────────────
+[[nodiscard]] QUrl searchUrl(const QString& text, int count);
+[[nodiscard]] QUrl screenerUrl(const QString& screenerId, int start, int count);
+[[nodiscard]] QUrl sparkUrl(const QStringList& symbols);
+[[nodiscard]] QUrl chartUrl(const QString& symbol, Market::Range range);
+// "1d", "1wk" or "1mo": the time between two points of a range (about 20 to
+// 260 points, so that every point can have a tool tip).
+[[nodiscard]] QString intervalOf(Market::Range range);
+
+// The pages for the browser of the user.
+[[nodiscard]] QUrl quotePageUrl(const QString& symbol);
+[[nodiscard]] QUrl historyPageUrl(const QString& symbol);
+[[nodiscard]] QUrl listPageUrl(const QString& listId);
+[[nodiscard]] QUrl assetClassPageUrl(Market::AssetClass assetClass);
+// The search page of Yahoo for a text.
+[[nodiscard]] QUrl searchPageUrl(const QString& text);
+
+// ── Answers ──────────────────────────────────────────────────────────────────
+// Each parser returns false and sets `error` when the answer is not the JSON
+// that it expects. A field that is missing is NaN or empty, not an error.
+
+// The class of a Yahoo "quoteType" (EQUITY, ETF, MUTUALFUND, INDEX,
+// CRYPTOCURRENCY…).
+[[nodiscard]] Market::AssetClass assetClassFromQuoteType(const QString& quoteType);
+
+[[nodiscard]] bool parseSearch(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error);
+// `total`: the number of rows of the whole list (the answer has one page).
+[[nodiscard]] bool parseScreener(const QByteArray& json, QVector<Market::Quote>& quotes, int& total, QString& error);
+// Sets the price and the change of the day of the quotes whose code is in
+// the answer. The other fields of the quotes stay.
+[[nodiscard]] bool parseSpark(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error);
+[[nodiscard]] bool parseChart(const QByteArray& json, Market::History& history, QString& error);
+
+} // namespace YahooFinance
+
+#endif // FINANCEDASHBOARD_MARKET_YAHOOFINANCE_H

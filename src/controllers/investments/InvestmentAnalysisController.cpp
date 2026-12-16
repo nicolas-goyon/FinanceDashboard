@@ -1,0 +1,431 @@
+#include "InvestmentAnalysisController.h"
+
+#include "calc/InvestmentCalc.h"
+#include "db/Database.h"
+#include "models/Account.h"
+#include "utils/Formatter.h"
+#include "utils/Money.h"
+
+#include <QDate>
+#include <QDateTime>
+#include <QHash>
+#include <QLocale>
+#include <QVariantMap>
+#include <QtMinMax>
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+
+constexpr double kPercent = 100.0;
+constexpr double kValueAxisHeadroom = 1.12; // 12% above the highest value
+constexpr double kAxisScale = 1.3;          // the gain and performance axes go 30% past the min and max
+constexpr double kPerfAxisPadding = 0.5;    // and 0.5 point more
+constexpr int kMonthsPerYear = 12;
+
+int toneOf(double value)
+{
+    if (value > 0) {
+        return 1;
+    }
+    return value < 0 ? -1 : 0;
+}
+
+QString percentText(double pct)
+{
+    if (!std::isfinite(pct)) {
+        return QStringLiteral("—");
+    }
+    return QStringLiteral("%1%2 %").arg(pct >= 0 ? QStringLiteral("+") : QString(), QLocale().toString(pct, 'f', 1));
+}
+
+QString shareText(double share)
+{
+    return QStringLiteral("%1 %").arg(QLocale().toString(share, 'f', 1));
+}
+
+double ratioPercent(qint64 part, qint64 whole)
+{
+    return whole != 0 ? static_cast<double>(part) / static_cast<double>(whole) * kPercent : 0.0;
+}
+
+QDate monthEnd(const QDate& month, const QDate& today)
+{
+    const QDate end = month.addMonths(1).addDays(-1);
+    return end > today ? today : end;
+}
+
+QVariantMap kpi(const QString& label, const QString& value, const QString& sub, int tone)
+{
+    return QVariantMap{{"label", label}, {"value", value}, {"sub", sub}, {"tone", tone}};
+}
+
+} // namespace
+
+InvestmentAnalysisController::InvestmentAnalysisController(QObject* parent)
+    : QObject(parent)
+{
+    reload();
+}
+
+QString InvestmentAnalysisController::money(qint64 cents, bool plus) const
+{
+    return Fmt::money(Money::fromCents(cents), Fmt::currencyFromCode(m_currency), plus);
+}
+
+void InvestmentAnalysisController::setAccountIndex(int index)
+{
+    if (index == m_accountIndex || index < 0 || index >= m_accountIds.size()) {
+        return;
+    }
+    m_accountIndex = index;
+    loadAssets();
+    compute();
+}
+
+void InvestmentAnalysisController::setCategory(const QString& category)
+{
+    if (category == m_category) {
+        return;
+    }
+    m_category = category;
+    loadAssets();
+    compute();
+}
+
+void InvestmentAnalysisController::setMonths(int months)
+{
+    months = std::clamp(months, 0, kAllMonthsCap);
+    if (months == m_months) {
+        return;
+    }
+    m_months = months;
+    compute();
+}
+
+void InvestmentAnalysisController::setGroupBy(const QString& groupBy)
+{
+    const QString value = groupBy == QLatin1String("category") ? groupBy : QStringLiteral("asset");
+    if (value == m_groupBy) {
+        return;
+    }
+    m_groupBy = value;
+    compute();
+}
+
+void InvestmentAnalysisController::reload()
+{
+    const int selectedId = m_accountIndex >= 0 && m_accountIndex < m_accountIds.size()
+        ? m_accountIds.at(m_accountIndex) : -2;
+    m_accountIds.clear();
+    m_accountCurrencies.clear();
+    m_accountNames.clear();
+    for (const Data::Account& account : Database::instance().loadAccounts()) {
+        if (Data::isInvestment(account)) {
+            m_accountIds.append(account.id);
+            m_accountCurrencies.append(account.currency);
+            m_accountNames.append(account.name);
+        }
+    }
+    // "All accounts": the sums mean something only in one currency.
+    const bool oneCurrency = std::all_of(m_accountCurrencies.cbegin(), m_accountCurrencies.cend(),
+        [this](const QString& code) {
+            return Fmt::currencyFromCode(code) == Fmt::currencyFromCode(m_accountCurrencies.first());
+        });
+    if (m_accountIds.size() >= 2 && oneCurrency) {
+        m_accountIds.append(-1);
+        m_accountCurrencies.append(m_accountCurrencies.first());
+        m_accountNames.append(tr("All accounts"));
+    }
+    m_accountIndex = static_cast<int>(m_accountIds.indexOf(selectedId));
+    // At the first load: the first account that has assets.
+    for (int i = 0; m_accountIndex < 0 && i < m_accountIds.size(); ++i) {
+        if (m_accountIds.at(i) >= 0 && !Database::instance().loadInvestmentAssets(m_accountIds.at(i)).isEmpty()) {
+            m_accountIndex = i;
+        }
+    }
+    if (m_accountIndex < 0 && !m_accountIds.isEmpty()) {
+        m_accountIndex = 0;
+    }
+    loadAssets();
+    compute();
+}
+
+void InvestmentAnalysisController::loadAssets()
+{
+    m_assets.clear();
+    if (m_accountIndex >= 0 && m_accountIndex < m_accountIds.size()) {
+        const int id = m_accountIds.at(m_accountIndex);
+        m_currency = m_accountCurrencies.at(m_accountIndex);
+        if (id >= 0) {
+            m_assets = Database::instance().loadInvestmentAssets(id);
+        } else {
+            for (const int accountId : std::as_const(m_accountIds)) {
+                if (accountId >= 0) {
+                    m_assets += Database::instance().loadInvestmentAssets(accountId);
+                }
+            }
+        }
+    } else {
+        m_currency.clear();
+    }
+    m_currencySymbol = Fmt::currencySymbol(Fmt::currencyFromCode(m_currency));
+
+    // The categories of these assets, in the order of the names.
+    QStringList names;
+    bool noCategory = false;
+    for (const Data::InvestmentAsset& asset : std::as_const(m_assets)) {
+        if (asset.category.isEmpty()) {
+            noCategory = true;
+        } else if (!names.contains(asset.category, Qt::CaseInsensitive)) {
+            names.append(asset.category);
+        }
+    }
+    names.sort(Qt::CaseInsensitive);
+    m_categoryOptions = {QVariantMap{{"value", QString()}, {"label", tr("All categories")}}};
+    for (const QString& name : std::as_const(names)) {
+        m_categoryOptions.append(QVariantMap{{"value", name}, {"label", name}});
+    }
+    if (noCategory) {
+        m_categoryOptions.append(QVariantMap{{"value", QString::fromLatin1(kNoCategory)}, {"label", tr("No category")}});
+    }
+    const bool known = std::any_of(m_categoryOptions.cbegin(), m_categoryOptions.cend(),
+        [this](const QVariant& option) { return option.toMap().value("value").toString() == m_category; });
+    if (!known) {
+        m_category.clear();
+    }
+
+    m_filtered.clear();
+    for (const Data::InvestmentAsset& asset : std::as_const(m_assets)) {
+        if (m_category.isEmpty()
+            || (m_category == QLatin1String(kNoCategory) && asset.category.isEmpty())
+            || asset.category.compare(m_category, Qt::CaseInsensitive) == 0) {
+            m_filtered.append(asset);
+        }
+    }
+}
+
+void InvestmentAnalysisController::compute()
+{
+    const QDate today = QDate::currentDate();
+    const QDate thisMonth(today.year(), today.month(), 1);
+    QDate firstMonth = thisMonth.addMonths(-(m_months - 1));
+    if (m_months == 0) {
+        const QDate first = InvestmentCalc::firstDate(m_filtered);
+        firstMonth = first.isValid() ? QDate(first.year(), first.month(), 1) : thisMonth.addMonths(-(kDefaultMonths - 1));
+        firstMonth = std::max(firstMonth, thisMonth.addMonths(-(kAllMonthsCap - 1)));
+    }
+    firstMonth = std::min(firstMonth, thisMonth.addMonths(-1)); // two points at least
+
+    computePerformance(firstMonth, today);
+    computeAllocation(today);
+    computeMonthly(firstMonth, today);
+    emit changed();
+}
+
+void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, const QDate& today)
+{
+    m_timestamps.clear();
+    m_portfolioValues.clear();
+    m_investedValues.clear();
+    m_gainValues.clear();
+    m_performanceRows.clear();
+    m_valueMax = 0;
+    double gainMin = 0;
+    double gainMax = 0;
+    const QDate thisMonth(today.year(), today.month(), 1);
+    const QLocale locale;
+    qint64 previousValue = InvestmentCalc::totalsAt(m_filtered, firstMonth.addDays(-1)).valueCents;
+    for (QDate month = firstMonth; month <= thisMonth; month = month.addMonths(1)) {
+        const QDate end = monthEnd(month, today);
+        const InvestmentCalc::Totals at = InvestmentCalc::totalsAt(m_filtered, end);
+        const double value = Money::fromCents(at.valueCents);
+        const double invested = Money::fromCents(at.investedCents);
+        const double gain = Money::fromCents(at.gainCents());
+        m_timestamps.append(static_cast<double>(end.startOfDay().toMSecsSinceEpoch()));
+        m_portfolioValues.append(value);
+        m_investedValues.append(invested);
+        m_gainValues.append(gain);
+        m_valueMax = qMax(m_valueMax, qMax(value, invested));
+        gainMin = qMin(gainMin, gain);
+        gainMax = qMax(gainMax, gain);
+        m_performanceRows.prepend(QVariantMap{
+            {"monthText", locale.toString(month, QStringLiteral("MMMM yyyy"))},
+            {"valueText", money(at.valueCents)},
+            {"investedText", money(at.investedCents)},
+            {"gainText", money(at.gainCents(), true)},
+            {"gainPctText", percentText(ratioPercent(at.gainCents(), at.investedCents))},
+            {"changeText", money(at.valueCents - previousValue, true)},
+            {"tone", toneOf(static_cast<double>(at.gainCents()))},
+        });
+        previousValue = at.valueCents;
+    }
+    m_valueMax = m_valueMax > 0 ? m_valueMax * kValueAxisHeadroom : 1.0;
+    const double gainSpan = qMax(1.0, gainMax - gainMin);
+    m_gainMax = gainMax + (gainSpan * (kAxisScale - 1.0));
+    m_gainMin = gainMin - (gainSpan * (kAxisScale - 1.0));
+    m_minTimeMs = m_timestamps.first().toDouble();
+    m_maxTimeMs = m_timestamps.last().toDouble();
+
+    const InvestmentCalc::Totals now = InvestmentCalc::totalsAt(m_filtered, today);
+    const InvestmentCalc::Totals before = InvestmentCalc::totalsAt(m_filtered, firstMonth.addDays(-1));
+    const qint64 periodGain = now.gainCents() - before.gainCents();
+    const qint64 periodDeposits = now.investedCents - before.investedCents;
+    m_performanceKpis = {
+        kpi(tr("Current Value"), money(now.valueCents), tr("%1 asset(s)").arg(m_filtered.size()), 0),
+        kpi(tr("Invested"), money(now.investedCents), tr("buys and fees, minus sells"), 0),
+        kpi(tr("Gain / Loss"), money(now.gainCents(), true),
+            tr("%1 of the money invested").arg(percentText(ratioPercent(now.gainCents(), now.investedCents))),
+            toneOf(static_cast<double>(now.gainCents()))),
+        kpi(tr("Gain over the period"), money(periodGain, true),
+            tr("new money in the period: %1").arg(money(periodDeposits, true)),
+            toneOf(static_cast<double>(periodGain))),
+    };
+}
+
+void InvestmentAnalysisController::computeAllocation(const QDate& today)
+{
+    struct Line {
+        QString name;
+        QString detail;
+        qint64 valueCents = 0;
+        qint64 costCents = 0;
+        int assets = 0;
+    };
+    QVector<Line> lines;
+    QHash<QString, int> byCategory;
+    const bool grouped = m_groupBy == QLatin1String("category");
+    qint64 total = 0;
+    qint64 totalCost = 0;
+    for (const Data::InvestmentAsset& asset : std::as_const(m_filtered)) {
+        const InvestmentCalc::Position position = InvestmentCalc::positionAt(asset, today);
+        if (position.valueCents <= 0) {
+            continue;
+        }
+        total += position.valueCents;
+        totalCost += position.costCents;
+        if (!grouped) {
+            lines.append(Line{asset.name, asset.category.isEmpty() ? tr("No category") : asset.category,
+                              position.valueCents, position.costCents, 1});
+            continue;
+        }
+        const QString name = asset.category.isEmpty() ? tr("No category") : asset.category;
+        const QString key = name.toLower();
+        if (!byCategory.contains(key)) {
+            byCategory.insert(key, static_cast<int>(lines.size()));
+            lines.append(Line{name, QString(), 0, 0, 0});
+        }
+        Line& line = lines[byCategory.value(key)];
+        line.valueCents += position.valueCents;
+        line.costCents += position.costCents;
+        ++line.assets;
+    }
+    std::sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) { return a.valueCents > b.valueCents; });
+
+    m_allocationSlices.clear();
+    m_allocationRows.clear();
+    for (const Line& line : std::as_const(lines)) {
+        const double share = ratioPercent(line.valueCents, total);
+        const qint64 gain = line.valueCents - line.costCents;
+        m_allocationSlices.append(QVariantMap{{"label", line.name}, {"value", Money::fromCents(line.valueCents)}});
+        m_allocationRows.append(QVariantMap{
+            {"name", line.name},
+            {"detail", grouped ? tr("%1 asset(s)").arg(line.assets) : line.detail},
+            {"valueText", money(line.valueCents)},
+            {"share", share},
+            {"shareText", shareText(share)},
+            {"costText", money(line.costCents)},
+            {"gainText", money(gain, true)},
+            {"gainPctText", percentText(ratioPercent(gain, line.costCents))},
+            {"tone", toneOf(static_cast<double>(gain))},
+        });
+    }
+    const qint64 unrealized = total - totalCost;
+    m_allocationKpis = {
+        kpi(tr("Current Value"), money(total), tr("%1 line(s)").arg(lines.size()), 0),
+        kpi(tr("Largest line"),
+            lines.isEmpty() ? QStringLiteral("—") : shareText(ratioPercent(lines.first().valueCents, total)),
+            lines.isEmpty() ? QString() : lines.first().name, 0),
+        kpi(tr("Unrealized Gain"), money(unrealized, true),
+            tr("%1 on the units held").arg(percentText(ratioPercent(unrealized, totalCost))),
+            toneOf(static_cast<double>(unrealized))),
+    };
+}
+
+void InvestmentAnalysisController::computeMonthly(const QDate& firstMonth, const QDate& today)
+{
+    m_monthLabels.clear();
+    m_monthlyPerformance.clear();
+    m_monthlyRows.clear();
+    const QDate thisMonth(today.year(), today.month(), 1);
+    const bool longPeriod = firstMonth.addMonths(kMonthsPerYear) <= thisMonth;
+    const QLocale locale;
+    double perfMin = 0;
+    double perfMax = 0;
+    double chained = 1.0;
+    double sum = 0;
+    int active = 0;
+    int positive = 0;
+    double best = -1e300;
+    double worst = 1e300;
+    QString bestMonth;
+    QString worstMonth;
+    qint64 periodGain = 0;
+    for (QDate month = firstMonth; month <= thisMonth; month = month.addMonths(1)) {
+        const QDate end = monthEnd(month, today);
+        const InvestmentCalc::Totals start = InvestmentCalc::totalsAt(m_filtered, month.addDays(-1));
+        const InvestmentCalc::Totals stop = InvestmentCalc::totalsAt(m_filtered, end);
+        const qint64 flow = stop.investedCents - start.investedCents;
+        const qint64 gain = stop.valueCents - start.valueCents - flow;
+        const double pct = InvestmentCalc::performancePercent(start.valueCents, stop.valueCents, flow);
+        const QString longLabel = locale.toString(month, QStringLiteral("MMMM yyyy"));
+        m_monthLabels.append(locale.toString(month, longPeriod ? QStringLiteral("MMM yy") : QStringLiteral("MMM")));
+        m_monthlyPerformance.append(pct);
+        perfMax = qMax(perfMax, pct);
+        perfMin = qMin(perfMin, pct);
+        periodGain += gain;
+        // A month with no money at work has no performance: left out of the
+        // figures of the period.
+        const bool atWork = start.valueCents > 0 || flow != 0;
+        if (atWork) {
+            ++active;
+            sum += pct;
+            chained *= 1.0 + (pct / kPercent);
+            if (pct > 0) {
+                ++positive;
+            }
+            if (pct > best) {
+                best = pct;
+                bestMonth = longLabel;
+            }
+            if (pct < worst) {
+                worst = pct;
+                worstMonth = longLabel;
+            }
+        }
+        m_monthlyRows.prepend(QVariantMap{
+            {"monthText", longLabel},
+            {"startText", money(start.valueCents)},
+            {"flowText", money(flow, true)},
+            {"endText", money(stop.valueCents)},
+            {"gainText", money(gain, true)},
+            {"perfText", atWork ? percentText(pct) : QStringLiteral("—")},
+            {"tone", atWork ? toneOf(pct) : 0},
+        });
+    }
+    m_perfMax = (perfMax * kAxisScale) + kPerfAxisPadding;
+    m_perfMin = (perfMin * kAxisScale) - kPerfAxisPadding;
+
+    const double cumulative = (chained - 1.0) * kPercent;
+    m_monthlyKpis = {
+        kpi(tr("Period performance"), active > 0 ? percentText(cumulative) : QStringLiteral("—"),
+            tr("%1 gained, without the new money").arg(money(periodGain, true)), active > 0 ? toneOf(cumulative) : 0),
+        kpi(tr("Average month"), active > 0 ? percentText(sum / active) : QStringLiteral("—"),
+            tr("%1 of %2 month(s) in gain").arg(positive).arg(active), active > 0 ? toneOf(sum) : 0),
+        kpi(tr("Best month"), active > 0 ? percentText(best) : QStringLiteral("—"), bestMonth,
+            active > 0 ? toneOf(best) : 0),
+        kpi(tr("Worst month"), active > 0 ? percentText(worst) : QStringLiteral("—"), worstMonth,
+            active > 0 ? toneOf(worst) : 0),
+    };
+}

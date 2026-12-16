@@ -242,6 +242,31 @@ set_tests_properties(calc_test PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
+# market_test
+#   The market explorer with no network: the addresses of Yahoo Finance and
+#   the pages that the app opens, the answers saved in tests/data/market/
+#   (search, screener, spark, chart), and the figures of a price history
+#   (MarketStats).
+
+qt_add_executable(market_test
+    market_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.h
+    ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/MarketStats.h
+    ${CMAKE_SOURCE_DIR}/src/market/MarketStats.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/YahooFinance.h
+    ${CMAKE_SOURCE_DIR}/src/market/YahooFinance.cpp
+)
+target_include_directories(market_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(market_test PRIVATE Qt6::Core Qt6::Test)
+set_target_properties(market_test PROPERTIES WIN32_EXECUTABLE OFF)
+
+add_test(NAME market_test COMMAND market_test)
+set_tests_properties(market_test PROPERTIES
+    TIMEOUT 120
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)
+
 # qml_test
 #   The QML tests of tests/qml (Qt Quick Test): TableScrollView lets a vertical
 #   wheel over a wide table scroll the page; AddOptionComboBox and
@@ -293,7 +318,7 @@ set_tests_properties(qml_test PROPERTIES
 
 # Every test target, so that CI and a local build need one target name:
 #   cmake --build build --target fd_tests
-add_custom_target(fd_tests DEPENDS predictor_selftest import_save_test db_migration_test db_write_test db_copy_test update_test calc_test qml_test)
+add_custom_target(fd_tests DEPENDS predictor_selftest import_save_test db_migration_test db_write_test db_copy_test update_test calc_test market_test qml_test)
 
 # translations_test
 #   Every text of the app has a French translation: lupdate reads the sources
