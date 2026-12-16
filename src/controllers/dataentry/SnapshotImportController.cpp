@@ -750,6 +750,12 @@ bool SnapshotImportController::save(int accountId, const QString& accountLabel)
         setStatus(StatusMessage::Level::Warning, tr("⚠  Select an account before you save."));
         return false;
     }
+    // An investment account has no transactions (Data::AccountKind).
+    if (Database::instance().accountKindOf(accountId) == Data::AccountKind::Investment) {
+        setStatus(StatusMessage::Level::Warning,
+                  tr("⚠  An investment account has no transactions: pick a current or savings account."));
+        return false;
+    }
     // The rows get their suggestions in the worker thread (#52): a save now
     // would write them without.
     if (m_predicting) {

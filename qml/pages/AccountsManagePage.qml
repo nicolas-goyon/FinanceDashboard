@@ -118,6 +118,12 @@ Item {
                                     font.bold: true
                                     color: Theme.text
                                 }
+                                // The fixed kind of the account: it decides how
+                                // the app handles it (models/Account.h).
+                                AccountKindBadge {
+                                    kind: accRow.modelData.kind
+                                    pillHeight: 20
+                                }
                                 Text {
                                     text: accRow.modelData.type
                                     font.pixelSize: 13
@@ -138,7 +144,9 @@ Item {
                                         color: Theme.adapt(AccountController.accountCategoryColor(accRow.modelData.category)) || Theme.overlay0
                                     }
                                 }
+                                // An investment account has no statement import.
                                 StatusBadge {
+                                    visible: !accRow.modelData.isInvestment
                                     variant: accRow.modelData.linked ? "success" : "warning"
                                     pillHeight: 20
                                     text: accRow.modelData.linked ? qsTr("✓ linked") : qsTr("⚠ not linked")

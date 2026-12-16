@@ -154,6 +154,8 @@ private slots:
     void transferIsConfirmedRefusedAndMarked();
     void investmentAssetsAreSavedAndChecked();
     void investmentsPageWorksOnTheAssets();
+    void accountKindIsSavedAndChecked();
+    void assetCategoriesAreSeededRenamedAndRemoved();
 
 private:
     QTemporaryDir m_dir;
@@ -187,7 +189,8 @@ void DbWriteTest::optionalTextCanBeNull()
     // AccountsTable: type, category and notes (DEFAULT '').
     const int account = db.addAccount(QStringLiteral("Checking"), null, null, QStringLiteral("EUR"), null);
     QVERIFY2(account >= 0, qPrintable(db.lastError()));
-    QVERIFY2(db.updateAccount(account, QStringLiteral("Current"), null, null, QStringLiteral("EUR"), null),
+    QVERIFY2(db.updateAccount(account, QStringLiteral("Current"), null, null, QStringLiteral("EUR"), null,
+                              Data::AccountKind::Current),
              qPrintable(db.lastError()));
     // AccountBalanceCheckpointsTable: note (DEFAULT '').
     QVERIFY2(db.addBalanceCheckpoint(account, QDate(2026, 3, 1), 100.0, null) >= 0, qPrintable(db.lastError()));
@@ -228,7 +231,8 @@ void DbWriteTest::emptyRequiredValuesAreRefused()
         QCOMPARE(db.lastError(), emptyName);
         QCOMPARE(db.addAccount(name, QStringLiteral("CCP"), empty, QStringLiteral("EUR"), empty), -1);
         QCOMPARE(db.lastError(), emptyName);
-        QVERIFY(!db.updateAccount(account, name, QStringLiteral("CCP"), empty, QStringLiteral("EUR"), empty));
+        QVERIFY(!db.updateAccount(account, name, QStringLiteral("CCP"), empty, QStringLiteral("EUR"), empty,
+                                         Data::AccountKind::Current));
         QCOMPARE(db.lastError(), emptyName);
         QCOMPARE(db.addAccountCategory(name, QStringLiteral("#89b4fa")), -1);
         QCOMPARE(db.lastError(), emptyName);
@@ -244,7 +248,8 @@ void DbWriteTest::emptyRequiredValuesAreRefused()
         QCOMPARE(db.lastError(), QStringLiteral("The source of the account hash is empty."));
         QCOMPARE(db.addAccount(QStringLiteral("Savings"), QStringLiteral("CCP"), empty, name, empty), -1);
         QCOMPARE(db.lastError(), QStringLiteral("The currency is empty."));
-        QVERIFY(!db.updateAccount(account, QStringLiteral("Checking"), QStringLiteral("CCP"), empty, name, empty));
+        QVERIFY(!db.updateAccount(account, QStringLiteral("Checking"), QStringLiteral("CCP"), empty, name, empty,
+                                         Data::AccountKind::Current));
         QCOMPARE(db.lastError(), QStringLiteral("The currency is empty."));
     }
     QCOMPARE(db.addBalanceCheckpoint(account, QDate(), 100.0, empty), -1);
@@ -775,7 +780,7 @@ void DbWriteTest::transferIsConfirmedRefusedAndMarked()
     const int checking = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
                                        QStringLiteral("EUR"), QStringLiteral(""));
     const int livret = db.addAccount(QStringLiteral("Livret A"), QStringLiteral("Livret A"), QStringLiteral(""),
-                                     QStringLiteral("EUR"), QStringLiteral(""));
+                                     QStringLiteral("EUR"), QStringLiteral(""), Data::AccountKind::Savings);
     QVERIFY(checking >= 0 && livret >= 0);
     const auto make = [](const QDate& date, double debit, double credit) {
         Data::Transaction transaction;
@@ -1011,7 +1016,8 @@ void DbWriteTest::accountTypeAndCategoryResetsClearTheOthers()
 void DbWriteTest::investmentAssetsAreSavedAndChecked()
 {
     Database& db = Database::instance();
-    const int pea = db.addAccount(QStringLiteral("PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"), QString());
+    const int pea = db.addAccount(QStringLiteral("PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
     QVERIFY2(pea >= 0, qPrintable(db.lastError()));
 
     Data::AssetOperation buy;
@@ -1086,7 +1092,8 @@ void DbWriteTest::investmentsPageWorksOnTheAssets()
 {
     Database& db = Database::instance();
     QVERIFY(db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QString(), QStringLiteral("EUR"), QString()) >= 0);
-    const int pea = db.addAccount(QStringLiteral("My PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"), QString());
+    const int pea = db.addAccount(QStringLiteral("My PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
     QVERIFY(pea >= 0);
     // A valuation from before: the assets replace it in the value.
     QVERIFY(db.addBalanceCheckpoint(pea, QDate(2025, 12, 31), 5000.0, QString()) >= 0);
@@ -1099,11 +1106,13 @@ void DbWriteTest::investmentsPageWorksOnTheAssets()
     const QString today = controller.todayIso();
     const QString earlier = QDate::currentDate().addMonths(-2).toString(Qt::ISODate);
     QVERIFY2(controller.addAsset(QStringLiteral("ETF World"), earlier, QStringLiteral("2,5"),
-                                 QStringLiteral("100"), QStringLiteral("1")),
+                                 QStringLiteral("100"), QStringLiteral("1"), QStringLiteral("ETF")),
              qPrintable(controller.error()));
     QVERIFY(controller.hasAssets());
+    QCOMPARE(controller.assets().first().toMap().value(QStringLiteral("category")).toString(), QStringLiteral("ETF"));
     // The same name in another case is refused.
-    QVERIFY(!controller.addAsset(QStringLiteral("etf world"), today, QStringLiteral("1"), QStringLiteral("1"), QString()));
+    QVERIFY(!controller.addAsset(QStringLiteral("etf world"), today, QStringLiteral("1"), QStringLiteral("1"), QString(),
+                                 QString()));
     QVERIFY(controller.error().startsWith(QStringLiteral("Could not add the asset")));
     // A sell of more units than held.
     QVERIFY(!controller.addTrade(0, true, today, QStringLiteral("3"), QStringLiteral("110"), QString()));
@@ -1154,6 +1163,129 @@ void DbWriteTest::investmentsPageWorksOnTheAssets()
     QCOMPARE(controller.assets().first().toMap().value(QStringLiteral("name")).toString(), QStringLiteral("MSCI World"));
     QVERIFY2(controller.removeAsset(0), qPrintable(controller.error()));
     QVERIFY(!controller.hasAssets());
+}
+
+void DbWriteTest::accountKindIsSavedAndChecked()
+{
+    // The kind of an account (Data::AccountKind) is saved; a change that
+    // would hide data of the old kind is refused; an investment account
+    // gets no statement import.
+    Database& db = Database::instance();
+    const int checking = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QString(),
+                                       QStringLiteral("EUR"), QString());
+    const int pea = db.addAccount(QStringLiteral("Shares"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"),
+                                  QString(), Data::AccountKind::Investment);
+    QVERIFY(checking >= 0 && pea >= 0);
+    QCOMPARE(db.accountKindOf(checking), Data::AccountKind::Current);
+    QCOMPARE(db.accountKindOf(pea), Data::AccountKind::Investment);
+
+    // Current → Savings → Current: no data stops it.
+    QVERIFY(db.kindChangeBlocker(checking, Data::AccountKind::Savings).isEmpty());
+    QVERIFY2(db.updateAccount(checking, QStringLiteral("Checking"), QStringLiteral("CCP"), QString(),
+                              QStringLiteral("EUR"), QString(), Data::AccountKind::Savings),
+             qPrintable(db.lastError()));
+    QCOMPARE(db.accountKindOf(checking), Data::AccountKind::Savings);
+
+    // An account with transactions does not become an investment account.
+    QVERIFY(db.insertTransactions(checking, {transaction(QStringLiteral("CARREFOUR"), QString(), QString())}));
+    QVERIFY(!db.kindChangeBlocker(checking, Data::AccountKind::Investment).isEmpty());
+    QVERIFY(!db.updateAccount(checking, QStringLiteral("Checking"), QStringLiteral("CCP"), QString(),
+                              QStringLiteral("EUR"), QString(), Data::AccountKind::Investment));
+    QCOMPARE(db.accountKindOf(checking), Data::AccountKind::Savings);
+
+    // An account with assets stays an investment account.
+    Data::AssetOperation buy;
+    buy.kind = Data::AssetOperationKind::Buy;
+    buy.date = QDate(2026, 1, 15);
+    buy.quantity = 1.0;
+    buy.unitPrice = 100.0;
+    QVERIFY(db.addInvestmentAsset(pea, QStringLiteral("ETF"), buy) > 0);
+    QVERIFY(!db.kindChangeBlocker(pea, Data::AccountKind::Current).isEmpty());
+    QVERIFY(db.kindChangeBlocker(pea, Data::AccountKind::Investment).isEmpty());
+
+    // No statement import to an investment account.
+    QVERIFY(!db.saveImport(pea, {transaction(QStringLiteral("GOOD"), QString(), QString())}, QString(), {}));
+    QCOMPARE(db.transactionCountForAccount(pea), 0);
+
+    // The controller: the kind in the list, an unknown kind refused, the
+    // blocker for the form.
+    AccountController controller;
+    const int shares = indexOfName(controller.accounts(), QStringLiteral("Shares"));
+    QCOMPARE(controller.accounts().at(shares).toMap().value(QStringLiteral("kind")).toString(),
+             QStringLiteral("investment"));
+    QVERIFY(controller.accounts().at(shares).toMap().value(QStringLiteral("isInvestment")).toBool());
+    QVERIFY(!controller.kindChangeBlocker(shares, QStringLiteral("current")).isEmpty());
+    controller.updateAccount(shares, QStringLiteral("Shares"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"),
+                             QString(), QStringLiteral("current"));
+    QCOMPARE(controller.statusLevel(), QStringLiteral("warning"));
+    QCOMPARE(db.accountKindOf(pea), Data::AccountKind::Investment);
+    const qsizetype before = controller.accounts().size();
+    controller.addAccount(QStringLiteral("Loan"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                          QStringLiteral("loan"));
+    QCOMPARE(controller.accounts().size(), before);
+    controller.addAccount(QStringLiteral("Livret"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                          QStringLiteral("savings"));
+    QCOMPARE(controller.accounts().size(), before + 1);
+    QCOMPARE(controller.accounts().last().toMap().value(QStringLiteral("kind")).toString(), QStringLiteral("savings"));
+}
+
+void DbWriteTest::assetCategoriesAreSeededRenamedAndRemoved()
+{
+    // The default asset categories are written once (their own record); a
+    // rename reaches the assets, a removal leaves them with no category. A
+    // new file: the reset of init() records the defaults as written.
+    Database& db = Database::instance();
+    db.close();
+    const auto reopen = qScopeGuard([this, &db]() {
+        db.close();
+        db.open(m_dir.filePath(QStringLiteral("test.db")));
+    });
+    QVERIFY2(db.open(m_dir.filePath(QStringLiteral("asset-categories.db"))), qPrintable(db.lastError()));
+    QVERIFY(!db.defaultsWritten(Database::Defaults::AssetCategories));
+    {
+        AccountController controller;
+        QCOMPARE(controller.assetCategories().size(), 4);
+        QCOMPARE(controller.assetCategories().first().toMap().value(QStringLiteral("name")).toString(),
+                 QStringLiteral("ETF"));
+    }
+    QVERIFY(db.defaultsWritten(Database::Defaults::AssetCategories));
+
+    const int pea = db.addAccount(QStringLiteral("PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    Data::AssetOperation buy;
+    buy.kind = Data::AssetOperationKind::Buy;
+    buy.date = QDate(2026, 1, 15);
+    buy.quantity = 1.0;
+    buy.unitPrice = 100.0;
+    const int gold = db.addInvestmentAsset(pea, QStringLiteral("Gold"), buy, QStringLiteral("Metals"));
+    const int etf = db.addInvestmentAsset(pea, QStringLiteral("World"), buy);
+    QVERIFY(gold > 0 && etf > 0);
+    QVERIFY(db.setInvestmentAssetCategory(etf, QStringLiteral("ETF")));
+    const auto categoryOf = [&db, pea](int assetId) {
+        for (const Data::InvestmentAsset& asset : db.loadInvestmentAssets(pea)) {
+            if (asset.id == assetId) {
+                return asset.category;
+            }
+        }
+        return QStringLiteral("?");
+    };
+    QCOMPARE(categoryOf(gold), QStringLiteral("Metals"));
+    QCOMPARE(categoryOf(etf), QStringLiteral("ETF"));
+
+    AccountController controller;   // the record is there: no new defaults
+    QCOMPARE(controller.assetCategories().size(), 4);
+    const int metals = indexOfName(controller.assetCategories(), QStringLiteral("Metals"));
+    controller.renameAssetCategory(metals, QStringLiteral("etf"));
+    QCOMPARE(controller.statusLevel(), QStringLiteral("warning"));
+    controller.renameAssetCategory(metals, QStringLiteral("Precious metals"));
+    QCOMPARE(categoryOf(gold), QStringLiteral("Precious metals"));
+    controller.removeAssetCategory(indexOfName(controller.assetCategories(), QStringLiteral("ETF")));
+    QCOMPARE(controller.assetCategories().size(), 3);
+    QCOMPARE(categoryOf(etf), QString());
+    QCOMPARE(categoryOf(gold), QStringLiteral("Precious metals"));
+    controller.addAssetCategory(QStringLiteral("bonds"));
+    controller.addAssetCategory(QStringLiteral("Bonds")); // same name, another case: refused
+    QCOMPARE(controller.assetCategories().size(), 4);
 }
 
 QTEST_GUILESS_MAIN(DbWriteTest)

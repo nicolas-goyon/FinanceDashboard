@@ -254,15 +254,18 @@ bool DatabaseManagementController::seedMockData() // static, see header
     for (const QString& name : Data::defaultAccountTypes()) {
         check(database.addAccountType(name) >= 0, "an account type");
     }
+    for (const QString& name : Data::defaultAssetCategories()) {
+        check(database.addAssetCategory(name) >= 0, "an asset category");
+    }
 
-    struct SeedAcc { QString name, type, category, currency, notes; };
+    struct SeedAcc { QString name, type, category, currency, notes; Data::AccountKind kind; };
     static const QVector<SeedAcc> kAccountSeed = {
-        { "Checking — Bank A", "CCP",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Day-to-day")),  "EUR", "" },
-        { "Checking — Bank B", "CCP",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Day-to-day")),  "EUR", "" },
-        { "Livret A",          "Livret A",      Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Savings")),     "EUR", "" },
-        { "LDDS",              "LDDS",          Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Savings")),     "EUR", "" },
-        { "Assurance Vie",     "Assurance Vie", Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Investments")), "EUR", "" },
-        { "Trading account",  "CTO",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Investments")), "EUR", "" },
+        { "Checking — Bank A", "CCP",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Day-to-day")),  "EUR", "", Data::AccountKind::Current },
+        { "Checking — Bank B", "CCP",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Day-to-day")),  "EUR", "", Data::AccountKind::Current },
+        { "Livret A",          "Livret A",      Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Savings")),     "EUR", "", Data::AccountKind::Savings },
+        { "LDDS",              "LDDS",          Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Savings")),     "EUR", "", Data::AccountKind::Savings },
+        { "Assurance Vie",     "Assurance Vie", Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Investments")), "EUR", "", Data::AccountKind::Investment },
+        { "Trading account",  "CTO",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Investments")), "EUR", "", Data::AccountKind::Investment },
     };
     // The sample transactions go to the first demo account. Found by its
     // place, not by its name: QLatin1String("Checking — Bank A") read the
@@ -271,7 +274,7 @@ bool DatabaseManagementController::seedMockData() // static, see header
     int checkingBankAId = -1;
     for (qsizetype i = 0; i < kAccountSeed.size(); ++i) {
         const SeedAcc& seedAcc = kAccountSeed.at(i);
-        const int accountId = database.addAccount(seedAcc.name, seedAcc.type, seedAcc.category, seedAcc.currency, seedAcc.notes);
+        const int accountId = database.addAccount(seedAcc.name, seedAcc.type, seedAcc.category, seedAcc.currency, seedAcc.notes, seedAcc.kind);
         check(accountId >= 0, "an account");
         if (i == 0) {
             checkingBankAId = accountId;

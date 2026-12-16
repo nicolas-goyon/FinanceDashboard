@@ -32,9 +32,30 @@ builds, source archives). Then CI opens a pull request that merges the release b
 ## v0.3.3 (current)
 
 ### Added
+- A fixed kind for each account (Manage accounts → account form): current account (imported
+  transactions with categories), investment (assets and valuations, no statement import) or
+  savings (for now like a current account, shown on the Savings page). The kind decides how the
+  app handles the account; the type (CCP, PEA…) and the category are now labels only. A change
+  of kind is refused while the account has data that the new kind does not show (assets, or
+  transactions for an investment account). The upgrade gives each account the kind that the app
+  guessed from its names before, so nothing changes (schema step 12, column accounts.kind).
+- Categories for the investment assets (Investments page): each asset has a category, chosen
+  when you add it or with "Edit" (the name and the category). The list starts with ETF, Stocks,
+  Crypto and Metals; add, rename or remove categories on the "Account types & categories" page,
+  or with "＋ New category…" in the forms of an asset. A rename changes the assets of the
+  category; a removal leaves them with no category. The assets of before have no category
+  (schema step 13: table asset_categories, column investment_assets.category).
+- A calendar to choose a date in the dialogs of the Investments page (new asset, buy or sell,
+  update the values). The button next to the date opens the month of the date in the field; a
+  click on a day writes it, "Today" writes the date of today. The date can still be typed
+  (yyyy-MM-dd). The calendar stays inside the window, also in a small window (new component
+  DateField).
 - tools/ui-snapshots: screenshots of every page at 8 window sizes, landscape and portrait, in
   English or French, dark or light, on a virtual screen (Linux), to find the text and the
   controls that a small window cuts
+
+### Docs
+- ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.
 
 ---
 

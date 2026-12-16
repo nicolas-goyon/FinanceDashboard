@@ -7,7 +7,8 @@ import FinanceDashboard
 
 // ── Account Types & Categories — Account Management → "Account types & categories" ──
 // Manages the two classification lists accounts pick from (see
-// models/Account.h):
+// models/Account.h), and the list of the asset categories (ETF, Stocks,
+// Crypto, Metals, …) that the assets of the Investments page pick from:
 //   - Account types (CCP, Livret A, Assurance Vie, …) — plain name, no color.
 //   - Account categories (Day-to-day, Savings, Investments, Urgent savings, …)
 //     — name + color (used for badges on AccountsManagePage.qml /
@@ -198,8 +199,127 @@ Item {
                 }
             }
 
+            // ── Asset categories (the assets of the Investments page) ─────────
+            ChartCard {
+                Layout.fillWidth: true
+                implicitHeight: assetCatsCol.implicitHeight + 50
+                title: qsTr("Asset categories (%1)").arg(AccountController.assetCategories.length)
+
+                ColumnLayout {
+                    id: assetCatsCol
+                    anchors.fill: parent
+                    spacing: 10
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            text: qsTr("The category of each asset of an investment account (Investments page).")
+                            font.pixelSize: 13
+                            color: Theme.overlay0
+                        }
+                        PillButton {
+                            text: qsTr("＋  Add")
+                            variant: "neutral"
+                            onClicked: assetCategoryDialog.openFor(-1, "")
+                        }
+                    }
+
+                    EmptyState {
+                        visible: AccountController.assetCategories.length === 0
+                        message: qsTr("No asset categories yet.")
+                    }
+
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        Repeater {
+                            model: AccountController.assetCategories
+                            delegate: Rectangle {
+                                id: assetCatChip
+                                required property var modelData
+                                required property int index
+                                width: assetCatChipRow.implicitWidth + 20
+                                height: 32
+                                radius: 16
+                                color: Theme.mantle
+                                border.color: Theme.surface0
+
+                                RowLayout {
+                                    id: assetCatChipRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Text { text: assetCatChip.modelData.name; font.pixelSize: 14; color: Theme.text }
+                                    GhostButton {
+                                        text: "✎"
+                                        textColor: Theme.blue
+                                        horizontalPadding: 5
+                                        onClicked: assetCategoryDialog.openFor(assetCatChip.index, assetCatChip.modelData.name)
+                                    }
+                                    GhostButton {
+                                        text: "×"
+                                        variant: "danger"
+                                        fontSize: 15
+                                        bold: true
+                                        horizontalPadding: 5
+                                        onClicked: deleteAssetCategoryDialog.openFor(assetCatChip.index, assetCatChip.modelData.name)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             Item { Layout.preferredHeight: 8 }
         }
+    }
+
+    // ── Add / edit asset category dialog ─────────────────────────────────────
+    FormDialog {
+        id: assetCategoryDialog
+        dialogTitle: assetCategoryDialog.editIndex < 0 ? qsTr("New asset category") : qsTr("Edit asset category")
+        saveText: assetCategoryDialog.editIndex < 0 ? qsTr("Add") : qsTr("Save")
+        width: 360
+
+        property int editIndex: -1
+
+        function openFor(idx, name) { editIndex = idx; assetCatNameRow.text = name; open() }
+
+        FormRow { id: assetCatNameRow; label: qsTr("Name"); labelWidth: 50; placeholderText: qsTr("e.g. Bonds") }
+
+        onSaveClicked: {
+            var trimmed = assetCatNameRow.text.trim()
+            if (trimmed.length === 0)
+                return
+            if (editIndex < 0) {
+                AccountController.addAssetCategory(trimmed)
+            } else {
+                AccountController.renameAssetCategory(editIndex, trimmed)
+            }
+            close()
+        }
+    }
+
+    // ── Delete asset category confirmation ───────────────────────────────────
+    ConfirmDialog {
+        id: deleteAssetCategoryDialog
+        dialogTitle: qsTr("Delete asset category?")
+        confirmText: qsTr("Delete")
+
+        property int categoryIndex: -1
+
+        function openFor(idx, name) {
+            categoryIndex = idx
+            message = qsTr("This removes “%1” from the list. The assets of this category then have no "
+                + "category. This cannot be undone.").arg(name)
+            open()
+        }
+
+        onConfirmed: AccountController.removeAssetCategory(deleteAssetCategoryDialog.categoryIndex)
     }
 
     // ── Add / edit type dialog ────────────────────────────────────────────────
