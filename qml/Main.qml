@@ -96,7 +96,9 @@ ApplicationWindow {
     // below.
     readonly property var overlayViewIds: [
         "importTransactions", "manageCategories",
-        "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers"
+        "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers",
+        // The pages of the Investments sub-menu, and the market explorer.
+        "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
     ]
     readonly property bool isOverlayView: root.overlayViewIds.indexOf(root.currentViewId) !== -1
 
@@ -145,7 +147,10 @@ ApplicationWindow {
             actions: [
                 { id: "portfolioVsDeposits", label: qsTr("Portfolio vs Deposits (P&L)") },
                 { id: "assetAllocation", label: qsTr("Asset Allocation") },
-                { id: "monthlyPerformance", label: qsTr("Monthly Performance") }
+                { id: "monthlyPerformance", label: qsTr("Monthly Performance") },
+                // The stocks, ETFs, funds, indices and crypto of Yahoo Finance
+                // (MarketExplorerPage.qml).
+                { id: "exploreMarkets", label: qsTr("Explore the markets") }
             ]
         },
         {
@@ -493,6 +498,70 @@ ApplicationWindow {
         id: accountTypesPageComponent
         AccountTypesCategoriesPage {
             onCloseRequested: root.currentViewId = "accountManagement"
+        }
+    }
+
+    // ── Overlays — the pages of the Investments sub-menu: Portfolio vs
+    //    Deposits, Asset Allocation, Monthly Performance (read only,
+    //    InvestmentAnalysisController). Lazily loaded/unloaded via
+    //    Loader.active. ──────────────────────────────────────────────────────
+    Loader {
+        anchors {
+            top: updateBanner.bottom; bottom: parent.bottom
+            left: sidebarDivider.right; right: parent.right
+        }
+        active: root.currentViewId === "portfolioVsDeposits"
+        visible: active
+        sourceComponent: InvestmentPerformancePage {
+            onCloseRequested: root.currentViewId = "investments"
+        }
+    }
+    Loader {
+        anchors {
+            top: updateBanner.bottom; bottom: parent.bottom
+            left: sidebarDivider.right; right: parent.right
+        }
+        active: root.currentViewId === "assetAllocation"
+        visible: active
+        sourceComponent: InvestmentAllocationPage {
+            onCloseRequested: root.currentViewId = "investments"
+        }
+    }
+    Loader {
+        anchors {
+            top: updateBanner.bottom; bottom: parent.bottom
+            left: sidebarDivider.right; right: parent.right
+        }
+        active: root.currentViewId === "monthlyPerformance"
+        visible: active
+        sourceComponent: InvestmentMonthlyPage {
+            onCloseRequested: root.currentViewId = "investments"
+        }
+    }
+
+    // ── Overlay — Explore the markets. Loaded the first time it is shown,
+    //    then kept, as Import Transactions: the list, the filters and the
+    //    asset that is open survive a visit to another page, and the market
+    //    data is not read again. ──────────────────────────────────────────
+    Loader {
+        id: marketsLoader
+        property bool kept: false
+        anchors {
+            top: updateBanner.bottom; bottom: parent.bottom
+            left: sidebarDivider.right; right: parent.right
+        }
+        active: kept || root.currentViewId === "exploreMarkets"
+        visible: root.currentViewId === "exploreMarkets"
+        sourceComponent: MarketExplorerPage {
+            onCloseRequested: root.currentViewId = "investments"
+        }
+    }
+    // Sets `kept` after the view change (see importPageLoader above).
+    Connections {
+        target: root
+        function onCurrentViewIdChanged() {
+            if (root.currentViewId === "exploreMarkets")
+                marketsLoader.kept = true
         }
     }
 
