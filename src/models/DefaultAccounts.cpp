@@ -11,8 +11,9 @@ namespace Data {
 
 QStringList defaultAccountTypes()
 {
-    // The banking and financial products. models/Account.h (isInvestment(),
-    // isSavings()) knows some of these names.
+    // The banking and financial products: labels only. The upgrade to the
+    // account kinds (models/Account.h, guessKindFromNames()) knows some of
+    // these names.
     return {
         QStringLiteral("CCP"), QStringLiteral("Livret A"), QStringLiteral("LDDS"), QStringLiteral("PEL"),
         QStringLiteral("Assurance Vie"), QStringLiteral("PEA"), QStringLiteral("CTO"), QStringLiteral("Other"),
@@ -30,6 +31,22 @@ QVector<DefaultAccountCategory> defaultAccountCategories()
         { accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Investments")),    QStringLiteral("#cba6f7") },
         { accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Urgent savings")), QStringLiteral("#f9e2af") },
     };
+}
+
+QStringList defaultAssetCategories()
+{
+    // QT_TRANSLATE_NOOP marks the names for lupdate.
+    static const char* const kNames[] = {
+        QT_TRANSLATE_NOOP("DefaultAssetCategories", "ETF"),
+        QT_TRANSLATE_NOOP("DefaultAssetCategories", "Stocks"),
+        QT_TRANSLATE_NOOP("DefaultAssetCategories", "Crypto"),
+        QT_TRANSLATE_NOOP("DefaultAssetCategories", "Metals"),
+    };
+    QStringList names;
+    for (const char* name : kNames) {
+        names.append(QCoreApplication::translate("DefaultAssetCategories", name));
+    }
+    return names;
 }
 
 } // namespace Data

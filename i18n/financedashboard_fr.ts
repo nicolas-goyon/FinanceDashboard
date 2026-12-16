@@ -123,6 +123,30 @@
             <source>Uncategorized</source>
             <translation>Sans catégorie</translation>
         </message>
+        <message>
+            <source>⚠  Could not add the asset category</source>
+            <translation>⚠  Impossible d'ajouter la catégorie d'actifs</translation>
+        </message>
+        <message>
+            <source>⚠  An asset category with this name already exists</source>
+            <translation>⚠  Une catégorie d'actifs porte déjà ce nom</translation>
+        </message>
+        <message>
+            <source>⚠  Could not rename the asset category</source>
+            <translation>⚠  Impossible de renommer la catégorie d'actifs</translation>
+        </message>
+        <message>
+            <source>✓  Asset category renamed</source>
+            <translation>✓  Catégorie d'actifs renommée</translation>
+        </message>
+        <message>
+            <source>⚠  Could not remove the asset category</source>
+            <translation>⚠  Impossible de supprimer la catégorie d'actifs</translation>
+        </message>
+        <message>
+            <source>✓  Asset category removed</source>
+            <translation>✓  Catégorie d'actifs supprimée</translation>
+        </message>
     </context>
     <context>
         <name>AccountFormDialog</name>
@@ -213,6 +237,34 @@
         <message>
             <source>e.g. Urgent savings</source>
             <translation>ex. Épargne de précaution</translation>
+        </message>
+        <message>
+            <source>Current account</source>
+            <translation>Compte courant</translation>
+        </message>
+        <message>
+            <source>Imported transactions, with categories.</source>
+            <translation>Transactions importées, avec des catégories.</translation>
+        </message>
+        <message>
+            <source>Investment</source>
+            <translation>Investissement</translation>
+        </message>
+        <message>
+            <source>Assets, buys and sells, valuations. No statement import.</source>
+            <translation>Actifs, achats et ventes, valorisations. Pas d'import de relevé.</translation>
+        </message>
+        <message>
+            <source>Savings</source>
+            <translation>Épargne</translation>
+        </message>
+        <message>
+            <source>A savings account (Livret A, LDDS…): shown on the Savings page.</source>
+            <translation>Un compte d'épargne (Livret A, LDDS…) : affiché sur la page Épargne.</translation>
+        </message>
+        <message>
+            <source>Kind</source>
+            <translation>Nature</translation>
         </message>
     </context>
     <context>
@@ -368,6 +420,21 @@
         <message>
             <source>No transactions saved for this account yet.</source>
             <translation>Aucune opération enregistrée pour ce compte pour l'instant.</translation>
+        </message>
+    </context>
+    <context>
+        <name>AccountKindBadge</name>
+        <message>
+            <source>Investment</source>
+            <translation>Investissement</translation>
+        </message>
+        <message>
+            <source>Savings</source>
+            <translation>Épargne</translation>
+        </message>
+        <message>
+            <source>Current account</source>
+            <translation>Compte courant</translation>
         </message>
     </context>
     <context>
@@ -629,6 +696,42 @@
         <message>
             <source>Delete account category?</source>
             <translation>Supprimer la catégorie de compte ?</translation>
+        </message>
+        <message>
+            <source>Asset categories (%1)</source>
+            <translation>Catégories d'actifs (%1)</translation>
+        </message>
+        <message>
+            <source>The category of each asset of an investment account (Investments page).</source>
+            <translation>La catégorie de chaque actif d'un compte d'investissement (page Investissements).</translation>
+        </message>
+        <message>
+            <source>＋  Add</source>
+            <translation>＋  Ajouter</translation>
+        </message>
+        <message>
+            <source>No asset categories yet.</source>
+            <translation>Aucune catégorie d'actifs pour l'instant.</translation>
+        </message>
+        <message>
+            <source>New asset category</source>
+            <translation>Nouvelle catégorie d'actifs</translation>
+        </message>
+        <message>
+            <source>Edit asset category</source>
+            <translation>Modifier la catégorie d'actifs</translation>
+        </message>
+        <message>
+            <source>e.g. Bonds</source>
+            <translation>ex. Obligations</translation>
+        </message>
+        <message>
+            <source>Delete asset category?</source>
+            <translation>Supprimer la catégorie d'actifs ?</translation>
+        </message>
+        <message>
+            <source>This removes “%1” from the list. The assets of this category then have no category. This cannot be undone.</source>
+            <translation>Cela retire « %1 » de la liste. Les actifs de cette catégorie n'ont alors plus de catégorie. Cette action est irréversible.</translation>
         </message>
     </context>
     <context>
@@ -1404,6 +1507,22 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <source>Could not remove this buy: a later sell would sell more units than the asset has. Remove that sell first.</source>
             <translation>Impossible de supprimer cet achat : une vente plus tardive vendrait plus de parts que l'actif n'en a. Supprimez d'abord cette vente.</translation>
         </message>
+        <message>
+            <source>An investment account has no transactions: pick a current or savings account for this statement.</source>
+            <translation>Un compte d'investissement n'a pas de transactions : choisissez un compte courant ou d'épargne pour ce relevé.</translation>
+        </message>
+        <message>
+            <source>The account has assets. Remove its assets on the Investments page before you change its kind.</source>
+            <translation>Le compte a des actifs. Supprimez ses actifs sur la page Investissements avant de changer sa nature.</translation>
+        </message>
+        <message>
+            <source>The account has transactions. An investment account has no transactions: clear them on the Database Management page before you change its kind.</source>
+            <translation>Le compte a des transactions. Un compte d'investissement n'a pas de transactions : effacez-les sur la page Gestion de la base de données avant de changer sa nature.</translation>
+        </message>
+        <message>
+            <source>Could not change the category of the asset.</source>
+            <translation>Impossible de changer la catégorie de l'actif.</translation>
+        </message>
     </context>
     <context>
         <name>DatabaseManagementController</name>
@@ -1769,6 +1888,25 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Urgent savings</source>
             <translation>Épargne de précaution</translation>
+        </message>
+    </context>
+    <context>
+        <name>DefaultAssetCategories</name>
+        <message>
+            <source>ETF</source>
+            <translation>ETF</translation>
+        </message>
+        <message>
+            <source>Stocks</source>
+            <translation>Actif boursier</translation>
+        </message>
+        <message>
+            <source>Crypto</source>
+            <translation>Crypto</translation>
+        </message>
+        <message>
+            <source>Metals</source>
+            <translation>Métaux</translation>
         </message>
     </context>
     <context>
@@ -2490,6 +2628,10 @@ Les données de test d'avant la copie se trouvent dans :
             <source>e.g. Pharmacy</source>
             <translation>ex. Pharmacie</translation>
         </message>
+        <message>
+            <source>⚠ an investment account has no transactions: pick another account</source>
+            <translation>⚠ un compte d'investissement n'a pas de transactions : choisissez un autre compte</translation>
+        </message>
     </context>
     <context>
         <name>InternalTransfersPage</name>
@@ -2640,6 +2782,10 @@ Les données de test d'avant la copie se trouvent dans :
             <source>Price update</source>
             <translation>Mise à jour du cours</translation>
         </message>
+        <message>
+            <source>Could not change the category of the asset: %1</source>
+            <translation>Impossible de changer la catégorie de l'actif : %1</translation>
+        </message>
     </context>
     <context>
         <name>InvestmentsPage</name>
@@ -2722,10 +2868,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Operations</source>
             <translation>Opérations</translation>
-        </message>
-        <message>
-            <source>Rename</source>
-            <translation>Renommer</translation>
         </message>
         <message>
             <source>Remove</source>
@@ -2832,16 +2974,40 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>%1 part(s)</translation>
         </message>
         <message>
-            <source>Rename the asset</source>
-            <translation>Renommer l'actif</translation>
-        </message>
-        <message>
             <source>Remove the asset</source>
             <translation>Supprimer l'actif</translation>
         </message>
         <message>
             <source>Remove "%1" and all its operations? The value of the account changes.</source>
             <translation>Supprimer « %1 » et toutes ses opérations ? La valeur du compte change.</translation>
+        </message>
+        <message>
+            <source>Edit</source>
+            <translation>Modifier</translation>
+        </message>
+        <message>
+            <source>Category</source>
+            <translation>Catégorie</translation>
+        </message>
+        <message>
+            <source>(none)</source>
+            <translation>(aucune)</translation>
+        </message>
+        <message>
+            <source>＋ New category…</source>
+            <translation>＋ Nouvelle catégorie…</translation>
+        </message>
+        <message>
+            <source>New asset category</source>
+            <translation>Nouvelle catégorie d'actifs</translation>
+        </message>
+        <message>
+            <source>e.g. Bonds</source>
+            <translation>ex. Obligations</translation>
+        </message>
+        <message>
+            <source>Edit the asset</source>
+            <translation>Modifier l'actif</translation>
         </message>
     </context>
     <context>
@@ -3612,6 +3778,10 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Uncategorized</source>
             <translation>Sans catégorie</translation>
+        </message>
+        <message>
+            <source>⚠  An investment account has no transactions: pick a current or savings account.</source>
+            <translation>⚠  Un compte d'investissement n'a pas de transactions : choisissez un compte courant ou d'épargne.</translation>
         </message>
     </context>
     <context>

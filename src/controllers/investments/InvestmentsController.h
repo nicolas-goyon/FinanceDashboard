@@ -83,12 +83,15 @@ public:
     // The numbers are the text of the fields: "1234.5", "1 234,5" and
     // "0,00012345" are numbers. An empty fee is 0.
     // NOLINTBEGIN(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called from QML with named fields
+    // `category`: the name of an asset category (AccountController.
+    // assetCategories), or empty.
     Q_INVOKABLE bool addAsset(const QString& name, const QString& dateIso, const QString& quantity,
-                              const QString& unitPrice, const QString& fees);
+                              const QString& unitPrice, const QString& fees, const QString& category);
     Q_INVOKABLE bool addTrade(int assetIndex, bool sell, const QString& dateIso, const QString& quantity,
                               const QString& unitPrice, const QString& fees);
     // NOLINTEND(bugprone-easily-swappable-parameters)
     Q_INVOKABLE bool renameAsset(int assetIndex, const QString& name);
+    Q_INVOKABLE bool setAssetCategory(int assetIndex, const QString& category);
     Q_INVOKABLE bool removeAsset(int assetIndex);
 
     // The price update form: one row for each asset that has units,

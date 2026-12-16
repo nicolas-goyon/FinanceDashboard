@@ -153,6 +153,8 @@ set(FD_CORE_SOURCES
     src/db/tables/SettingsTable.cpp
     src/db/tables/InvestmentAssetsTable.h
     src/db/tables/InvestmentAssetsTable.cpp
+    src/db/tables/AssetCategoriesTable.h
+    src/db/tables/AssetCategoriesTable.cpp
     src/db/tables/AssetOperationsTable.h
     src/db/tables/AssetOperationsTable.cpp
     src/db/tables/SqlPrepare.h
@@ -284,6 +286,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/PillButton.qml
         qml/components/GhostButton.qml
         qml/components/StatusBadge.qml
+        qml/components/AccountKindBadge.qml
         qml/components/AccountFormDialog.qml
         qml/components/DateAxisLabel.qml
         qml/components/TableScrollView.qml
