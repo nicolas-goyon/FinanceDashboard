@@ -182,13 +182,16 @@ Item {
                         Layout.rightMargin: 10
                         Layout.bottomMargin: 6
                         spacing: 10
-                        Text { Layout.fillWidth: true; Layout.minimumWidth: 140; text: qsTr("Asset"); font.pixelSize: 13; color: Theme.overlay0 }
+                        // The Asset column and the buttons share the free width
+                        // the same way in the header and in each row: same
+                        // minimum and preferred widths on both sides.
+                        Text { Layout.fillWidth: true; Layout.minimumWidth: 140; Layout.preferredWidth: 140; text: qsTr("Asset"); font.pixelSize: 13; color: Theme.overlay0 }
                         Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Units"); font.pixelSize: 13; color: Theme.overlay0 }
                         Text { Layout.preferredWidth: 90; horizontalAlignment: Text.AlignRight; text: qsTr("Avg. cost"); font.pixelSize: 13; color: Theme.overlay0 }
                         Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Price"); font.pixelSize: 13; color: Theme.overlay0 }
                         Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Value"); font.pixelSize: 13; color: Theme.overlay0 }
                         Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Unrealized"); font.pixelSize: 13; color: Theme.overlay0 }
-                        Item { Layout.preferredWidth: 310 }
+                        Item { Layout.fillWidth: true; Layout.minimumWidth: 120; Layout.preferredWidth: 360 }
                     }
 
                     Repeater {
@@ -202,17 +205,20 @@ Item {
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 48
+                                // 48 px, higher when the buttons wrap.
+                                Layout.preferredHeight: Math.max(48, assetRowLayout.implicitHeight + 8)
                                 color: assetRow.index % 2 === 0 ? "transparent" : Theme.mantle
                                 radius: 4
 
                                 RowLayout {
+                                    id: assetRowLayout
                                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                                     spacing: 10
 
                                     Text {
                                         Layout.fillWidth: true
                                         Layout.minimumWidth: 140
+                                        Layout.preferredWidth: 140
                                         text: assetRow.modelData.name
                                         font.pixelSize: 15
                                         font.bold: true
@@ -276,14 +282,24 @@ Item {
                                             color: page.toneColor(assetRow.modelData.tone)
                                         }
                                     }
-                                    RowLayout {
-                                        Layout.fillWidth: false
-                                        Layout.preferredWidth: 310
-                                        spacing: 2
-                                        Item { Layout.fillWidth: true }
+                                    // A Flow, right to left: the buttons stay at
+                                    // the right edge, and in a narrow window they
+                                    // go to a second line instead of past the
+                                    // border of the card (v0.3.3).
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 120
+                                        Layout.preferredWidth: 360
+                                        layoutDirection: Qt.RightToLeft
+                                        spacing: 4
                                         GhostButton {
-                                            text: qsTr("Buy / Sell")
-                                            onClicked: tradeDialog.openFor(assetRow.index)
+                                            text: qsTr("Remove")
+                                            variant: "danger"
+                                            onClicked: removeAssetDialog.openFor(assetRow.index, assetRow.modelData.name)
+                                        }
+                                        GhostButton {
+                                            text: qsTr("Rename")
+                                            onClicked: renameDialog.openFor(assetRow.index, assetRow.modelData.name)
                                         }
                                         GhostButton {
                                             text: page.openAssetIndex === assetRow.index ? qsTr("Hide") : qsTr("Operations")
@@ -293,13 +309,8 @@ Item {
                                             }
                                         }
                                         GhostButton {
-                                            text: qsTr("Rename")
-                                            onClicked: renameDialog.openFor(assetRow.index, assetRow.modelData.name)
-                                        }
-                                        GhostButton {
-                                            text: qsTr("Remove")
-                                            variant: "danger"
-                                            onClicked: removeAssetDialog.openFor(assetRow.index, assetRow.modelData.name)
+                                            text: qsTr("Buy / Sell")
+                                            onClicked: tradeDialog.openFor(assetRow.index)
                                         }
                                     }
                                 }
@@ -497,7 +508,7 @@ Item {
         id: newAssetDialog
         dialogTitle: qsTr("New asset")
         saveText: qsTr("Add")
-        width: 440
+        preferredWidth: 440
 
         property string message: ""
 
@@ -547,7 +558,7 @@ Item {
         id: tradeDialog
         dialogTitle: qsTr("Buy or sell")
         saveText: qsTr("Save")
-        width: 440
+        preferredWidth: 440
 
         property string message: ""
 
@@ -615,7 +626,7 @@ Item {
         id: pricesDialog
         dialogTitle: qsTr("Update the values")
         saveText: qsTr("Save")
-        width: 620
+        preferredWidth: 620
 
         property string message: ""
         property var rows: []
@@ -671,7 +682,7 @@ Item {
                     text: priceRow.modelData.priceText
                     color: Theme.text
                     font.pixelSize: 15
-                    background: Rectangle { color: Theme.crust; radius: 4; border.color: priceField.activeFocus ? Theme.blue : Theme.surface0 }
+                    background: Rectangle { color: Theme.inputBg; radius: 4; border.color: priceField.activeFocus ? Theme.blue : Theme.surface0 }
                     onTextChanged: pricesDialog.entered[priceRow.index] = text
                     onTextEdited: valueField.text = controller.valueForPrice(priceRow.modelData.assetIndex, text)
                 }
@@ -681,7 +692,7 @@ Item {
                     text: controller.valueForPrice(priceRow.modelData.assetIndex, priceRow.modelData.priceText)
                     color: Theme.text
                     font.pixelSize: 15
-                    background: Rectangle { color: Theme.crust; radius: 4; border.color: valueField.activeFocus ? Theme.blue : Theme.surface0 }
+                    background: Rectangle { color: Theme.inputBg; radius: 4; border.color: valueField.activeFocus ? Theme.blue : Theme.surface0 }
                     onTextEdited: priceField.text = controller.priceForValue(priceRow.modelData.assetIndex, text)
                 }
             }
@@ -710,7 +721,7 @@ Item {
     FormDialog {
         id: renameDialog
         dialogTitle: qsTr("Rename the asset")
-        width: 400
+        preferredWidth: 400
 
         property int assetIndex: -1
         property string message: ""

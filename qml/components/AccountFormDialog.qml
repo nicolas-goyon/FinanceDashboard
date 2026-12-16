@@ -14,7 +14,7 @@ FormDialog {
     id: accountDialog
     dialogTitle: accountDialog.editIndex < 0 ? qsTr("New account") : qsTr("Edit account")
     saveText: accountDialog.editIndex < 0 ? qsTr("Add") : qsTr("Save")
-    width: 440
+    preferredWidth: 440
 
     property int editIndex: -1
 

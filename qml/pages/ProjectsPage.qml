@@ -286,7 +286,7 @@ Item {
                             font.pixelSize: 15
                             inputMethodHints: Qt.ImhFormattedNumbersOnly
                             background: Rectangle {
-                                color: Theme.crust
+                                color: Theme.inputBg
                                 radius: 4
                                 border.color: rateField.activeFocus ? Theme.blue : Theme.surface0
                             }
@@ -368,7 +368,7 @@ Item {
         id: newProjectDialog
         dialogTitle: qsTr("New project")
         saveText: qsTr("Create")
-        width: 420
+        preferredWidth: 420
 
         FormRow { id: fName;      label: qsTr("Name");                     labelWidth: 150; placeholderText: qsTr("e.g. House deposit") }
         FormRow { id: fTarget;    label: qsTr("Target amount (€)");        labelWidth: 150; placeholderText: "40000" }

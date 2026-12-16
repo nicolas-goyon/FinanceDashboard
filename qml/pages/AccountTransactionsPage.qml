@@ -304,15 +304,15 @@ Item {
     Popup {
         id: descriptionPopup
         anchors.centerIn: parent
-        width: 480
-        height: 280
+        width: Math.min(480, parent.width - 48)
+        height: Math.min(280, parent.height - 48)
         padding: 16
         modal: true
 
         property string descriptionText: ""
 
         background: Rectangle {
-            color: Theme.mantle
+            color: Theme.elevatedBg
             border.color: Theme.surface1
             radius: 8
         }
@@ -371,7 +371,7 @@ Item {
         id: editDialog
         dialogTitle: qsTr("Edit transaction")
         saveText: qsTr("Save")
-        width: 460
+        preferredWidth: 460
 
         property int transactionId: -1
         property bool wasTransfer: false

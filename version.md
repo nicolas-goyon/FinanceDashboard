@@ -31,7 +31,29 @@ builds, source archives). Then CI opens a pull request that merges the release b
 
 ## v0.3.3 (current)
 
-_No changes logged yet — add one with `python tools/version.py add <Section> "<text>"`._
+### Changed
+- A new look for the dark and the light theme: the sidebar, the window and the cards are
+  clearly apart (three planes), the borders and the secondary text have enough contrast (4.5:1
+  for every text, 3:1 for the borders of inputs and buttons, checked by tst_theme.qml), and the
+  primary buttons are filled with the accent colour. The palette was designed without the old
+  one in view; it replaces Catppuccin Mocha and Latte. The colours of the categories stay in
+  the database as they are: Theme.adapt() shows each one as its twin of the new palette, in the
+  dark theme too.
+- The sidebar is 264 px wide and a long label wraps to a second line instead of being cut
+  ("Types et catégories de compte", "Gestion de la base de données"). Shorter French labels in
+  the sidebar: Comptes, Types et catégories, Base de données, Catégories, Liste des opérations,
+  Portefeuille et versements, Plafonds et objectifs. The current entry has a coloured
+  background, and the actions of an open category hang from a thin line.
+
+### Fixed
+- Nothing goes past the edge of a dialog or a card any more: the dialogs are never wider or
+  higher than the page (their title wraps, their form or message scrolls, their buttons go to a
+  second line), and the buttons of an investment asset (Buy / Sell, Operations, Rename, Remove)
+  go to a second line in a narrow window instead of leaving the card.
+
+### Docs
+- ARCHITECTURE.MD: the new palette and the roles of the Theme names (§ Theme rule), and a new §
+  Overflow rule for dialogs, rows of buttons and sidebar labels.
 
 ---
 

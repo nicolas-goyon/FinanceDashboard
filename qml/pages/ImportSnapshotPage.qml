@@ -680,7 +680,7 @@ Item {
                                                 placeholderText: qsTr("(no name)")
                                                 // Same recipe as FormRow.qml's TextField.
                                                 background: Rectangle {
-                                                    color: Theme.crust
+                                                    color: Theme.inputBg
                                                     radius: 4
                                                     border.color: nameField.activeFocus ? Theme.blue : Theme.surface0
                                                 }
@@ -1143,13 +1143,13 @@ Item {
     Popup {
         id: logPopup
         anchors.centerIn: parent
-        width: 640
-        height: 420
+        width: Math.min(640, parent.width - 48)
+        height: Math.min(420, parent.height - 48)
         padding: 16
         modal: true
 
         background: Rectangle {
-            color: Theme.mantle
+            color: Theme.elevatedBg
             border.color: Theme.surface1
             radius: 8
         }
@@ -1250,15 +1250,15 @@ Item {
     Popup {
         id: descriptionPopup
         anchors.centerIn: parent
-        width: 480
-        height: 280
+        width: Math.min(480, parent.width - 48)
+        height: Math.min(280, parent.height - 48)
         padding: 16
         modal: true
 
         property string descriptionText: ""
 
         background: Rectangle {
-            color: Theme.mantle
+            color: Theme.elevatedBg
             border.color: Theme.surface1
             radius: 8
         }
@@ -1310,14 +1310,14 @@ Item {
     Popup {
         id: reconciliationDialog
         anchors.centerIn: parent
-        width: 480
+        width: Math.min(480, parent.width - 48)
         padding: 16
         modal: true
 
         property var check: ({})
 
         background: Rectangle {
-            color: Theme.mantle
+            color: Theme.elevatedBg
             border.color: Theme.red
             radius: 8
         }
@@ -1325,7 +1325,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 12
 
-            Text { text: qsTr("Balance doesn't add up"); font.pixelSize: 18; font.bold: true; color: Theme.text }
+            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Balance doesn't add up"); font.pixelSize: 18; font.bold: true; color: Theme.text }
 
             Text {
                 Layout.fillWidth: true
@@ -1349,16 +1349,20 @@ Item {
                 color: Theme.overlay0
             }
 
-            RowLayout {
+            // A Flow: in a narrow window the second button goes to a new line
+            // instead of past the border of the dialog.
+            Flow {
                 Layout.topMargin: 6
                 Layout.fillWidth: true
+                // Without it the layout keeps the Flow as wide as all its
+                // buttons on one line, and nothing wraps.
+                Layout.minimumWidth: 0
                 spacing: 10
                 PillButton {
                     text: qsTr("Review kept transactions")
                     variant: "neutral"
                     onClicked: reconciliationDialog.close()
                 }
-                Item { Layout.fillWidth: true }
                 PillButton {
                     text: qsTr("Add adjustment transaction")
                     variant: "danger"

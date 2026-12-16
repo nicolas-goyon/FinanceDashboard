@@ -304,7 +304,7 @@ Item {
         id: deleteAccountDialog
         dialogTitle: qsTr("Delete account?")
         confirmText: qsTr("Delete")
-        width: 360
+        preferredWidth: 360
 
         property int accountIndex: -1
 
@@ -325,7 +325,7 @@ Item {
         id: forgetLinkDialog
         dialogTitle: qsTr("Forget the import link?")
         confirmText: qsTr("Forget")
-        width: 380
+        preferredWidth: 380
 
         property int accountId: -1
 
@@ -356,7 +356,7 @@ Item {
         id: addCheckpointDialog
         dialogTitle: addCheckpointDialog.investment ? qsTr("Add a valuation") : qsTr("Add a balance checkpoint")
         saveText: qsTr("Add")
-        width: 420
+        preferredWidth: 420
 
         property int accountIndex: -1
         property bool investment: false

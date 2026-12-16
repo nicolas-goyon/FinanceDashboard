@@ -25,7 +25,7 @@ RowLayout {
     Rectangle {
         visible: root.showBack
         width: 26; height: 26; radius: 4
-        color: backHover.hovered ? Theme.mantle : "transparent"
+        color: backHover.hovered ? Theme.surfaceHover : "transparent"
         Text {
             anchors.centerIn: parent
             text: "←"

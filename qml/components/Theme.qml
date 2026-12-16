@@ -6,12 +6,24 @@ import QtQuick
 // Every colour of the QML, in one place (#79). Use `Theme.<name>`. Do not
 // write a hex colour in a page or a component.
 //
-// Two palettes: Catppuccin Mocha when `dark` is true (the default) and
-// Catppuccin Latte when it is false (https://catppuccin.com/palette). The
-// names of the first block are the Mocha names; in light mode each one is
-// its Latte twin (one exception: overlay0, the secondary text, is Latte
-// overlay2, darker, so it stays readable on a light card). The second block
-// has the colours that are not in the palette, named by their use.
+// Two palettes, dark when `dark` is true (the default) and light when it is
+// false. Since v0.3.3 they are not Catppuccin any more: neutral, slightly blue
+// greys with three clearly separate planes (sidebar, then window, then cards)
+// and borders strong enough to see. The palette was designed without the old
+// one in view, then checked for contrast (WCAG 2.1): body text 4.5:1 or more
+// on every background, interactive borders (`surface1`) 3:1 or more.
+//
+// The names are kept from the Catppuccin days, so the pages did not change;
+// read them as roles:
+//   crust     window background          inputBg      input fields
+//   sidebarBg left navigation            mantle       recessed areas: odd
+//   base      cards                                   table rows, plot areas
+//   elevatedBg dialogs, popups, tooltips  surfaceHover hover of a row or card
+//   surface0  borders, grid lines        surface1     strong borders (inputs,
+//   overlay0  secondary text, labels                  neutral buttons)
+//   subtext0  chips, sub-entries         text         main text
+//   blue      accent as text or line     accent       accent as a fill (with
+//   green / yellow / red  success / warning / danger  `textOnAccent` text on it)
 //
 // `dark` is set by Main.qml (and StartupErrorWindow.qml) from the Appearance
 // singleton (src/controllers/ui/Appearance.h, Settings page). Theme does not
@@ -19,9 +31,11 @@ import QtQuick
 // types.
 //
 // The colours that come from C++ (categories, accounts, KPI values) are not
-// here: the controllers give them as data, in Mocha. Show them through
-// `Theme.adapt(color)`: in light mode a Mocha colour becomes its Latte twin
-// (a pastel on white is hard to read); any other colour stays as it is.
+// here: the controllers and the database give them as Catppuccin Mocha hex
+// codes. Show them through `Theme.adapt(color)`: each Mocha colour becomes its
+// twin of the current palette (the main hues take the colour of this palette,
+// the others stay close to Catppuccin, darker in light mode so they read on
+// white); any other colour stays as it is. Nothing changes in the database.
 // Charts take `colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark
 // : GraphsTheme.ColorScheme.Light`.
 QtObject {
@@ -29,70 +43,107 @@ QtObject {
 
     property bool dark: true
 
-    // ── Catppuccin Mocha / Latte ─────────────────────────────────────────────
-    readonly property color crust: dark ? "#11111b" : "#dce0e8"     // window background, input fields
-    readonly property color mantle: dark ? "#181825" : "#e6e9ef"    // sidebar, plot areas, tooltips
-    readonly property color base: dark ? "#1e1e2e" : "#eff1f5"      // cards
-    readonly property color surface0: dark ? "#313244" : "#ccd0da"  // borders, grid lines
-    readonly property color surface1: dark ? "#45475a" : "#bcc0cc"  // stronger borders, placeholders
-    readonly property color overlay0: dark ? "#6c7086" : "#7c7f93"  // secondary text, labels
-    readonly property color subtext0: dark ? "#a6adc8" : "#6c6f85"  // chips
-    readonly property color text: dark ? "#cdd6f4" : "#4c4f69"      // main text
-    readonly property color blue: dark ? "#89b4fa" : "#1e66f5"
-    readonly property color green: dark ? "#a6e3a1" : "#40a02b"
-    readonly property color yellow: dark ? "#f9e2af" : "#df8e1d"
-    readonly property color peach: dark ? "#fab387" : "#fe640b"
-    readonly property color red: dark ? "#f38ba8" : "#d20f39"
-    readonly property color mauve: dark ? "#cba6f7" : "#8839ef"
+    // ── Planes ───────────────────────────────────────────────────────────────
+    readonly property color sidebarBg: dark ? "#0b0e12" : "#dce2ea"   // left navigation
+    readonly property color crust: dark ? "#151a21" : "#e9edf2"       // window background
+    readonly property color mantle: dark ? "#1a212a" : "#f2f5f8"      // odd table rows, plot areas, panels in a card
+    readonly property color base: dark ? "#1f2630" : "#ffffff"        // cards
+    readonly property color elevatedBg: dark ? "#27303c" : "#ffffff"  // dialogs, popups, tooltips
+    readonly property color inputBg: dark ? "#0f1318" : "#f7f9fb"     // input fields
 
-    // ── Outside the palette ──────────────────────────────────────────────────
-    readonly property color surfaceHover: dark ? "#232336" : "#e2e5ec"     // a hovered card or sidebar action
-    readonly property color primaryBg: dark ? "#1e3a5f" : "#cfdcf9"        // primary button, update banner
-    readonly property color primaryBgHover: dark ? "#264d80" : "#b7cbf6"
-    readonly property color successBg: dark ? "#1a3328" : "#d9eed3"        // status badges
-    readonly property color successBgStrong: dark ? "#2d5a45" : "#b3dba8"
-    readonly property color warningBg: dark ? "#3d3320" : "#f6e5c8"
-    readonly property color warningBgStrong: dark ? "#5a4d2d" : "#ebcb93"
-    readonly property color dangerBg: dark ? "#3d2028" : "#f6d3da"
-    readonly property color dangerBgStrong: dark ? "#5a2d36" : "#eba6b4"
-    readonly property color dangerBannerBg: dark ? "#4c2032" : "#f1c1cb"   // failed update banner
+    // ── Lines and text ───────────────────────────────────────────────────────
+    readonly property color surface0: dark ? "#36404e" : "#cdd5df"  // borders, grid lines
+    readonly property color surface1: dark ? "#6b7787" : "#7d8a9b"  // strong borders (3:1 on a card)
+    readonly property color overlay0: dark ? "#949fad" : "#566273"  // secondary text, labels
+    readonly property color subtext0: dark ? "#bac3cf" : "#3a4656"  // chips, sidebar sub-entries
+    readonly property color text: dark ? "#eef2f6" : "#111820"      // main text
+
+    // ── Accent and states ────────────────────────────────────────────────────
+    readonly property color blue: dark ? "#7eb0ff" : "#1a55ba"      // accent as text, line or border
+    readonly property color accent: dark ? "#2f6fdb" : "#1f5fcc"    // accent as a fill: primary button
+    readonly property color accentHover: dark ? "#2860c2" : "#174faf"
+    readonly property color textOnAccent: "#ffffff"                     // text on `accent` (4.75:1 and 5.9:1)
+    readonly property color selectedBg: dark ? "#1f3557" : "#d6e3f8" // the current entry of the sidebar
+    readonly property color green: dark ? "#3fcf8e" : "#0f7a47"
+    readonly property color yellow: dark ? "#f2b544" : "#8a5a00"
+    readonly property color peach: dark ? "#fab387" : "#c2570c"
+    readonly property color red: dark ? "#ff6b6b" : "#c42b2b"
+    readonly property color mauve: dark ? "#c084fc" : "#8b5cf6"
+
+    // ── Backgrounds of the states ────────────────────────────────────────────
+    readonly property color surfaceHover: dark ? "#2a3340" : "#eef2f7"     // a hovered card, row or sidebar entry
+    readonly property color primaryBg: accent                               // primary button, update banner
+    readonly property color primaryBgHover: accentHover
+    readonly property color successBg: dark ? "#123326" : "#e2f4ea"        // status badges
+    readonly property color successBgStrong: dark ? "#1d5a40" : "#a9dcc0"
+    readonly property color warningBg: dark ? "#3a2c10" : "#fbf0d9"
+    readonly property color warningBgStrong: dark ? "#6b5220" : "#e8c987"
+    readonly property color dangerBg: dark ? "#3d1a1d" : "#fbe5e5"
+    readonly property color dangerBgStrong: dark ? "#5c2328" : "#f3c2c2"
+    readonly property color dangerBannerBg: dark ? "#5c2328" : "#f3c2c2"   // failed update banner
     readonly property color chipBg: dark ? "#14ffffff" : "#0f000000"      // category chips of the tables
 
-    // ── Area fills (palette colour, alpha 0x6e) ──────────────────────────────
-    readonly property color blueArea: dark ? "#6e89b4fa" : "#6e1e66f5"
-    readonly property color greenArea: dark ? "#6ea6e3a1" : "#6e40a02b"
-    readonly property color mauveArea: dark ? "#6ecba6f7" : "#6e8839ef"
+    // ── Area fills (chart colour, alpha 0x6e) ────────────────────────────────
+    readonly property color blueArea: dark ? "#6e5b9bff" : "#6e2563eb"
+    readonly property color greenArea: dark ? "#6e3fcf8e" : "#6e0e9f6e"
+    readonly property color mauveArea: dark ? "#6ec084fc" : "#6e8b5cf6"
 
     // ── Data colours ─────────────────────────────────────────────────────────
-    // Every Mocha colour and its Latte twin.
-    readonly property var latteOf: ({
-        "#f5e0dc": "#dc8a78", // rosewater
-        "#f2cdcd": "#dd7878", // flamingo
-        "#f5c2e7": "#ea76cb", // pink
-        "#cba6f7": "#8839ef", // mauve
-        "#f38ba8": "#d20f39", // red
+    // Every Catppuccin Mocha colour (as the database and C++ give it) and its
+    // twin in the dark and in the light palette. The main hues (blue, green,
+    // yellow, red, mauve, teal, pink) take the chart colours of this palette;
+    // the others keep their Catppuccin hue. In light mode each twin reads on
+    // white (3.3:1 or more).
+    readonly property var darkOf: ({
+        "#f5e0dc": "#f5e0dc", // rosewater
+        "#f2cdcd": "#f2cdcd", // flamingo
+        "#f5c2e7": "#f78fc6", // pink
+        "#cba6f7": "#c084fc", // mauve
+        "#f38ba8": "#ff6b6b", // red
+        "#eba0ac": "#eba0ac", // maroon
+        "#fab387": "#fab387", // peach
+        "#f9e2af": "#f2b544", // yellow
+        "#a6e3a1": "#3fcf8e", // green
+        "#94e2d5": "#2dd4d8", // teal
+        "#89dceb": "#89dceb", // sky
+        "#74c7ec": "#74c7ec", // sapphire
+        "#89b4fa": "#5b9bff", // blue
+        "#b4befe": "#b4befe", // lavender
+        "#cdd6f4": "#eef2f6", // text
+        "#bac2de": "#bac3cf", // subtext1
+        "#a6adc8": "#bac3cf", // subtext0
+        "#9399b2": "#949fad", // overlay2
+        "#7f849c": "#949fad", // overlay1
+        "#6c7086": "#949fad"  // overlay0
+    })
+    readonly property var lightOf: ({
+        "#f5e0dc": "#d5715c", // rosewater
+        "#f2cdcd": "#da6c6c", // flamingo
+        "#f5c2e7": "#db2777", // pink
+        "#cba6f7": "#8b5cf6", // mauve
+        "#f38ba8": "#c42b2b", // red
         "#eba0ac": "#e64553", // maroon
-        "#fab387": "#fe640b", // peach
-        "#f9e2af": "#df8e1d", // yellow
-        "#a6e3a1": "#40a02b", // green
-        "#94e2d5": "#179299", // teal
-        "#89dceb": "#04a5e5", // sky
-        "#74c7ec": "#209fb5", // sapphire
-        "#89b4fa": "#1e66f5", // blue
-        "#b4befe": "#7287fd", // lavender
-        "#cdd6f4": "#4c4f69", // text
-        "#bac2de": "#5c5f77", // subtext1
-        "#a6adc8": "#6c6f85", // subtext0
-        "#9399b2": "#7c7f93", // overlay2
-        "#7f849c": "#8c8fa1", // overlay1
-        "#6c7086": "#7c7f93"  // overlay0 (Latte overlay2, as Theme.overlay0)
+        "#fab387": "#f45a01", // peach
+        "#f9e2af": "#b87700", // yellow
+        "#a6e3a1": "#0f7a47", // green
+        "#94e2d5": "#0891b2", // teal
+        "#89dceb": "#0497d1", // sky
+        "#74c7ec": "#1a8294", // sapphire
+        "#89b4fa": "#2563eb", // blue
+        "#b4befe": "#6d83fd", // lavender
+        "#cdd6f4": "#111820", // text
+        "#bac2de": "#3a4656", // subtext1
+        "#a6adc8": "#3a4656", // subtext0
+        "#9399b2": "#566273", // overlay2
+        "#7f849c": "#566273", // overlay1
+        "#6c7086": "#566273"  // overlay0
     })
 
     // A colour of the data (C++, database) as it is shown in this theme.
     function adapt(color) {
-        if (theme.dark || !color)
+        if (!color)
             return color
-        const twin = theme.latteOf[String(color).toLowerCase()]
+        const twin = (theme.dark ? theme.darkOf : theme.lightOf)[String(color).toLowerCase()]
         return twin !== undefined ? twin : color
     }
 }

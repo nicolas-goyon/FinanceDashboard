@@ -422,7 +422,7 @@ Item {
         id: clearTransactionsDialog
         dialogTitle: qsTr("Clear transactions?")
         confirmText: qsTr("Clear transactions")
-        width: 380
+        preferredWidth: 380
 
         // The id, not the index: the list can change while the dialog is open (#67).
         property int accountId: -1
@@ -449,7 +449,7 @@ Item {
         id: deleteAccountDialog
         dialogTitle: qsTr("Delete account?")
         confirmText: qsTr("Delete")
-        width: 380
+        preferredWidth: 380
 
         // The id, not the index: removeAccount() takes an index, and the list can
         // change while the dialog is open. The index is read again on confirm, so
@@ -480,7 +480,7 @@ Item {
     // ── Copy my prod database confirmation (the Test app only, #130) ─────────
     ConfirmDialog {
         id: copyDialog
-        width: 400
+        preferredWidth: 400
         dialogTitle: qsTr("Copy the prod database?")
         message: qsTr("The data of this Test app is replaced with a copy of the prod database. The prod "
             + "database does not change. The Test data from before is kept in a file next to the "
@@ -493,7 +493,7 @@ Item {
     // ── Confirmation dialog (shared by the eight actions) ────────────────────
     ConfirmDialog {
         id: confirmDialog
-        width: 380
+        preferredWidth: 380
 
         // "reset" | "mock" | "categories" | "categoryDefaults" | "accountTypes"
         // | "accountTypeDefaults" | "accountCategories" | "accountCategoryDefaults"

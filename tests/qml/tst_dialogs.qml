@@ -1,0 +1,103 @@
+import QtQuick
+import QtTest
+import FinanceDashboard
+
+// FormDialog and ConfirmDialog (v0.3.3): never wider or higher than the page
+// that holds them. Before, a dialog had a fixed width (340, 380 px…), a title
+// that did not wrap and a row of buttons that went past its border.
+Item {
+    id: root
+    width: 400
+    height: 300
+
+    ConfirmDialog {
+        id: confirm
+        preferredWidth: 480
+        dialogTitle: "Rétablir les catégories de compte par défaut ?"
+        message: "Toutes les catégories de compte seront remplacées par celles par défaut. "
+                 + "Un compte garde sa catégorie si une catégorie par défaut porte le même nom ; "
+                 + "les autres n'ont plus de catégorie. Cette action est irréversible. "
+                 + "Toutes les catégories de compte seront remplacées par celles par défaut."
+        confirmText: "Rétablir les valeurs par défaut"
+    }
+
+    FormDialog {
+        id: form
+        preferredWidth: 440
+        dialogTitle: "Nouvel actif"
+        Repeater {
+            model: 8
+            FormRow { label: "Champ " + index }
+        }
+    }
+
+    TestCase {
+        name: "Dialogs"
+        when: windowShown
+
+        function cleanup() {
+            confirm.close()
+            form.close()
+            tryVerify(() => !confirm.visible && !form.visible, 2000)
+        }
+
+        // The first visible item under `item` with this `text`.
+        function findByText(item, text) {
+            for (const child of item.children) {
+                if (child.visible && child.text === text)
+                    return child
+                const found = findByText(child, text)
+                if (found)
+                    return found
+            }
+            return null
+        }
+
+        // True when `child` lies inside the box of `dialog` (its background).
+        function inside(child, dialog) {
+            const p = child.mapToItem(dialog.background, 0, 0)
+            return p.x >= 0 && p.y >= 0
+                && p.x + child.width <= dialog.background.width + 0.5
+                && p.y + child.height <= dialog.background.height + 0.5
+        }
+
+        function test_confirmDialogFitsANarrowPage() {
+            confirm.open()
+            tryVerify(() => confirm.opened, 2000)
+            compare(confirm.width, root.width - 48)
+            verify(confirm.height <= root.height - 48)
+            const cancel = findByText(confirm.contentItem, "Cancel")
+            const ok = findByText(confirm.contentItem, "Rétablir les valeurs par défaut")
+            verify(cancel !== null && ok !== null)
+            // The Flow places its buttons again once the dialog has its width.
+            tryVerify(() => inside(cancel, confirm), 1000, "Cancel is outside the dialog")
+            tryVerify(() => inside(ok, confirm), 1000, "the confirm button is outside the dialog")
+            const title = findByText(confirm.contentItem, confirm.dialogTitle)
+            verify(title.lineCount > 1, "the title does not wrap")
+            verify(inside(title, confirm), "the title is outside the dialog")
+        }
+
+        function test_formDialogScrollsInALowPage() {
+            form.open()
+            tryVerify(() => form.opened, 2000)
+            compare(form.width, root.width - 48)
+            compare(form.height, root.height - 48)
+            const flick = findChild(form.contentItem, "formDialogFlickable")
+            verify(flick !== null)
+            verify(flick.contentHeight > flick.height, "the form does not scroll")
+            // The buttons stay in view.
+            verify(inside(findByText(form.contentItem, "Save"), form))
+            verify(inside(findByText(form.contentItem, "Cancel"), form))
+        }
+
+        function test_wideEnoughPageKeepsThePreferredWidth() {
+            root.width = 800
+            root.height = 700
+            confirm.open()
+            tryVerify(() => confirm.opened, 2000)
+            compare(confirm.width, 480)
+            root.width = 400
+            root.height = 300
+        }
+    }
+}

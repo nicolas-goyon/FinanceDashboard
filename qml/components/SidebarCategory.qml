@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 
 // One collapsible sidebar entry.
@@ -13,6 +14,12 @@ import QtQuick.Layouts
 //   routing. `current` is true for the page of the category and for each of
 //   its actions, so the header stays highlighted in the whole category.
 //   Sidebar.qml keeps one category open at a time (#241).
+// - A label never ends cut by the edge (v0.3.3): it wraps to a second line
+//   and the row grows. A label longer than two lines ends with "…" and shows
+//   in full in a tool tip on hover.
+// - The current entry has the `selectedBg` background, the accent bar and
+//   the accent text. The actions of an open category hang from a thin
+//   vertical line.
 Rectangle {
     id: root
 
@@ -40,8 +47,9 @@ Rectangle {
         Rectangle {
             id: headerRow
             Layout.fillWidth: true
-            Layout.preferredHeight: 40
-            color: root.current ? Theme.surface0 : (labelArea.containsMouse ? Theme.base : "transparent")
+            // 40 px for one line, higher for a label on two lines.
+            Layout.preferredHeight: Math.max(40, categoryText.implicitHeight + 16)
+            color: root.current ? Theme.selectedBg : (labelArea.containsMouse ? Theme.surfaceHover : "transparent")
 
             Rectangle {
                 visible: root.current
@@ -65,11 +73,20 @@ Rectangle {
                     onClicked: root.selected()
 
                     Text {
-                        anchors.verticalCenter: parent.verticalCenter
+                        id: categoryText
+                        objectName: "sidebarCategoryText"
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
                         text: root.categoryLabel
                         color: root.current ? Theme.blue : Theme.text
-                        font { pixelSize: 17; bold: root.current }
+                        font { pixelSize: 15; bold: root.current }
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
                     }
+
+                    ToolTip.visible: labelArea.containsMouse && categoryText.truncated
+                    ToolTip.text: root.categoryLabel
+                    ToolTip.delay: 500
                 }
 
                 MouseArea {
@@ -107,8 +124,16 @@ Rectangle {
                     required property var modelData
                     readonly property bool isActive: modelData.id === root.currentActionId
                     width: actionsColumn.width
-                    height: 30
-                    color: actionRow.isActive ? Theme.surfaceHover : (actionMouse.containsMouse ? Theme.base : "transparent")
+                    // 30 px for one line, higher for a label on two lines.
+                    height: Math.max(30, actionText.implicitHeight + 10)
+                    color: actionRow.isActive ? Theme.selectedBg : (actionMouse.containsMouse ? Theme.surfaceHover : "transparent")
+
+                    // The thin line the actions hang from.
+                    Rectangle {
+                        anchors { left: parent.left; leftMargin: 24; top: parent.top; bottom: parent.bottom }
+                        width: 1
+                        color: Theme.surface0
+                    }
 
                     Rectangle {
                         visible: actionRow.isActive
@@ -118,12 +143,18 @@ Rectangle {
                     }
 
                     Text {
-                        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                        id: actionText
+                        objectName: "sidebarActionText"
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
                         anchors.leftMargin: 36
+                        anchors.rightMargin: 8
                         text: actionRow.modelData.label
                         color: actionRow.isActive ? Theme.blue : Theme.subtext0
-                        font.pixelSize: 15
+                        font.pixelSize: 14
                         font.bold: actionRow.isActive
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
                     }
 
                     MouseArea {
@@ -132,6 +163,10 @@ Rectangle {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.actionTriggered(actionRow.modelData.id)
+
+                        ToolTip.visible: actionMouse.containsMouse && actionText.truncated
+                        ToolTip.text: actionRow.modelData.label
+                        ToolTip.delay: 500
                     }
                 }
             }

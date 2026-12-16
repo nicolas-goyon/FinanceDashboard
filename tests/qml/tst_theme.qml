@@ -2,9 +2,9 @@ import QtQuick
 import QtTest
 import FinanceDashboard
 
-// Theme (Settings → Theme): two palettes, Catppuccin Mocha (dark, the
-// default) and Latte (light). Theme.adapt() shows a Mocha colour of the data
-// (categories, KPI values from C++) as its Latte twin in light mode, and
+// Theme (Settings → Theme): two palettes, dark (the default) and light, both
+// new in v0.3.3. Theme.adapt() shows a Catppuccin Mocha colour of the data
+// (categories, KPI values from C++) as its twin of the current palette, and
 // leaves any other colour as it is.
 TestCase {
     name: "Theme"
@@ -13,28 +13,65 @@ TestCase {
         Theme.dark = true
     }
 
+    // Relative luminance and contrast ratio (WCAG 2.1).
+    function luminance(c) {
+        function channel(v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b)
+    }
+    function contrast(a, b) {
+        const la = luminance(a), lb = luminance(b)
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+    }
+
     function test_dark_is_the_default() {
         compare(Theme.dark, true)
-        compare(String(Theme.text), "#cdd6f4")
-        compare(String(Theme.base), "#1e1e2e")
+        compare(String(Theme.text), "#eef2f6")
+        compare(String(Theme.base), "#1f2630")
     }
 
     function test_light_palette() {
         Theme.dark = false
-        compare(String(Theme.text), "#4c4f69")
-        compare(String(Theme.base), "#eff1f5")
-        compare(String(Theme.green), "#40a02b")
+        compare(String(Theme.text), "#111820")
+        compare(String(Theme.base), "#ffffff")
+        compare(String(Theme.green), "#0f7a47")
     }
 
-    function test_adapt_in_dark_keeps_the_colour() {
-        compare(Theme.adapt("#a6e3a1"), "#a6e3a1")
+    // The complaint of v0.3.2: the planes and the borders were hard to tell
+    // apart, and the secondary text was under 4.5:1.
+    function test_contrast_in_both_palettes_data() {
+        return [ { tag: "dark", dark: true }, { tag: "light", dark: false } ]
+    }
+    function test_contrast_in_both_palettes(data) {
+        Theme.dark = data.dark
+        for (const bg of [Theme.base, Theme.crust, Theme.sidebarBg, Theme.elevatedBg]) {
+            verify(contrast(Theme.text, bg) >= 4.5)
+            verify(contrast(Theme.subtext0, bg) >= 4.5)
+            verify(contrast(Theme.overlay0, bg) >= 4.5, "secondary text on " + bg)
+        }
+        for (const fg of [Theme.green, Theme.red, Theme.yellow, Theme.blue])
+            verify(contrast(fg, Theme.base) >= 4.5, fg + " on a card")
+        verify(contrast(Theme.blue, Theme.selectedBg) >= 4.5)
+        verify(contrast(Theme.textOnAccent, Theme.accent) >= 4.5)
+        verify(contrast(Theme.surface1, Theme.base) >= 3, "strong border on a card")
+    }
+
+    function test_adapt_in_dark() {
+        compare(Theme.adapt("#a6e3a1"), "#3fcf8e") // Mocha green → dark green
+        compare(Theme.adapt("#f5e0dc"), "#f5e0dc") // rosewater keeps its hue
     }
 
     function test_adapt_in_light() {
         Theme.dark = false
-        compare(Theme.adapt("#a6e3a1"), "#40a02b") // Mocha green → Latte green
-        compare(Theme.adapt("#CDD6F4"), "#4c4f69") // case does not matter
+        compare(Theme.adapt("#a6e3a1"), "#0f7a47") // Mocha green → light green
+        compare(Theme.adapt("#CDD6F4"), "#111820") // case does not matter
         compare(Theme.adapt("#123456"), "#123456") // a colour of the user
         compare(Theme.adapt(""), "")
+    }
+
+    // Every twin of the light palette reads on a white card.
+    function test_light_twins_read_on_white() {
+        Theme.dark = false
+        for (const mocha in Theme.lightOf)
+            verify(contrast(Qt.color(Theme.lightOf[mocha]), Theme.base) >= 3, mocha + " → " + Theme.lightOf[mocha])
     }
 }

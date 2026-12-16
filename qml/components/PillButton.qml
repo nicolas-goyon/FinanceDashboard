@@ -5,10 +5,13 @@ import QtQuick
 // dialogs, "+ Add X" header buttons, Database Management's trigger buttons,
 // Import's "Choose file"/"Import"/"Link this account"). Three color
 // families, matched exactly to what every page already used before this was
-// extracted:
-//   primary — blue border #89b4fa, bg #1e3a5f / hover #264d80, text #cdd6f4
-//   neutral — grey border #313244, bg #1e1e2e / hover #313244, text #cdd6f4
-//   danger  — red border #f38ba8, bg #3d2028 / hover #5a2d36, text #f38ba8
+// extracted (colours of Theme.qml, v0.3.3 palette):
+//   primary — filled with the accent (`primaryBg`, hover `primaryBgHover`),
+//             white text (`textOnAccent`)
+//   neutral — card background (`base`, hover `surfaceHover`), strong border
+//             (`surface1`, 3:1 on a card), main text
+//   danger  — soft red background (`dangerBg`, hover `dangerBgStrong`), red
+//             border and text
 // Width is implicit (label + padding) unless the caller sets an explicit
 // width/height — every page previously hand-picked its own pixel width for
 // what was conceptually the same button; auto-sizing removes that drift.
@@ -34,13 +37,13 @@ Rectangle {
         if (root.variant === "danger")
             return hover.hovered ? Theme.dangerBgStrong : Theme.dangerBg
         if (root.variant === "neutral")
-            return hover.hovered ? Theme.surface0 : Theme.base
+            return hover.hovered ? Theme.surfaceHover : Theme.base
         return hover.hovered ? Theme.primaryBgHover : Theme.primaryBg // primary
     }
     border.color: {
         if (root.variant === "danger")  return Theme.red
-        if (root.variant === "neutral") return Theme.surface0
-        return Theme.blue // primary
+        if (root.variant === "neutral") return Theme.surface1
+        return Theme.primaryBg // primary
     }
 
     Text {
@@ -49,7 +52,11 @@ Rectangle {
         text: root.text
         font.pixelSize: root.fontSize
         font.bold: root.bold
-        color: root.variant === "danger" ? Theme.red : Theme.text
+        color: {
+            if (root.variant === "danger")  return Theme.red
+            if (root.variant === "neutral") return Theme.text
+            return Theme.textOnAccent // primary
+        }
     }
 
     HoverHandler { id: hover }

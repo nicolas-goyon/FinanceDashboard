@@ -207,7 +207,7 @@ Item {
         id: typeDialog
         dialogTitle: typeDialog.editIndex < 0 ? qsTr("New account type") : qsTr("Edit account type")
         saveText: typeDialog.editIndex < 0 ? qsTr("Add") : qsTr("Save")
-        width: 360
+        preferredWidth: 360
 
         property int editIndex: -1
 
