@@ -106,8 +106,8 @@ A list of things that are simple to make (a name, and sometimes a colour) has a 
 - These lists have the row: the account type and the account category (account form); the
   category and the subcategory (each row of the import review, and the edit dialog of a
   transaction); the target account (import review, it opens the account form).
-- Keep a plain `ComboBox` for a fixed list (currency, language, update channel, import template,
-  month) and for a list that selects an existing item to show or change (the account selectors
+- Keep a plain `ComboBox` for a fixed list (account kind, currency, language, update channel,
+  import template, month) and for a list that selects an existing item to show or change (the account selectors
   of the Transactions, Account Details and Database Management pages).
 
 ## Add a page
@@ -267,6 +267,32 @@ when it closes.
   Examples: the reconciliation of an import, a running balance, a total.
 - Do not add doubles for these. In a double, 0.10 + 0.20 is not 0.30.
 
+### Account kinds
+
+- Each account has a kind (`accounts.kind`, schema step 12, maintainer decision of
+  2026-12-16): `current`, `investment` or `savings` (`Data::AccountKind`,
+  `src/models/Account.h`). It is a fixed list in the code: the user cannot rename it or add
+  to it.
+- The kind decides how the app handles the account:
+  - current: imported transactions with categories, category rules, balance checkpoints.
+  - investment: assets, buys and sells, price updates, valuations (§ Investment assets). No
+    statement import: `Database::saveImport()` and `SnapshotImportController::save()` refuse
+    it, and the import review turns Save off.
+  - savings: works as a current account for now. The Savings page shows it. A lighter way to
+    follow a savings account (deposits, interest, ceiling) is for later.
+- The type (CCP, PEA…) and the category (Day-to-day, Savings…) of an account are labels only.
+  No code reads their names to decide a behaviour. Use `Data::isInvestment()` and
+  `Data::isSavings()`, which read the kind.
+- `Database::kindChangeBlocker()` refuses a change of kind when the account has data that the
+  new kind does not show: assets for a move out of investment, transactions for a
+  move to investment. The account form shows the reason and turns Save off.
+- Schema step 12 writes the kind of each existing account once, with the rule of the app before
+  the kinds (`Data::guessKindFromNames()`: the category "Investments" or "Savings", in English
+  or French, or a type of the default lists). An account with assets is an investment account.
+  So no account changes its behaviour with the upgrade.
+- The names of the kinds are in the QML (`qsTr`, `AccountFormDialog.qml`,
+  `AccountKindBadge.qml`), so that a change of language shows them at once.
+
 ### Net worth
 
 - The net worth is a set of accounts: the accounts with `accounts.in_net_worth = 1` (#206). A
@@ -298,8 +324,9 @@ when it closes.
   - The change of the net worth = the savings + the gains. The gains are the rest: valuations,
     interest that is not in a row, corrections, a transfer with one side only.
 - `NetWorthScope` (`src/controllers/common/`) reads the accounts of the net worth, with their
-  rows and checkpoints, in one pass. It puts each account in a group: day-to-day, savings
-  (`Data::isSavings()`), investments (`Data::isInvestment()`).
+  rows and checkpoints, in one pass. It puts each account in a group from its kind
+  (§ Account kinds): day-to-day, savings (`Data::isSavings()`), investments
+  (`Data::isInvestment()`).
 - `CashFlowCalc` (`src/calc/`) gives the figures of the Cash Flow page (#210): income and
   spending of the last 12 months, by category, without the internal transfers. The stacked bars
   show the 5 categories with the most spending and "Other".

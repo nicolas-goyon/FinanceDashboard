@@ -11,8 +11,9 @@ namespace Data {
 
 QStringList defaultAccountTypes()
 {
-    // The banking and financial products. models/Account.h (isInvestment(),
-    // isSavings()) knows some of these names.
+    // The banking and financial products: labels only. The upgrade to the
+    // account kinds (models/Account.h, guessKindFromNames()) knows some of
+    // these names.
     return {
         QStringLiteral("CCP"), QStringLiteral("Livret A"), QStringLiteral("LDDS"), QStringLiteral("PEL"),
         QStringLiteral("Assurance Vie"), QStringLiteral("PEA"), QStringLiteral("CTO"), QStringLiteral("Other"),

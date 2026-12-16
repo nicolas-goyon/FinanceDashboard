@@ -74,7 +74,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 11;
+    static constexpr int kSchemaVersion = 12;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -120,10 +120,21 @@ public:
     // Returns the new account's row id, or -1 on failure (DB not open, or a
     // UNIQUE(name) violation — callers check for duplicate names first). No
     // iban/bic/number params — deliberately not stored (product decision).
+    // `kind` is the fixed kind of the account (Data::AccountKind).
     int  addAccount(const QString& name, const QString& type, const QString& category,
-                     const QString& currency, const QString& notes);
+                     const QString& currency, const QString& notes,
+                     Data::AccountKind kind = Data::AccountKind::Current);
+    // A change of kind is refused (false, lastError()) when the account has
+    // data of its old kind that the new kind does not show: assets for a
+    // move out of Investment, transactions for a move to Investment. See
+    // kindChangeBlocker().
     bool updateAccount(int accountId, const QString& name, const QString& type, const QString& category,
-                        const QString& currency, const QString& notes);
+                        const QString& currency, const QString& notes, Data::AccountKind kind);
+    // Why the account cannot become `kind`: a sentence for the UI, or an
+    // empty text when it can (also when the kind does not change).
+    [[nodiscard]] QString kindChangeBlocker(int accountId, Data::AccountKind kind) const;
+    // The kind of the account; Current when there is no such account.
+    [[nodiscard]] Data::AccountKind accountKindOf(int accountId) const;
     // Deletes the account and all of its hashes and transactions (one transaction).
     bool removeAccount(int accountId);
     // Puts the account in the net worth, or takes it out (#206).
@@ -178,6 +189,8 @@ public:
     // number of rows written.
     // `legacyHash`: the fingerprint of the same statement from before #50
     // (AccountHashing::legacyCompute()); `accountHash` replaces it (#50).
+    // Refused for an investment account (Data::AccountKind::Investment): it
+    // has no transactions.
     bool saveImport(int accountId, const QVector<Data::Transaction>& txs, const QString& accountHash,
                     const QVector<Data::AccountBalanceCheckpoint>& checkpoints, int* inserted = nullptr,
                     const QString& legacyHash = QString());
@@ -393,6 +406,7 @@ private:
     bool migrateTo9(UpgradeStats& stats); // transactions.transfer_id (#207)
     bool migrateTo10(UpgradeStats& stats); // the snapshots and asset_entries tables are removed (#112)
     bool migrateTo11();                    // investment_assets and asset_operations
+    bool migrateTo12();                    // accounts.kind: the fixed kind of each account
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);

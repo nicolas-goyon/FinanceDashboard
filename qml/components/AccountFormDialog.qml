@@ -6,8 +6,9 @@ import QtQuick.Layouts
 import FinanceDashboard
 
 // ── AccountFormDialog ────────────────────────────────────────────────────────
-// The form of an account: name, type, category, currency, notes, net worth
-// (#206). openForNew() adds an account (accountAdded(index) then), and
+// The form of an account: name, kind, type, category, currency, notes, net
+// worth (#206). The kind is a fixed list (Data::AccountKind): it decides how
+// the app handles the account. The type and the category are labels. openForNew() adds an account (accountAdded(index) then), and
 // openForEdit(index) changes one. Used by the accounts page and by the import
 // review ("＋ New account" when no account fits the statement).
 FormDialog {
@@ -30,6 +31,30 @@ FormDialog {
 
     function keptText(value) {
         return value.length > 0 ? qsTr("%1 (kept)").arg(value) : qsTr("(none)")
+    }
+
+    // The fixed kinds of account (Data::AccountKind in models/Account.h).
+    readonly property var kindOptions: [
+        { kind: "current", label: qsTr("Current account"),
+          help: qsTr("Imported transactions, with categories.") },
+        { kind: "investment", label: qsTr("Investment"),
+          help: qsTr("Assets, buys and sells, valuations. No statement import.") },
+        { kind: "savings", label: qsTr("Savings"),
+          help: qsTr("A savings account (Livret A, LDDS…): shown on the Savings page.") },
+    ]
+    readonly property string selectedKind:
+        accKindBox.currentIndex >= 0 && accKindBox.currentIndex < kindOptions.length
+            ? kindOptions[accKindBox.currentIndex].kind : "current"
+    // Why the edited account cannot take the selected kind (it has assets,
+    // or transactions); empty when it can. Save is off while it is set.
+    readonly property string kindBlocker:
+        editIndex >= 0 ? AccountController.kindChangeBlocker(editIndex, selectedKind) : ""
+
+    function kindIndex(kind) {
+        for (var i = 0; i < kindOptions.length; ++i)
+            if (kindOptions[i].kind === kind)
+                return i
+        return 0
     }
 
     readonly property var currencyOptions: [
@@ -66,6 +91,7 @@ FormDialog {
         keptCategory = ""
         keptCurrency = ""
         accNameRow.text = name !== undefined ? name : ""
+        accKindBox.currentIndex = 0
         // -1 when there is no type, after "Reset Database" (#62).
         accTypeBox.currentIndex = AccountController.accountTypes.length > 0 ? 0 : -1
         accCategoryBox.currentIndex = -1
@@ -82,6 +108,7 @@ FormDialog {
         keptCategory = acc.category
         keptCurrency = acc.currency
         accNameRow.text = acc.name
+        accKindBox.currentIndex = kindIndex(acc.kind)
         // -1 when the type of the account is not in the list (no type, or
         // a removed one): Save then keeps it, instead of the first type.
         accTypeBox.currentIndex = typeNames().indexOf(acc.type)
@@ -94,6 +121,32 @@ FormDialog {
     }
 
     FormRow { id: accNameRow; label: qsTr("Name"); labelWidth: 70; placeholderText: qsTr("e.g. Livret Jeune") }
+    RowLayout {
+        spacing: 10
+        Text { Layout.preferredWidth: 70; text: qsTr("Kind"); font.pixelSize: 15; color: Theme.overlay0 }
+        // A fixed list: no "＋ New…" row (see ARCHITECTURE.MD § Drop-down lists).
+        ComboBox {
+            id: accKindBox
+            Layout.fillWidth: true
+            model: accountDialog.kindOptions
+            textRole: "label"
+        }
+    }
+    Text {
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        text: accountDialog.kindOptions[accKindBox.currentIndex >= 0 ? accKindBox.currentIndex : 0].help
+        font.pixelSize: 12
+        color: Theme.overlay0
+    }
+    Text {
+        visible: accountDialog.kindBlocker.length > 0
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        text: accountDialog.kindBlocker
+        font.pixelSize: 13
+        color: Theme.yellow
+    }
     RowLayout {
         spacing: 10
         Text { Layout.preferredWidth: 70; text: qsTr("Type"); font.pixelSize: 15; color: Theme.overlay0 }
@@ -180,9 +233,11 @@ FormDialog {
         }
     }
 
+    saveEnabled: accountDialog.kindBlocker.length === 0
+
     onSaveClicked: {
         var trimmed = accNameRow.text.trim()
-        if (trimmed.length === 0)
+        if (trimmed.length === 0 || accountDialog.kindBlocker.length > 0)
             return
         // An index outside the list is not read: before #62, openForNew()
         // set index 0 on the empty list of types, and Save read types[0]
@@ -201,14 +256,16 @@ FormDialog {
             ? accountDialog.currencyOptions[cu].code : (current ? current.currency : "EUR")
         if (editIndex < 0) {
             var before = AccountController.accounts.length
-            AccountController.addAccount(trimmed, type, category, currency, accNotesRow.text.trim())
+            AccountController.addAccount(trimmed, type, category, currency, accNotesRow.text.trim(),
+                                         accountDialog.selectedKind)
             if (AccountController.accounts.length > before) {
                 var added = AccountController.accounts.length - 1
                 AccountController.setInNetWorth(added, inNetWorthBox.checked)
                 accountDialog.accountAdded(added)
             }
         } else {
-            AccountController.updateAccount(editIndex, trimmed, type, category, currency, accNotesRow.text.trim())
+            AccountController.updateAccount(editIndex, trimmed, type, category, currency, accNotesRow.text.trim(),
+                                            accountDialog.selectedKind)
             AccountController.setInNetWorth(editIndex, inNetWorthBox.checked)
         }
         close()

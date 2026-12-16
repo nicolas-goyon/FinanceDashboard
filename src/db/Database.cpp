@@ -511,6 +511,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 9: ok = migrateTo9(stats); break;
         case 10: ok = migrateTo10(stats); break;
         case 11: ok = migrateTo11(); break;
+        case 12: ok = migrateTo12(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -762,6 +763,59 @@ bool Database::migrateTo11()
                                      "the SQLite error).");
         return false;
     }
+    return true;
+}
+
+// Version 12 — the kind of each account (maintainer decision of 2026-12-16):
+// the column accounts.kind, a fixed list in the code (Data::AccountKind).
+// Before, the app guessed the kind from the names of the type and the
+// category; the step writes that guess once (Data::guessKindFromNames()), so
+// no account changes its behaviour. An account with assets is an investment
+// account, whatever its names. The log has the counts only (#205).
+bool Database::migrateTo12()
+{
+    if (!columnsOf(QStringLiteral("accounts")).contains(QLatin1String("kind"))) {
+        QSqlQuery alter(m_db);
+        if (!alter.exec(QStringLiteral("ALTER TABLE accounts ADD COLUMN kind TEXT NOT NULL DEFAULT 'current';"))) {
+            m_lastError = sqlText(alter.lastError());
+            return false;
+        }
+    }
+    QSqlQuery select(m_db);
+    if (!select.exec(QStringLiteral(
+            "SELECT a.id, a.type, a.category,"
+            " EXISTS (SELECT 1 FROM investment_assets i WHERE i.account_id = a.id)"
+            " FROM accounts a;"))) {
+        m_lastError = sqlText(select.lastError());
+        return false;
+    }
+    QVector<std::pair<int, Data::AccountKind>> kinds;
+    while (select.next()) {
+        const Data::AccountKind kind = select.value(3).toInt() != 0
+            ? Data::AccountKind::Investment
+            : Data::guessKindFromNames(select.value(1).toString(), select.value(2).toString());
+        kinds.append({ select.value(0).toInt(), kind });
+    }
+    select.finish();
+    QSqlQuery update(m_db);
+    if (!update.prepare(QStringLiteral("UPDATE accounts SET kind = ? WHERE id = ?;"))) {
+        m_lastError = sqlText(update.lastError());
+        return false;
+    }
+    int investments = 0;
+    int savings = 0;
+    for (const auto& [accountId, kind] : std::as_const(kinds)) {
+        update.addBindValue(Data::kindToString(kind));
+        update.addBindValue(accountId);
+        if (!update.exec()) {
+            m_lastError = sqlText(update.lastError());
+            return false;
+        }
+        investments += kind == Data::AccountKind::Investment ? 1 : 0;
+        savings += kind == Data::AccountKind::Savings ? 1 : 0;
+    }
+    qInfo().noquote() << "[Database] migration step 12:" << kinds.size() << "account(s):" << investments
+                      << "investment," << savings << "savings," << (kinds.size() - investments - savings) << "current";
     return true;
 }
 
@@ -1334,6 +1388,7 @@ constexpr const char* kNotAFingerprint = QT_TRANSLATE_NOOP("Database", "An accou
 // app rounds amounts to the cent before it writes them. Refused before any
 // write, as an empty name.
 constexpr const char* kInvalidAmount = QT_TRANSLATE_NOOP("Database", "An amount is not a number, or it is too large.");
+constexpr const char* kNoImportToInvestment = QT_TRANSLATE_NOOP("Database", "An investment account has no transactions: pick a current or savings account for this statement.");
 
 bool hasValidAmounts(const QVector<Data::Transaction>& txs)
 {
@@ -1449,21 +1504,58 @@ QVector<Data::Account> Database::loadAccounts() const
 }
 
 int Database::addAccount(const QString& name, const QString& type, const QString& category,
-                          const QString& currency, const QString& notes)
+                          const QString& currency, const QString& notes, Data::AccountKind kind)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return -1; }
     if (!hasText(name)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return -1; }
     if (!hasText(currency)) { m_lastError = QCoreApplication::translate("Database", "The currency is empty."); return -1; }
-    return m_accountsTable.insert(name, type, category, currency, notes);
+    return m_accountsTable.insert(name, type, category, currency, notes, kind);
 }
 
 bool Database::updateAccount(int accountId, const QString& name, const QString& type, const QString& category,
-                              const QString& currency, const QString& notes)
+                              const QString& currency, const QString& notes, Data::AccountKind kind)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
     if (!hasText(name)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return false; }
     if (!hasText(currency)) { m_lastError = QCoreApplication::translate("Database", "The currency is empty."); return false; }
-    return m_accountsTable.update(accountId, name, type, category, currency, notes);
+    const QString blocker = kindChangeBlocker(accountId, kind);
+    if (!blocker.isEmpty()) {
+        m_lastError = blocker;
+        return false;
+    }
+    return m_accountsTable.update(accountId, name, type, category, currency, notes, kind);
+}
+
+Data::AccountKind Database::accountKindOf(int accountId) const
+{
+    if (!isOpen()) {
+        return Data::AccountKind::Current;
+    }
+    const QVector<Data::Account> accounts = m_accountsTable.all();
+    const auto account = std::find_if(accounts.cbegin(), accounts.cend(),
+        [accountId](const Data::Account& a) { return a.id == accountId; });
+    return account != accounts.cend() ? account->kind : Data::AccountKind::Current;
+}
+
+QString Database::kindChangeBlocker(int accountId, Data::AccountKind kind) const
+{
+    if (!isOpen()) {
+        return {};
+    }
+    const Data::AccountKind current = accountKindOf(accountId);
+    if (current == kind) {
+        return {};
+    }
+    if (current == Data::AccountKind::Investment && !loadInvestmentAssets(accountId).isEmpty()) {
+        return QCoreApplication::translate("Database",
+            "The account has assets. Remove its assets on the Investments page before you change its kind.");
+    }
+    if (kind == Data::AccountKind::Investment && transactionCountForAccount(accountId) > 0) {
+        return QCoreApplication::translate("Database",
+            "The account has transactions. An investment account has no transactions: clear them on the "
+            "Database Management page before you change its kind.");
+    }
+    return {};
 }
 
 bool Database::setAccountInNetWorth(int accountId, bool inNetWorth)
@@ -1720,6 +1812,11 @@ bool Database::saveImport(int accountId, const QVector<Data::Transaction>& txs, 
     if (!hasValidAmounts(txs) || !validCheckpoints) {
         m_lastError = QCoreApplication::translate("Database", kInvalidAmount);
         qWarning() << "[Database] saveImport:" << m_lastError << "— nothing saved";
+        return false;
+    }
+    if (accountKindOf(accountId) == Data::AccountKind::Investment) {
+        m_lastError = QCoreApplication::translate("Database", kNoImportToInvestment);
+        qWarning() << "[Database] saveImport: the account" << accountId << "is an investment account — nothing saved";
         return false;
     }
 

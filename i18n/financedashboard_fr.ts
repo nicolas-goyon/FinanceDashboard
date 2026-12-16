@@ -214,6 +214,34 @@
             <source>e.g. Urgent savings</source>
             <translation>ex. Épargne de précaution</translation>
         </message>
+        <message>
+            <source>Current account</source>
+            <translation>Compte courant</translation>
+        </message>
+        <message>
+            <source>Imported transactions, with categories.</source>
+            <translation>Transactions importées, avec des catégories.</translation>
+        </message>
+        <message>
+            <source>Investment</source>
+            <translation>Investissement</translation>
+        </message>
+        <message>
+            <source>Assets, buys and sells, valuations. No statement import.</source>
+            <translation>Actifs, achats et ventes, valorisations. Pas d'import de relevé.</translation>
+        </message>
+        <message>
+            <source>Savings</source>
+            <translation>Épargne</translation>
+        </message>
+        <message>
+            <source>A savings account (Livret A, LDDS…): shown on the Savings page.</source>
+            <translation>Un compte d'épargne (Livret A, LDDS…) : affiché sur la page Épargne.</translation>
+        </message>
+        <message>
+            <source>Kind</source>
+            <translation>Nature</translation>
+        </message>
     </context>
     <context>
         <name>AccountHistoryPage</name>
@@ -368,6 +396,21 @@
         <message>
             <source>No transactions saved for this account yet.</source>
             <translation>Aucune opération enregistrée pour ce compte pour l'instant.</translation>
+        </message>
+    </context>
+    <context>
+        <name>AccountKindBadge</name>
+        <message>
+            <source>Investment</source>
+            <translation>Investissement</translation>
+        </message>
+        <message>
+            <source>Savings</source>
+            <translation>Épargne</translation>
+        </message>
+        <message>
+            <source>Current account</source>
+            <translation>Compte courant</translation>
         </message>
     </context>
     <context>
@@ -1403,6 +1446,18 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
         <message>
             <source>Could not remove this buy: a later sell would sell more units than the asset has. Remove that sell first.</source>
             <translation>Impossible de supprimer cet achat : une vente plus tardive vendrait plus de parts que l'actif n'en a. Supprimez d'abord cette vente.</translation>
+        </message>
+        <message>
+            <source>An investment account has no transactions: pick a current or savings account for this statement.</source>
+            <translation>Un compte d'investissement n'a pas de transactions : choisissez un compte courant ou d'épargne pour ce relevé.</translation>
+        </message>
+        <message>
+            <source>The account has assets. Remove its assets on the Investments page before you change its kind.</source>
+            <translation>Le compte a des actifs. Supprimez ses actifs sur la page Investissements avant de changer sa nature.</translation>
+        </message>
+        <message>
+            <source>The account has transactions. An investment account has no transactions: clear them on the Database Management page before you change its kind.</source>
+            <translation>Le compte a des transactions. Un compte d'investissement n'a pas de transactions : effacez-les sur la page Gestion de la base de données avant de changer sa nature.</translation>
         </message>
     </context>
     <context>
@@ -2470,6 +2525,10 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>e.g. Pharmacy</source>
             <translation>ex. Pharmacie</translation>
+        </message>
+        <message>
+            <source>⚠ an investment account has no transactions: pick another account</source>
+            <translation>⚠ un compte d'investissement n'a pas de transactions : choisissez un autre compte</translation>
         </message>
     </context>
     <context>
@@ -3593,6 +3652,10 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Uncategorized</source>
             <translation>Sans catégorie</translation>
+        </message>
+        <message>
+            <source>⚠  An investment account has no transactions: pick a current or savings account.</source>
+            <translation>⚠  Un compte d'investissement n'a pas de transactions : choisissez un compte courant ou d'épargne.</translation>
         </message>
     </context>
     <context>

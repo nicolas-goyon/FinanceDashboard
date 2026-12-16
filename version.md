@@ -31,7 +31,17 @@ builds, source archives). Then CI opens a pull request that merges the release b
 
 ## v0.3.3 (current)
 
-_No changes logged yet — add one with `python tools/version.py add <Section> "<text>"`._
+### Added
+- A fixed kind for each account (Manage accounts → account form): current account (imported
+  transactions with categories), investment (assets and valuations, no statement import) or
+  savings (for now like a current account, shown on the Savings page). The kind decides how the
+  app handles the account; the type (CCP, PEA…) and the category are now labels only. A change
+  of kind is refused while the account has data that the new kind does not show (assets, or
+  transactions for an investment account). The upgrade gives each account the kind that the app
+  guessed from its names before, so nothing changes (schema step 12, column accounts.kind).
+
+### Docs
+- ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.
 
 ---
 

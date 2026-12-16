@@ -29,12 +29,17 @@
 // DB-backed (accounts/account_hashes/account_categories/account_types/
 // transactions tables).
 //
-// Three classification/identity notes on Account (see models/Account.h for
-// the full rationale):
+// Classification/identity notes on Account (see models/Account.h for the
+// full rationale):
+//   - `kind` (current, investment, savings) is a fixed list in the code
+//     (Data::AccountKind): it decides how the app handles the account. The
+//     QML shows its names (qsTr, so that a change of language shows them at
+//     once): AccountFormDialog.qml and AccountKindBadge.qml.
 //   - `type` (CCP, Livret A, Assurance Vie, …) and `category` (Day-to-day,
 //     Savings, Investments, Urgent savings, …) are BOTH DB-managed lists now
 //     (account_types / account_categories) — `category` also carries a
-//     `color` (used for badges), `type` doesn't.
+//     `color` (used for badges), `type` doesn't. They are labels only: they
+//     change no behaviour.
 //   - No iban/bic/account-number fields are stored on an account — the app
 //     does not keep them (product decision). Matching a statement import
 //     to an account is purely via the account_hashes table (a tag of one
@@ -51,7 +56,8 @@
 // CategoryController — no separate QAbstractListModel):
 //   accounts: [{ id, name, type, category, currency, notes,
 //                hashes: [{ id, hash, source }, ...], hashCount,
-//                linked, inNetWorth }, ...]
+//                linked, inNetWorth, kind, isInvestment }, ...]
+//                (kind: "current", "investment" or "savings")
 //   accountCategories: [{ name, color }, ...]
 //   accountTypes: [{ name }, ...]
 
@@ -84,11 +90,16 @@ public:
     // NOLINTBEGIN(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called
     // positionally from AccountsManagePage.qml in this exact order; wrapping
     // params in a struct would require rewriting the QML call sites too.
+    // `kind` is "current", "investment" or "savings"; an unknown value is refused. updateAccount() refuses a
+    // change of kind that kindChangeBlocker() refuses.
     Q_INVOKABLE void addAccount(const QString& name, const QString& type, const QString& category,
-                                 const QString& currency, const QString& notes);
+                                 const QString& currency, const QString& notes, const QString& kind);
     Q_INVOKABLE void updateAccount(int index, const QString& name, const QString& type, const QString& category,
-                                    const QString& currency, const QString& notes);
+                                    const QString& currency, const QString& notes, const QString& kind);
     // NOLINTEND(bugprone-easily-swappable-parameters)
+    // Why the account (index into accounts()) cannot become `kind`: a
+    // sentence for the form, or an empty text when it can.
+    Q_INVOKABLE [[nodiscard]] QString kindChangeBlocker(int index, const QString& kind) const;
     Q_INVOKABLE void removeAccount(int index);
     // Puts the account in the net worth, or takes it out (#206).
     Q_INVOKABLE void setInNetWorth(int index, bool inNetWorth);

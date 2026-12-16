@@ -23,6 +23,7 @@ constexpr int kColCategory = 3;
 constexpr int kColCurrency = 4;
 constexpr int kColNotes = 5;
 constexpr int kColInNetWorth = 6;
+constexpr int kColKind = 7;
 } // namespace
 
 AccountsTable::AccountsTable(QString connectionName)
@@ -54,15 +55,15 @@ bool AccountsTable::createTable()
 }
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters) — mirrors the table's
-// (name, type, category, currency, notes) column order used consistently by
+// (name, type, category, currency, notes, kind) column order used consistently by
 // every call site (Database::addAccount() and AccountController).
 int AccountsTable::insert(const QString& name, const QString& type, const QString& category,
-                           const QString& currency, const QString& notes)
+                           const QString& currency, const QString& notes, Data::AccountKind kind)
 {
     QSqlQuery query(db());
     if (!query.prepare(QStringLiteral(
-        "INSERT INTO accounts (name, type, category, currency, notes)"
-        " VALUES (?, ?, ?, ?, ?);"
+        "INSERT INTO accounts (name, type, category, currency, notes, kind)"
+        " VALUES (?, ?, ?, ?, ?, ?);"
     ))) {
         Sql::logPrepareError(query, "[AccountsTable] insert");
         return -1;
@@ -75,6 +76,7 @@ int AccountsTable::insert(const QString& name, const QString& type, const QStrin
     query.addBindValue(Sql::text(category));
     query.addBindValue(currency);
     query.addBindValue(Sql::text(notes));
+    query.addBindValue(Data::kindToString(kind));
 
     if (!query.exec()) {
         qWarning() << "[AccountsTable] insert error:" << query.lastError().text();
@@ -84,15 +86,15 @@ int AccountsTable::insert(const QString& name, const QString& type, const QStrin
 }
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters) — mirrors the table's
-// (name, type, category, currency, notes) column order used consistently by
+// (name, type, category, currency, notes, kind) column order used consistently by
 // every call site (Database::updateAccount() and AccountController).
 bool AccountsTable::update(int accountId, const QString& name, const QString& type, const QString& category,
-                           const QString& currency, const QString& notes)
+                           const QString& currency, const QString& notes, Data::AccountKind kind)
 {
     QSqlQuery query(db());
     if (!query.prepare(QStringLiteral(
         "UPDATE accounts SET name = ?, type = ?, category = ?,"
-        " currency = ?, notes = ? WHERE id = ?;"
+        " currency = ?, notes = ?, kind = ? WHERE id = ?;"
     ))) {
         Sql::logPrepareError(query, "[AccountsTable] update");
         return false;
@@ -102,6 +104,7 @@ bool AccountsTable::update(int accountId, const QString& name, const QString& ty
     query.addBindValue(Sql::text(category));
     query.addBindValue(currency);
     query.addBindValue(Sql::text(notes));
+    query.addBindValue(Data::kindToString(kind));
     query.addBindValue(accountId);
 
     const bool success = query.exec();
@@ -230,7 +233,7 @@ QVector<Data::Account> AccountsTable::all() const
     QVector<Data::Account> result;
     QSqlQuery query(db());
     if (!query.exec(QStringLiteral(
-            "SELECT id, name, type, category, currency, notes, in_net_worth"
+            "SELECT id, name, type, category, currency, notes, in_net_worth, kind"
             " FROM accounts ORDER BY id ASC;"))) {
         qWarning() << "[AccountsTable] all error:" << query.lastError().text();
         return result;
@@ -245,6 +248,7 @@ QVector<Data::Account> AccountsTable::all() const
         acc.currency = query.value(kColCurrency).toString();
         acc.notes    = query.value(kColNotes).toString();
         acc.inNetWorth = query.value(kColInNetWorth).toInt() != 0;
+        acc.kind     = Data::kindFromString(query.value(kColKind).toString());
         result << acc;
     }
     return result;

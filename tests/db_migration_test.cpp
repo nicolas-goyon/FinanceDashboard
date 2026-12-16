@@ -34,11 +34,15 @@
 //     with only generic words goes, two that become one keep the newer rule,
 //     and the others are rewritten; the report counts them (#40, #55);
 //   - step 11 adds the tables of the investment assets, and keeps the data.
+//   - step 12 gives each account its kind (accounts.kind), from its old names
+//     or its assets.
 
 #include "db/Database.h"
 #include "db/tables/TransactionsTable.h"
+#include "models/Account.h"
 
 #include <QDir>
+#include <QHash>
 #include <QFile>
 #include <QSqlDatabase>
 #include <QSqlError>
@@ -140,6 +144,7 @@ private slots:
     void version5RulesAreNormalizedAgain();
     void version9SnapshotTablesAreRemoved();
     void version10InvestmentTablesAreAdded();
+    void version11AccountsGetTheirKind();
 
 private:
     // Runs SQL on `path` through its own connection, then closes it.
@@ -934,6 +939,47 @@ void DbMigrationTest::version10InvestmentTablesAreAdded()
     QCOMPARE(countOn(path, tables), 2);
     QCOMPARE(countOn(path, QStringLiteral("SELECT COUNT(*) FROM accounts;")), 1);
     QCOMPARE(countOn(path, QStringLiteral("SELECT COUNT(*) FROM asset_operations WHERE kind = 'buy';")), 1);
+}
+
+void DbMigrationTest::version11AccountsGetTheirKind()
+{
+    // A file of schema version 11: no accounts.kind. The step writes the kind
+    // that the app guessed from the names before (Data::guessKindFromNames()),
+    // and an account with assets is an investment account.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v11.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    db.close();
+    execOn(path, {
+        QStringLiteral("ALTER TABLE accounts DROP COLUMN kind;"),
+        QStringLiteral("INSERT INTO accounts (id, name, type, category, currency, notes) VALUES"
+                       " (1, 'Checking', 'CCP', 'Day-to-day', 'EUR', ''),"
+                       " (2, 'Livret', 'Livret A', '', 'EUR', ''),"
+                       " (3, 'Rainy day', 'Other', '\u00c9pargne', 'EUR', ''),"
+                       " (4, 'Shares', 'PEA', '', 'EUR', ''),"
+                       " (5, 'Broker', 'Other', '', 'EUR', ''),"
+                       " (6, 'Life', 'Other', 'Investissements', 'EUR', '');"),
+        QStringLiteral("INSERT INTO investment_assets (account_id, name) VALUES (5, 'ETF');"),
+        QStringLiteral("PRAGMA user_version = 11;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    QHash<QString, Data::AccountKind> kinds;
+    for (const Data::Account& account : db.loadAccounts()) {
+        kinds.insert(account.name, account.kind);
+    }
+    QCOMPARE(kinds.size(), 6);
+    QCOMPARE(kinds.value(QStringLiteral("Checking")), Data::AccountKind::Current);
+    QCOMPARE(kinds.value(QStringLiteral("Livret")), Data::AccountKind::Savings);
+    QCOMPARE(kinds.value(QStringLiteral("Rainy day")), Data::AccountKind::Savings);
+    QCOMPARE(kinds.value(QStringLiteral("Shares")), Data::AccountKind::Investment);
+    QCOMPARE(kinds.value(QStringLiteral("Broker")), Data::AccountKind::Investment);
+    QCOMPARE(kinds.value(QStringLiteral("Life")), Data::AccountKind::Investment);
+    db.close();
+    QCOMPARE(countOn(path, QStringLiteral("SELECT COUNT(*) FROM accounts WHERE kind NOT IN"
+                                          " ('current', 'investment', 'savings');")), 0);
 }
 
 QTEST_GUILESS_MAIN(DbMigrationTest)
