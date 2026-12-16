@@ -40,6 +40,10 @@ qml/components/AccountFormDialog.qml  The form of an account (add, edit). The ac
 qml/components/AddOptionComboBox.qml  A ComboBox with a last row "＋ New…" (see § Drop-down lists).
                       AddOptionPopup.qml is its popup; ColorComboBox uses it too.
                       NewOptionDialog.qml is the dialog of the row (a name, and a colour).
+qml/components/DateField.qml  A form row for a date: a "yyyy-MM-dd" field that stays editable, and a
+                      button that opens a month calendar (MonthGrid, DayOfWeekRow). The calendar
+                      keeps inside the window (Popup.margins). The dialogs of the Investments page
+                      use it.
 qml/components/TableScrollView.qml  The ScrollView of a wide table in a page: a vertical wheel
                       scrolls the page, a sideways wheel scrolls the table.
 src/controllers/      One subfolder for each domain. One controller class for each page.

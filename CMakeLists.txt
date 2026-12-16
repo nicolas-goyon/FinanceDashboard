@@ -289,6 +289,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/TableScrollView.qml
         qml/components/ColumnHeaderCell.qml
         qml/components/FormRow.qml
+        qml/components/DateField.qml
         qml/components/ColorPickerRow.qml
         qml/components/FormDialog.qml
         qml/components/ConfirmDialog.qml

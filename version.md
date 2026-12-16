@@ -31,7 +31,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
 
 ## v0.3.3 (current)
 
-_No changes logged yet — add one with `python tools/version.py add <Section> "<text>"`._
+### Added
+- A calendar to choose a date in the dialogs of the Investments page (new asset, buy or sell,
+  update the values). The button next to the date opens the month of the date in the field; a
+  click on a day writes it, "Today" writes the date of today. The date can still be typed
+  (yyyy-MM-dd). The calendar stays inside the window, also in a small window (new component
+  DateField).
 
 ---
 

@@ -6,7 +6,19 @@
       "date": null,
       "title": null,
       "summary": "",
-      "sections": []
+      "sections": [
+        {
+          "name": "Added",
+          "groups": [
+            {
+              "title": null,
+              "entries": [
+                "A calendar to choose a date in the dialogs of the Investments page (new asset, buy or sell, update the values). The button next to the date opens the month of the date in the field; a click on a day writes it, \"Today\" writes the date of today. The date can still be typed (yyyy-MM-dd). The calendar stays inside the window, also in a small window (new component DateField)."
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "version": "0.3.2",
