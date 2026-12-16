@@ -231,12 +231,11 @@ Item {
 
                 GraphsView {
                     anchors.fill: parent
-                    theme: GraphsTheme {
-                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
-                        plotAreaBackgroundVisible: true
-                    }
+                    theme: ChartTheme {}
 
                     axisX: DateTimeAxis {
+                        gridVisible: false
+                        subGridVisible: false
                         min: new Date(controller.minTimeMs)
                         max: new Date(controller.maxTimeMs)
                         // Month names in the language of the app (DateAxisLabel).
@@ -244,6 +243,8 @@ Item {
                         labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
                     }
                     axisY: ValueAxis {
+                        subGridVisible: false
+                        lineVisible: false
                         min: 0
                         max: controller.chartMax
                         labelFormat: "%.0f"
@@ -253,7 +254,7 @@ Item {
                         id: projectionSeries
                         name: qsTr("Projected savings")
                         color: Theme.blue
-                        width: 2.5
+                        width: 2
                         pointDelegate: Component {
                             HoverPoint { seriesName: qsTr("Projected"); pointColor: Theme.blue }
                         }
@@ -262,7 +263,7 @@ Item {
                         id: targetSeries
                         name: qsTr("Target")
                         color: Theme.red
-                        width: 2
+                        width: 1.5
                     }
                 }
             }

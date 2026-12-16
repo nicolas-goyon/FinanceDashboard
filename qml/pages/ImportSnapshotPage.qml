@@ -998,59 +998,29 @@ Item {
                         // meaningful "share of the whole", so this shows "how much
                         // of the money that moved went through each category"
                         // regardless of direction; the exact signed totals are still
-                        // shown in the legend rows below. Same GraphsView/PieSeries
-                        // recipe as CashFlowPage.qml's category donut (verified
-                        // against that page, not invented — see ARCHITECTURE.MD
-                        // § Before you use a Qt Graphs property).
-                        GraphsView {
+                        // shown in the legend rows below. Same DonutChart as the
+                        // category donut of CashFlowPage.qml.
+                        DonutChart {
+                            id: categoryPie
                             visible: reportStep.byCategory.length > 0
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 260
-                            theme: GraphsTheme { colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light }
+                            Layout.preferredHeight: 240
 
-                            PieSeries {
-                                id: categoryPie
-                                // Without it the renderer emits no clicked signal (default false).
-                                selectable: true
-                                pieSize: 0.75
-                                holeSize: 0.42
-
-                                function rebuild() {
-                                    clear()
-                                    pieSliceInfo.text = qsTr("Click a slice for details")
-                                    var cats = reportStep.byCategory
-                                    for (var i = 0; i < cats.length; i++) {
-                                        var magnitude = Math.abs(cats[i].totalRaw)
-                                        if (magnitude <= 0)
-                                            continue
-                                        var slice = append(cats[i].category, magnitude)
-                                        slice.color = Theme.adapt(CategoryController.categoryColor(cats[i].category)) || Theme.overlay0
-                                        // Without it, the slice gets the outline colour of the theme (#71).
-                                        slice.borderColor = slice.color
-                                        slice.labelVisible = true
-                                    }
-                                }
-                                Component.onCompleted: rebuild()
-
-                                onClicked: (slice) => {
-                                    pieSliceInfo.text = slice.label + "  —  "
-                                        + slice.value.toLocaleString(Qt.locale("fr-FR"), 'f', 0)
-                                        + " €  (" + Math.round(slice.percentage * 100) + " %)"
-                                }
+                            function rebuild() {
+                                var cats = reportStep.byCategory
+                                var items = []
+                                for (var i = 0; i < cats.length; i++)
+                                    items.push({ label: cats[i].category,
+                                                 value: Math.abs(cats[i].totalRaw),
+                                                 color: CategoryController.categoryColor(cats[i].category) || Theme.overlay0 })
+                                categoryPie.setSlices(items)
                             }
+                            Component.onCompleted: rebuild()
 
                             Connections {
                                 target: reportStep
                                 function onByCategoryChanged() { categoryPie.rebuild() }
                             }
-                        }
-                        Text {
-                            id: pieSliceInfo
-                            Layout.alignment: Qt.AlignHCenter
-                            visible: reportStep.byCategory.length > 0
-                            text: qsTr("Click a slice for details")
-                            font.pixelSize: 14
-                            color: Theme.overlay0
                         }
 
                         Rectangle {

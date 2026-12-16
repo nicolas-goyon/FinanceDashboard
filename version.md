@@ -67,6 +67,16 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the sidebar: Comptes, Types et catégories, Base de données, Catégories, Liste des opérations,
   Portefeuille et versements, Plafonds et objectifs. The current entry has a coloured
   background, and the actions of an open category hang from a thin line.
+- A lighter style for the charts: one chart theme for every chart (new component ChartTheme),
+  with no plot-area background, thin grid lines in the border colour and only the horizontal
+  lines of the value axis. The lines are thinner and their dots show only under the cursor. The
+  monthly gains and losses (Overview, Investments) are one bar a month, green or red by its
+  sign, instead of two bars side by side. The pies are donuts with a legend (new component
+  DonutChart): a thin ring with a gap between the slices, the total in the centre, and beside
+  the ring the largest slices with their share (the others on one 'Others (N)' row). A click on
+  a slice or a legend row shows its name, value and share in the centre. The 2-level pies of
+  Account details get the gaps too. A long chart title is cut with an ellipsis instead of going
+  past its card.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

@@ -962,10 +962,6 @@
             <translation>Dépenses par catégorie — %1 — cliquez sur une part</translation>
         </message>
         <message>
-            <source>Click a slice for details</source>
-            <translation>Cliquez sur une part pour voir le détail</translation>
-        </message>
-        <message>
             <source>Biggest expenses — %1</source>
             <translation>Plus grosses dépenses — %1</translation>
         </message>
@@ -2233,6 +2229,17 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
+        <name>DonutChart</name>
+        <message>
+            <source>Total</source>
+            <translation>Total</translation>
+        </message>
+        <message>
+            <source>Others (%1)</source>
+            <translation>Autres (%1)</translation>
+        </message>
+    </context>
+    <context>
         <name>EmptyState</name>
         <message>
             <source>Nothing here yet.</source>
@@ -2529,10 +2536,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Aucune opération n'a été enregistrée.</translation>
         </message>
         <message>
-            <source>Click a slice for details</source>
-            <translation>Cliquez sur une part pour les détails</translation>
-        </message>
-        <message>
             <source>Done</source>
             <translation>Terminé</translation>
         </message>
@@ -2794,20 +2797,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Investissements</translation>
         </message>
         <message>
-            <source>Click a slice for details</source>
-            <translation>Cliquez sur une part pour voir le détail</translation>
-        </message>
-        <message>
             <source>Monthly performance %</source>
             <translation>Performance mensuelle (%)</translation>
-        </message>
-        <message>
-            <source>Gain</source>
-            <translation>Gain</translation>
-        </message>
-        <message>
-            <source>Loss</source>
-            <translation>Perte</translation>
         </message>
         <message>
             <source>＋ New asset</source>
@@ -3008,6 +2999,10 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Edit the asset</source>
             <translation>Modifier l'actif</translation>
+        </message>
+        <message>
+            <source>Performance</source>
+            <translation>Performance</translation>
         </message>
     </context>
     <context>
@@ -3300,10 +3295,6 @@ Les données de test d'avant la copie se trouvent dans :
     <context>
         <name>OverviewPage</name>
         <message>
-            <source>Click a slice for details</source>
-            <translation>Cliquez sur une part pour voir le détail</translation>
-        </message>
-        <message>
             <source>Overview — Net Worth</source>
             <translation>Vue d'ensemble — Patrimoine</translation>
         </message>
@@ -3336,14 +3327,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Variation du patrimoine chaque mois (€)</translation>
         </message>
         <message>
-            <source>Gain</source>
-            <translation>Gain</translation>
-        </message>
-        <message>
-            <source>Loss</source>
-            <translation>Perte</translation>
-        </message>
-        <message>
             <source>This year against the last years</source>
             <translation>Cette année par rapport aux années précédentes</translation>
         </message>
@@ -3374,6 +3357,10 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>DIFFERENCE</source>
             <translation>ÉCART</translation>
+        </message>
+        <message>
+            <source>Change</source>
+            <translation>Variation</translation>
         </message>
     </context>
     <context>

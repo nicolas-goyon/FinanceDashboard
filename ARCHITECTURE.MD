@@ -30,7 +30,7 @@ database").
 ```
 qml/Main.qml          The window, the list of sidebar categories and the navigation (currentViewId).
 qml/pages/            One file for each page. Display only.
-qml/components/       Shared QML components (ChartCard, PillButton, FormDialog, HoverPoint, …).
+qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`), dark and light. See
                       § Theme rule.
 qml/components/Sidebar.qml  The sidebar (264 px): one category open at a time (the category of the
@@ -477,9 +477,10 @@ when it closes.
   take the colours of the palette. The others keep their Catppuccin hue, darker in light mode
   so that they read on white (3.3:1 or more). Any other colour (a colour that the user chose)
   stays as it is. The database keeps the Mocha colour: no migration.
-- A chart takes `colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark :
-  GraphsTheme.ColorScheme.Light`. A pie slice gets its colour in a `fill()` function, so the
-  pie takes the new theme when the page reads its data again (at the next show).
+- A chart takes `theme: ChartTheme {}` (`qml/components/ChartTheme.qml`, § Charts). It follows
+  `Theme.dark`. A pie slice gets its colour in a `fill()` function, so the pie takes the new
+  theme when the page reads its data again (at the next show). `DonutChart` builds its slices
+  again itself when the theme changes.
 - A colour that must contrast with the theme (text on a swatch, ColorComboBox) picks it with
   `Theme.dark`: `Theme.crust` is the dark colour in the dark theme only.
 
@@ -570,6 +571,32 @@ data stays on the computer.
 3. Do not guess a property name or a value.
 4. If you are not sure how a feature works, stop and ask the maintainer.
 
+### Chart style (v0.3.3)
+
+The charts are light: the data is what you see first.
+
+- Every `GraphsView` takes `theme: ChartTheme {}`. It hides the background and the plot-area
+  background (the chart is on its card), and gives the grid and the axes the border colour
+  (`Theme.surface0`) and the axis labels the secondary text colour (`Theme.overlay0`).
+- Each axis turns its own grid on or off. A `DateTimeAxis` or a `BarCategoryAxis` sets
+  `gridVisible: false` and `subGridVisible: false` (no vertical lines). A `ValueAxis` sets
+  `subGridVisible: false` and `lineVisible: false` (its horizontal grid lines stay, its axis
+  line goes).
+- A line is 2 px wide, a second line (a reference: money invested, target) 1.5 px.
+  `HoverPoint` shows its dot only under the cursor. Set `markerVisible: true` where a series can
+  have one point (Qt Graphs draws no line for one point).
+- Monthly gains and losses are one `BarSet` of signed values with `HoverBar { colorBySign: true
+  }`: green above zero, red below. Two sets (gains, losses) put two bars side by side each month,
+  one of them empty. `BarSeries.BarsType.Stacked` does not work for this: Qt Graphs 6.10 stacks
+  the negative values on top of the positive ones.
+- A pie is a `DonutChart` (`qml/components/DonutChart.qml`): give it the slices with
+  `setSlices([{ label, value, color }])` (without `color`, a colour of its palette). It shows a
+  thin ring with a gap of the card colour between the slices, the total in the centre, and a
+  legend (the largest slices with their share, the others summed on one row). A click on a
+  slice or a legend row selects it: the slice moves out and the centre shows its name, value and
+  share. The slices have no label: the labels with arms overlapped on thin slices. The 2-level
+  pies of Account details stay two `PieSeries` with labels (one view, see below).
+
 ### Hover or click feedback
 
 Each chart must let the user read the exact values. A new chart without feedback needs a
@@ -580,7 +607,7 @@ reason.
 | `LineSeries` | Hover tooltip through `pointDelegate` (`qml/components/HoverPoint.qml`). |
 | `BarSeries` | Hover tooltip through `barDelegate` (`qml/components/HoverBar.qml`). |
 | `AreaSeries` | It has no `pointDelegate`. Put a `LineSeries` on each layer border, with a `pointDelegate`. `HoverPoint.overrideValues` shows the value of the layer. |
-| `PieSeries` | Click (`clicked(slice)`). Qt Graphs has no hover signal for pies. |
+| `PieSeries` | Click (`clicked(slice)`). Qt Graphs has no hover signal for pies. `DonutChart` shows the clicked slice in the centre of the ring. |
 
 ### Known Qt Graphs behaviour
 
@@ -596,6 +623,10 @@ reason.
   `pieSize × holeSize`.
 - Do not give a series the colour `"transparent"`. Qt Graphs replaces a colour with alpha 0 by
   the theme colour. This applies to `color` and to `borderColor`.
+- A change of `GraphsTheme.colorScheme` puts back the grid and axis colours of the scheme
+  (`grid`, `axisX`, `axisY`, `labelTextColor`): a colour set on them did not stay after a change
+  between dark and light. `ChartTheme.apply()` sets them again on `colorSchemeChanged`. Do not
+  set these colours on a chart. Change them in `ChartTheme`.
 - A delegate gets the colour of its series as `pointColor`. A value that you give to
   `pointColor` does not stay.
 - In a `barDelegate` or a `pointDelegate`, show the tooltip with a `ToolTip`
