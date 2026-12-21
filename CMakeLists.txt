@@ -193,6 +193,9 @@ set(FD_CORE_SOURCES
     # Removes the bank identifiers of every imported row (#202).
     src/import/StatementSanitizer.h
     src/import/StatementSanitizer.cpp
+    # Bulk import of the history of an investment account.
+    src/import/AssetHistoryImport.h
+    src/import/AssetHistoryImport.cpp
     # The update check (#117): versions, the list of releases, the kind of
     # installation and the package of a new version. Qt Core only, no network
     # — UpdateController and UpdateInstaller below download.
@@ -298,6 +301,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ColorPickerRow.qml
         qml/components/FormDialog.qml
         qml/components/ConfirmDialog.qml
+        qml/components/AssetHistoryImportDialog.qml
         qml/components/EmptyState.qml
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
@@ -332,8 +336,8 @@ qt_add_translations(FinanceDashboard
     LUPDATE_OPTIONS -no-obsolete -locations none
 )
 
-# NOTE — qml/pages/ImportSnapshotPage.qml (FileDialog) and
-# qml/components/ColorPickerRow.qml (ColorDialog) import QtQuick.Dialogs, used only from QML (no C++ API call),
+# NOTE — qml/pages/ImportSnapshotPage.qml and qml/components/AssetHistoryImportDialog.qml
+# (FileDialog) and qml/components/ColorPickerRow.qml (ColorDialog) import QtQuick.Dialogs, used only from QML (no C++ API call),
 # so qt_add_qml_module's import scanning
 # should resolve/deploy it automatically without an explicit find_package/link
 # step — same as other QML-only modules here. If the build fails to find the

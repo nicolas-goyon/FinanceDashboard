@@ -95,7 +95,8 @@ set_tests_properties(db_migration_test PROPERTIES
 #   order of the balance history (#36), the currency of an account (#48), and
 #   the checked results of prepare(), BEGIN and COMMIT (#49), the net worth
 #   flag (#206), the internal transfers (#207) and the investment assets (their
-#   writes, the checks of a sell, the value of the account in the net worth). It
+#   writes, the checks of a sell, the value of the account in the net worth, the
+#   bulk import of their history: AssetHistoryImport and the controller). It
 #   compiles the core sources plus five controllers and NetWorthScope.
 
 qt_add_executable(db_write_test
