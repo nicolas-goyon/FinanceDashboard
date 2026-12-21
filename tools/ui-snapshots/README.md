@@ -1,7 +1,7 @@
 # UI snapshots: the app at several window sizes
 
-`run.sh` starts Finance Dashboard on a virtual screen (Xvfb), opens each page from the
-sidebar, and takes a screenshot of it at each window size: landscape (1920×1080, 1366×768,
+`run.sh` starts Finance Dashboard on a virtual screen (Xvfb), opens each page with the
+command palette (Ctrl+K), and takes a screenshot of it at each window size: landscape (1920×1080, 1366×768,
 1280×780, 1024×768, 800×600) and portrait (1080×1920, 768×1024, 600×800). Use it to find
 the text and the controls that a small or narrow window cuts. It does not compare images:
 you look at the screenshots and at the contact sheets.
@@ -39,9 +39,8 @@ off for these runs (no call to GitHub, no banner).
 The data comes from `seed.py`: a year of sample data with long account and asset names, on
 a new database that the app makes at the first start.
 
-## When the sidebar changes
+## When a page is added
 
-`snap.py` clicks the sidebar at fixed points (`BASE_Y`, `ACTION_COUNT` at the top of the
-file), measured at 1280×780. When the sidebar gets other rows, other heights or other
-actions, change these values, then check `sheets/1280x780.png`: each screenshot must show
-the page of its name.
+`snap.py` opens each page with the command palette: Ctrl+K, the id of the page (the `id` of
+its entry in `sections`, qml/Main.qml), Enter. The palette puts the page with that id first,
+in any language. Add a new page to `PAGES` at the top of `snap.py`.

@@ -30,7 +30,9 @@ class NetWorthController : public QObject
     Q_PROPERTY(bool hasData READ hasData NOTIFY changed)
     // [{ label, value, sub, color }] — 4 KPI cards
     Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
-    // [{ label, value, color }] — allocation donut slices (today, values > 0)
+    // [{ label, value, color, group }] — allocation donut slices (today,
+    // values > 0); group: 0 day-to-day, 1 savings, 2 investments
+    // (Theme.groupDayToDay / groupSavings / groupInvestments)
     Q_PROPERTY(QVariantList allocation READ allocation NOTIFY changed)
     // Month labels for bar categories ("Jul 25", …)
     Q_PROPERTY(QStringList monthLabels READ monthLabels NOTIFY changed)
@@ -49,6 +51,12 @@ class NetWorthController : public QObject
     // yearRows: [{ label, values: [text, text, text], colors: [c, c, c] }]
     Q_PROPERTY(QStringList yearLabels READ yearLabels NOTIFY changed)
     Q_PROPERTY(QVariantList yearRows READ yearRows NOTIFY changed)
+    // One card for each account of the net worth (Orbite overview), in the
+    // order of the groups: [{ name, type, group, balanceText, changeText,
+    // changeColor, points }]. changeText: the change since the end of last
+    // month; points: the value at the end of each of the 12 months shown
+    // (the last one today), for the small line of the card.
+    Q_PROPERTY(QVariantList accountCards READ accountCards NOTIFY changed)
     // Spending by category, this year (to date) against last year:
     // [{ category, thisYearText, lastYearText, diffText, diffColor }],
     // the most spending first
@@ -72,6 +80,7 @@ public:
     [[nodiscard]] QStringList yearLabels() const { return m_yearLabels; }
     [[nodiscard]] QVariantList yearRows() const { return m_yearRows; }
     [[nodiscard]] QVariantList categoryComparison() const { return m_categoryComparison; }
+    [[nodiscard]] QVariantList accountCards() const { return m_accountCards; }
 
     // Stacked area boundaries (cumulative, bottom → top: day-to-day,
     // savings, investments).
@@ -92,7 +101,7 @@ private:
     QVariantList m_kpis, m_allocation, m_netGains, m_netLosses;
     QVariantList m_timestamps, m_dayToDayBound, m_savingsBound, m_investmentsBound;
     QStringList  m_monthLabels, m_yearLabels;
-    QVariantList m_yearRows, m_categoryComparison;
+    QVariantList m_yearRows, m_categoryComparison, m_accountCards;
     double m_minTotal = 0, m_maxTotal = 0, m_minTimeMs = 0, m_maxTimeMs = 0;
     double m_netChangeMax = 0, m_netChangeMin = 0;
 };

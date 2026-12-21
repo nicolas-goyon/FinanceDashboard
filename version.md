@@ -108,6 +108,21 @@ builds, source archives). Then CI opens a pull request that merges the release b
   a slice or a legend row shows its name, value and share in the centre. The 2-level pies of
   Account details get the gaps too. A long chart title is cut with an ellipsis instead of going
   past its card.
+- A new look and a new navigation ("Orbite", first part of the redesign): a dock at the bottom
+  of the window opens the sections (Home, Cash Flow, Savings, Investments, Projects,
+  Transactions, Admin), and its "+" button imports a statement; the tabs under the top bar open
+  the other pages of the section; **Ctrl+K** (or the search field of the top bar) opens any
+  page by its name; a button of the top bar switches between dark and light. The sidebar, its
+  actions that opened no page and the two landing pages (Transactions, Account Management) are
+  gone. New palettes: dark "Orbite" (night blue-black, lavender accent, rounded panels) and
+  light "Carnet" (paper, black ink buttons, serif numbers and titles, a thin ink rule above
+  each section instead of a card). New components Dock, SectionTabs, TopBar, CommandPalette,
+  Icon; Fonts.serif.
+- The Overview in the Orbite layout: the net worth in big with its change this month and over
+  12 months, the savings rate, the net worth chart by group of accounts (each group in its own
+  colour), a card for each account of the net worth (balance, change this month and a small
+  line of its last 12 months: NetWorthController.accountCards), then the allocation, the change
+  of each month and the years side by side.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
@@ -132,6 +147,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - ARCHITECTURE.MD: § Market data, the Yahoo Finance calls in § Network rule, the Investments
   sub-pages in § Investment assets, src/market/ and the new components in the directory map.
   README.md: the new pages, § Market data, market_test.
+- ARCHITECTURE.MD (navigation, Theme rule, Overflow rule), README (the dock, Ctrl+K) and
+  tools/ui-snapshots (snap.py opens each page with Ctrl+K, seed.py gives each account its kind)
+  follow the new navigation.
 
 ---
 

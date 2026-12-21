@@ -304,8 +304,11 @@ qt_add_qml_module(FinanceDashboard
         qml/components/HoverPoint.qml
         qml/components/HoverBar.qml
         qml/components/MoneyFlow.qml
-        qml/components/Sidebar.qml
-        qml/components/SidebarCategory.qml
+        qml/components/Icon.qml
+        qml/components/Dock.qml
+        qml/components/SectionTabs.qml
+        qml/components/TopBar.qml
+        qml/components/CommandPalette.qml
         qml/components/ColorComboBox.qml
         qml/components/AddOptionPopup.qml
         qml/components/AddOptionComboBox.qml
@@ -342,8 +345,6 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/MarketExplorerPage.qml
         qml/pages/MarketAssetView.qml
         qml/pages/ProjectsPage.qml
-        qml/pages/TransactionsManagementPage.qml
-        qml/pages/AccountManagementLandingPage.qml
         qml/pages/DatabaseManagementPage.qml
         qml/pages/UpdatesPage.qml
         qml/pages/ImportSnapshotPage.qml
