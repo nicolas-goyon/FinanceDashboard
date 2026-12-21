@@ -572,6 +572,8 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
 - `PageHeader` puts its trailing items (buttons, lists) in a `Flow`. When the title and the
   items do not fit on one line, the items go under the title. Give a trailing item `width`,
   not `Layout.preferredWidth`: a `Flow` does not read the `Layout` properties.
+  The `Flow` stays visible, also when no item is visible: a hidden parent hides its
+  children, so a button that becomes visible later does not show.
 - A row of KPI cards is a `GridLayout` whose `columns` follow the width (200 px or more for
   each card). `KpiCard` wraps its label and its sub-line, and the value gets a smaller font,
   down to 14 px.
