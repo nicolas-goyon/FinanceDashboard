@@ -61,6 +61,29 @@ builds, source archives). Then CI opens a pull request that merges the release b
   Import stays off while a line has an error. Unknown names create the assets, and everything
   is saved in one SQL transaction (`src/import/AssetHistoryImport`,
   `Database::importAssetOperations()`, `AssetHistoryImportDialog.qml`).
+- Investments sub-menu: "Portfolio vs Deposits", "Asset Allocation" and "Monthly Performance"
+  open their own read-only page, with filters (account, category of the assets, period of 6
+  months to all; "All accounts" when the investment accounts have the same currency). Portfolio
+  vs Deposits: the value and the money invested month by month, the gain over time, and a table
+  by month. Asset Allocation: a donut by asset or by category and a table (value, share, cost,
+  unrealized gain). Monthly Performance: one bar a month, the performance of the period, the
+  average, best and worst month, and a table (start value, new money, end value, gain,
+  performance). New controller InvestmentAnalysisController, new components DataTable,
+  ChipGroup, KpiGrid, InputField, InvestmentFilterBar.
+- Investments → Explore the markets: stocks, ETFs, funds, indices and cryptocurrencies of Yahoo
+  Finance. Lists by kind (European ETFs, large European stocks, world indices, and the Yahoo
+  lists: most active, day gainers and losers, top funds, all cryptocurrencies…), a search on
+  every market, the assets that you follow (★, kept in the settings of the computer), filters
+  on the rows read (name or code, market, currency, change of the day, price range, market
+  capitalization and P/E for stocks, fees and assets for ETFs and funds) and an order by
+  column. The page of an asset: its price history for 1 month to the maximum, as a price or as
+  a change in %, the change over the range, the highest and lowest close, the largest fall, the
+  volatility, the 52-week range and the table of the prices. Each list, kind, search and asset
+  has a button that opens its page on Yahoo Finance. The app calls query1.finance.yahoo.com
+  only while the page is used, with no cookie and no data of the user (ARCHITECTURE.MD §
+  Network rule, § Market data); the answers stay 10 minutes in memory. New src/market/
+  (YahooFinance, MarketDataProvider, YahooFinanceProvider, MarketStats, Watchlist) and
+  market_test.
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
@@ -75,6 +98,16 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the sidebar: Comptes, Types et catégories, Base de données, Catégories, Liste des opérations,
   Portefeuille et versements, Plafonds et objectifs. The current entry has a coloured
   background, and the actions of an open category hang from a thin line.
+- A lighter style for the charts: one chart theme for every chart (new component ChartTheme),
+  with no plot-area background, thin grid lines in the border colour and only the horizontal
+  lines of the value axis. The lines are thinner and their dots show only under the cursor. The
+  monthly gains and losses (Overview, Investments) are one bar a month, green or red by its
+  sign, instead of two bars side by side. The pies are donuts with a legend (new component
+  DonutChart): a thin ring with a gap between the slices, the total in the centre, and beside
+  the ring the largest slices with their share (the others on one 'Others (N)' row). A click on
+  a slice or a legend row shows its name, value and share in the centre. The 2-level pies of
+  Account details get the gaps too. A long chart title is cut with an ellipsis instead of going
+  past its card.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
@@ -96,6 +129,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.
 - ARCHITECTURE.MD: the new palette and the roles of the Theme names (§ Theme rule), and a new §
   Overflow rule for dialogs, rows of buttons and sidebar labels.
+- ARCHITECTURE.MD: § Market data, the Yahoo Finance calls in § Network rule, the Investments
+  sub-pages in § Investment assets, src/market/ and the new components in the directory map.
+  README.md: the new pages, § Market data, market_test.
 
 ---
 

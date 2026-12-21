@@ -1132,10 +1132,6 @@
             <translation>Dépenses par catégorie — %1 — cliquez sur une part</translation>
         </message>
         <message>
-            <source>Click a slice for details</source>
-            <translation>Cliquez sur une part pour voir le détail</translation>
-        </message>
-        <message>
             <source>Biggest expenses — %1</source>
             <translation>Plus grosses dépenses — %1</translation>
         </message>
@@ -2411,6 +2407,17 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
+        <name>DonutChart</name>
+        <message>
+            <source>Total</source>
+            <translation>Total</translation>
+        </message>
+        <message>
+            <source>Others (%1)</source>
+            <translation>Autres (%1)</translation>
+        </message>
+    </context>
+    <context>
         <name>EmptyState</name>
         <message>
             <source>Nothing here yet.</source>
@@ -2707,10 +2714,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Aucune opération n'a été enregistrée.</translation>
         </message>
         <message>
-            <source>Click a slice for details</source>
-            <translation>Cliquez sur une part pour les détails</translation>
-        </message>
-        <message>
             <source>Done</source>
             <translation>Terminé</translation>
         </message>
@@ -2860,6 +2863,297 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Cancel</source>
             <translation>Annuler</translation>
+        </message>
+    </context>
+    <context>
+        <name>InvestmentAllocationPage</name>
+        <message>
+            <source>Asset Allocation</source>
+            <translation>Répartition des actifs</translation>
+        </message>
+        <message>
+            <source>How the value of the assets is shared today: units held × latest price.</source>
+            <translation>La répartition de la valeur des actifs aujourd'hui : parts détenues × dernier prix.</translation>
+        </message>
+        <message>
+            <source>By asset</source>
+            <translation>Par actif</translation>
+        </message>
+        <message>
+            <source>By category</source>
+            <translation>Par catégorie</translation>
+        </message>
+        <message>
+            <source>No investment account yet. Give an account the kind "Investment" in Account Management → Manage Accounts.</source>
+            <translation>Aucun compte d'investissement. Donnez à un compte la nature « Investissement » dans Gestion des comptes → Comptes.</translation>
+        </message>
+        <message>
+            <source>No asset with a value for these filters.</source>
+            <translation>Aucun actif avec une valeur pour ces filtres.</translation>
+        </message>
+        <message>
+            <source>Allocation by category — click a slice</source>
+            <translation>Répartition par catégorie — cliquez sur une part</translation>
+        </message>
+        <message>
+            <source>Allocation by asset — click a slice</source>
+            <translation>Répartition par actif — cliquez sur une part</translation>
+        </message>
+        <message>
+            <source>Categories</source>
+            <translation>Catégories</translation>
+        </message>
+        <message>
+            <source>Assets</source>
+            <translation>Actifs</translation>
+        </message>
+        <message>
+            <source>Category</source>
+            <translation>Catégorie</translation>
+        </message>
+        <message>
+            <source>Asset</source>
+            <translation>Actif</translation>
+        </message>
+        <message>
+            <source>Value</source>
+            <translation>Valeur</translation>
+        </message>
+        <message>
+            <source>Share</source>
+            <translation>Part</translation>
+        </message>
+        <message>
+            <source>Cost</source>
+            <translation>Coût</translation>
+        </message>
+        <message>
+            <source>Unrealized</source>
+            <translation>Latente</translation>
+        </message>
+        <message>
+            <source>%</source>
+            <translation>%</translation>
+        </message>
+    </context>
+    <context>
+        <name>InvestmentAnalysisController</name>
+        <message>
+            <source>All accounts</source>
+            <translation>Tous les comptes</translation>
+        </message>
+        <message>
+            <source>All categories</source>
+            <translation>Toutes les catégories</translation>
+        </message>
+        <message>
+            <source>No category</source>
+            <translation>Sans catégorie</translation>
+        </message>
+        <message>
+            <source>Current Value</source>
+            <translation>Valeur actuelle</translation>
+        </message>
+        <message>
+            <source>%1 asset(s)</source>
+            <translation>%1 actif(s)</translation>
+        </message>
+        <message>
+            <source>Invested</source>
+            <translation>Investi</translation>
+        </message>
+        <message>
+            <source>buys and fees, minus sells</source>
+            <translation>achats et frais, moins les ventes</translation>
+        </message>
+        <message>
+            <source>Gain / Loss</source>
+            <translation>Gain / Perte</translation>
+        </message>
+        <message>
+            <source>%1 of the money invested</source>
+            <translation>%1 de l'argent investi</translation>
+        </message>
+        <message>
+            <source>Gain over the period</source>
+            <translation>Gain sur la période</translation>
+        </message>
+        <message>
+            <source>new money in the period: %1</source>
+            <translation>argent nouveau sur la période : %1</translation>
+        </message>
+        <message>
+            <source>%1 line(s)</source>
+            <translation>%1 ligne(s)</translation>
+        </message>
+        <message>
+            <source>Largest line</source>
+            <translation>Plus grosse ligne</translation>
+        </message>
+        <message>
+            <source>Unrealized Gain</source>
+            <translation>Plus-value latente</translation>
+        </message>
+        <message>
+            <source>%1 on the units held</source>
+            <translation>%1 sur les parts détenues</translation>
+        </message>
+        <message>
+            <source>Period performance</source>
+            <translation>Performance de la période</translation>
+        </message>
+        <message>
+            <source>%1 gained, without the new money</source>
+            <translation>%1 gagnés, sans l'argent nouveau</translation>
+        </message>
+        <message>
+            <source>Average month</source>
+            <translation>Mois moyen</translation>
+        </message>
+        <message>
+            <source>%1 of %2 month(s) in gain</source>
+            <translation>%1 mois sur %2 en gain</translation>
+        </message>
+        <message>
+            <source>Best month</source>
+            <translation>Meilleur mois</translation>
+        </message>
+        <message>
+            <source>Worst month</source>
+            <translation>Pire mois</translation>
+        </message>
+    </context>
+    <context>
+        <name>InvestmentFilterBar</name>
+        <message>
+            <source>6 M</source>
+            <translation>6 M</translation>
+        </message>
+        <message>
+            <source>1 Y</source>
+            <translation>1 A</translation>
+        </message>
+        <message>
+            <source>2 Y</source>
+            <translation>2 A</translation>
+        </message>
+        <message>
+            <source>3 Y</source>
+            <translation>3 A</translation>
+        </message>
+        <message>
+            <source>5 Y</source>
+            <translation>5 A</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Tout</translation>
+        </message>
+    </context>
+    <context>
+        <name>InvestmentMonthlyPage</name>
+        <message>
+            <source>Monthly Performance</source>
+            <translation>Performance mensuelle</translation>
+        </message>
+        <message>
+            <source>The performance of a month is the change of the value that is not new money, against the money at work (the value at the start of the month plus the new money of the month).</source>
+            <translation>La performance d'un mois est la variation de la valeur qui ne vient pas d'argent nouveau, rapportée à l'argent au travail (la valeur au début du mois plus l'argent nouveau du mois).</translation>
+        </message>
+        <message>
+            <source>No investment account yet. Give an account the kind "Investment" in Account Management → Manage Accounts.</source>
+            <translation>Aucun compte d'investissement. Donnez à un compte la nature « Investissement » dans Gestion des comptes → Comptes.</translation>
+        </message>
+        <message>
+            <source>No asset for these filters. Add the assets of the account on the Investments page.</source>
+            <translation>Aucun actif pour ces filtres. Ajoutez les actifs du compte sur la page Investissements.</translation>
+        </message>
+        <message>
+            <source>Monthly performance %</source>
+            <translation>Performance mensuelle %</translation>
+        </message>
+        <message>
+            <source>Performance</source>
+            <translation>Performance</translation>
+        </message>
+        <message>
+            <source>Month by month</source>
+            <translation>Mois par mois</translation>
+        </message>
+        <message>
+            <source>Month</source>
+            <translation>Mois</translation>
+        </message>
+        <message>
+            <source>Start value</source>
+            <translation>Valeur au début</translation>
+        </message>
+        <message>
+            <source>New money</source>
+            <translation>Argent nouveau</translation>
+        </message>
+        <message>
+            <source>End value</source>
+            <translation>Valeur à la fin</translation>
+        </message>
+        <message>
+            <source>Gain / Loss</source>
+            <translation>Gain / Perte</translation>
+        </message>
+    </context>
+    <context>
+        <name>InvestmentPerformancePage</name>
+        <message>
+            <source>Portfolio vs Deposits</source>
+            <translation>Portefeuille et versements</translation>
+        </message>
+        <message>
+            <source>The value of the assets against the money that you put in (buys and fees, minus sells). The gap between the two lines is the gain.</source>
+            <translation>La valeur des actifs face à l'argent versé (achats et frais, moins les ventes). L'écart entre les deux courbes est le gain.</translation>
+        </message>
+        <message>
+            <source>No investment account yet. Give an account the kind "Investment" in Account Management → Manage Accounts.</source>
+            <translation>Aucun compte d'investissement. Donnez à un compte la nature « Investissement » dans Gestion des comptes → Comptes.</translation>
+        </message>
+        <message>
+            <source>No asset for these filters. Add the assets of the account on the Investments page.</source>
+            <translation>Aucun actif pour ces filtres. Ajoutez les actifs du compte sur la page Investissements.</translation>
+        </message>
+        <message>
+            <source>Value vs money invested (%1)</source>
+            <translation>Valeur et argent investi (%1)</translation>
+        </message>
+        <message>
+            <source>Value</source>
+            <translation>Valeur</translation>
+        </message>
+        <message>
+            <source>Money invested</source>
+            <translation>Argent investi</translation>
+        </message>
+        <message>
+            <source>Gain / loss over time (%1)</source>
+            <translation>Gain ou perte dans le temps (%1)</translation>
+        </message>
+        <message>
+            <source>Gain / Loss</source>
+            <translation>Gain / Perte</translation>
+        </message>
+        <message>
+            <source>Month by month</source>
+            <translation>Mois par mois</translation>
+        </message>
+        <message>
+            <source>Month</source>
+            <translation>Mois</translation>
+        </message>
+        <message>
+            <source>Change</source>
+            <translation>Variation</translation>
+        </message>
+        <message>
+            <source>Gain %</source>
+            <translation>Gain %</translation>
         </message>
     </context>
     <context>
@@ -3016,20 +3310,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Investissements</translation>
         </message>
         <message>
-            <source>Click a slice for details</source>
-            <translation>Cliquez sur une part pour voir le détail</translation>
-        </message>
-        <message>
             <source>Monthly performance %</source>
             <translation>Performance mensuelle (%)</translation>
-        </message>
-        <message>
-            <source>Gain</source>
-            <translation>Gain</translation>
-        </message>
-        <message>
-            <source>Loss</source>
-            <translation>Perte</translation>
         </message>
         <message>
             <source>＋ New asset</source>
@@ -3232,6 +3514,10 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Modifier l'actif</translation>
         </message>
         <message>
+            <source>Performance</source>
+            <translation>Performance</translation>
+        </message>
+        <message>
             <source>Import the history</source>
             <translation>Importer l'historique</translation>
         </message>
@@ -3421,6 +3707,492 @@ Les données de test d'avant la copie se trouvent dans :
             <source>OK</source>
             <translation>OK</translation>
         </message>
+        <message>
+            <source>Explore the markets</source>
+            <translation>Explorer les marchés</translation>
+        </message>
+    </context>
+    <context>
+        <name>MarketAssetController</name>
+        <message>
+            <source>1 M</source>
+            <translation>1 M</translation>
+        </message>
+        <message>
+            <source>3 M</source>
+            <translation>3 M</translation>
+        </message>
+        <message>
+            <source>6 M</source>
+            <translation>6 M</translation>
+        </message>
+        <message>
+            <source>1 Y</source>
+            <translation>1 A</translation>
+        </message>
+        <message>
+            <source>5 Y</source>
+            <translation>5 A</translation>
+        </message>
+        <message>
+            <source>Max</source>
+            <translation>Max</translation>
+        </message>
+        <message>
+            <source>The source has no price for this range.</source>
+            <translation>La source n'a aucun prix pour cette période.</translation>
+        </message>
+        <message>
+            <source>Change over the range</source>
+            <translation>Variation sur la période</translation>
+        </message>
+        <message>
+            <source>from %1 to %2</source>
+            <translation>de %1 à %2</translation>
+        </message>
+        <message>
+            <source>Highest close</source>
+            <translation>Plus haute clôture</translation>
+        </message>
+        <message>
+            <source>Lowest close</source>
+            <translation>Plus basse clôture</translation>
+        </message>
+        <message>
+            <source>Largest fall</source>
+            <translation>Plus forte baisse</translation>
+        </message>
+        <message>
+            <source>from a peak to a later low</source>
+            <translation>d'un sommet à un creux plus tard</translation>
+        </message>
+        <message>
+            <source>Volatility</source>
+            <translation>Volatilité</translation>
+        </message>
+        <message>
+            <source>yearly, from the points of the range</source>
+            <translation>annuelle, depuis les points de la période</translation>
+        </message>
+        <message>
+            <source>52 weeks</source>
+            <translation>52 semaines</translation>
+        </message>
+        <message>
+            <source>lowest and highest price</source>
+            <translation>prix le plus bas et le plus haut</translation>
+        </message>
+    </context>
+    <context>
+        <name>MarketAssetView</name>
+        <message>
+            <source>★ Followed</source>
+            <translation>★ Suivis</translation>
+        </message>
+        <message>
+            <source>☆ Follow</source>
+            <translation>☆ Suivre</translation>
+        </message>
+        <message>
+            <source>Open on %1 ↗</source>
+            <translation>Ouvrir sur %1 ↗</translation>
+        </message>
+        <message>
+            <source>%1 over the range</source>
+            <translation>%1 sur la période</translation>
+        </message>
+        <message>
+            <source>Price</source>
+            <translation>Prix</translation>
+        </message>
+        <message>
+            <source>Change %</source>
+            <translation>Variation %</translation>
+        </message>
+        <message>
+            <source>Reading %1…</source>
+            <translation>Lecture de %1…</translation>
+        </message>
+        <message>
+            <source>Try again</source>
+            <translation>Réessayer</translation>
+        </message>
+        <message>
+            <source>Change since the start of the range (%)</source>
+            <translation>Variation depuis le début de la période (%)</translation>
+        </message>
+        <message>
+            <source>Close price (%1)</source>
+            <translation>Cours de clôture (%1)</translation>
+        </message>
+        <message>
+            <source>Change</source>
+            <translation>Variation</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Clôture</translation>
+        </message>
+        <message>
+            <source>History of the range</source>
+            <translation>Historique de la période</translation>
+        </message>
+        <message>
+            <source>Full history on %1 ↗</source>
+            <translation>Historique complet sur %1 ↗</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Data from %1, delayed and for information only. Not an advice to buy or sell.</source>
+            <translation>Données de %1, différées et données à titre indicatif. Pas un conseil d'achat ou de vente.</translation>
+        </message>
+    </context>
+    <context>
+        <name>MarketExplorerController</name>
+        <message>
+            <source>Stocks</source>
+            <translation>Actions</translation>
+        </message>
+        <message>
+            <source>ETFs</source>
+            <translation>ETF</translation>
+        </message>
+        <message>
+            <source>Funds</source>
+            <translation>Fonds</translation>
+        </message>
+        <message>
+            <source>Indices</source>
+            <translation>Indices</translation>
+        </message>
+        <message>
+            <source>Crypto</source>
+            <translation>Crypto</translation>
+        </message>
+        <message>
+            <source>European ETFs (PEA and others)</source>
+            <translation>ETF européens (PEA et autres)</translation>
+        </message>
+        <message>
+            <source>Most active (US)</source>
+            <translation>Les plus échangés (US)</translation>
+        </message>
+        <message>
+            <source>Best of the day (US)</source>
+            <translation>Meilleurs du jour (US)</translation>
+        </message>
+        <message>
+            <source>Day gainers (US)</source>
+            <translation>Hausses du jour (US)</translation>
+        </message>
+        <message>
+            <source>Large European stocks</source>
+            <translation>Grandes actions européennes</translation>
+        </message>
+        <message>
+            <source>Day losers (US)</source>
+            <translation>Baisses du jour (US)</translation>
+        </message>
+        <message>
+            <source>Undervalued large caps (US)</source>
+            <translation>Grandes capitalisations sous-évaluées (US)</translation>
+        </message>
+        <message>
+            <source>Growth technology (US)</source>
+            <translation>Technologie en croissance (US)</translation>
+        </message>
+        <message>
+            <source>Top funds (US)</source>
+            <translation>Meilleurs fonds (US)</translation>
+        </message>
+        <message>
+            <source>Large growth funds (US)</source>
+            <translation>Fonds de croissance (US)</translation>
+        </message>
+        <message>
+            <source>World indices</source>
+            <translation>Indices mondiaux</translation>
+        </message>
+        <message>
+            <source>All cryptocurrencies</source>
+            <translation>Toutes les cryptomonnaies</translation>
+        </message>
+        <message>
+            <source>Followed assets: %1</source>
+            <translation>Actifs suivis : %1</translation>
+        </message>
+        <message>
+            <source>Search "%1": %2 result(s)</source>
+            <translation>Recherche « %1 » : %2 résultat(s)</translation>
+        </message>
+        <message>
+            <source>%1 — %2 of %3 read</source>
+            <translation>%1 — %2 lus sur %3</translation>
+        </message>
+        <message>
+            <source>%1 — %2 asset(s)</source>
+            <translation>%1 — %2 actif(s)</translation>
+        </message>
+        <message>
+            <source>All markets</source>
+            <translation>Tous les marchés</translation>
+        </message>
+        <message>
+            <source>All currencies</source>
+            <translation>Toutes les devises</translation>
+        </message>
+        <message>
+            <source>All kinds</source>
+            <translation>Toutes les sortes</translation>
+        </message>
+    </context>
+    <context>
+        <name>MarketExplorerPage</name>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Code</source>
+            <translation>Code</translation>
+        </message>
+        <message>
+            <source>Market</source>
+            <translation>Marché</translation>
+        </message>
+        <message>
+            <source>Price</source>
+            <translation>Prix</translation>
+        </message>
+        <message>
+            <source>Day</source>
+            <translation>Jour</translation>
+        </message>
+        <message>
+            <source>Kind</source>
+            <translation>Sorte</translation>
+        </message>
+        <message>
+            <source>Market cap.</source>
+            <translation>Capitalisation</translation>
+        </message>
+        <message>
+            <source>P/E</source>
+            <translation>PER</translation>
+        </message>
+        <message>
+            <source>52 weeks</source>
+            <translation>52 semaines</translation>
+        </message>
+        <message>
+            <source>Fees</source>
+            <translation>Frais</translation>
+        </message>
+        <message>
+            <source>Assets</source>
+            <translation>Actifs</translation>
+        </message>
+        <message>
+            <source>YTD</source>
+            <translation>Depuis janv.</translation>
+        </message>
+        <message>
+            <source>Volume</source>
+            <translation>Volume</translation>
+        </message>
+        <message>
+            <source>Explore the markets</source>
+            <translation>Explorer les marchés</translation>
+        </message>
+        <message>
+            <source>Refresh</source>
+            <translation>Actualiser</translation>
+        </message>
+        <message>
+            <source>Open on %1 ↗</source>
+            <translation>Ouvrir sur %1 ↗</translation>
+        </message>
+        <message>
+            <source>★ Followed</source>
+            <translation>★ Suivis</translation>
+        </message>
+        <message>
+            <source>Search a name or a code on every market (e.g. MSCI World, CW8, LVMH)</source>
+            <translation>Chercher un nom ou un code sur tous les marchés (ex. MSCI World, CW8, LVMH)</translation>
+        </message>
+        <message>
+            <source>Search</source>
+            <translation>Chercher</translation>
+        </message>
+        <message>
+            <source>Filters</source>
+            <translation>Filtres</translation>
+        </message>
+        <message>
+            <source>Reset the filters</source>
+            <translation>Effacer les filtres</translation>
+        </message>
+        <message>
+            <source>%1 — %2 shown</source>
+            <translation>%1 — %2 affichés</translation>
+        </message>
+        <message>
+            <source>Name or code</source>
+            <translation>Nom ou code</translation>
+        </message>
+        <message>
+            <source>in the rows read</source>
+            <translation>dans les lignes lues</translation>
+        </message>
+        <message>
+            <source>Currency</source>
+            <translation>Devise</translation>
+        </message>
+        <message>
+            <source>Change of the day</source>
+            <translation>Variation du jour</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Tout</translation>
+        </message>
+        <message>
+            <source>Up</source>
+            <translation>Hausse</translation>
+        </message>
+        <message>
+            <source>Down</source>
+            <translation>Baisse</translation>
+        </message>
+        <message>
+            <source>Price between</source>
+            <translation>Prix entre</translation>
+        </message>
+        <message>
+            <source>min</source>
+            <translation>min</translation>
+        </message>
+        <message>
+            <source>max</source>
+            <translation>max</translation>
+        </message>
+        <message>
+            <source>Market capitalization</source>
+            <translation>Capitalisation boursière</translation>
+        </message>
+        <message>
+            <source>&gt; 2 bn</source>
+            <translation>&gt; 2 Md</translation>
+        </message>
+        <message>
+            <source>&gt; 10 bn</source>
+            <translation>&gt; 10 Md</translation>
+        </message>
+        <message>
+            <source>&gt; 200 bn</source>
+            <translation>&gt; 200 Md</translation>
+        </message>
+        <message>
+            <source>P/E at most</source>
+            <translation>PER au plus</translation>
+        </message>
+        <message>
+            <source>e.g. 20</source>
+            <translation>ex. 20</translation>
+        </message>
+        <message>
+            <source>Yearly fees at most (%)</source>
+            <translation>Frais annuels au plus (%)</translation>
+        </message>
+        <message>
+            <source>e.g. 0.3</source>
+            <translation>ex. 0,3</translation>
+        </message>
+        <message>
+            <source>Assets of the fund</source>
+            <translation>Encours du fonds</translation>
+        </message>
+        <message>
+            <source>&gt; 100 M</source>
+            <translation>&gt; 100 M</translation>
+        </message>
+        <message>
+            <source>&gt; 1 bn</source>
+            <translation>&gt; 1 Md</translation>
+        </message>
+        <message>
+            <source>Reading %1…</source>
+            <translation>Lecture de %1…</translation>
+        </message>
+        <message>
+            <source>Try again</source>
+            <translation>Réessayer</translation>
+        </message>
+        <message>
+            <source>You follow no asset yet. Open an asset and click "☆ Follow".</source>
+            <translation>Vous ne suivez encore aucun actif. Ouvrez un actif et cliquez sur « ☆ Suivre ».</translation>
+        </message>
+        <message>
+            <source>No asset matches the filters.</source>
+            <translation>Aucun actif ne correspond aux filtres.</translation>
+        </message>
+        <message>
+            <source>No asset found.</source>
+            <translation>Aucun actif trouvé.</translation>
+        </message>
+        <message>
+            <source>Load 100 more</source>
+            <translation>Charger 100 de plus</translation>
+        </message>
+        <message>
+            <source>Data from %1, delayed and for information only. The app sends %1 the texts that you search and the codes of the assets that you open, never your accounts or your assets. Click a row to see the asset.</source>
+            <translation>Données de %1, différées et données à titre indicatif. L'application envoie à %1 les textes que vous cherchez et les codes des actifs que vous ouvrez, jamais vos comptes ni vos actifs. Cliquez sur une ligne pour voir l'actif.</translation>
+        </message>
+    </context>
+    <context>
+        <name>MarketFormat</name>
+        <message>
+            <source>%1 T</source>
+            <comment>trillions</comment>
+            <translation>%1 Bn</translation>
+        </message>
+        <message>
+            <source>%1 bn</source>
+            <comment>billions</comment>
+            <translation>%1 Md</translation>
+        </message>
+        <message>
+            <source>%1 M</source>
+            <comment>millions</comment>
+            <translation>%1 M</translation>
+        </message>
+        <message>
+            <source>Stock</source>
+            <translation>Action</translation>
+        </message>
+        <message>
+            <source>ETF</source>
+            <translation>ETF</translation>
+        </message>
+        <message>
+            <source>Fund</source>
+            <translation>Fonds</translation>
+        </message>
+        <message>
+            <source>Index</source>
+            <translation>Indice</translation>
+        </message>
+        <message>
+            <source>Crypto</source>
+            <translation>Crypto</translation>
+        </message>
+        <message>
+            <source>Other</source>
+            <translation>Autre</translation>
+        </message>
     </context>
     <context>
         <name>MoneyFlow</name>
@@ -3526,10 +4298,6 @@ Les données de test d'avant la copie se trouvent dans :
     <context>
         <name>OverviewPage</name>
         <message>
-            <source>Click a slice for details</source>
-            <translation>Cliquez sur une part pour voir le détail</translation>
-        </message>
-        <message>
             <source>Overview — Net Worth</source>
             <translation>Vue d'ensemble — Patrimoine</translation>
         </message>
@@ -3562,14 +4330,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Variation du patrimoine chaque mois (€)</translation>
         </message>
         <message>
-            <source>Gain</source>
-            <translation>Gain</translation>
-        </message>
-        <message>
-            <source>Loss</source>
-            <translation>Perte</translation>
-        </message>
-        <message>
             <source>This year against the last years</source>
             <translation>Cette année par rapport aux années précédentes</translation>
         </message>
@@ -3600,6 +4360,10 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>DIFFERENCE</source>
             <translation>ÉCART</translation>
+        </message>
+        <message>
+            <source>Change</source>
+            <translation>Variation</translation>
         </message>
     </context>
     <context>
@@ -4484,6 +5248,37 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Notes</source>
             <translation>Notes</translation>
+        </message>
+    </context>
+    <context>
+        <name>YahooFinanceProvider</name>
+        <message>
+            <source>This list does not exist.</source>
+            <translation>Cette liste n'existe pas.</translation>
+        </message>
+        <message>
+            <source>The answer of Yahoo Finance cannot be read.</source>
+            <translation>La réponse de Yahoo Finance est illisible.</translation>
+        </message>
+        <message>
+            <source>Yahoo Finance has no history for this asset.</source>
+            <translation>Yahoo Finance n'a pas d'historique pour cet actif.</translation>
+        </message>
+        <message>
+            <source>Yahoo Finance refuses too many requests for now. Try again in a few minutes.</source>
+            <translation>Yahoo Finance refuse trop de demandes pour l'instant. Réessayez dans quelques minutes.</translation>
+        </message>
+        <message>
+            <source>Yahoo Finance did not answer within %1 seconds. Try again later.</source>
+            <translation>Yahoo Finance n'a pas répondu en %1 secondes. Réessayez plus tard.</translation>
+        </message>
+        <message>
+            <source>Yahoo Finance answered with the status %1.</source>
+            <translation>Yahoo Finance a répondu avec le code %1.</translation>
+        </message>
+        <message>
+            <source>Yahoo Finance could not be reached. Check the internet connection.</source>
+            <translation>Yahoo Finance est injoignable. Vérifiez la connexion à Internet.</translation>
         </message>
     </context>
 </TS>

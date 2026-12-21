@@ -248,6 +248,29 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/savings/SavingsController.cpp
         src/controllers/investments/InvestmentsController.h
         src/controllers/investments/InvestmentsController.cpp
+        # The three pages of the Investments sub-menu (read only).
+        src/controllers/investments/InvestmentAnalysisController.h
+        src/controllers/investments/InvestmentAnalysisController.cpp
+        # Investments → Explore the markets: the list and one asset. The
+        # data comes from src/market/ (Yahoo Finance, ARCHITECTURE.MD
+        # § Network rule).
+        src/controllers/market/MarketExplorerController.h
+        src/controllers/market/MarketExplorerController.cpp
+        src/controllers/market/MarketAssetController.h
+        src/controllers/market/MarketAssetController.cpp
+        src/market/MarketTypes.h
+        src/market/MarketTypes.cpp
+        src/market/MarketStats.h
+        src/market/MarketStats.cpp
+        src/market/MarketFormat.h
+        src/market/MarketFormat.cpp
+        src/market/YahooFinance.h
+        src/market/YahooFinance.cpp
+        src/market/MarketDataProvider.h
+        src/market/YahooFinanceProvider.h
+        src/market/YahooFinanceProvider.cpp
+        src/market/Watchlist.h
+        src/market/Watchlist.cpp
         src/controllers/projects/ProjectsController.h
         src/controllers/projects/ProjectsController.cpp
         src/controllers/dataentry/SnapshotImportController.h
@@ -276,6 +299,8 @@ qt_add_qml_module(FinanceDashboard
         qml/StartupErrorWindow.qml
         qml/components/KpiCard.qml
         qml/components/ChartCard.qml
+        qml/components/ChartTheme.qml
+        qml/components/DonutChart.qml
         qml/components/HoverPoint.qml
         qml/components/HoverBar.qml
         qml/components/MoneyFlow.qml
@@ -301,11 +326,21 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ConfirmDialog.qml
         qml/components/AssetHistoryImportDialog.qml
         qml/components/EmptyState.qml
+        qml/components/ChipGroup.qml
+        qml/components/KpiGrid.qml
+        qml/components/InputField.qml
+        qml/components/InvestmentFilterBar.qml
+        qml/components/DataTable.qml
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
         qml/pages/CashFlowPage.qml
         qml/pages/SavingsPage.qml
         qml/pages/InvestmentsPage.qml
+        qml/pages/InvestmentPerformancePage.qml
+        qml/pages/InvestmentAllocationPage.qml
+        qml/pages/InvestmentMonthlyPage.qml
+        qml/pages/MarketExplorerPage.qml
+        qml/pages/MarketAssetView.qml
         qml/pages/ProjectsPage.qml
         qml/pages/TransactionsManagementPage.qml
         qml/pages/AccountManagementLandingPage.qml
@@ -356,6 +391,7 @@ target_include_directories(FinanceDashboard PRIVATE
     src/controllers/cashflow
     src/controllers/savings
     src/controllers/investments
+    src/controllers/market
     src/controllers/projects
     src/controllers/dataentry
     src/controllers/database

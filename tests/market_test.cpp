@@ -1,0 +1,226 @@
+// market_test — the market explorer with no network.
+//
+//   YahooFinance: the addresses that the app calls and the pages that it
+//         opens, and the answers of Yahoo Finance saved in tests/data/market/
+//         (search, screener, spark, chart, an unknown code). A field that is
+//         missing is NaN, a day with no trade has no point.
+//   MarketStats: the change over a range, the highest and the lowest close,
+//         the largest fall from a peak and the yearly volatility.
+//   Market keys: the texts of the kinds of asset and of the ranges.
+
+#include "market/MarketStats.h"
+#include "market/MarketTypes.h"
+#include "market/YahooFinance.h"
+
+#include <QFile>
+#include <QTest>
+#include <QUrlQuery>
+
+#include <cmath>
+
+class MarketTest : public QObject
+{
+    Q_OBJECT
+
+private:
+    static QByteArray readData(const char* name)
+    {
+        QFile file(QFINDTESTDATA(QStringLiteral("data/market/%1").arg(QLatin1String(name))));
+        if (!file.open(QIODevice::ReadOnly)) {
+            qFatal("tests/data/market/%s is missing", name);
+        }
+        return file.readAll();
+    }
+
+private slots:
+    void keys()
+    {
+        for (const auto assetClass : {Market::AssetClass::Stock, Market::AssetClass::Etf, Market::AssetClass::Fund,
+                                      Market::AssetClass::Index, Market::AssetClass::Crypto, Market::AssetClass::Other}) {
+            Market::AssetClass back = Market::AssetClass::Other;
+            QVERIFY(Market::assetClassFromKey(Market::assetClassKey(assetClass), back));
+            QCOMPARE(back, assetClass);
+        }
+        Market::Range range = Market::Range::Max;
+        QVERIFY(Market::rangeFromKey(QStringLiteral("6mo"), range));
+        QCOMPARE(range, Market::Range::Month6);
+        QVERIFY(!Market::rangeFromKey(QStringLiteral("2y"), range));
+        QCOMPARE(Market::rangeKey(Market::Range::Year5), QStringLiteral("5y"));
+    }
+
+    void urls()
+    {
+        const QUrl search = YahooFinance::searchUrl(QStringLiteral(" msci world "), 10);
+        QCOMPARE(search.host(), QStringLiteral("query1.finance.yahoo.com"));
+        QCOMPARE(search.path(), QStringLiteral("/v1/finance/search"));
+        QCOMPARE(QUrlQuery(search).queryItemValue(QStringLiteral("q")), QStringLiteral("msci world"));
+        QCOMPARE(QUrlQuery(search).queryItemValue(QStringLiteral("newsCount")), QStringLiteral("0"));
+
+        const QUrl screener = YahooFinance::screenerUrl(QStringLiteral("most_actives_etfs"), 100, 100);
+        QCOMPARE(QUrlQuery(screener).queryItemValue(QStringLiteral("scrIds")), QStringLiteral("most_actives_etfs"));
+        QCOMPARE(QUrlQuery(screener).queryItemValue(QStringLiteral("start")), QStringLiteral("100"));
+
+        // The code of an index starts with "^": one encoded segment of the path.
+        const QUrl chart = YahooFinance::chartUrl(QStringLiteral("^FCHI"), Market::Range::Year5);
+        QVERIFY(chart.toString(QUrl::FullyEncoded).contains(QStringLiteral("/v8/finance/chart/%5EFCHI?")));
+        QCOMPARE(QUrlQuery(chart).queryItemValue(QStringLiteral("interval")), QStringLiteral("1wk"));
+        QCOMPARE(QUrlQuery(chart).queryItemValue(QStringLiteral("range")), QStringLiteral("5y"));
+        QCOMPARE(YahooFinance::intervalOf(Market::Range::Year1), QStringLiteral("1d"));
+        QCOMPARE(YahooFinance::intervalOf(Market::Range::Max), QStringLiteral("1mo"));
+
+        // At most 20 codes in one spark call.
+        QStringList many;
+        for (int i = 0; i < 25; ++i) {
+            many.append(QStringLiteral("S%1").arg(i));
+        }
+        const QString symbols = QUrlQuery(YahooFinance::sparkUrl(many)).queryItemValue(QStringLiteral("symbols"));
+        QCOMPARE(symbols.split(QLatin1Char(',')).size(), YahooFinance::kMaxSparkSymbols);
+
+        QCOMPARE(YahooFinance::quotePageUrl(QStringLiteral("CW8.PA")).toString(),
+                 QStringLiteral("https://finance.yahoo.com/quote/CW8.PA/"));
+        QCOMPARE(YahooFinance::historyPageUrl(QStringLiteral("CW8.PA")).toString(),
+                 QStringLiteral("https://finance.yahoo.com/quote/CW8.PA/history/"));
+        QCOMPARE(YahooFinance::listPageUrl(QStringLiteral("day_gainers")).toString(),
+                 QStringLiteral("https://finance.yahoo.com/markets/stocks/gainers/"));
+        // A list with no page of its own opens the page of its kind of asset.
+        QCOMPARE(YahooFinance::listPageUrl(QStringLiteral("eu_etfs")),
+                 YahooFinance::assetClassPageUrl(Market::AssetClass::Etf));
+    }
+
+    void lists()
+    {
+        // Every kind of asset of the tabs has a list, and every list of the app
+        // has codes, at most one spark call.
+        for (const auto assetClass : {Market::AssetClass::Stock, Market::AssetClass::Etf, Market::AssetClass::Fund,
+                                      Market::AssetClass::Index, Market::AssetClass::Crypto}) {
+            QVERIFY(!YahooFinance::listsOf(assetClass).isEmpty());
+        }
+        for (const YahooFinance::ListDefinition& list : YahooFinance::lists()) {
+            if (!list.screener) {
+                const auto symbols = YahooFinance::knownSymbols(list.id);
+                QVERIFY2(!symbols.isEmpty(), qPrintable(list.id));
+                QVERIFY(symbols.size() <= YahooFinance::kMaxSparkSymbols);
+            }
+        }
+        QVERIFY(YahooFinance::findList(QStringLiteral("nothing")) == nullptr);
+    }
+
+    void parseSearch()
+    {
+        QVector<Market::Quote> quotes;
+        QString error;
+        QVERIFY(YahooFinance::parseSearch(readData("search_msci.json"), quotes, error));
+        // The entry with no code is left out.
+        QCOMPARE(quotes.size(), 3);
+        QCOMPARE(quotes.at(0).symbol, QStringLiteral("IWDA.AS"));
+        QCOMPARE(quotes.at(0).name, QStringLiteral("iShares Core MSCI World UCITS ETF USD (Acc)"));
+        QCOMPARE(quotes.at(0).assetClass, Market::AssetClass::Etf);
+        QCOMPARE(quotes.at(0).exchange, QStringLiteral("Amsterdam"));
+        QCOMPARE(quotes.at(1).assetClass, Market::AssetClass::Index);
+        // No long name: the short name.
+        QCOMPARE(quotes.at(2).name, QStringLiteral("LVMH"));
+        QCOMPARE(quotes.at(2).assetClass, Market::AssetClass::Stock);
+        QVERIFY(!Market::hasValue(quotes.at(2).price));
+
+        QVERIFY(!YahooFinance::parseSearch(QByteArray("<html>"), quotes, error));
+        QVERIFY(!error.isEmpty());
+    }
+
+    void parseScreener()
+    {
+        QVector<Market::Quote> quotes;
+        int total = 0;
+        QString error;
+        QVERIFY(YahooFinance::parseScreener(readData("screener_etfs.json"), quotes, total, error));
+        QCOMPARE(total, 2974);
+        QCOMPARE(quotes.size(), 2);
+        const Market::Quote& etf = quotes.at(0);
+        QCOMPARE(etf.symbol, QStringLiteral("SOXL"));
+        QCOMPARE(etf.assetClass, Market::AssetClass::Etf);
+        QCOMPARE(etf.currency, QStringLiteral("USD"));
+        QCOMPARE(etf.exchange, QStringLiteral("NYSEArca"));
+        QCOMPARE(etf.price, 36.685);
+        QCOMPARE(etf.expenseRatio, 0.75);
+        QCOMPARE(etf.netAssets, 16772744200.0);
+        QCOMPARE(etf.ytdReturn, -5.4244);
+        // A stock has no fees: NaN, not 0.
+        QVERIFY(!Market::hasValue(quotes.at(1).expenseRatio));
+        QCOMPARE(quotes.at(1).marketCap, 2957039894528.0);
+        QCOMPARE(quotes.at(1).name, QStringLiteral("NVIDIA Corporation"));
+
+        QVERIFY(!YahooFinance::parseScreener(QByteArray(R"({"finance":{"result":[],"error":null}})"), quotes, total, error));
+    }
+
+    void parseSpark()
+    {
+        QVector<Market::Quote> quotes(3);
+        quotes[0].symbol = QStringLiteral("^FCHI");
+        quotes[1].symbol = QStringLiteral("CW8.PA");
+        quotes[2].symbol = QStringLiteral("NOT.THERE");
+        quotes[2].name = QStringLiteral("kept");
+        QString error;
+        QVERIFY(YahooFinance::parseSpark(readData("spark_two.json"), quotes, error));
+        QCOMPARE(quotes.at(0).price, 8012.95);
+        QCOMPARE(quotes.at(0).changePercent, -1.367);
+        // No change of the day in the answer: from the last two closes.
+        QCOMPARE(quotes.at(1).price, 693.0);
+        QVERIFY(std::abs(quotes.at(1).changePercent - (-1.0)) < 1e-9);
+        QVERIFY(!Market::hasValue(quotes.at(2).price));
+        QCOMPARE(quotes.at(2).name, QStringLiteral("kept"));
+    }
+
+    void parseChart()
+    {
+        Market::History history;
+        QString error;
+        QVERIFY(YahooFinance::parseChart(readData("chart_cw8.json"), history, error));
+        QCOMPARE(history.symbol, QStringLiteral("CW8.PA"));
+        QCOMPARE(history.currency, QStringLiteral("EUR"));
+        QCOMPARE(history.exchange, QStringLiteral("Paris"));
+        QCOMPARE(history.assetClass, Market::AssetClass::Etf);
+        QCOMPARE(history.price, 673.99);
+        QCOMPARE(history.previousClose, 689.66);
+        QCOMPARE(history.fiftyTwoWeekHigh, 719.95);
+        QCOMPARE(history.interval, QStringLiteral("1d"));
+        // 6 dates, the last one with a null close: 5 points, in ms.
+        QCOMPARE(history.times.size(), 5);
+        QCOMPARE(history.closes.size(), 5);
+        QCOMPARE(history.times.first(), Q_INT64_C(1796889600000));
+
+        QVERIFY(!YahooFinance::parseChart(readData("chart_notfound.json"), history, error));
+        QCOMPARE(error, QStringLiteral("No data found, symbol may be delisted"));
+    }
+
+    void stats()
+    {
+        const QVector<qint64> times = {1, 2, 3, 4, 5};
+        const QVector<double> closes = {100.0, 120.0, 90.0, 110.0, 105.0};
+        const MarketStats::Summary summary = MarketStats::summarize(times, closes, 252.0);
+        QCOMPARE(summary.first, 100.0);
+        QCOMPARE(summary.last, 105.0);
+        QVERIFY(std::abs(summary.changePercent - 5.0) < 1e-9);
+        QCOMPARE(summary.high, 120.0);
+        QCOMPARE(summary.highTime, Q_INT64_C(2));
+        QCOMPARE(summary.low, 90.0);
+        QCOMPARE(summary.lowTime, Q_INT64_C(3));
+        // From the peak 120 to 90: -25 %.
+        QVERIFY(std::abs(summary.maxDrawdownPercent - (-25.0)) < 1e-9);
+        QVERIFY(Market::hasValue(summary.volatilityPercent));
+        QVERIFY(summary.volatilityPercent > 0.0);
+
+        // A price that only rises: no fall.
+        const MarketStats::Summary up = MarketStats::summarize({1, 2, 3}, {1.0, 2.0, 3.0}, 12.0);
+        QCOMPARE(up.maxDrawdownPercent, 0.0);
+        // Two points: no volatility.
+        QVERIFY(!Market::hasValue(MarketStats::summarize({1, 2}, {1.0, 2.0}, 12.0).volatilityPercent));
+        // No point: nothing.
+        QVERIFY(!Market::hasValue(MarketStats::summarize({}, {}, 12.0).changePercent));
+
+        QVERIFY(!Market::hasValue(MarketStats::changePercent(0.0, 5.0)));
+        QCOMPARE(MarketStats::pointsPerYear(QStringLiteral("1wk")), 52.0);
+        QCOMPARE(MarketStats::pointsPerYear(QStringLiteral("1d")), 252.0);
+    }
+};
+
+QTEST_GUILESS_MAIN(MarketTest)
+#include "market_test.moc"

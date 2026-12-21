@@ -1,0 +1,480 @@
+#include "market/YahooFinance.h"
+
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonParseError>
+#include <QJsonValue>
+#include <QUrlQuery>
+
+namespace YahooFinance {
+
+namespace {
+
+const QString kApiHost = QStringLiteral("https://query1.finance.yahoo.com");
+const QString kSiteHost = QStringLiteral("https://finance.yahoo.com");
+constexpr qint64 kMsPerSecond = 1000;
+
+// A number of the answer, or NaN when the field is missing or not a number.
+double numberOf(const QJsonObject& object, const QString& key)
+{
+    const QJsonValue value = object.value(key);
+    return value.isDouble() ? value.toDouble() : Market::kNoValue;
+}
+
+QString textOf(const QJsonObject& object, const QString& key)
+{
+    const QJsonValue value = object.value(key);
+    return value.isString() ? value.toString().trimmed() : QString();
+}
+
+// The first text that is not empty.
+QString firstText(const QJsonObject& object, std::initializer_list<const char*> keys)
+{
+    for (const char* key : keys) {
+        const QString text = textOf(object, QLatin1String(key));
+        if (!text.isEmpty()) {
+            return text;
+        }
+    }
+    return {};
+}
+
+bool readObject(const QByteArray& json, QJsonObject& root, QString& error)
+{
+    QJsonParseError parseError{};
+    const QJsonDocument document = QJsonDocument::fromJson(json, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        error = parseError.error != QJsonParseError::NoError ? parseError.errorString()
+                                                             : QStringLiteral("not a JSON object");
+        return false;
+    }
+    root = document.object();
+    return true;
+}
+
+QUrl apiUrl(const QString& path, const QUrlQuery& query)
+{
+    QUrl url(kApiHost + path);
+    url.setQuery(query);
+    return url;
+}
+
+KnownSymbol known(const char* symbol, const char* name, const char* currency, const char* exchange)
+{
+    return KnownSymbol{QString::fromUtf8(symbol), QString::fromUtf8(name), QString::fromUtf8(currency),
+                       QString::fromUtf8(exchange)};
+}
+
+} // namespace
+
+const QVector<ListDefinition>& lists()
+{
+    using Market::AssetClass;
+    // The pages of the lists were checked on finance.yahoo.com on 2026-12-16.
+    static const QVector<ListDefinition> all = {
+        {QStringLiteral("eu_stocks"), AssetClass::Stock, false, QString()},
+        {QStringLiteral("most_actives"), AssetClass::Stock, true, QStringLiteral("/markets/stocks/most-active/")},
+        {QStringLiteral("day_gainers"), AssetClass::Stock, true, QStringLiteral("/markets/stocks/gainers/")},
+        {QStringLiteral("day_losers"), AssetClass::Stock, true, QStringLiteral("/markets/stocks/losers/")},
+        {QStringLiteral("undervalued_large_caps"), AssetClass::Stock, true, QString()},
+        {QStringLiteral("growth_technology_stocks"), AssetClass::Stock, true, QString()},
+        {QStringLiteral("eu_etfs"), AssetClass::Etf, false, QString()},
+        {QStringLiteral("most_actives_etfs"), AssetClass::Etf, true, QStringLiteral("/markets/etfs/most-active/")},
+        {QStringLiteral("top_etfs_us"), AssetClass::Etf, true, QStringLiteral("/markets/etfs/top/")},
+        {QStringLiteral("day_gainers_etfs"), AssetClass::Etf, true, QStringLiteral("/markets/etfs/gainers/")},
+        {QStringLiteral("top_mutual_funds"), AssetClass::Fund, true, QStringLiteral("/markets/mutualfunds/top/")},
+        {QStringLiteral("solid_large_growth_funds"), AssetClass::Fund, true, QString()},
+        {QStringLiteral("world_indices"), AssetClass::Index, false, QStringLiteral("/markets/world-indices/")},
+        {QStringLiteral("all_cryptocurrencies_us"), AssetClass::Crypto, true, QStringLiteral("/markets/crypto/all/")},
+    };
+    return all;
+}
+
+QVector<ListDefinition> listsOf(Market::AssetClass assetClass)
+{
+    QVector<ListDefinition> result;
+    for (const ListDefinition& list : lists()) {
+        if (list.assetClass == assetClass) {
+            result.append(list);
+        }
+    }
+    return result;
+}
+
+const ListDefinition* findList(const QString& id)
+{
+    for (const ListDefinition& list : lists()) {
+        if (list.id == id) {
+            return &list;
+        }
+    }
+    return nullptr;
+}
+
+QVector<KnownSymbol> knownSymbols(const QString& listId)
+{
+    // The names and the markets are those of Yahoo Finance on 2026-12-16
+    // (v8/finance/chart, meta.longName), shortened. At most kMaxSparkSymbols
+    // codes in a list: one spark call reads the whole list.
+    if (listId == QLatin1String("eu_etfs")) {
+        return {
+            known("CW8.PA", "Amundi MSCI World Swap UCITS ETF EUR Acc", "EUR", "Paris"),
+            known("EWLD.PA", "Amundi MSCI World Swap UCITS ETF EUR Dist", "EUR", "Paris"),
+            known("WPEA.PA", "iShares MSCI World Swap PEA UCITS ETF", "EUR", "Paris"),
+            known("PSP5.PA", "Amundi PEA S&P 500 UCITS ETF Acc", "EUR", "Paris"),
+            known("ESE.PA", "BNP Paribas Easy S&P 500 UCITS ETF EUR C", "EUR", "Paris"),
+            known("PUST.PA", "Amundi PEA Nasdaq-100 UCITS ETF Acc", "EUR", "Paris"),
+            known("PAEEM.PA", "Amundi PEA Émergent (MSCI Emerging) ESG Transition UCITS ETF Acc", "EUR", "Paris"),
+            known("AEEM.PA", "Amundi MSCI Emerging Markets Swap UCITS ETF EUR Acc", "EUR", "Paris"),
+            known("PCEU.PA", "Amundi PEA MSCI Europe UCITS ETF Acc", "EUR", "Paris"),
+            known("MEUD.PA", "Amundi Core Stoxx Europe 600 UCITS ETF Acc", "EUR", "Paris"),
+            known("C40.PA", "Amundi CAC 40 ESG UCITS ETF DR - EUR (C)", "EUR", "Paris"),
+            known("PTPXE.PA", "Amundi PEA Japon (TOPIX) UCITS ETF EUR Acc", "EUR", "Paris"),
+            known("RS2K.PA", "Amundi Russell 2000 ETF-C EUR", "EUR", "Paris"),
+            known("IWDA.AS", "iShares Core MSCI World UCITS ETF USD (Acc)", "EUR", "Amsterdam"),
+            known("EUNL.DE", "iShares Core MSCI World UCITS ETF USD (Acc)", "EUR", "XETRA"),
+            known("VWCE.DE", "Vanguard FTSE All-World UCITS ETF USD Accumulation", "EUR", "XETRA"),
+            known("SXR8.DE", "iShares Core S&P 500 UCITS ETF USD (Acc)", "EUR", "XETRA"),
+            known("EQQQ.DE", "Invesco EQQQ NASDAQ-100 UCITS ETF", "EUR", "XETRA"),
+            known("IS3N.DE", "iShares Core MSCI EM IMI UCITS ETF USD (Acc)", "EUR", "XETRA"),
+            known("EIMI.L", "iShares Core MSCI EM IMI UCITS ETF USD (Acc)", "USD", "LSE"),
+        };
+    }
+    if (listId == QLatin1String("eu_stocks")) {
+        return {
+            known("MC.PA", "LVMH Moët Hennessy - Louis Vuitton", "EUR", "Paris"),
+            known("TTE.PA", "TotalEnergies SE", "EUR", "Paris"),
+            known("OR.PA", "L'Oréal S.A.", "EUR", "Paris"),
+            known("SAN.PA", "Sanofi", "EUR", "Paris"),
+            known("AIR.PA", "Airbus SE", "EUR", "Paris"),
+            known("SU.PA", "Schneider Electric S.E.", "EUR", "Paris"),
+            known("BNP.PA", "BNP Paribas SA", "EUR", "Paris"),
+            known("AI.PA", "L'Air Liquide S.A.", "EUR", "Paris"),
+            known("RMS.PA", "Hermès International", "EUR", "Paris"),
+            known("EL.PA", "EssilorLuxottica", "EUR", "Paris"),
+            known("SAF.PA", "Safran SA", "EUR", "Paris"),
+            known("CS.PA", "AXA SA", "EUR", "Paris"),
+            known("DG.PA", "Vinci SA", "EUR", "Paris"),
+            known("BN.PA", "Danone S.A.", "EUR", "Paris"),
+            known("KER.PA", "Kering SA", "EUR", "Paris"),
+            known("ASML.AS", "ASML Holding N.V.", "EUR", "Amsterdam"),
+            known("SAP.DE", "SAP SE", "EUR", "XETRA"),
+            known("SIE.DE", "Siemens AG", "EUR", "XETRA"),
+            known("ALV.DE", "Allianz SE", "EUR", "XETRA"),
+            known("NESN.SW", "Nestlé S.A.", "CHF", "Swiss"),
+        };
+    }
+    if (listId == QLatin1String("world_indices")) {
+        return {
+            known("^FCHI", "CAC 40", "EUR", "Paris"),
+            known("^STOXX50E", "Euro Stoxx 50", "EUR", "Zurich"),
+            known("^GDAXI", "DAX", "EUR", "XETRA"),
+            known("^AEX", "AEX", "EUR", "Amsterdam"),
+            known("^SSMI", "SMI", "CHF", "Swiss"),
+            known("^FTSE", "FTSE 100", "GBP", "FTSE Index"),
+            known("^GSPC", "S&P 500", "USD", "SNP"),
+            known("^IXIC", "Nasdaq Composite", "USD", "Nasdaq GIDS"),
+            known("^DJI", "Dow Jones Industrial Average", "USD", "DJI"),
+            known("^N225", "Nikkei 225", "JPY", "Osaka"),
+            known("^HSI", "Hang Seng Index", "HKD", "HKSE"),
+            known("^990100-USD-STRD", "MSCI World", "USD", "MSCI"),
+        };
+    }
+    return {};
+}
+
+// ── Addresses ────────────────────────────────────────────────────────────────
+
+QUrl searchUrl(const QString& text, int count)
+{
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("q"), text.trimmed());
+    query.addQueryItem(QStringLiteral("quotesCount"), QString::number(count));
+    query.addQueryItem(QStringLiteral("newsCount"), QStringLiteral("0"));
+    query.addQueryItem(QStringLiteral("listsCount"), QStringLiteral("0"));
+    return apiUrl(QStringLiteral("/v1/finance/search"), query);
+}
+
+QUrl screenerUrl(const QString& screenerId, int start, int count)
+{
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("scrIds"), screenerId);
+    query.addQueryItem(QStringLiteral("start"), QString::number(start));
+    query.addQueryItem(QStringLiteral("count"), QString::number(count));
+    return apiUrl(QStringLiteral("/v1/finance/screener/predefined/saved"), query);
+}
+
+QUrl sparkUrl(const QStringList& symbols)
+{
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("symbols"), symbols.mid(0, kMaxSparkSymbols).join(QLatin1Char(',')));
+    query.addQueryItem(QStringLiteral("range"), QStringLiteral("5d"));
+    query.addQueryItem(QStringLiteral("interval"), QStringLiteral("1d"));
+    return apiUrl(QStringLiteral("/v8/finance/spark"), query);
+}
+
+QString intervalOf(Market::Range range)
+{
+    switch (range) {
+    case Market::Range::Month1:
+    case Market::Range::Month3:
+    case Market::Range::Month6:
+    case Market::Range::Year1: return QStringLiteral("1d");
+    case Market::Range::Year5: return QStringLiteral("1wk");
+    case Market::Range::Max: return QStringLiteral("1mo");
+    }
+    return QStringLiteral("1d");
+}
+
+QUrl chartUrl(const QString& symbol, Market::Range range)
+{
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("range"), Market::rangeKey(range));
+    query.addQueryItem(QStringLiteral("interval"), intervalOf(range));
+    QUrl url(kApiHost);
+    // The code is one segment of the path: "^FCHI" → "%5EFCHI".
+    url.setPath(QStringLiteral("/v8/finance/chart/") + symbol.trimmed());
+    url.setQuery(query);
+    return url;
+}
+
+QUrl quotePageUrl(const QString& symbol)
+{
+    QUrl url(kSiteHost);
+    url.setPath(QStringLiteral("/quote/%1/").arg(symbol.trimmed()));
+    return url;
+}
+
+QUrl historyPageUrl(const QString& symbol)
+{
+    QUrl url(kSiteHost);
+    url.setPath(QStringLiteral("/quote/%1/history/").arg(symbol.trimmed()));
+    return url;
+}
+
+QUrl listPageUrl(const QString& listId)
+{
+    const ListDefinition* list = findList(listId);
+    if (list == nullptr) {
+        return QUrl(kSiteHost);
+    }
+    return list->pagePath.isEmpty() ? assetClassPageUrl(list->assetClass) : QUrl(kSiteHost + list->pagePath);
+}
+
+QUrl assetClassPageUrl(Market::AssetClass assetClass)
+{
+    switch (assetClass) {
+    case Market::AssetClass::Stock: return QUrl(kSiteHost + QStringLiteral("/markets/stocks/most-active/"));
+    case Market::AssetClass::Etf: return QUrl(kSiteHost + QStringLiteral("/markets/etfs/most-active/"));
+    case Market::AssetClass::Fund: return QUrl(kSiteHost + QStringLiteral("/markets/mutualfunds/top/"));
+    case Market::AssetClass::Index: return QUrl(kSiteHost + QStringLiteral("/markets/world-indices/"));
+    case Market::AssetClass::Crypto: return QUrl(kSiteHost + QStringLiteral("/markets/crypto/all/"));
+    case Market::AssetClass::Other: break;
+    }
+    return QUrl(kSiteHost + QStringLiteral("/markets/"));
+}
+
+QUrl searchPageUrl(const QString& text)
+{
+    QUrl url(kSiteHost);
+    url.setPath(QStringLiteral("/lookup/"));
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("s"), text.trimmed());
+    url.setQuery(query);
+    return url;
+}
+
+// ── Answers ──────────────────────────────────────────────────────────────────
+
+Market::AssetClass assetClassFromQuoteType(const QString& quoteType)
+{
+    const QString type = quoteType.toUpper();
+    if (type == QLatin1String("EQUITY")) {
+        return Market::AssetClass::Stock;
+    }
+    if (type == QLatin1String("ETF")) {
+        return Market::AssetClass::Etf;
+    }
+    if (type == QLatin1String("MUTUALFUND")) {
+        return Market::AssetClass::Fund;
+    }
+    if (type == QLatin1String("INDEX")) {
+        return Market::AssetClass::Index;
+    }
+    if (type == QLatin1String("CRYPTOCURRENCY")) {
+        return Market::AssetClass::Crypto;
+    }
+    return Market::AssetClass::Other;
+}
+
+bool parseSearch(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error)
+{
+    QJsonObject root;
+    if (!readObject(json, root, error)) {
+        return false;
+    }
+    if (!root.value(QStringLiteral("quotes")).isArray()) {
+        error = QStringLiteral("no \"quotes\" list");
+        return false;
+    }
+    quotes.clear();
+    const QJsonArray items = root.value(QStringLiteral("quotes")).toArray();
+    for (const QJsonValue& item : items) {
+        const QJsonObject object = item.toObject();
+        Market::Quote quote;
+        quote.symbol = textOf(object, QStringLiteral("symbol"));
+        // The search also gives entries that are not assets of Yahoo (no code).
+        if (quote.symbol.isEmpty()) {
+            continue;
+        }
+        quote.name = firstText(object, {"longname", "shortname"});
+        if (quote.name.isEmpty()) {
+            quote.name = quote.symbol;
+        }
+        quote.assetClass = assetClassFromQuoteType(textOf(object, QStringLiteral("quoteType")));
+        quote.exchange = firstText(object, {"exchDisp", "exchange"});
+        quotes.append(quote);
+    }
+    return true;
+}
+
+bool parseScreener(const QByteArray& json, QVector<Market::Quote>& quotes, int& total, QString& error)
+{
+    QJsonObject root;
+    if (!readObject(json, root, error)) {
+        return false;
+    }
+    const QJsonObject finance = root.value(QStringLiteral("finance")).toObject();
+    const QJsonArray results = finance.value(QStringLiteral("result")).toArray();
+    if (results.isEmpty()) {
+        const QJsonObject apiError = finance.value(QStringLiteral("error")).toObject();
+        error = apiError.isEmpty() ? QStringLiteral("no result")
+                                   : textOf(apiError, QStringLiteral("description"));
+        return false;
+    }
+    const QJsonObject result = results.first().toObject();
+    total = result.value(QStringLiteral("total")).toInt();
+    quotes.clear();
+    const QJsonArray items = result.value(QStringLiteral("quotes")).toArray();
+    for (const QJsonValue& item : items) {
+        const QJsonObject object = item.toObject();
+        Market::Quote quote;
+        quote.symbol = textOf(object, QStringLiteral("symbol"));
+        if (quote.symbol.isEmpty()) {
+            continue;
+        }
+        quote.name = firstText(object, {"longName", "shortName", "displayName"});
+        if (quote.name.isEmpty()) {
+            quote.name = quote.symbol;
+        }
+        quote.assetClass = assetClassFromQuoteType(textOf(object, QStringLiteral("quoteType")));
+        quote.exchange = firstText(object, {"fullExchangeName", "exchange"});
+        quote.currency = textOf(object, QStringLiteral("currency"));
+        quote.price = numberOf(object, QStringLiteral("regularMarketPrice"));
+        quote.changePercent = numberOf(object, QStringLiteral("regularMarketChangePercent"));
+        quote.volume = numberOf(object, QStringLiteral("regularMarketVolume"));
+        quote.marketCap = numberOf(object, QStringLiteral("marketCap"));
+        quote.fiftyTwoWeekChangePercent = numberOf(object, QStringLiteral("fiftyTwoWeekChangePercent"));
+        quote.fiftyTwoWeekLow = numberOf(object, QStringLiteral("fiftyTwoWeekLow"));
+        quote.fiftyTwoWeekHigh = numberOf(object, QStringLiteral("fiftyTwoWeekHigh"));
+        quote.trailingPe = numberOf(object, QStringLiteral("trailingPE"));
+        quote.dividendYield = numberOf(object, QStringLiteral("dividendYield"));
+        quote.expenseRatio = numberOf(object, QStringLiteral("netExpenseRatio"));
+        quote.netAssets = numberOf(object, QStringLiteral("netAssets"));
+        quote.ytdReturn = numberOf(object, QStringLiteral("ytdReturn"));
+        quotes.append(quote);
+    }
+    if (total < quotes.size()) {
+        total = static_cast<int>(quotes.size());
+    }
+    return true;
+}
+
+bool parseSpark(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error)
+{
+    QJsonObject root;
+    if (!readObject(json, root, error)) {
+        return false;
+    }
+    for (Market::Quote& quote : quotes) {
+        const QJsonObject entry = root.value(quote.symbol).toObject();
+        if (entry.isEmpty()) {
+            continue;
+        }
+        // The closes of the last days; the last one is the price.
+        const QJsonArray closes = entry.value(QStringLiteral("close")).toArray();
+        double last = Market::kNoValue;
+        double before = Market::kNoValue;
+        for (const QJsonValue& close : closes) {
+            if (close.isDouble()) {
+                before = last;
+                last = close.toDouble();
+            }
+        }
+        const double fullDayPrice = numberOf(entry, QStringLiteral("fulldayPrice"));
+        quote.price = Market::hasValue(fullDayPrice) ? fullDayPrice : last;
+        const double fullDayChange = numberOf(entry, QStringLiteral("fulldayChangePercent"));
+        if (Market::hasValue(fullDayChange)) {
+            quote.changePercent = fullDayChange;
+        } else if (Market::hasValue(before) && before != 0.0 && Market::hasValue(last)) {
+            quote.changePercent = (last - before) / before * 100.0; // NOLINT(readability-magic-numbers) — percent
+        }
+    }
+    return true;
+}
+
+bool parseChart(const QByteArray& json, Market::History& history, QString& error)
+{
+    QJsonObject root;
+    if (!readObject(json, root, error)) {
+        return false;
+    }
+    const QJsonObject chart = root.value(QStringLiteral("chart")).toObject();
+    const QJsonArray results = chart.value(QStringLiteral("result")).toArray();
+    if (results.isEmpty()) {
+        const QJsonObject apiError = chart.value(QStringLiteral("error")).toObject();
+        error = apiError.isEmpty() ? QStringLiteral("no result")
+                                   : textOf(apiError, QStringLiteral("description"));
+        return false;
+    }
+    const QJsonObject result = results.first().toObject();
+    const QJsonObject meta = result.value(QStringLiteral("meta")).toObject();
+    history = Market::History{};
+    history.symbol = textOf(meta, QStringLiteral("symbol"));
+    history.name = firstText(meta, {"longName", "shortName"});
+    if (history.name.isEmpty()) {
+        history.name = history.symbol;
+    }
+    history.exchange = firstText(meta, {"fullExchangeName", "exchangeName"});
+    history.currency = textOf(meta, QStringLiteral("currency"));
+    history.assetClass = assetClassFromQuoteType(textOf(meta, QStringLiteral("instrumentType")));
+    history.price = numberOf(meta, QStringLiteral("regularMarketPrice"));
+    history.previousClose = numberOf(meta, QStringLiteral("chartPreviousClose"));
+    history.fiftyTwoWeekLow = numberOf(meta, QStringLiteral("fiftyTwoWeekLow"));
+    history.fiftyTwoWeekHigh = numberOf(meta, QStringLiteral("fiftyTwoWeekHigh"));
+    history.interval = textOf(meta, QStringLiteral("dataGranularity"));
+
+    const QJsonArray times = result.value(QStringLiteral("timestamp")).toArray();
+    const QJsonArray quoteList = result.value(QStringLiteral("indicators")).toObject()
+                                     .value(QStringLiteral("quote")).toArray();
+    const QJsonArray closes = quoteList.isEmpty() ? QJsonArray()
+                                                  : quoteList.first().toObject().value(QStringLiteral("close")).toArray();
+    const qsizetype count = std::min(times.size(), closes.size());
+    history.times.reserve(count);
+    history.closes.reserve(count);
+    for (qsizetype i = 0; i < count; ++i) {
+        // A day with no trade has a null close: no point.
+        if (!times.at(i).isDouble() || !closes.at(i).isDouble()) {
+            continue;
+        }
+        history.times.append(static_cast<qint64>(times.at(i).toDouble()) * kMsPerSecond);
+        history.closes.append(closes.at(i).toDouble());
+    }
+    if (!Market::hasValue(history.price) && !history.closes.isEmpty()) {
+        history.price = history.closes.last();
+    }
+    return true;
+}
+
+} // namespace YahooFinance

@@ -28,6 +28,10 @@ Item {
     // For stacked charts: the layer's own values (tooltip shows these
     // instead of the cumulative boundary y)
     property var    overrideValues: null
+    // The dot shows only under the cursor (v0.3.3, light chart style): a dot
+    // on each month made the lines heavy. Set it to true where a series can
+    // have a single point (a line of one point is not drawn).
+    property bool   markerVisible: false
 
     readonly property real displayValue:
         overrideValues !== null && pointIndex >= 0 && pointIndex < overrideValues.length
@@ -42,14 +46,15 @@ Item {
     width: 34
     height: 34
 
-    // Always-visible marker dot
+    // Marker dot: under the cursor, or always when markerVisible is set.
     Rectangle {
         anchors.centerIn: parent
-        width: hh.hovered ? 13 : 8
+        visible: hh.hovered || root.markerVisible
+        width: hh.hovered ? 11 : 7
         height: width
         radius: width / 2
-        color: Theme.base
-        border.color: root.pointColor
+        color: root.pointColor
+        border.color: Theme.base
         border.width: 2
     }
 

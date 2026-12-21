@@ -30,7 +30,7 @@ database").
 ```
 qml/Main.qml          The window, the list of sidebar categories and the navigation (currentViewId).
 qml/pages/            One file for each page. Display only.
-qml/components/       Shared QML components (ChartCard, PillButton, FormDialog, HoverPoint, …).
+qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`), dark and light. See
                       § Theme rule.
 qml/components/Sidebar.qml  The sidebar (264 px): one category open at a time (the category of the
@@ -47,6 +47,13 @@ qml/components/DateField.qml  A form row for a date: a "yyyy-MM-dd" field that s
                       use it.
 qml/components/TableScrollView.qml  The ScrollView of a wide table in a page: a vertical wheel
                       scrolls the page, a sideways wheel scrolls the table.
+qml/components/DataTable.qml  A read-only table of rows (a list of maps) in a TableScrollView: a
+                      header (a click sorts, when the column has a sort key), odd rows on
+                      Theme.mantle, a colour by sign. The Investments sub-pages and the market
+                      explorer use it.
+qml/components/ChipGroup.qml  A row of chips, one of them chosen (a period, a kind of asset, a
+                      filter with a few values). KpiGrid.qml is a grid of KpiCard. InputField.qml
+                      is the TextField of FormRow without its label.
 src/controllers/      One subfolder for each domain. One controller class for each page.
 src/controllers/ui/   QML singletons with no page: Fonts (the fixed-pitch font), Language and Appearance
                       (the language and the theme of the Settings page).
@@ -57,6 +64,11 @@ src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
 src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, NetWorthCalc,
                       CashFlowCalc, SavingsCalc, InvestmentCalc). calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
+src/market/           The market data of "Explore the markets" (see § Market data): the types, the
+                      figures of a price history (MarketStats), the addresses and answers of Yahoo
+                      Finance with no network (YahooFinance), the source interface
+                      (MarketDataProvider) and its network implementation (YahooFinanceProvider),
+                      the watchlist (QSettings). market_test checks the parts with no network.
 src/startup/          Start-up checks (StartupChecks) and the QML network block (LocalOnlyNetwork).
 src/utils/            Money, AccountHashing and other helpers.
 tests/                The CTest suites. tests/CMakeLists.txt has one comment for each test.
@@ -398,6 +410,51 @@ when it closes.
   page gives the numbers as the user types them. `InvestmentsController::parseNumber()` reads
   "," and "." as the decimal separator and ignores the spaces. The numbers that it shows in a
   field have no group separator.
+- The sub-menu of Investments opens three read-only pages: "Portfolio vs Deposits", "Asset
+  Allocation" and "Monthly Performance" (overlays of `Main.qml`). Each page has its own
+  `InvestmentAnalysisController`, with the same filters (`InvestmentFilterBar.qml`): the account,
+  the category of the assets and the period. "All accounts" sums the investment accounts, and
+  the list shows it only when every account has the same currency. The figures come from
+  `InvestmentCalc`, as on the Investments page: the value and the money invested at the end of
+  each month, the unrealized gain of each line today, and the performance of each month
+  (`performancePercent()`). A month with no money at work has no performance: the figures of
+  the period (cumulative, average, best and worst month) leave it out.
+- The assets of an account have no link to the market explorer (below): their name is free
+  text, and their prices come from the user.
+
+### Market data
+
+"Explore the markets" (Investments sub-menu, `MarketExplorerPage.qml`) shows stocks, ETFs,
+funds, indices and cryptocurrencies of an outside source, with their price history. The source
+is Yahoo Finance (maintainer decision of 2026-12-16): it covers Euronext (Paris, Amsterdam),
+XETRA and the US markets, with no key. Its API is not official and can change without notice.
+
+- The controllers (`src/controllers/market/`) know only `Market::MarketDataProvider`
+  (`src/market/MarketDataProvider.h`). To change the source, write another implementation and
+  return it from `Market::provider()`. Each request returns an id. The answer comes later in a
+  signal with the same id, also from the cache. A controller ignores the answers of the
+  requests of other pages.
+- `YahooFinance` (`src/market/YahooFinance.h`) has the addresses and the parsers of the four
+  answers (search, predefined screener, spark, chart), with no network. `tests/market_test.cpp`
+  checks them with saved answers (`tests/data/market/`). A field that the source does not give
+  is NaN (`Market::kNoValue`), and the page shows "—".
+- The lists of a kind of asset: the predefined screeners of Yahoo (mostly US markets, with
+  more pages on request), and three lists of the app (European ETFs, large European stocks,
+  world indices) in `YahooFinance::knownSymbols()`, whose prices come from spark. The codes and
+  the names of these lists come from Yahoo on 2026-12-16.
+- The filters and the order apply to the rows already read, with no new call. A row that has
+  no value for a number filter does not pass that filter.
+- The watchlist (the "Followed" list, the star on an asset) is in QSettings
+  (`src/market/Watchlist.h`), not in the database: it is a preference, as the theme. It keeps
+  the code, the name, the kind, the market and the currency.
+- The prices stay in the currency of the asset. The app converts nothing.
+- The pages show the texts of the source as plain text (`DataTable` cells, names, errors).
+- Every list, kind of asset, search and asset has a link to its page on the source. The
+  controllers open only the addresses of the provider (`openSourcePage()`, `openAssetPage()`,
+  `openHistoryPage()`), never an address of an answer.
+- The page of an asset reads one history for each range: 1 M to 1 Y with daily points, 5 Y with
+  weekly points and "Max" with monthly points (`YahooFinance::intervalOf()`), so a chart has at
+  most about 260 points with a tool tip each.
 
 ### Account tags
 
@@ -489,9 +546,10 @@ when it closes.
   take the colours of the palette. The others keep their Catppuccin hue, darker in light mode
   so that they read on white (3.3:1 or more). Any other colour (a colour that the user chose)
   stays as it is. The database keeps the Mocha colour: no migration.
-- A chart takes `colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark :
-  GraphsTheme.ColorScheme.Light`. A pie slice gets its colour in a `fill()` function, so the
-  pie takes the new theme when the page reads its data again (at the next show).
+- A chart takes `theme: ChartTheme {}` (`qml/components/ChartTheme.qml`, § Charts). It follows
+  `Theme.dark`. A pie slice gets its colour in a `fill()` function, so the pie takes the new
+  theme when the page reads its data again (at the next show). `DonutChart` builds its slices
+  again itself when the theme changes.
 - A colour that must contrast with the theme (text on a swatch, ColorComboBox) picks it with
   `Theme.dark`: `Theme.crust` is the dark colour in the dark theme only.
 
@@ -531,7 +589,10 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
 
 ## Network rule
 
-The app makes two network calls. Both are in `src/controllers/updates/` (#117).
+The app makes two kinds of network calls: the update check and download, in
+`src/controllers/updates/` (#117), and the market data of "Explore the markets", in
+`src/market/YahooFinanceProvider.cpp` (decision of the maintainer of 2026-12-16, see the end of
+this part).
 
 1. The update check of `UpdateController`. It reads the list of releases of the project
    (`GET api.github.com/repos/.../releases`). It runs at each start, unless the user stopped it,
@@ -570,8 +631,23 @@ The QML engine has no network access:
   before QML shows them. It removes their images, background images and style sheets.
 - `openPage()` opens only the pages of the project on GitHub.
 
+The market data (`YahooFinanceProvider`):
+
+- `GET` requests to `query1.finance.yahoo.com` only (search, screener, spark, chart). A redirect
+  must stay on the same host (`SameOriginRedirectPolicy`).
+- The app sends nothing before the user opens "Explore the markets". The page of an asset reads its
+  history when the user opens it.
+- They send no token, no cookie and no data of the user: no account, no asset of the user, no
+  amount. Yahoo sees the internet address of the computer, the texts that the user searches and
+  the codes of the assets of the lists and of the assets that the user opens.
+- They send `Accept-Language: en` and a `User-Agent` that starts with `Mozilla/5.0` (Yahoo
+  refuses some calls without it) and names the app and its version.
+- A call fails after 20 seconds with no data, or when the answer is larger than 8 MB.
+- A cache in memory keeps each answer for 10 minutes. It is lost when the app closes.
+- `market_test` tests the addresses and the answers with saved files. It never calls Yahoo.
+
 Do not add another network call without a decision of the maintainer. The app promises that the
-data stays on the computer.
+data of the user stays on the computer.
 
 ## Charts
 
@@ -581,6 +657,32 @@ data stays on the computer.
 2. Read its page in the Qt Graphs documentation (https://doc.qt.io/qt-6/qtgraphs-index.html).
 3. Do not guess a property name or a value.
 4. If you are not sure how a feature works, stop and ask the maintainer.
+
+### Chart style (v0.3.3)
+
+The charts are light: the data is what you see first.
+
+- Every `GraphsView` takes `theme: ChartTheme {}`. It hides the background and the plot-area
+  background (the chart is on its card), and gives the grid and the axes the border colour
+  (`Theme.surface0`) and the axis labels the secondary text colour (`Theme.overlay0`).
+- Each axis turns its own grid on or off. A `DateTimeAxis` or a `BarCategoryAxis` sets
+  `gridVisible: false` and `subGridVisible: false` (no vertical lines). A `ValueAxis` sets
+  `subGridVisible: false` and `lineVisible: false` (its horizontal grid lines stay, its axis
+  line goes).
+- A line is 2 px wide, a second line (a reference: money invested, target) 1.5 px.
+  `HoverPoint` shows its dot only under the cursor. Set `markerVisible: true` where a series can
+  have one point (Qt Graphs draws no line for one point).
+- Monthly gains and losses are one `BarSet` of signed values with `HoverBar { colorBySign: true
+  }`: green above zero, red below. Two sets (gains, losses) put two bars side by side each month,
+  one of them empty. `BarSeries.BarsType.Stacked` does not work for this: Qt Graphs 6.10 stacks
+  the negative values on top of the positive ones.
+- A pie is a `DonutChart` (`qml/components/DonutChart.qml`): give it the slices with
+  `setSlices([{ label, value, color }])` (without `color`, a colour of its palette). It shows a
+  thin ring with a gap of the card colour between the slices, the total in the centre, and a
+  legend (the largest slices with their share, the others summed on one row). A click on a
+  slice or a legend row selects it: the slice moves out and the centre shows its name, value and
+  share. The slices have no label: the labels with arms overlapped on thin slices. The 2-level
+  pies of Account details stay two `PieSeries` with labels (one view, see below).
 
 ### Hover or click feedback
 
@@ -592,7 +694,7 @@ reason.
 | `LineSeries` | Hover tooltip through `pointDelegate` (`qml/components/HoverPoint.qml`). |
 | `BarSeries` | Hover tooltip through `barDelegate` (`qml/components/HoverBar.qml`). |
 | `AreaSeries` | It has no `pointDelegate`. Put a `LineSeries` on each layer border, with a `pointDelegate`. `HoverPoint.overrideValues` shows the value of the layer. |
-| `PieSeries` | Click (`clicked(slice)`). Qt Graphs has no hover signal for pies. |
+| `PieSeries` | Click (`clicked(slice)`). Qt Graphs has no hover signal for pies. `DonutChart` shows the clicked slice in the centre of the ring. |
 
 ### Known Qt Graphs behaviour
 
@@ -608,6 +710,10 @@ reason.
   `pieSize × holeSize`.
 - Do not give a series the colour `"transparent"`. Qt Graphs replaces a colour with alpha 0 by
   the theme colour. This applies to `color` and to `borderColor`.
+- A change of `GraphsTheme.colorScheme` puts back the grid and axis colours of the scheme
+  (`grid`, `axisX`, `axisY`, `labelTextColor`): a colour set on them did not stay after a change
+  between dark and light. `ChartTheme.apply()` sets them again on `colorSchemeChanged`. Do not
+  set these colours on a chart. Change them in `ChartTheme`.
 - A delegate gets the colour of its series as `pointColor`. A value that you give to
   `pointColor` does not stay.
 - In a `barDelegate` or a `pointDelegate`, show the tooltip with a `ToolTip`
@@ -635,6 +741,8 @@ reason.
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
 | Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `src/controllers/investments/InvestmentsController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
+| Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
+| Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
 | Update check and installation | `src/controllers/updates/UpdateController.h`, `UpdateInstaller.h`, `src/update/`, `packaging/windows/update-restart.iss`, `README.md` § Updates |
 | Start-up checks and the launcher | `src/startup/StartupChecks.h`, `launcher/` |

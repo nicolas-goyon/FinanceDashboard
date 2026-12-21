@@ -223,15 +223,18 @@ Item {
             var cat = categories[i]
             var catSlice = categoryRing.append(cat.category, cat.totalRaw)
             catSlice.color = Theme.adapt(CategoryController.categoryColor(cat.category)) || Theme.overlay0
-            // Without it, the slice gets the outline colour of the theme (#71).
-            catSlice.borderColor = catSlice.color
+            // A gap of the card colour between the slices (v0.3.3). Without a
+            // border colour, the slice gets the outline colour of the theme (#71).
+            catSlice.borderColor = Theme.base
+            catSlice.borderWidth = 1.5
             catSlice.labelVisible = true
             for (var j = 0; j < cat.subcategories.length; j++) {
                 var sub = cat.subcategories[j]
                 var subSlice = subcategoryRing.append(sub.subcategory, sub.totalRaw)
                 subSlice.color = Theme.adapt(CategoryController.subcategoryColor(cat.category, sub.subcategory)) || Theme.overlay0
-                // Without it, the slice gets the outline colour of the theme (#71).
-                subSlice.borderColor = subSlice.color
+                // The gap between the slices, as in the category ring.
+                subSlice.borderColor = Theme.base
+                subSlice.borderWidth = 1.5
                 // Was missing — the outer ring showed no labels at all, only
                 // the inner category ring did (product feedback). The
                 // series' own angleSpanVisibleLimit (set in QML below) hides
@@ -479,23 +482,11 @@ Item {
                     GraphsView {
                         anchors { top: chartControls.bottom; topMargin: 6; left: parent.left; right: parent.right; bottom: parent.bottom }
                         visible: page.history.length > 0
-                        theme: GraphsTheme {
-                            colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
-                            plotAreaBackgroundVisible: true
-                            plotAreaBackgroundColor: Theme.mantle
-                            backgroundVisible: false
-                            gridVisible: true
-                            grid.mainColor: Theme.surface0
-                            grid.subColor: Theme.surface0
-                            axisX.mainColor: Theme.surface0
-                            axisX.labelTextColor: Theme.overlay0
-                            axisY.mainColor: Theme.surface0
-                            axisY.labelTextColor: Theme.overlay0
-                            labelTextColor: Theme.overlay0
-                            labelFont.pixelSize: 12
-                        }
+                        theme: ChartTheme {}
 
                         axisX: DateTimeAxis {
+                            gridVisible: false
+                            subGridVisible: false
                             min: new Date(page.axisRangeMinMs)
                             max: new Date(page.axisRangeMaxMs)
                             // Month names in the language of the app (DateAxisLabel).
@@ -503,6 +494,8 @@ Item {
                             labelDelegate: Component { DateAxisLabel { displayFormat: page.axisDateFormat } }
                         }
                         axisY: ValueAxis {
+                            subGridVisible: false
+                            lineVisible: false
                             min: page.balanceAxisMin
                             max: page.balanceAxisMax
                             labelFormat: "%.0f"
@@ -518,6 +511,8 @@ Item {
                                     seriesName: page.account !== null ? page.account.name : ""
                                     dateFormat: "dd MMM yyyy"
                                     pointColor: Theme.blue
+                                    // A line of one point is not drawn: show its dot.
+                                    markerVisible: page.history.length <= 1
                                     suffix: " " + page.currencySymbol
                                 }
                             }
@@ -568,12 +563,9 @@ Item {
                                     // Position of the last press, in this view's coordinates.
                                     property point lastPress
                                     anchors.fill: parent
-                                    theme: GraphsTheme {
-                                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
-                                        plotAreaBackgroundVisible: true
-                                        plotAreaBackgroundColor: Theme.mantle
-                                        backgroundVisible: false
-                                        labelTextColor: Theme.text
+                                    theme: ChartTheme {
+                                        // The labels of the slices: main text colour.
+                                        textColor: Theme.text
                                         labelFont.pixelSize: 13
                                     }
 
@@ -646,12 +638,9 @@ Item {
                                     // Position of the last press, in this view's coordinates.
                                     property point lastPress
                                     anchors.fill: parent
-                                    theme: GraphsTheme {
-                                        colorScheme: Theme.dark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
-                                        plotAreaBackgroundVisible: true
-                                        plotAreaBackgroundColor: Theme.mantle
-                                        backgroundVisible: false
-                                        labelTextColor: Theme.text
+                                    theme: ChartTheme {
+                                        // The labels of the slices: main text colour.
+                                        textColor: Theme.text
                                         labelFont.pixelSize: 13
                                     }
 

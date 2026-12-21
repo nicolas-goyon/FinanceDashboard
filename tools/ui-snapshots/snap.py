@@ -31,7 +31,7 @@ BASE_Y = {
     "accountManagement": 331, "databaseManagement": 371, "updates": 411,
     "settings": 451,
 }
-ACTION_COUNT = {"overview": 5, "cashflow": 4, "savings": 4, "investments": 3,
+ACTION_COUNT = {"overview": 5, "cashflow": 4, "savings": 4, "investments": 4,
                 "projects": 3, "transactionsManagement": 4, "accountManagement": 2}
 ORDER = list(BASE_Y)
 FIRST_ACTION_OFFSET = 35  # first action row below its category row
@@ -43,6 +43,10 @@ PAGES = {
     "cashflow": ("cashflow", None),
     "savings": ("savings", None),
     "investments": ("investments", None),
+    "portfolioVsDeposits": ("investments", 0),
+    "assetAllocation": ("investments", 1),
+    "monthlyPerformance": ("investments", 2),
+    # Not "Explore the markets" (action 3): it calls Yahoo Finance.
     "projects": ("projects", None),
     "transactions": ("transactionsManagement", None),
     "import": ("transactionsManagement", 0),
