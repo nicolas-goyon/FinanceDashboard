@@ -144,7 +144,7 @@ Rectangle {
                         color: Theme.surface0
                     }
                     Rectangle {
-                        anchors { fill: parent; leftMargin: 34; rightMargin: 8; topMargin: 1; bottomMargin: 1 }
+                        anchors { fill: parent; leftMargin: 32; rightMargin: 6; topMargin: 1; bottomMargin: 1 }
                         radius: Theme.radiusControl - 2
                         color: actionRow.isActive ? Theme.selectedBg
                              : (actionMouse.containsMouse ? Theme.surfaceHover : "transparent")
@@ -154,8 +154,10 @@ Rectangle {
                         id: actionText
                         objectName: "sidebarActionText"
                         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-                        anchors.leftMargin: 44
-                        anchors.rightMargin: 14
+                        // As wide as before the pill (36 + 8 px of margins): a
+                        // narrower text put long labels on a third line.
+                        anchors.leftMargin: 38
+                        anchors.rightMargin: 6
                         text: actionRow.modelData.label
                         color: actionRow.isActive ? Theme.blue : Theme.subtext0
                         font.pixelSize: 14
