@@ -2,12 +2,15 @@
 
 #include "calc/InvestmentCalc.h"
 #include "db/Database.h"
+#include "import/AssetHistoryImport.h"
 #include "models/Account.h"
 #include "utils/Formatter.h"
 #include "utils/Money.h"
 
 #include <QDate>
 #include <QDateTime>
+#include <QFile>
+#include <QStringDecoder>
 #include <QHash>
 #include <QLocale>
 #include <QVariantMap>
@@ -488,6 +491,137 @@ bool InvestmentsController::removeOperation(int operationId)
         setError(Database::instance().lastError());
         return false;
     }
+    setError(QString());
+    reload();
+    return true;
+}
+
+// ── Bulk import of the history ────────────────────────────────────────────────
+
+QString InvestmentsController::readHistoryFile(const QUrl& fileUrl)
+{
+    const QString path = fileUrl.isLocalFile() ? fileUrl.toLocalFile() : fileUrl.toString();
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        setError(tr("Could not read the file: %1").arg(file.errorString()));
+        return {};
+    }
+    const QByteArray bytes = file.readAll();
+    QStringDecoder utf8(QStringDecoder::Utf8);
+    QString text = utf8.decode(bytes);
+    if (utf8.hasError()) {
+        text = QString::fromLatin1(bytes); // an export of an older spreadsheet
+    }
+    setError(QString());
+    return text;
+}
+
+QVariantMap InvestmentsController::previewHistory(const QString& text) const
+{
+    using namespace AssetHistoryImport;
+    const Parsed parsed = parse(text);
+    QVariantMap result;
+    result.insert(QStringLiteral("error"), parsed.error);
+    if (!parsed.error.isEmpty()) {
+        result.insert(QStringLiteral("rows"), QVariantList());
+        result.insert(QStringLiteral("newCount"), 0);
+        result.insert(QStringLiteral("duplicateCount"), 0);
+        result.insert(QStringLiteral("errorCount"), 0);
+        result.insert(QStringLiteral("newAssets"), QStringList());
+        return result;
+    }
+    const Plan planned = plan(parsed, m_assets);
+    const Fmt::Currency currency = m_currentIndex >= 0 ? Fmt::currencyFromCode(m_accountCurrencies.at(m_currentIndex))
+                                                       : Fmt::currency();
+    QVariantList rows;
+    for (const PlannedRow& p : planned.rows) {
+        const Row& row = p.row;
+        const bool price = row.kind == Data::AssetOperationKind::Price;
+        QString kind;
+        switch (row.kind) {
+        case Data::AssetOperationKind::Buy: kind = tr("Buy"); break;
+        case Data::AssetOperationKind::Sell: kind = tr("Sell"); break;
+        case Data::AssetOperationKind::Price: kind = tr("Price update"); break;
+        }
+        const bool readable = row.error.isEmpty();
+        QString status = QStringLiteral("new");
+        if (p.status == Status::Duplicate) {
+            status = QStringLiteral("duplicate");
+        } else if (p.status == Status::Error) {
+            status = QStringLiteral("error");
+        }
+        rows.append(QVariantMap{
+            {"line", row.line},
+            {"dateText", Fmt::dateOrDash(row.date)},
+            {"asset", row.assetName},
+            {"kindText", readable ? kind : QString()},
+            {"unitsText", readable && !price ? number(row.quantity, InvestmentCalc::kQuantityDecimals) : QString()},
+            {"priceText", readable ? number(row.unitPrice, InvestmentCalc::kPriceDecimals, kMoneyDecimals) : QString()},
+            {"feesText", readable && !price && row.fees > 0 ? Fmt::money(row.fees, currency) : QString()},
+            {"status", status},
+            {"message", p.message},
+            {"newAsset", p.newAsset},
+        });
+    }
+    result.insert(QStringLiteral("rows"), rows);
+    result.insert(QStringLiteral("newCount"), planned.newCount);
+    result.insert(QStringLiteral("duplicateCount"), planned.duplicateCount);
+    result.insert(QStringLiteral("errorCount"), planned.errorCount);
+    result.insert(QStringLiteral("newAssets"), planned.newAssets);
+    return result;
+}
+
+bool InvestmentsController::importHistory(const QString& text)
+{
+    using namespace AssetHistoryImport;
+    const int accountId = currentAccountId();
+    if (accountId < 0) {
+        setError(tr("Could not import the history: select an investment account first."));
+        return false;
+    }
+    const Parsed parsed = parse(text);
+    if (!parsed.error.isEmpty()) {
+        setError(tr("Could not import the history: %1").arg(parsed.error));
+        return false;
+    }
+    const Plan planned = plan(parsed, m_assets);
+    if (planned.errorCount > 0) {
+        setError(tr("Could not import the history: %n line(s) have an error. Correct them first.", nullptr,
+                    planned.errorCount));
+        return false;
+    }
+    QVector<Database::ImportedAssetOperation> rows;
+    for (const PlannedRow& p : planned.rows) {
+        if (p.status != Status::New) {
+            continue;
+        }
+        Database::ImportedAssetOperation row;
+        row.assetName = p.row.assetName;
+        row.category = p.row.category;
+        row.operation.date = p.row.date;
+        row.operation.kind = p.row.kind;
+        row.operation.quantity = p.row.quantity;
+        row.operation.unitPrice = p.row.unitPrice;
+        row.operation.fees = p.row.fees;
+        rows.append(row);
+    }
+    if (rows.isEmpty()) {
+        setError(tr("Could not import the history: the account already has every operation of the text."));
+        return false;
+    }
+    int newAssets = 0;
+    if (!Database::instance().importAssetOperations(accountId, rows, &newAssets)) {
+        setError(tr("Could not import the history: %1").arg(Database::instance().lastError()));
+        return false;
+    }
+    QStringList parts{tr("%n operation(s) added", nullptr, static_cast<int>(rows.size()))};
+    if (newAssets > 0) {
+        parts << tr("%n new asset(s)", nullptr, newAssets);
+    }
+    if (planned.duplicateCount > 0) {
+        parts << tr("%n already in the account", nullptr, planned.duplicateCount);
+    }
+    m_importResult = parts.join(QStringLiteral(", "));
     setError(QString());
     reload();
     return true;

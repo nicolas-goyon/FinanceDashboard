@@ -893,6 +893,176 @@
         </message>
     </context>
     <context>
+        <name>AssetHistoryImport</name>
+        <message>
+            <source>The text has no operation.</source>
+            <translation>Le texte ne contient aucune opération.</translation>
+        </message>
+        <message>
+            <source>date</source>
+            <translation>date</translation>
+        </message>
+        <message>
+            <source>asset</source>
+            <translation>actif</translation>
+        </message>
+        <message>
+            <source>operation</source>
+            <translation>opération</translation>
+        </message>
+        <message>
+            <source>unit price</source>
+            <translation>prix unitaire</translation>
+        </message>
+        <message>
+            <source>The first line is a header, but it has no column for: %1.</source>
+            <translation>La première ligne est un en-tête, mais il n'y a pas de colonne pour : %1.</translation>
+        </message>
+        <message>
+            <source>The date &quot;%1&quot; is not valid.</source>
+            <translation>La date &quot;%1&quot; n'est pas valide.</translation>
+        </message>
+        <message>
+            <source>The name of the asset is empty.</source>
+            <translation>Le nom de l'actif est vide.</translation>
+        </message>
+        <message>
+            <source>The operation &quot;%1&quot; is not a buy, a sell or a price.</source>
+            <translation>L'opération &quot;%1&quot; n'est ni un achat, ni une vente, ni un cours.</translation>
+        </message>
+        <message>
+            <source>A number is not valid.</source>
+            <translation>Un nombre n'est pas valide.</translation>
+        </message>
+        <message>
+            <source>The number of units must be more than 0.</source>
+            <translation>Le nombre de parts doit être supérieur à 0.</translation>
+        </message>
+        <message>
+            <source>A number is too large.</source>
+            <translation>Un nombre est trop grand.</translation>
+        </message>
+        <message>
+            <source>Line %1 already gives a price of this asset on this date.</source>
+            <translation>La ligne %1 donne déjà un cours de cet actif à cette date.</translation>
+        </message>
+        <message>
+            <source>A new asset needs at least one buy.</source>
+            <translation>Un nouvel actif doit avoir au moins un achat.</translation>
+        </message>
+        <message>
+            <source>The asset does not have that many units on that date: a sell cannot sell more units than the asset has.</source>
+            <translation>L'actif n'a pas autant de parts à cette date : une vente ne peut pas vendre plus de parts que l'actif n'en a.</translation>
+        </message>
+    </context>
+    <context>
+        <name>AssetHistoryImportDialog</name>
+        <message>
+            <source>Import the history</source>
+            <translation>Importer l'historique</translation>
+        </message>
+        <message numerus="yes">
+            <source>Import %n operation(s)</source>
+            <translation>
+                <numerusform>Importer %n opération</numerusform>
+                <numerusform>Importer %n opérations</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Import</source>
+            <translation>Importer</translation>
+        </message>
+        <message>
+            <source>Select a history file</source>
+            <translation>Choisir un fichier d'historique</translation>
+        </message>
+        <message>
+            <source>CSV or text files (*.csv *.txt *.tsv)</source>
+            <translation>Fichiers CSV ou texte (*.csv *.txt *.tsv)</translation>
+        </message>
+        <message>
+            <source>All files (*)</source>
+            <translation>Tous les fichiers (*)</translation>
+        </message>
+        <message>
+            <source>One operation per line: date; asset; operation; quantity; unit price; fees (optional); category (optional, for a new asset). Operation: buy (achat), sell (vente) or price (cours). Save the file as CSV from your spreadsheet. A first line with column names can give another order.</source>
+            <translation>Une opération par ligne : date ; actif ; opération ; quantité ; prix unitaire ; frais (facultatif) ; catégorie (facultatif, pour un nouvel actif). Opération : achat (buy), vente (sell) ou cours (price). Enregistrez le fichier en CSV depuis votre tableur. Une première ligne avec les noms des colonnes permet un autre ordre.</translation>
+        </message>
+        <message>
+            <source>Example:</source>
+            <translation>Exemple :</translation>
+        </message>
+        <message>
+            <source>Open a file…</source>
+            <translation>Ouvrir un fichier…</translation>
+        </message>
+        <message>
+            <source>No file opened</source>
+            <translation>Aucun fichier ouvert</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n new</source>
+            <translation>
+                <numerusform>%n nouvelle</numerusform>
+                <numerusform>%n nouvelles</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n already in the account</source>
+            <translation>
+                <numerusform>%n déjà dans le compte</numerusform>
+                <numerusform>%n déjà dans le compte</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n error(s)</source>
+            <translation>
+                <numerusform>%n erreur</numerusform>
+                <numerusform>%n erreurs</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>New asset(s): %1</source>
+            <translation>Nouvel(s) actif(s) : %1</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Ligne</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Asset</source>
+            <translation>Actif</translation>
+        </message>
+        <message>
+            <source>Operation</source>
+            <translation>Opération</translation>
+        </message>
+        <message>
+            <source>Units</source>
+            <translation>Parts</translation>
+        </message>
+        <message>
+            <source>Unit price</source>
+            <translation>Prix unitaire</translation>
+        </message>
+        <message>
+            <source>Fees</source>
+            <translation>Frais</translation>
+        </message>
+        <message>
+            <source>(new)</source>
+            <translation>(nouveau)</translation>
+        </message>
+        <message>
+            <source>Already in the account: not added again.</source>
+            <translation>Déjà dans le compte : pas ajoutée à nouveau.</translation>
+        </message>
+    </context>
+    <context>
         <name>CashFlowCalc</name>
         <message>
             <source>Uncategorized</source>
@@ -1522,6 +1692,14 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
         <message>
             <source>Could not change the category of the asset.</source>
             <translation>Impossible de changer la catégorie de l'actif.</translation>
+        </message>
+        <message>
+            <source>The history can only be imported into an investment account.</source>
+            <translation>L'historique ne peut être importé que dans un compte d'investissement.</translation>
+        </message>
+        <message>
+            <source>There is no operation to import.</source>
+            <translation>Il n'y a aucune opération à importer.</translation>
         </message>
     </context>
     <context>
@@ -2786,6 +2964,50 @@ Les données de test d'avant la copie se trouvent dans :
             <source>Could not change the category of the asset: %1</source>
             <translation>Impossible de changer la catégorie de l'actif : %1</translation>
         </message>
+        <message>
+            <source>Could not read the file: %1</source>
+            <translation>Impossible de lire le fichier : %1</translation>
+        </message>
+        <message>
+            <source>Could not import the history: select an investment account first.</source>
+            <translation>Impossible d'importer l'historique : choisissez d'abord un compte d'investissement.</translation>
+        </message>
+        <message>
+            <source>Could not import the history: %1</source>
+            <translation>Impossible d'importer l'historique : %1</translation>
+        </message>
+        <message numerus="yes">
+            <source>Could not import the history: %n line(s) have an error. Correct them first.</source>
+            <translation>
+                <numerusform>Impossible d'importer l'historique : %n ligne a une erreur. Corrigez-la d'abord.</numerusform>
+                <numerusform>Impossible d'importer l'historique : %n lignes ont une erreur. Corrigez-les d'abord.</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Could not import the history: the account already has every operation of the text.</source>
+            <translation>Impossible d'importer l'historique : le compte a déjà toutes les opérations du texte.</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n operation(s) added</source>
+            <translation>
+                <numerusform>%n opération ajoutée</numerusform>
+                <numerusform>%n opérations ajoutées</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n new asset(s)</source>
+            <translation>
+                <numerusform>%n nouvel actif</numerusform>
+                <numerusform>%n nouveaux actifs</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n already in the account</source>
+            <translation>
+                <numerusform>%n déjà dans le compte</numerusform>
+                <numerusform>%n déjà dans le compte</numerusform>
+            </translation>
+        </message>
     </context>
     <context>
         <name>InvestmentsPage</name>
@@ -3008,6 +3230,10 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Edit the asset</source>
             <translation>Modifier l'actif</translation>
+        </message>
+        <message>
+            <source>Import the history</source>
+            <translation>Importer l'historique</translation>
         </message>
     </context>
     <context>

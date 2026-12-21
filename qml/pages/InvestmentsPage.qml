@@ -7,7 +7,8 @@ import QtGraphs
 import FinanceDashboard
 
 // ── Investments — PROJECT.md page 4 ───────────────────────────────────────────
-// The assets of one investment account: buys, sells and price updates, the
+// The assets of one investment account: buys, sells and price updates (one at
+// a time, or many with "Import the history", AssetHistoryImportDialog), the
 // table of the assets, the value against the money invested, the allocation
 // by asset and the monthly performance (InvestmentsController).
 
@@ -25,6 +26,8 @@ Item {
     property int openAssetIndex: -1
     // The message of an action of the table that failed (remove an operation).
     property string tableMessage: ""
+    // What the last bulk import added (AssetHistoryImportDialog).
+    property string importMessage: ""
 
     // The asset categories (AccountController.assetCategories, a list that the
     // user manages): the name at `index` ("" for -1), and the index of `name`
@@ -80,6 +83,7 @@ Item {
         if (visible) {
             page.openAssetIndex = -1
             page.tableMessage = ""
+            page.importMessage = ""
             controller.reload()
         }
     }
@@ -121,10 +125,29 @@ Item {
                     onClicked: tradeDialog.openFor(0)
                 }
                 PillButton {
+                    visible: controller.accountNames.length > 0
+                    text: qsTr("Import the history")
+                    variant: "neutral"
+                    onClicked: {
+                        page.importMessage = ""
+                        historyImportDialog.openNew()
+                    }
+                }
+                PillButton {
                     visible: controller.hasAssets
                     text: qsTr("Update the values")
                     onClicked: pricesDialog.openNew()
                 }
+            }
+
+            // What the last "Import the history" added.
+            Text {
+                visible: page.importMessage.length > 0
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: page.importMessage
+                font.pixelSize: 13
+                color: Theme.green
             }
 
             EmptyState {
@@ -866,6 +889,16 @@ Item {
                 assetCategoryBox.currentIndex = index
             if (renameDialog.opened)
                 editCategoryBox.currentIndex = index
+        }
+    }
+
+    // ── Import the history: many operations in one step ──────────────────────
+    AssetHistoryImportDialog {
+        id: historyImportDialog
+        investments: controller
+        onImported: (summary) => {
+            page.openAssetIndex = -1
+            page.importMessage = summary
         }
     }
 
