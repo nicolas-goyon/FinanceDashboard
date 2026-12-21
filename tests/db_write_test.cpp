@@ -28,6 +28,7 @@
 #include "DatabaseManagementController.h"
 #include "TransfersController.h"
 #include "controllers/common/NetWorthScope.h"
+#include "import/AssetHistoryImport.h"
 #include "controllers/investments/InvestmentsController.h"
 #include "calc/NetWorthCalc.h"
 #include "db/Database.h"
@@ -154,6 +155,8 @@ private slots:
     void transferIsConfirmedRefusedAndMarked();
     void investmentAssetsAreSavedAndChecked();
     void investmentsPageWorksOnTheAssets();
+    void assetHistoryTextIsParsed();
+    void assetHistoryIsImported();
     void accountKindIsSavedAndChecked();
     void assetCategoriesAreSeededRenamedAndRemoved();
 
@@ -1163,6 +1166,171 @@ void DbWriteTest::investmentsPageWorksOnTheAssets()
     QCOMPARE(controller.assets().first().toMap().value(QStringLiteral("name")).toString(), QStringLiteral("MSCI World"));
     QVERIFY2(controller.removeAsset(0), qPrintable(controller.error()));
     QVERIFY(!controller.hasAssets());
+}
+
+void DbWriteTest::assetHistoryTextIsParsed()
+{
+    using namespace AssetHistoryImport;
+    // Numbers and dates of the files of the brokers.
+    double number = 0;
+    QVERIFY(parseNumber(QStringLiteral("1.234,56"), number));
+    QCOMPARE(number, 1234.56);
+    QVERIFY(parseNumber(QStringLiteral("1,234.56"), number));
+    QCOMPARE(number, 1234.56);
+    QVERIFY(parseNumber(QStringLiteral("12,50 \u20AC"), number));
+    QCOMPARE(number, 12.5);
+    QVERIFY(parseNumber(QStringLiteral("1 000 EUR"), number));
+    QCOMPARE(number, 1000.0);
+    QVERIFY(!parseNumber(QStringLiteral("abc"), number));
+    QCOMPARE(parseDate(QStringLiteral("2024-03-15")), QDate(2024, 3, 15));
+    QCOMPARE(parseDate(QStringLiteral("15/03/2024")), QDate(2024, 3, 15));
+    QCOMPARE(parseDate(QStringLiteral("15/03/24")), QDate(2024, 3, 15));
+    QCOMPARE(parseDate(QStringLiteral("15.03.2024")), QDate(2024, 3, 15));
+    QCOMPARE(parseDate(QStringLiteral("2024-03-15T10:00:00")), QDate(2024, 3, 15));
+    QVERIFY(!parseDate(QStringLiteral("hier")).isValid());
+
+    // No header: the default order, separator ";".
+    Parsed parsed = parse(QStringLiteral("15/03/2024;ETF World;Achat;2,5;100;1\n"
+                                         "\n"
+                                         "16/03/2024;ETF World;vente;-1;110\n"
+                                         "17/03/2024;ETF World;cours;;120\n"
+                                         "18/03/2024;ETF World;don;1;1\n"));
+    QVERIFY2(parsed.error.isEmpty(), qPrintable(parsed.error));
+    QVERIFY(!parsed.hasHeader);
+    QCOMPARE(parsed.rows.size(), qsizetype(4));
+    QCOMPARE(parsed.rows.at(0).kind, Data::AssetOperationKind::Buy);
+    QCOMPARE(parsed.rows.at(0).quantity, 2.5);
+    QCOMPARE(parsed.rows.at(0).fees, 1.0);
+    QCOMPARE(parsed.rows.at(1).kind, Data::AssetOperationKind::Sell);
+    QCOMPARE(parsed.rows.at(1).quantity, 1.0); // a negative sell is read as positive
+    QCOMPARE(parsed.rows.at(1).line, 3);
+    QCOMPARE(parsed.rows.at(2).kind, Data::AssetOperationKind::Price);
+    QCOMPARE(parsed.rows.at(2).unitPrice, 120.0);
+    QVERIFY(parsed.rows.at(2).error.isEmpty());
+    QVERIFY(!parsed.rows.at(3).error.isEmpty()); // "don" is not an operation
+
+    // A header in another order, with a tab (rows pasted from a spreadsheet)
+    // and a column that is not read.
+    parsed = parse(QStringLiteral("Op\u00E9ration\tQuantit\u00E9\tNom\tDate\tPrix unitaire (\u20AC)\tFrais\tCommentaire\tCat\u00E9gorie\n"
+                                  "Achat\t3\tAir Liquide\t2023-05-02\t150,20\t2,5\tx\tStocks\n"));
+    QVERIFY2(parsed.error.isEmpty(), qPrintable(parsed.error));
+    QVERIFY(parsed.hasHeader);
+    QCOMPARE(parsed.rows.size(), qsizetype(1));
+    QCOMPARE(parsed.rows.at(0).assetName, QStringLiteral("Air Liquide"));
+    QCOMPARE(parsed.rows.at(0).date, QDate(2023, 5, 2));
+    QCOMPARE(parsed.rows.at(0).unitPrice, 150.2);
+    QCOMPARE(parsed.rows.at(0).fees, 2.5);
+    QCOMPARE(parsed.rows.at(0).category, QStringLiteral("Stocks"));
+    QVERIFY(parsed.rows.at(0).error.isEmpty());
+
+    // Commas and quotes.
+    parsed = parse(QStringLiteral("2024-01-02,\"Fund A, B\",buy,1.5,\"1,000.50\",0\n"));
+    QVERIFY2(parsed.error.isEmpty(), qPrintable(parsed.error));
+    QCOMPARE(parsed.rows.at(0).assetName, QStringLiteral("Fund A, B"));
+    QCOMPARE(parsed.rows.at(0).unitPrice, 1000.5);
+
+    // A header with no date column; an empty text.
+    QVERIFY(!parse(QStringLiteral("Nom;Op\u00E9ration;Prix\nX;achat;1\n")).error.isEmpty());
+    QVERIFY(!parse(QStringLiteral("  \n\n")).error.isEmpty());
+
+    // plan(): the new assets, the sells of too many units, the price twice
+    // on the same date, and a new asset with no buy.
+    parsed = parse(QStringLiteral("2024-01-02;A;achat;1;10\n"
+                                  "2024-01-03;A;vente;2;10\n"
+                                  "2024-01-04;A;cours;;11\n"
+                                  "2024-01-04;A;cours;;12\n"
+                                  "2024-01-05;B;cours;;5\n"));
+    const Plan p = plan(parsed, {});
+    QCOMPARE(p.newAssets, QStringList{QStringLiteral("A")});
+    QCOMPARE(p.rows.at(0).status, Status::New);
+    QVERIFY(p.rows.at(0).newAsset);
+    QCOMPARE(p.rows.at(1).status, Status::Error);
+    QCOMPARE(p.rows.at(2).status, Status::New);
+    QCOMPARE(p.rows.at(3).status, Status::Error);
+    QCOMPARE(p.rows.at(4).status, Status::Error);
+    QCOMPARE(p.newCount, 2);
+    QCOMPARE(p.errorCount, 3);
+}
+
+void DbWriteTest::assetHistoryIsImported()
+{
+    Database& db = Database::instance();
+    const int checking = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QString(),
+                                       QStringLiteral("EUR"), QString());
+    const int pea = db.addAccount(QStringLiteral("My PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"),
+                                  QString(), Data::AccountKind::Investment);
+    QVERIFY(checking >= 0 && pea >= 0);
+
+    const QVector<Data::AssetCategory> categories = db.loadAssetCategories();
+    if (std::none_of(categories.cbegin(), categories.cend(),
+                     [](const Data::AssetCategory& c) { return c.name == QLatin1String("Stocks"); })) {
+        QVERIFY(db.addAssetCategory(QStringLiteral("Stocks")) >= 0);
+    }
+
+    InvestmentsController controller;
+    QVERIFY2(controller.addAsset(QStringLiteral("ETF World"), QStringLiteral("2024-01-10"), QStringLiteral("2"),
+                                 QStringLiteral("100"), QString(), QString()),
+             qPrintable(controller.error()));
+
+    const QString history = QStringLiteral("Date;Actif;Op\u00E9ration;Quantit\u00E9;Prix;Frais;Cat\u00E9gorie\n"
+                                           "10/01/2024;etf world;Achat;2;100;0\n" // already in the account
+                                           "15/02/2024;ETF World;Achat;1;105;1\n"
+                                           "01/03/2024;Air Liquide;Achat;3;150;2;stocks\n"
+                                           "05/03/2024;ETF World;Vente;2;110;1\n"
+                                           "31/03/2024;Air Liquide;Cours;;160\n");
+    QVariantMap preview = controller.previewHistory(history);
+    QVERIFY2(preview.value(QStringLiteral("error")).toString().isEmpty(),
+             qPrintable(preview.value(QStringLiteral("error")).toString()));
+    QCOMPARE(preview.value(QStringLiteral("newCount")).toInt(), 4);
+    QCOMPARE(preview.value(QStringLiteral("duplicateCount")).toInt(), 1);
+    QCOMPARE(preview.value(QStringLiteral("errorCount")).toInt(), 0);
+    QCOMPARE(preview.value(QStringLiteral("newAssets")).toStringList(), QStringList{QStringLiteral("Air Liquide")});
+    const QVariantList rows = preview.value(QStringLiteral("rows")).toList();
+    QCOMPARE(rows.size(), qsizetype(5));
+    QCOMPARE(rows.at(0).toMap().value(QStringLiteral("status")).toString(), QStringLiteral("duplicate"));
+    QVERIFY(rows.at(2).toMap().value(QStringLiteral("newAsset")).toBool());
+
+    QVERIFY2(controller.importHistory(history), qPrintable(controller.error()));
+    QVERIFY(controller.importResult().contains(QStringLiteral("4")));
+    const QVector<Data::InvestmentAsset> assets = db.loadInvestmentAssets(pea);
+    QCOMPARE(assets.size(), qsizetype(2));
+    QCOMPARE(assets.at(0).operations.size(), qsizetype(3)); // the first buy, a buy, a sell
+    QCOMPARE(assets.at(1).name, QStringLiteral("Air Liquide"));
+    // The category takes the name of the list ("Stocks", a default category).
+    QCOMPARE(assets.at(1).category, QStringLiteral("Stocks"));
+    QCOMPARE(assets.at(1).operations.size(), qsizetype(2));
+
+    // A second import of the same text adds nothing.
+    preview = controller.previewHistory(history);
+    QCOMPARE(preview.value(QStringLiteral("newCount")).toInt(), 0);
+    QCOMPARE(preview.value(QStringLiteral("duplicateCount")).toInt(), 5);
+    QVERIFY(!controller.importHistory(history));
+    QCOMPARE(db.loadInvestmentAssets(pea).at(0).operations.size(), qsizetype(3));
+
+    // A text with an error is refused, and nothing is written.
+    QVERIFY(!controller.importHistory(QStringLiteral("2024-04-01;ETF World;achat;1;100\n"
+                                                     "2024-04-02;ETF World;vente;50;100\n")));
+    QVERIFY(controller.error().startsWith(QStringLiteral("Could not import the history")));
+    QCOMPARE(db.loadInvestmentAssets(pea).at(0).operations.size(), qsizetype(3));
+
+    // The database checks again: a sell of too many units, a current
+    // account, all or nothing.
+    Database::ImportedAssetOperation sell;
+    sell.assetName = QStringLiteral("ETF World");
+    sell.operation.kind = Data::AssetOperationKind::Sell;
+    sell.operation.date = QDate(2024, 4, 1);
+    sell.operation.quantity = 10;
+    sell.operation.unitPrice = 100;
+    Database::ImportedAssetOperation buy = sell;
+    buy.assetName = QStringLiteral("New fund");
+    buy.operation.kind = Data::AssetOperationKind::Buy;
+    QVERIFY(!db.importAssetOperations(pea, {buy, sell}));
+    QCOMPARE(db.loadInvestmentAssets(pea).size(), qsizetype(2));
+    QVERIFY(!db.importAssetOperations(checking, {buy}));
+    int created = -1;
+    QVERIFY2(db.importAssetOperations(pea, {buy}, &created), qPrintable(db.lastError()));
+    QCOMPARE(created, 1);
+    QCOMPARE(db.loadInvestmentAssets(pea).size(), qsizetype(3));
 }
 
 void DbWriteTest::accountKindIsSavedAndChecked()

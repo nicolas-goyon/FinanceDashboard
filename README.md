@@ -4,11 +4,13 @@ A desktop finance analytics application built with **C++17**, **Qt Quick / QML**
 Graphs**. It's a personal finance dashboard: import bank statements, categorize transactions,
 track accounts and see net worth, cash flow, savings, and investment trends over time. For an
 investment account, enter the buys, the sells and the prices of its assets, each in a category
-(ETF, stocks, crypto, metals, or your own), then follow the value against the money invested,
-the allocation and the performance of each month on their own pages, with filters (account,
-category, period). **Explore the markets** browses stocks, ETFs, funds, indices and crypto from
-Yahoo Finance: lists, search on every market, filters, the price history of each asset, a list
-of the assets that you follow, and a link to the page of each asset on Yahoo Finance. Each account has a
+(ETF, stocks, crypto, metals, or your own), one at a time or all your history at once ("Import the
+history": open a CSV file, see the preview, then import). Then follow the value against the money
+invested, the allocation and the performance of each month on their own pages, with filters
+(account, category, period). **Explore the markets** browses stocks, ETFs, funds, indices and
+crypto from Yahoo Finance: lists, search on every market, filters, the price history of each
+asset, a list of the assets that you follow, and a link to the page of each asset on Yahoo
+Finance. Each account has a
 kind (current account, investment or savings) that decides how the app handles it. Its type
 (CCP, PEA…) and its category are free labels. All data stays local in a SQLite file, with no
 bank connectivity.
@@ -105,6 +107,29 @@ update by hand, and the Updates page gives the steps: with the portable ZIP, ext
 over the old folder (your data is not in it); with the `.deb`,
 `sudo apt install ./finance-dashboard_<version>_amd64.deb`; with the `.tar.gz`, extract it over
 the old folder.
+
+### Import the history of an investment account
+
+On the **Investments** page, **Import the history** adds many buys, sells and prices at once.
+Open a CSV file (save it as CSV from your spreadsheet). Put one operation on each line:
+
+```
+date;asset;operation;quantity;unit price;fees;category
+2024-03-15;ETF World;buy;2,5;101,20;1,99;ETF
+2024-06-02;ETF World;sell;1;110;1,99
+2024-06-30;ETF World;price;;112,40
+```
+
+- The operation is `buy` (`achat`), `sell` (`vente`) or `price` (`cours`, a price update).
+- The fees and the category are optional. The app reads the category for a new asset only.
+- A tab, a semicolon or a comma separates the columns.
+- A date is `2024-03-15` or `15/03/2024`. A number can be `1 234,56`, `1.234,56` or `1,234.56`.
+- A first line with column names (French or English, for example `Date`, `Actif`, `Opération`,
+  `Quantité`, `Prix`, `Frais`) can give another order. The app does not read the other columns.
+
+The preview shows each line: new, already in the account, or an error. A second import of the
+same file adds nothing. Import stays off while a line has an error. A name that the account does
+not have creates a new asset. The app writes all the lines, or none.
 
 ---
 
@@ -204,7 +229,7 @@ ctest --test-dir build -C Release --output-on-failure
 import, saved to a temporary database), `db_migration_test` (the schema upgrades),
 `db_write_test` (the writes of the table classes, the renames, the default data and its resets, the mock data,
 the balance history, the currency of an account, the checked database results, the amounts
-rounded to the cent, the account tags and the investment assets), `db_copy_test`
+rounded to the cent, the account tags, the investment assets and the import of their history), `db_copy_test`
 (the copy of the prod database in the Test app), `update_test` (the versions, the update check and
 the installation, with a local test server instead of GitHub, and the QML engine that reads no
 file from the network) and `calc_test` (the calculations behind the texts and charts of the pages,

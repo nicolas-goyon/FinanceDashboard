@@ -394,6 +394,18 @@ when it closes.
 - The first buy creates the asset (`addInvestmentAsset()`, one SQL transaction). The removal of
   an asset or an account removes its operations.
 - The dividends are not operations: they arrive on another account as a transaction.
+- "Import the history" (Investments page, `AssetHistoryImportDialog`) adds many operations in one
+  step from a CSV file (maintainer choice: a file in a simple format, no paste field). `AssetHistoryImport`
+  (`src/import/`, Qt Core only) reads the text. Each line has a date, an asset, an operation
+  (buy, sell or price), a quantity, a unit price, and optional fees and category. A tab, a
+  semicolon or a comma separates the columns. A first line with column names (French or English)
+  can give another order. `AssetHistoryImport::plan()` compares the rows with the assets of the
+  account. It finds the new assets, the rows that the account already has, and the sells of more
+  units than the asset has. A second import of the same file adds nothing. The dialog shows this
+  preview, and Import stays off while a line has an error. `Database::importAssetOperations()`
+  checks the rows again and writes them in one SQL transaction, all or nothing. A row with an
+  unknown asset name creates the asset. Its category goes into the list of asset categories when
+  the list does not have it.
 - The Investments page (`InvestmentsController`) shows one investment account at a time. The
   page gives the numbers as the user types them. `InvestmentsController::parseNumber()` reads
   "," and "." as the decimal separator and ignores the spaces. The numbers that it shows in a
@@ -728,7 +740,7 @@ reason.
 | Categories, accounts, account types | `src/controllers/dataentry/CategoryController.h`, `AccountController.h` |
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
-| Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `src/controllers/investments/InvestmentsController.h`, `qml/pages/InvestmentsPage.qml` |
+| Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `src/controllers/investments/InvestmentsController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
 | Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
