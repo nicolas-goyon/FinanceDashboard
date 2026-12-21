@@ -11,8 +11,8 @@
 // ── AssetHistoryImport ───────────────────────────────────────────────────────
 //
 // The bulk import of the history of an investment account: many buys, sells
-// and price updates in one step, from a CSV file or from rows pasted from a
-// spreadsheet. Qt Core only: InvestmentsController shows the preview, and
+// and price updates in one step, from a CSV file (a spreadsheet saved as
+// CSV). Qt Core only: InvestmentsController shows the preview, and
 // Database::importAssetOperations() saves the accepted rows.
 //
 // The text: one operation on each line, the columns separated by a tab, a

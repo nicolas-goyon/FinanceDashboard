@@ -985,8 +985,8 @@
             <translation>Tous les fichiers (*)</translation>
         </message>
         <message>
-            <source>One operation per line: date; asset; operation; quantity; unit price; fees (optional); category (optional, for a new asset). Operation: buy (achat), sell (vente) or price (cours). Paste rows from a spreadsheet or open a CSV file. A first line with column names can give another order.</source>
-            <translation>Une opération par ligne : date ; actif ; opération ; quantité ; prix unitaire ; frais (facultatif) ; catégorie (facultatif, pour un nouvel actif). Opération : achat (buy), vente (sell) ou cours (price). Collez des lignes d'un tableur ou ouvrez un fichier CSV. Une première ligne avec les noms des colonnes permet un autre ordre.</translation>
+            <source>One operation per line: date; asset; operation; quantity; unit price; fees (optional); category (optional, for a new asset). Operation: buy (achat), sell (vente) or price (cours). Save the file as CSV from your spreadsheet. A first line with column names can give another order.</source>
+            <translation>Une opération par ligne : date ; actif ; opération ; quantité ; prix unitaire ; frais (facultatif) ; catégorie (facultatif, pour un nouvel actif). Opération : achat (buy), vente (sell) ou cours (price). Enregistrez le fichier en CSV depuis votre tableur. Une première ligne avec les noms des colonnes permet un autre ordre.</translation>
         </message>
         <message>
             <source>Example:</source>
@@ -997,12 +997,8 @@
             <translation>Ouvrir un fichier…</translation>
         </message>
         <message>
-            <source>Clear</source>
-            <translation>Effacer</translation>
-        </message>
-        <message>
-            <source>Paste the lines here</source>
-            <translation>Collez les lignes ici</translation>
+            <source>No file opened</source>
+            <translation>Aucun fichier ouvert</translation>
         </message>
         <message numerus="yes">
             <source>%n new</source>

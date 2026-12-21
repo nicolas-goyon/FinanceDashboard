@@ -8,9 +8,9 @@ import FinanceDashboard
 
 // ── AssetHistoryImportDialog ─────────────────────────────────────────────────
 // "Import the history" of the Investments page: many buys, sells and price
-// updates of the selected investment account in one step. The user pastes
-// rows copied from a spreadsheet, or opens a CSV file (its text comes into
-// the same field). The preview (InvestmentsController.previewHistory(), the
+// updates of the selected investment account in one step, from a CSV file
+// (maintainer choice, 2026-12-18: a file in a simple fixed format, no paste
+// field). The preview (InvestmentsController.previewHistory(), the
 // format is in src/import/AssetHistoryImport.h) shows each line: new, already
 // in the account (not added again), or an error. Import is off while a line
 // has an error, and saves the new lines in one SQL transaction
@@ -26,32 +26,29 @@ FormDialog {
     preferredWidth: 860
 
     property string message: ""
+    // The text and the name of the opened file ("" before a file is opened).
+    property string fileText: ""
+    property string fileName: ""
     property var preview: ({ error: "", rows: [], newCount: 0, duplicateCount: 0, errorCount: 0, newAssets: [] })
 
     readonly property int newCount: root.preview.newCount
     readonly property int errorCount: root.preview.errorCount
     saveText: root.newCount > 0 ? qsTr("Import %n operation(s)", "", root.newCount) : qsTr("Import")
-    saveEnabled: historyText.text.trim().length > 0 && root.preview.error.length === 0
+    saveEnabled: root.fileText.trim().length > 0 && root.preview.error.length === 0
                  && root.errorCount === 0 && root.newCount > 0
 
     function openNew() {
         message = ""
-        historyText.text = ""
+        root.fileText = ""
+        root.fileName = ""
         root.refresh()
         open()
     }
 
     function refresh() {
-        root.preview = historyText.text.trim().length > 0
-            ? root.investments.previewHistory(historyText.text)
+        root.preview = root.fileText.trim().length > 0
+            ? root.investments.previewHistory(root.fileText)
             : { error: "", rows: [], newCount: 0, duplicateCount: 0, errorCount: 0, newAssets: [] }
-    }
-
-    // The preview follows the text, after a short pause in the typing.
-    Timer {
-        id: previewTimer
-        interval: 300
-        onTriggered: root.refresh()
     }
 
     FileDialog {
@@ -63,9 +60,14 @@ FormDialog {
             var text = root.investments.readHistoryFile(fileDialog.selectedFile)
             root.message = root.investments.error
             if (root.message.length === 0) {
-                historyText.text = text
-                root.refresh()
+                root.fileText = text
+                var path = fileDialog.selectedFile.toString()
+                root.fileName = decodeURIComponent(path.substring(path.lastIndexOf("/") + 1))
+            } else {
+                root.fileText = ""
+                root.fileName = ""
             }
+            root.refresh()
         }
     }
 
@@ -74,8 +76,8 @@ FormDialog {
         wrapMode: Text.WordWrap
         textFormat: Text.PlainText
         text: qsTr("One operation per line: date; asset; operation; quantity; unit price; fees (optional); category "
-            + "(optional, for a new asset). Operation: buy (achat), sell (vente) or price (cours). Paste rows from a "
-            + "spreadsheet or open a CSV file. A first line with column names can give another order.")
+            + "(optional, for a new asset). Operation: buy (achat), sell (vente) or price (cours). Save the file as CSV "
+            + "from your spreadsheet. A first line with column names can give another order.")
         font.pixelSize: 13
         color: Theme.overlay0
     }
@@ -97,37 +99,12 @@ FormDialog {
             variant: "neutral"
             onClicked: fileDialog.open()
         }
-        GhostButton {
-            visible: historyText.text.length > 0
-            text: qsTr("Clear")
-            onClicked: {
-                historyText.text = ""
-                root.message = ""
-                root.refresh()
-            }
-        }
-        Item { Layout.fillWidth: true }
-    }
-
-    ScrollView {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 140
-        clip: true
-        TextArea {
-            id: historyText
-            objectName: "historyText"
-            placeholderText: qsTr("Paste the lines here")
-            wrapMode: TextEdit.NoWrap
-            color: Theme.text
-            placeholderTextColor: Theme.overlay0
-            font.family: "monospace"
+        Text {
+            Layout.fillWidth: true
+            text: root.fileName.length > 0 ? root.fileName : qsTr("No file opened")
+            elide: Text.ElideMiddle
             font.pixelSize: 13
-            background: Rectangle {
-                color: Theme.inputBg
-                radius: 4
-                border.color: historyText.activeFocus ? Theme.blue : Theme.surface0
-            }
-            onTextChanged: previewTimer.restart()
+            color: root.fileName.length > 0 ? Theme.text : Theme.overlay0
         }
     }
 
@@ -235,8 +212,7 @@ FormDialog {
     }
 
     onSaveClicked: {
-        previewTimer.stop()
-        if (root.investments.importHistory(historyText.text)) {
+        if (root.investments.importHistory(root.fileText)) {
             root.imported(root.investments.importResult)
             close()
         } else {

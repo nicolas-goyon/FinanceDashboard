@@ -383,7 +383,7 @@ when it closes.
   an asset or an account removes its operations.
 - The dividends are not operations: they arrive on another account as a transaction.
 - "Import the history" (Investments page, `AssetHistoryImportDialog`) adds many operations in one
-  step: rows pasted from a spreadsheet, or the text of a CSV file. `AssetHistoryImport`
+  step from a CSV file (maintainer choice: a file in a simple format, no paste field). `AssetHistoryImport`
   (`src/import/`, Qt Core only) reads the text. Each line has a date, an asset, an operation
   (buy, sell or price), a quantity, a unit price, and optional fees and category. A tab, a
   semicolon or a comma separates the columns. A first line with column names (French or English)

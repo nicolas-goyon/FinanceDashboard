@@ -5,7 +5,7 @@ Graphs**. It's a personal finance dashboard: import bank statements, categorize 
 track accounts and see net worth, cash flow, savings, and investment trends over time. For an
 investment account, enter the buys, the sells and the prices of its assets, each in a category
 (ETF, stocks, crypto, metals, or your own), one at a time or all your history at once ("Import the
-history": paste rows from a spreadsheet or open a CSV file, see the preview, then import). Each account has a
+history": open a CSV file, see the preview, then import). Each account has a
 kind (current account, investment or savings) that decides how the app handles it. Its type
 (CCP, PEA…) and its category are free labels. All data stays local in a SQLite file, with no
 bank connectivity.
@@ -92,7 +92,7 @@ the old folder.
 ### Import the history of an investment account
 
 On the **Investments** page, **Import the history** adds many buys, sells and prices at once.
-Paste rows from a spreadsheet, or open a CSV file. Put one operation on each line:
+Open a CSV file (save it as CSV from your spreadsheet). Put one operation on each line:
 
 ```
 date;asset;operation;quantity;unit price;fees;category
