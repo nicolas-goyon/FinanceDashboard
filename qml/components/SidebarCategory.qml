@@ -67,8 +67,10 @@ Rectangle {
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 20
-                anchors.rightMargin: 12
+                // The width of the label of before the pill: wider margins
+                // put a long label on a third line (tst_sidebar.qml).
+                anchors.leftMargin: 16
+                anchors.rightMargin: 4
                 spacing: 4
 
                 MouseArea {
