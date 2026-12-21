@@ -6,13 +6,15 @@ import QtQuick.Controls
 // and the number filters of the market explorer.
 TextField {
     id: field
-    placeholderTextColor: Theme.surface1
+    placeholderTextColor: Theme.overlay0
     color: Theme.text
     font.pixelSize: 14
-    implicitHeight: 34
+    implicitHeight: Theme.controlHeight
+    leftPadding: 10
+    rightPadding: 10
     background: Rectangle {
         color: Theme.inputBg
-        radius: 4
-        border.color: field.activeFocus ? Theme.blue : Theme.surface0
+        radius: Theme.radiusControl
+        border.color: field.activeFocus ? Theme.blue : Theme.surface1
     }
 }

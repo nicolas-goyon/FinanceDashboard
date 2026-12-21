@@ -248,6 +248,7 @@ Item {
                         min: 0
                         max: controller.chartMax
                         labelFormat: "%.0f"
+                        labelDelegate: Component { MoneyAxisLabel {} }
                     }
 
                     LineSeries {
@@ -294,8 +295,8 @@ Item {
                             inputMethodHints: Qt.ImhFormattedNumbersOnly
                             background: Rectangle {
                                 color: Theme.inputBg
-                                radius: 4
-                                border.color: rateField.activeFocus ? Theme.blue : Theme.surface0
+                                radius: Theme.radiusControl
+                                border.color: rateField.activeFocus ? Theme.blue : Theme.surface1
                             }
                             onEditingFinished: {
                                 var v = page.parseNumber(text)

@@ -67,7 +67,7 @@ Item {
                         spacing: 12
 
                         Text { text: qsTr("Channel"); font.pixelSize: 14; color: Theme.subtext0 }
-                        ComboBox {
+                        SelectBox {
                             id: channelBox
                             visible: UpdateController.testApp
                             Layout.preferredWidth: 300

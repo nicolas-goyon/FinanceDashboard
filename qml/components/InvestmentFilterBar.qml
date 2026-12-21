@@ -34,14 +34,14 @@ Flow {
         return 0
     }
 
-    ComboBox {
+    SelectBox {
         visible: root.controller.accountNames.length > 1
         width: 220
         model: root.controller.accountNames
         currentIndex: root.controller.accountIndex
         onActivated: root.controller.accountIndex = currentIndex
     }
-    ComboBox {
+    SelectBox {
         visible: root.controller.categoryOptions.length > 2
         width: 200
         model: root.controller.categoryOptions

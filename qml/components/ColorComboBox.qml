@@ -112,10 +112,13 @@ ComboBox {
         readonly property color itemColor: delegate.model.color ? delegate.model.color : control.emptyColor
         readonly property color itemTextColor: control.readableTextColor(itemColor)
 
-        width: control.width
+        // The width of the list of the popup (AddOptionPopup: at least
+        // 180 px, with a padding).
+        width: ListView.view ? ListView.view.width : control.width
         highlighted: control.highlightedIndex === index
 
         background: Rectangle {
+            radius: Theme.radiusControl - 2
             color: delegate.itemColor
             opacity: delegate.highlighted ? 1.0 : 0.85
         }
@@ -191,7 +194,7 @@ ComboBox {
     }
 
     background: Rectangle {
-        radius: 4
+        radius: Theme.radiusControl
         color: control.currentColor
         border.color: Theme.surface0
     }

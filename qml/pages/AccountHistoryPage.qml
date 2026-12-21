@@ -307,7 +307,7 @@ Item {
                 title: page.account !== null ? qsTr("Account Details — %1").arg(page.account.name) : qsTr("Account Details")
                 onBackClicked: page.closeRequested()
 
-                ComboBox {
+                SelectBox {
                     width: 240
                     model: AccountController.accounts
                     textRole: "name"
@@ -499,6 +499,7 @@ Item {
                             min: page.balanceAxisMin
                             max: page.balanceAxisMax
                             labelFormat: "%.0f"
+                            labelDelegate: Component { MoneyAxisLabel {} }
                         }
 
                         LineSeries {

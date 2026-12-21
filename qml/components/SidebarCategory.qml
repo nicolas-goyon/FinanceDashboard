@@ -29,6 +29,10 @@ Rectangle {
     property string currentActionId: ""
     property bool expanded: false
 
+    // The category page itself is on screen (not one of its actions).
+    readonly property bool headerActive: root.current
+        && !root.actions.some(action => action.id === root.currentActionId)
+
     signal selected()
     signal expandToggled()
     signal actionTriggered(string actionId)
@@ -49,19 +53,22 @@ Rectangle {
             Layout.fillWidth: true
             // 40 px for one line, higher for a label on two lines.
             Layout.preferredHeight: Math.max(40, categoryText.implicitHeight + 16)
-            color: root.current ? Theme.selectedBg : (labelArea.containsMouse ? Theme.surfaceHover : "transparent")
+            color: "transparent"
 
+            // v0.3.3 redesign: a rounded pill inside the row, filled for the
+            // page on screen (the category page itself, not one of its
+            // actions) and grey under the mouse.
             Rectangle {
-                visible: root.current
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-                width: 3
-                color: Theme.blue
+                anchors { fill: parent; leftMargin: 8; rightMargin: 8; topMargin: 2; bottomMargin: 2 }
+                radius: Theme.radiusControl
+                color: root.headerActive ? Theme.selectedBg
+                     : (labelArea.containsMouse || arrowArea.containsMouse ? Theme.surfaceHover : "transparent")
             }
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 4
+                anchors.leftMargin: 20
+                anchors.rightMargin: 12
                 spacing: 4
 
                 MouseArea {
@@ -78,7 +85,7 @@ Rectangle {
                         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
                         text: root.categoryLabel
                         color: root.current ? Theme.blue : Theme.text
-                        font { pixelSize: 15; bold: root.current }
+                        font { pixelSize: 15; weight: root.current ? Font.DemiBold : Font.Normal }
                         wrapMode: Text.WordWrap
                         maximumLineCount: 2
                         elide: Text.ElideRight
@@ -94,14 +101,15 @@ Rectangle {
                     Layout.preferredWidth: 28
                     Layout.fillHeight: true
                     visible: root.actions.length > 0
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.expandToggled()
 
-                    Text {
+                    Chevron {
                         anchors.centerIn: parent
-                        text: root.expanded ? "▾" : "▸" // ▾ / ▸
                         color: Theme.overlay0
-                        font.pixelSize: 15
+                        rotation: root.expanded ? 0 : -90
+                        Behavior on rotation { NumberAnimation { duration: 120 } }
                     }
                 }
             }
@@ -126,32 +134,32 @@ Rectangle {
                     width: actionsColumn.width
                     // 30 px for one line, higher for a label on two lines.
                     height: Math.max(30, actionText.implicitHeight + 10)
-                    color: actionRow.isActive ? Theme.selectedBg : (actionMouse.containsMouse ? Theme.surfaceHover : "transparent")
+                    color: "transparent"
 
-                    // The thin line the actions hang from.
+                    // The thin line the actions hang from, then the pill of
+                    // the action (filled for the page on screen).
                     Rectangle {
-                        anchors { left: parent.left; leftMargin: 24; top: parent.top; bottom: parent.bottom }
+                        anchors { left: parent.left; leftMargin: 26; top: parent.top; bottom: parent.bottom }
                         width: 1
                         color: Theme.surface0
                     }
-
                     Rectangle {
-                        visible: actionRow.isActive
-                        anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-                        width: 3
-                        color: Theme.blue
+                        anchors { fill: parent; leftMargin: 34; rightMargin: 8; topMargin: 1; bottomMargin: 1 }
+                        radius: Theme.radiusControl - 2
+                        color: actionRow.isActive ? Theme.selectedBg
+                             : (actionMouse.containsMouse ? Theme.surfaceHover : "transparent")
                     }
 
                     Text {
                         id: actionText
                         objectName: "sidebarActionText"
                         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-                        anchors.leftMargin: 36
-                        anchors.rightMargin: 8
+                        anchors.leftMargin: 44
+                        anchors.rightMargin: 14
                         text: actionRow.modelData.label
                         color: actionRow.isActive ? Theme.blue : Theme.subtext0
                         font.pixelSize: 14
-                        font.bold: actionRow.isActive
+                        font.weight: actionRow.isActive ? Font.DemiBold : Font.Normal
                         wrapMode: Text.WordWrap
                         maximumLineCount: 2
                         elide: Text.ElideRight

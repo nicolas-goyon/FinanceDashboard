@@ -3,7 +3,7 @@ import QtTest
 import FinanceDashboard
 
 // Theme (Settings → Theme): two palettes, dark (the default) and light, both
-// new in v0.3.3. Theme.adapt() shows a Catppuccin Mocha colour of the data
+// new in v0.3.3 (redesigned later in v0.3.3). Theme.adapt() shows a Catppuccin Mocha colour of the data
 // (categories, KPI values from C++) as its twin of the current palette, and
 // leaves any other colour as it is.
 TestCase {
@@ -25,15 +25,15 @@ TestCase {
 
     function test_dark_is_the_default() {
         compare(Theme.dark, true)
-        compare(String(Theme.text), "#eef2f6")
-        compare(String(Theme.base), "#1f2630")
+        compare(String(Theme.text), "#eceff4")
+        compare(String(Theme.base), "#171b23")
     }
 
     function test_light_palette() {
         Theme.dark = false
-        compare(String(Theme.text), "#111820")
+        compare(String(Theme.text), "#0e1420")
         compare(String(Theme.base), "#ffffff")
-        compare(String(Theme.green), "#0f7a47")
+        compare(String(Theme.green), "#0b7f49")
     }
 
     // The complaint of v0.3.2: the planes and the borders were hard to tell
@@ -56,14 +56,14 @@ TestCase {
     }
 
     function test_adapt_in_dark() {
-        compare(Theme.adapt("#a6e3a1"), "#3fcf8e") // Mocha green → dark green
+        compare(Theme.adapt("#a6e3a1"), "#3dd68c") // Mocha green → dark green
         compare(Theme.adapt("#f5e0dc"), "#f5e0dc") // rosewater keeps its hue
     }
 
     function test_adapt_in_light() {
         Theme.dark = false
-        compare(Theme.adapt("#a6e3a1"), "#0f7a47") // Mocha green → light green
-        compare(Theme.adapt("#CDD6F4"), "#111820") // case does not matter
+        compare(Theme.adapt("#a6e3a1"), "#0b7f49") // Mocha green → light green
+        compare(Theme.adapt("#CDD6F4"), "#0e1420") // case does not matter
         compare(Theme.adapt("#123456"), "#123456") // a colour of the user
         compare(Theme.adapt(""), "")
     }

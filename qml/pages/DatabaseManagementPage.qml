@@ -384,7 +384,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 16
 
-                        ComboBox {
+                        SelectBox {
                             id: cleanupAccountBox
                             Layout.preferredWidth: 260
                             model: AccountController.accounts

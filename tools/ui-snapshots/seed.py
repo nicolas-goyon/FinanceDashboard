@@ -20,11 +20,13 @@ cats = {"Income":("#a6e3a1",["Salary","Bonus"]),"Housing":("#b4befe",["Rent","Ch
 for n,(col,subs) in cats.items():
     c.execute("insert or ignore into categories(name,color) values(?,?)",(n,col)); cid=c.lastrowid
     for s in subs: c.execute("insert or ignore into subcategories(category_id,name,color) values(?,?,?)",(cid,s,col))
-accts=[("Compte courant Banque Populaire principal","CCP","Day-to-day"),("Livret A","Livret A","Savings"),
- ("LDDS","LDDS","Urgent savings"),("PEA Boursorama","PEA","Investments"),("Assurance Vie Linxea Spirit 2","Assurance Vie","Investments")]
+# The kind (accounts.kind, schema step 12) decides how the app shows the account.
+accts=[("Compte courant Banque Populaire principal","CCP","Day-to-day","current"),("Livret A","Livret A","Savings","savings"),
+ ("LDDS","LDDS","Urgent savings","savings"),("PEA Boursorama","PEA","Investments","investment"),
+ ("Assurance Vie Linxea Spirit 2","Assurance Vie","Investments","investment")]
 ids={}
-for n,t,cat in accts:
-    c.execute("insert into accounts(name,type,category) values(?,?,?)",(n,t,cat)); ids[n]=c.lastrowid
+for n,t,cat,kind in accts:
+    c.execute("insert into accounts(name,type,category,kind) values(?,?,?,?)",(n,t,cat,kind)); ids[n]=c.lastrowid
 ccp=ids[accts[0][0]]; bal=2500.0
 d=dt.date(2025,12,1); fp=0
 spend=[("CARTE X1234 CARREFOUR MARKET PARIS 11 ROQUETTE","Groceries","Supermarket",(20,140)),
@@ -49,9 +51,10 @@ for m in range(13):
     c.execute("insert into transactions(account_id,confirmation_date,operation_date,name,debit,credit,balance_after,fingerprint) values(?,?,?,?,0,300,?,?)",(la,"%d-%02d-05"%(y,mo),"%d-%02d-05"%(y,mo),"VIR DEPUIS COMPTE COURANT",b,"fp%d"%fp))
 c.execute("insert into account_balance_checkpoints(account_id,date,balance) values(?,?,?)",(ids["LDDS"],"2026-01-01",8000))
 c.execute("insert into account_balance_checkpoints(account_id,date,balance) values(?,?,?)",(ids["LDDS"],"2026-12-01",8400))
-for acc,assets in [("PEA Boursorama",["Amundi MSCI World UCITS ETF Acc (CW8)","Air Liquide","TotalEnergies"]),("Assurance Vie Linxea Spirit 2",["Fonds euros Suravenir Rendement 2"])]:
-    for an in assets:
-        c.execute("insert into investment_assets(account_id,name) values(?,?)",(ids[acc],an)); aid=c.lastrowid
+for acc,assets in [("PEA Boursorama",[("Amundi MSCI World UCITS ETF Acc (CW8)","ETF"),("Air Liquide","Stocks"),("TotalEnergies","Stocks")]),
+                   ("Assurance Vie Linxea Spirit 2",[("Fonds euros Suravenir Rendement 2","")])]:
+    for an,acat in assets:
+        c.execute("insert into investment_assets(account_id,name,category) values(?,?,?)",(ids[acc],an,acat)); aid=c.lastrowid
         p=random.uniform(50,500)
         c.execute("insert into asset_operations(asset_id,date,kind,quantity,unit_price,fees) values(?,?,?,?,?,?)",(aid,"2026-01-10","buy",10,p,1.99))
         for mo in range(2,13):

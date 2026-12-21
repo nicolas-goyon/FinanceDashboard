@@ -40,6 +40,6 @@ Item {
             return Qt.locale().toString(date, root.displayFormat)
         }
         font.pixelSize: 12
-        color: Theme.subtext0
+        color: Theme.overlay0
     }
 }

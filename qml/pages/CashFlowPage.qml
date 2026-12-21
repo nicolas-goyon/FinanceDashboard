@@ -72,7 +72,7 @@ Item {
                 title: qsTr("Cash Flow")
 
                 Text { height: monthSelector.height; verticalAlignment: Text.AlignVCenter; text: qsTr("Month:"); font.pixelSize: 15; color: Theme.overlay0 }
-                ComboBox {
+                SelectBox {
                     id: monthSelector
                     width: 120
                     model: controller.monthLabels
@@ -118,6 +118,7 @@ Item {
                         min: 0
                         max: controller.barsMax
                         labelFormat: "%.0f"
+                        labelDelegate: Component { MoneyAxisLabel {} }
                     }
 
                     BarSeries {
@@ -164,6 +165,7 @@ Item {
                         min: 0
                         max: controller.barsMax
                         labelFormat: "%.0f"
+                        labelDelegate: Component { MoneyAxisLabel {} }
                     }
 
                     LineSeries {
@@ -269,6 +271,7 @@ Item {
                         min: 0
                         max: controller.stackedMax
                         labelFormat: "%.0f"
+                        labelDelegate: Component { MoneyAxisLabel {} }
                     }
 
                     // BarSets are static: a Repeater cannot fill a BarSeries, and the

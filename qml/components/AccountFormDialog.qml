@@ -125,7 +125,7 @@ FormDialog {
         spacing: 10
         Text { Layout.preferredWidth: 70; text: qsTr("Kind"); font.pixelSize: 15; color: Theme.overlay0 }
         // A fixed list: no "＋ New…" row (see ARCHITECTURE.MD § Drop-down lists).
-        ComboBox {
+        SelectBox {
             id: accKindBox
             Layout.fillWidth: true
             model: accountDialog.kindOptions
@@ -189,7 +189,7 @@ FormDialog {
     RowLayout {
         spacing: 10
         Text { Layout.preferredWidth: 70; text: qsTr("Currency"); font.pixelSize: 15; color: Theme.overlay0 }
-        ComboBox {
+        SelectBox {
             id: accCurrencyBox
             Layout.preferredWidth: 140
             model: accountDialog.currencyOptions

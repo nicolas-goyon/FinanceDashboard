@@ -6,9 +6,8 @@ import QtQuick.Layouts
 // One "label + TextField" row, styled identically everywhere a dialog needs
 // free-text input (Categories/Subcategories, Accounts, Account Types &
 // Categories, the Projects new-project dialog, the add-hash dialog). The
-// TextField recipe (bg #11111b, border #313244 / focus #89b4fa) was already
-// 100% consistent across every dialog before this was extracted — this just
-// removes the copy-paste.
+// TextField recipe (input background, strong border, accent border on focus,
+// Theme.radiusControl, Theme.controlHeight) is the one of every field.
 RowLayout {
     id: root
     spacing: 10
@@ -28,13 +27,16 @@ RowLayout {
     TextField {
         id: field
         Layout.fillWidth: true
-        placeholderTextColor: Theme.surface1
+        placeholderTextColor: Theme.overlay0
         color: Theme.text
-        font.pixelSize: 15
+        font.pixelSize: 14
+        implicitHeight: Theme.controlHeight
+        leftPadding: 10
+        rightPadding: 10
         background: Rectangle {
             color: Theme.inputBg
-            radius: 4
-            border.color: field.activeFocus ? Theme.blue : Theme.surface0
+            radius: Theme.radiusControl
+            border.color: field.activeFocus ? Theme.blue : Theme.surface1
         }
     }
 }

@@ -54,7 +54,7 @@ GridLayout {
         Rectangle {
             visible: root.showBack
             Layout.alignment: Qt.AlignTop
-            width: 26; height: 26; radius: 4
+            Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: Theme.radiusControl
             color: backHover.hovered ? Theme.surfaceHover : "transparent"
             Text {
                 anchors.centerIn: parent
@@ -71,8 +71,8 @@ GridLayout {
             Layout.fillWidth: true
             text: root.title
             wrapMode: Text.WordWrap
-            font.pixelSize: 23
-            font.bold: true
+            font.pixelSize: 24
+            font.weight: Font.DemiBold
             color: Theme.text
         }
 
@@ -87,7 +87,11 @@ GridLayout {
     Flow {
         id: trailingRow
         objectName: "pageHeaderTrailing"
-        visible: root.trailingWidth > 0
+        // Always visible. It was hidden when no item was visible, but the
+        // items of a hidden Flow read as not visible too: on a page that
+        // shows its buttons once its data is loaded (Investments: "Update the
+        // values", "Buy / Sell"…), the buttons never came back. Empty, it
+        // has no height and no width.
         Layout.alignment: root.stacked ? Qt.AlignLeft : (Qt.AlignRight | Qt.AlignVCenter)
         Layout.fillWidth: root.stacked
         Layout.minimumWidth: 0

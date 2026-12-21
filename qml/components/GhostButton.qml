@@ -27,8 +27,8 @@ Rectangle {
     readonly property color hoverBorderColor: root.variant === "danger" ? Theme.red : Theme.surface0
 
     implicitWidth: label.implicitWidth + root.horizontalPadding * 2
-    implicitHeight: 22
-    radius: 4
+    implicitHeight: 26
+    radius: Theme.radiusControl - 2
     color: hover.hovered ? root.hoverBg : "transparent"
     border.color: hover.hovered ? root.hoverBorderColor : Theme.surface0
 

@@ -72,7 +72,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         implicitHeight: rowContent.implicitHeight + 20
                         color: Theme.base
-                        radius: 6
+                        radius: Theme.radiusCard
                         border.color: row.modelData.ok ? Theme.surface0 : Theme.red
 
                         RowLayout {

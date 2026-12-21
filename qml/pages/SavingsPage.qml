@@ -117,6 +117,7 @@ Item {
                         min: 0
                         max: controller.balanceMax
                         labelFormat: "%.0f"
+                        labelDelegate: Component { MoneyAxisLabel {} }
                     }
 
                     // Four static lines (the four accounts with the highest
@@ -228,6 +229,7 @@ Item {
                         min: 0
                         max: controller.interestMax
                         labelFormat: "%.0f"
+                        labelDelegate: Component { MoneyAxisLabel {} }
                     }
 
                     BarSeries {

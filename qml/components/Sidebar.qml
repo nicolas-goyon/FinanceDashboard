@@ -81,13 +81,36 @@ Rectangle {
             width: flick.width - (scrollBar.visible ? scrollBar.width : 0)
             spacing: 0
 
-            Text {
+            // The brand (v0.3.3 redesign): a small accent tile and the
+            // name of the app. 28 px high, as the text it replaces with its
+            // margins: snap.py clicks the entries below at fixed points.
+            RowLayout {
                 Layout.fillWidth: true
-                Layout.margins: 16
-                Layout.bottomMargin: 4
-                text: "FINANCE DASHBOARD"
-                color: Theme.overlay0
-                font { pixelSize: 14; bold: true }
+                Layout.leftMargin: 18
+                Layout.rightMargin: 16
+                Layout.topMargin: 14
+                Layout.bottomMargin: 6
+                spacing: 10
+
+                Rectangle {
+                    implicitWidth: 26
+                    implicitHeight: 26
+                    radius: Theme.radiusControl
+                    color: Theme.accent
+                    Text {
+                        anchors.centerIn: parent
+                        text: "€"
+                        color: Theme.textOnAccent
+                        font { pixelSize: 15; bold: true }
+                    }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: "Finance Dashboard"
+                    elide: Text.ElideRight
+                    color: Theme.text
+                    font { pixelSize: 15; weight: Font.DemiBold }
+                }
             }
 
             Repeater {

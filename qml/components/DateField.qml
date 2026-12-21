@@ -58,8 +58,8 @@ RowLayout {
         font.pixelSize: 15
         background: Rectangle {
             color: Theme.inputBg
-            radius: 4
-            border.color: dateInput.activeFocus ? Theme.blue : Theme.surface0
+            radius: Theme.radiusControl
+            border.color: dateInput.activeFocus ? Theme.blue : Theme.surface1
         }
     }
 
@@ -131,7 +131,7 @@ RowLayout {
             showMonth(p ? p.year : today.getFullYear(), p ? p.month : today.getMonth())
         }
 
-        background: Rectangle { color: Theme.elevatedBg; border.color: Theme.surface1; radius: 8 }
+        background: Rectangle { color: Theme.elevatedBg; border.color: Theme.surface0; radius: Theme.radiusCard }
 
         contentItem: ColumnLayout {
             spacing: 8

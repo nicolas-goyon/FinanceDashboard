@@ -78,9 +78,9 @@ Item {
         rightPadding: 8
 
         background: Rectangle {
-            radius: 4
+            radius: Theme.radiusControl
             color: Theme.elevatedBg
-            border.color: Theme.surface1
+            border.color: Theme.surface0
         }
 
         contentItem: Column {

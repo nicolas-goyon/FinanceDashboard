@@ -23,7 +23,7 @@ Popup {
     property real preferredWidth: 380
     width: Math.min(root.preferredWidth, root.parent ? root.parent.width - 48 : root.preferredWidth)
     height: Math.min(root.implicitHeight, root.parent ? root.parent.height - 48 : root.implicitHeight)
-    padding: 20
+    padding: 24
     modal: true
 
     property string dialogTitle: ""
@@ -33,7 +33,17 @@ Popup {
 
     signal confirmed()
 
-    background: Rectangle { color: Theme.elevatedBg; border.color: Theme.surface1; radius: 8 }
+    // v0.3.3 redesign: a large radius, a thin border, a veil on the window
+    // behind the dialog (Overlay.modal), and a short fade and zoom.
+    background: Rectangle { color: Theme.elevatedBg; border.color: Theme.surface0; radius: Theme.radiusDialog }
+    Overlay.modal: Rectangle { color: Theme.scrim }
+    enter: Transition {
+        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 120 }
+        NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: 120; easing.type: Easing.OutCubic }
+    }
+    exit: Transition {
+        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 90 }
+    }
 
     contentItem: ColumnLayout {
         spacing: 14
@@ -42,8 +52,8 @@ Popup {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: root.dialogTitle
-            font.pixelSize: 19
-            font.bold: true
+            font.pixelSize: 18
+            font.weight: Font.DemiBold
             color: Theme.text
         }
         Flickable {
@@ -74,13 +84,19 @@ Popup {
                 color: Theme.subtext0
             }
         }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            implicitHeight: 1
+            color: Theme.surface0
+        }
         // Right to left: the confirm button at the right edge.
         Flow {
             Layout.fillWidth: true
             // Without it the layout keeps the Flow as wide as all its
             // buttons on one line, and nothing wraps.
             Layout.minimumWidth: 0
-            Layout.topMargin: 6
+            Layout.topMargin: 2
             layoutDirection: Qt.RightToLeft
             spacing: 8
             PillButton {

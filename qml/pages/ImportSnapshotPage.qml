@@ -267,7 +267,7 @@ Item {
                     RowLayout {
                         spacing: 10
                         Text { Layout.preferredWidth: 90; text: qsTr("Template"); font.pixelSize: 15; color: Theme.overlay0 }
-                        ComboBox {
+                        SelectBox {
                             id: templateBox
                             Layout.fillWidth: true
                             model: controller.templates
@@ -689,8 +689,8 @@ Item {
                                                 // Same recipe as FormRow.qml's TextField.
                                                 background: Rectangle {
                                                     color: Theme.inputBg
-                                                    radius: 4
-                                                    border.color: nameField.activeFocus ? Theme.blue : Theme.surface0
+                                                    radius: Theme.radiusControl
+                                                    border.color: nameField.activeFocus ? Theme.blue : Theme.surface1
                                                 }
                                                 // Auto-extracted at parse time (see
                                                 // extractTransactionName() in
@@ -1131,9 +1131,10 @@ Item {
 
         background: Rectangle {
             color: Theme.elevatedBg
-            border.color: Theme.surface1
-            radius: 8
+            border.color: Theme.surface0
+            radius: Theme.radiusDialog
         }
+        Overlay.modal: Rectangle { color: Theme.scrim }
 
         contentItem: ColumnLayout {
             spacing: 10
@@ -1241,9 +1242,10 @@ Item {
 
         background: Rectangle {
             color: Theme.elevatedBg
-            border.color: Theme.surface1
-            radius: 8
+            border.color: Theme.surface0
+            radius: Theme.radiusDialog
         }
+        Overlay.modal: Rectangle { color: Theme.scrim }
 
         contentItem: ColumnLayout {
             spacing: 10
@@ -1302,8 +1304,9 @@ Item {
         background: Rectangle {
             color: Theme.elevatedBg
             border.color: Theme.red
-            radius: 8
+            radius: Theme.radiusDialog
         }
+        Overlay.modal: Rectangle { color: Theme.scrim }
 
         contentItem: ColumnLayout {
             spacing: 12

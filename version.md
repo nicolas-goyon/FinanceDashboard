@@ -108,6 +108,16 @@ builds, source archives). Then CI opens a pull request that merges the release b
   a slice or a legend row shows its name, value and share in the centre. The 2-level pies of
   Account details get the gaps too. A long chart title is cut with an ellipsis instead of going
   past its card.
+- A redesign of the look, in the style of a finance app: a graphite dark theme and a white
+  light theme with an indigo accent (the green and the red stay for gains and losses), cards
+  with a larger radius and more room, a short card title with a muted sub-title, KPI cards with
+  a large value, rounded buttons. The drop-down lists (new component SelectBox), the text
+  fields, the check boxes and the scroll bars take the colours of the theme: before, the lists
+  were grey in the dark and in the light theme. The dialogs have a large radius, a veil on the
+  window behind them and a short fade-in. The sidebar shows the current page as a rounded pill
+  and has a small logo. The charts show short amounts on their value axis (12 k, 1,2 M),
+  rounded bars, and a soft fill under the value line of the investment charts. The actions of
+  an investment asset are in a ⋯ menu at the end of its row.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
@@ -123,7 +133,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   page header go under the title (Investments, Account types and categories, Transactions), the
   KPI cards go to a second line and their values get a smaller font (Overview, Investments,
   Savings, Projects), the table of investment assets scrolls sideways, and on Manage Accounts
-  the badges of an account and the "Add checkpoint" button stay in the card.
+  the badges of an account and the "Add checkpoint" button stay in the card. The buttons of a
+  page header that show once the data is loaded (Investments: Update the values, Buy / Sell,
+  New asset, Import the history) did not show at all: they show again.
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.
@@ -132,6 +144,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - ARCHITECTURE.MD: § Market data, the Yahoo Finance calls in § Network rule, the Investments
   sub-pages in § Investment assets, src/market/ and the new components in the directory map.
   README.md: the new pages, § Market data, market_test.
+- ARCHITECTURE.MD: SelectBox for every drop-down list (§ Drop-down lists), the sizes of Theme,
+  the window palette, the veil of the dialogs and RowActionsMenu (§ Theme rule), the
+  always-visible trailing Flow of PageHeader (§ Overflow rule), MoneyAxisLabel, the fill under
+  a value line and the sub-title of ChartCard (§ Chart style).
 
 ---
 

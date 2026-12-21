@@ -38,7 +38,12 @@ qml/components/Sidebar.qml  The sidebar (264 px): one category open at a time (t
                       entry; a long label wraps to two lines instead of being cut.
 qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
                       import review ("＋ New account…" in the target account list) use it.
-qml/components/AddOptionComboBox.qml  A ComboBox with a last row "＋ New…" (see § Drop-down lists).
+qml/components/SelectBox.qml  The drop-down list of the app: a ComboBox in the colours of Theme (see
+                      § Drop-down lists). Chevron.qml is its arrow (and the arrow of the sidebar).
+qml/components/RowActionsMenu.qml  The "⋯" button at the end of a table row: the actions of the row in a
+                      menu. MenuAction.qml is one entry of the menu.
+qml/components/MoneyAxisLabel.qml  The label of a ValueAxis of amounts: "12 k", "1,2 M".
+qml/components/AddOptionComboBox.qml  A SelectBox with a last row "＋ New…" (see § Drop-down lists).
                       AddOptionPopup.qml is its popup; ColorComboBox uses it too.
                       NewOptionDialog.qml is the dialog of the row (a name, and a colour).
 qml/components/DateField.qml  A form row for a date: a "yyyy-MM-dd" field that stays editable, and a
@@ -113,6 +118,11 @@ of an import (`SnapshotImportController`, `QtConcurrent::run`, #52):
 
 ### Drop-down lists
 
+Every drop-down list is a `SelectBox` (`qml/components/SelectBox.qml`, v0.3.3 redesign), not a
+plain `ComboBox`: a plain ComboBox of the Basic style kept its grey look in the dark and in the
+light theme. `SelectBox` draws its box, its arrow, its rows and its popup (`AddOptionPopup`) with
+the colours of Theme. Its rows show `textAt(index)`, so every kind of model works.
+
 A list of things that are simple to make (a name, and sometimes a colour) has a last row
 "＋ New…" (#237): use `AddOptionComboBox`, or `ColorComboBox` with `addText`.
 
@@ -127,7 +137,7 @@ A list of things that are simple to make (a name, and sometimes a colour) has a 
 - These lists have the row: the account type and the account category (account form); the
   category and the subcategory (each row of the import review, and the edit dialog of a
   transaction); the target account (import review, it opens the account form).
-- Keep a plain `ComboBox` for a fixed list (account kind, currency, language, update channel,
+- Keep a plain `SelectBox` for a fixed list (account kind, currency, language, update channel,
   import template, month) and for a list that selects an existing item to show or change (the account selectors
   of the Transactions, Account Details and Database Management pages).
 
@@ -552,6 +562,18 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   again itself when the theme changes.
 - A colour that must contrast with the theme (text on a swatch, ColorComboBox) picks it with
   `Theme.dark`: `Theme.crust` is the dark colour in the dark theme only.
+- The look (v0.3.3 redesign, "finance app"): a graphite dark theme and a white light theme, an
+  indigo accent that is not the green or the red of a gain or a loss, cards with a large radius
+  and a thin border. Theme.qml has the sizes too: `radiusControl` (8 px: buttons, fields,
+  lists), `radiusCard` (12 px), `radiusDialog` (16 px), `controlHeight` (36 px). Use them, not
+  a number.
+- Main.qml gives the Theme colours to the `palette` of the window. So the Qt Quick Controls of
+  the Basic style that the app does not draw itself (text fields, check boxes, scroll bars,
+  tooltips) follow the theme, in the window and in its popups.
+- A modal dialog puts a veil on the window behind it: `Overlay.modal: Rectangle { color:
+  Theme.scrim }`. `FormDialog` and `ConfirmDialog` have it, with a short fade-in.
+- The actions of a table row are in a `RowActionsMenu` ("⋯"), with a `MenuAction` (`danger:
+  true` for a removal) for each action. A row of buttons did not fit in a card at 1280 px.
 
 ## Overflow rule
 
@@ -570,7 +592,9 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
   as all its buttons on one line. `layoutDirection: Qt.RightToLeft` keeps the buttons at the
   right edge (list them from right to left).
 - `PageHeader` puts its trailing items (buttons, lists) in a `Flow`. When the title and the
-  items do not fit on one line, the items go under the title. Give a trailing item `width`,
+  items do not fit on one line, the items go under the title. The `Flow` is always visible: the
+  items of a hidden item read as not visible, so a `Flow` that was hidden while its items were
+  hidden (data not loaded yet) never came back. Give a trailing item `width`,
   not `Layout.preferredWidth`: a `Flow` does not read the `Layout` properties.
 - A row of KPI cards is a `GridLayout` whose `columns` follow the width (200 px or more for
   each card). `KpiCard` wraps its label and its sub-line, and the value gets a smaller font,
@@ -669,7 +693,15 @@ The charts are light: the data is what you see first.
   `gridVisible: false` and `subGridVisible: false` (no vertical lines). A `ValueAxis` sets
   `subGridVisible: false` and `lineVisible: false` (its horizontal grid lines stay, its axis
   line goes).
-- A line is 2 px wide, a second line (a reference: money invested, target) 1.5 px.
+- A line is 2 px wide, a second line (a reference: money invested, target) 1.5 px. The main
+  line of an investment chart (the value) is 2.5 px, with a soft fill under it: an `AreaSeries`
+  with `upperSeries` on the line, `color: Theme.blueArea` and `borderWidth: 0`, declared before
+  the lines (v0.3.3 redesign).
+- A `ValueAxis` of amounts gives its labels as short amounts: `labelFormat: "%.0f"` and
+  `labelDelegate: Component { MoneyAxisLabel {} }` ("12 k", "1,2 M", in the locale of the app).
+- `HoverBar` draws rounded bars (radius 4 px, at most half the width of the bar).
+- `ChartCard` shows the part of its `title` before " — " as the title, and the rest as a muted
+  sub-title (or `subtitle`). So a hint ("click a slice") or a unit does not make the title long.
   `HoverPoint` shows its dot only under the cursor. Set `markerVisible: true` where a series can
   have one point (Qt Graphs draws no line for one point).
 - Monthly gains and losses are one `BarSet` of signed values with `HoverBar { colorBySign: true
