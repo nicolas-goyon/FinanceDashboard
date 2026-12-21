@@ -533,7 +533,7 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   runs, and is dark when the computer does not say.
 - `Theme.qml` has two palettes, dark when `Theme.dark` is true and light when it is false
   (since v0.3.3, Catppuccin Mocha and Latte before). Dark is "Orbite" (night blue-black,
-  lavender accent with dark ink on it, rounded panels); light is "Carnet" (paper, black ink
+  lavender accent with dark ink on it, rounded panels). Light is "Carnet" (paper, black ink
   buttons, a blue for links and lines, a yellow highlight, no card panel but a thin ink rule
   above each section: `flatCards`, `cardRadius`, `sectionRule`). ChartCard and KpiCard follow
   it. The big numbers and the titles take `Theme.displayFamily`: the serif font of the system
