@@ -27,7 +27,8 @@ The button at the top right switches between dark and light at once.
 The pages are in sections: the dock at the bottom of the window opens a section (Home, Cash
 Flow, Savings, Investments, Projects, Transactions, Admin), its "+" button imports a statement,
 and the tabs under the top bar open the other pages of the section. **Ctrl+K** (or the search
-field at the top) opens any page by its name.
+field at the top) opens any page by its name. The light theme shows the big numbers and the titles in Caladea, a
+font that the app carries (SIL Open Font License 1.1, `assets/fonts/caladea/OFL.txt`).
 
 For what the app is trying to do product-wise, see `PROJECT.md`. For how it's built, see
 `ARCHITECTURE.MD`. For how it's tested, packaged and released, see `CI-CD.md`. For the current

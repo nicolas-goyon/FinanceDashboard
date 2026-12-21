@@ -5,6 +5,7 @@
 #include <QFontInfo>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QtQml/qqml.h>
 
 // Fonts — the fonts that QML cannot name itself (#77).
@@ -19,10 +20,12 @@
 //
 // QML: `font.family: Fonts.monospace`.
 //
-// `serif` is the serif font of the system (QFont::Serif style hint), for the
-// big numbers and the titles of the light theme: for example Times New Roman
-// or Georgia on Windows, and the fontconfig serif font on Linux. Main.qml
-// gives it to Theme.serifFamily.
+// `serif` is the serif font of the light theme, for its big numbers and its
+// titles: Caladea (SIL Open Font License 1.1), which the app carries in its
+// resources (:/fonts/caladea, CMakeLists.txt), so it looks the same on every
+// computer. The first call adds it to the font database. If that fails, it
+// is the serif font of the system (QFont::Serif style hint). Main.qml gives
+// it to Theme.serifFamily.
 class Fonts : public QObject
 {
     Q_OBJECT
@@ -43,8 +46,17 @@ public:
 
     [[nodiscard]] static QString serif()
     {
-        QFont font(QStringLiteral("serif"));
-        font.setStyleHint(QFont::Serif);
-        return QFontInfo(font).family();
+        static const QString family = [] {
+            QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/caladea/Caladea-Bold.ttf"));
+            const int id = QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/caladea/Caladea-Regular.ttf"));
+            const QStringList families = id >= 0 ? QFontDatabase::applicationFontFamilies(id) : QStringList();
+            if (!families.isEmpty()) {
+                return families.first();
+            }
+            QFont font(QStringLiteral("serif"));
+            font.setStyleHint(QFont::Serif);
+            return QFontInfo(font).family();
+        }();
+        return family;
     }
 };

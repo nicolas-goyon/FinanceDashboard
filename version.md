@@ -115,7 +115,8 @@ builds, source archives). Then CI opens a pull request that merges the release b
   page by its name; a button of the top bar switches between dark and light. The sidebar, its
   actions that opened no page and the two landing pages (Transactions, Account Management) are
   gone. New palettes: dark "Orbite" (night blue-black, lavender accent, rounded panels) and
-  light "Carnet" (paper, black ink buttons, serif numbers and titles, a thin ink rule above
+  light "Carnet" (paper, black ink buttons, serif numbers and titles in Caladea, a font that
+  the app now carries (SIL Open Font License 1.1, assets/fonts/caladea), a thin ink rule above
   each section instead of a card). New components Dock, SectionTabs, TopBar, CommandPalette,
   Icon; Fonts.serif.
 - The Overview in the Orbite layout: the net worth in big with its change this month and over

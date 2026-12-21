@@ -439,6 +439,17 @@ qt_add_resources(FinanceDashboard "app_icon"
     PREFIX "/"
     FILES "packaging/icons/${FD_APP_FILE_ID}-256.png"
 )
+# The serif font of the light theme (Caladea, SIL Open Font License 1.1, see
+# assets/fonts/caladea/OFL.txt, which travels with it in the resources).
+# Fonts.serif (src/controllers/ui/Fonts.h) loads it.
+qt_add_resources(FinanceDashboard "fonts"
+    PREFIX "/fonts"
+    BASE "assets/fonts"
+    FILES
+        "assets/fonts/caladea/Caladea-Regular.ttf"
+        "assets/fonts/caladea/Caladea-Bold.ttf"
+        "assets/fonts/caladea/OFL.txt"
+)
 if(WIN32)
     # The icon resource of the .exe: Explorer, the shortcuts of the setup and
     # the taskbar show it. Qt names it IDI_ICON1.

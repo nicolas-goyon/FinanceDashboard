@@ -79,6 +79,8 @@ tests/                The CTest suites. tests/CMakeLists.txt has one comment for
 tests/qml/            The QML tests (Qt Quick Test, run by qml_test). A test imports the components
                       with `import FinanceDashboard`: a copy of qml/components with Theme as a
                       singleton (tests/CMakeLists.txt), with no C++ type of the app.
+assets/fonts/          The fonts that the app carries in its resources (Caladea, the serif of the light
+                      theme), each with its licence.
 i18n/                 The translations (financedashboard_fr.ts). See § Text and language rule.
 tools/                version.py, release_flow.py, Docker wrappers, requirement checks, analyzers.
 tools/ui-snapshots/   Screenshots of every page at several window sizes, on Xvfb (run.sh, snap.py,
@@ -536,8 +538,9 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   lavender accent with dark ink on it, rounded panels). Light is "Carnet" (paper, black ink
   buttons, a blue for links and lines, a yellow highlight, no card panel but a thin ink rule
   above each section: `flatCards`, `cardRadius`, `sectionRule`). ChartCard and KpiCard follow
-  it. The big numbers and the titles take `Theme.displayFamily`: the serif font of the system
-  in light (`Fonts.serif`, given by Main.qml to `Theme.serifFamily`), the app font in dark.
+  it. The big numbers and the titles take `Theme.displayFamily`: Caladea in light (`Fonts.serif`,
+  given by Main.qml to `Theme.serifFamily`), the app font in dark. The app carries Caladea
+  (SIL Open Font License 1.1) in its resources: `assets/fonts/caladea/`, with its `OFL.txt`.
   The three groups of accounts have their own colours (`groupDayToDay`, `groupSavings`,
   `groupInvestments`). The planes: the dock (`sidebarBg`), the window (`crust`) and the cards
   (`base`). Dialogs and tooltips use
