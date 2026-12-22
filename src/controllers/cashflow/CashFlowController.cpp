@@ -132,6 +132,7 @@ QVariantList CashFlowController::biggestRows() const
             {"label", row.name.isEmpty() ? row.description : row.name},
             {"category", category},
             {"amount", Fmt::money(row.debit)},
+            {"date", Fmt::dateOrDash(row.operationDate)},
             {"color", colorOf(category)},
         });
     }

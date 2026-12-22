@@ -362,7 +362,7 @@ ApplicationWindow {
         currentIndex: root.stackIndex
 
         OverviewPage                  {}
-        CashFlowPage                  {}
+        CashFlowPage                  { onTransactionsRequested: root.openView("accountTransactions") }
         SavingsPage                   {}
         InvestmentsPage               {}
         ProjectsPage                  {}

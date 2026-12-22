@@ -34,7 +34,7 @@ class CashFlowController : public QObject
     Q_PROPERTY(int selectedMonth READ selectedMonth WRITE setSelectedMonth NOTIFY monthChanged)
     // [{ label, value, color }] — donut slices for the selected month
     Q_PROPERTY(QVariantList monthSlices READ monthSlices NOTIFY monthChanged)
-    // [{ label, category, amount, color }] — biggest expenses of the month
+    // [{ label, category, amount, date, color }] — biggest expenses of the month
     Q_PROPERTY(QVariantList biggestRows READ biggestRows NOTIFY monthChanged)
     // Money flow of the selected month: income → budget → categories + savings
     Q_PROPERTY(QVariantList flowInputs  READ flowInputs  NOTIFY monthChanged)

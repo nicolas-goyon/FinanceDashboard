@@ -373,8 +373,9 @@ when it closes.
   (§ Account kinds): day-to-day, savings (`Data::isSavings()`), investments
   (`Data::isInvestment()`).
 - `CashFlowCalc` (`src/calc/`) gives the figures of the Cash Flow page (#210): income and
-  spending of the last 12 months, by category, without the internal transfers. The stacked bars
-  show the 5 categories with the most spending and "Other".
+  spending of the last 12 months, by category, without the internal transfers. The heat map of
+  the page ("Categories month by month") shows the 5 categories with the most spending and
+  "Other": each cell against the 12-month average of its category.
 - The Savings page (#211) shows the accounts of the savings group. `SavingsCalc` gives the
   ceiling of a regulated account from its type, and finds the rows of interest (a credit with
   "interest" or "intérêts" in its category, name or description). A chart has 4 fixed series:
@@ -789,6 +790,9 @@ reason.
   the handler of the page, not from the series.
 - Axis labels showed `?` for `€`. Put the unit in the `ChartCard` title. Tooltips are QML `Text`
   and show `€`.
+- A line on bars (the rolling average of the Cash Flow page) shares the `BarCategoryAxis` of the
+  bars: bar `i` is at `x = i + 0.5` (QtGraphsExamples, barchart/mixedline).
+- A heat map is QML rectangles, not a series (QtGraphsExamples, heatmap/basic).
 - Qt Graphs has no Sankey series. `qml/components/MoneyFlow.qml` draws it with a QML `Canvas`.
 
 ## Where to look

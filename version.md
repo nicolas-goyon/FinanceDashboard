@@ -134,6 +134,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   colour), a card for each account of the net worth (balance, change this month and a small
   line of its last 12 months: NetWorthController.accountCards), then the allocation, the change
   of each month and the years side by side.
+- The Cash Flow page in the Orbite layout: a month chooser (‹ month ›) and "See the
+  transactions"; the KPIs of the month (balance, income, spending, 3-month average, savings
+  rate); income and spending bars with the rolling 3-month average on the same chart; the
+  spending of the month by category as bars with their share; each category month by month as a
+  heat map (red above its 12-month average, blue below) instead of stacked bars; the biggest
+  expenses with their date; the money flow of the month stays at the end.
 - The drop-down lists (new component SelectBox), the text fields, the check boxes, the scroll
   bars and the menus take the colours of the theme: before, the lists stayed dark grey in the
   light theme too (Investments account list, asset dialogs…). The dialogs put a veil on the
