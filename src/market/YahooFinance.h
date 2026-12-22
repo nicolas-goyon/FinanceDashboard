@@ -4,6 +4,7 @@
 #include "market/MarketTypes.h"
 
 #include <QByteArray>
+#include <QDate>
 #include <QString>
 #include <QStringList>
 #include <QUrl>
@@ -25,7 +26,8 @@
 //   - v8/finance/spark: the last prices of up to 20 codes. The app uses it for
 //     its own lists (European ETFs, French stocks, world indices) and for the
 //     prices of the results of a search.
-//   - v8/finance/chart: the price history of one asset.
+//   - v8/finance/chart: the price history of one asset, and the price of an
+//     asset or the rate of a currency ("EURUSD=X") on a date.
 //
 // The pages that the app opens in the browser of the user (finance.yahoo.com):
 // the page of an asset, its history, and the page of a list or of a kind of
@@ -76,6 +78,13 @@ struct KnownSymbol {
 // 260 points, so that every point can have a tool tip).
 [[nodiscard]] QString intervalOf(Market::Range range);
 
+// The daily prices of the days before `date` and of `date` (kDayPriceSpan days),
+// for parseDayPrice().
+inline constexpr int kDayPriceSpan = 10;
+[[nodiscard]] QUrl dayChartUrl(const QString& symbol, const QDate& date);
+// "EURUSD=X": the units of a currency for 1 EUR.
+[[nodiscard]] QString rateSymbol(const QString& currency);
+
 // The pages for the browser of the user.
 [[nodiscard]] QUrl quotePageUrl(const QString& symbol);
 [[nodiscard]] QUrl historyPageUrl(const QString& symbol);
@@ -99,6 +108,10 @@ struct KnownSymbol {
 // the answer. The other fields of the quotes stay.
 [[nodiscard]] bool parseSpark(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error);
 [[nodiscard]] bool parseChart(const QByteArray& json, Market::History& history, QString& error);
+// The last price on or before `date`, in the days of the market of the asset
+// (meta.gmtoffset). The price of the moment (meta.regularMarketPrice) counts for
+// its own day. False when the answer has no such price.
+[[nodiscard]] bool parseDayPrice(const QByteArray& json, const QDate& date, Market::DayPrice& price, QString& error);
 
 } // namespace YahooFinance
 

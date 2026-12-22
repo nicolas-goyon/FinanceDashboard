@@ -19,6 +19,8 @@ public:
     // "673,99 EUR", "0,1234 USD" (more decimals under 1), "8 012,95" with no
     // currency.
     [[nodiscard]] static QString price(double value, const QString& currency);
+    // "1 EUR = 1,0842 USD".
+    [[nodiscard]] static QString euroRate(double perEuro, const QString& currency);
     // "+1,4 %" / "-0,3 %".
     [[nodiscard]] static QString percent(double value);
     // "0,07 %" with no sign (fees, yield).

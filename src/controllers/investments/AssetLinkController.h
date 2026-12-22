@@ -3,6 +3,8 @@
 
 #include "market/MarketTypes.h"
 
+#include <QDate>
+#include <QHash>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -23,8 +25,9 @@
 //   - choose(): one result. The source gives no currency with a search, so
 //     the price history of the asset is read for its currency and its price.
 //   - link() / unlink(): writes the link in the database.
-//   - fetchPrices(): the last prices of linked assets, for the form. Nothing
-//     is saved: the user saves the form.
+//   - fetchPrices(): the prices of linked assets on a date, converted to the
+//     currency of the account with the exchange rate of that date
+//     (market/CurrencyConversion.h). Nothing is saved: the user saves the form.
 //
 // The network is called only by search(), choose() and fetchPrices(), each
 // one after a click.
@@ -64,7 +67,7 @@ public:
     [[nodiscard]] bool ready() const { return m_ready; }
     [[nodiscard]] bool checking() const { return m_checkId != 0; }
     [[nodiscard]] QString error() const { return m_error; }
-    [[nodiscard]] bool fetching() const { return m_pricesId != 0; }
+    [[nodiscard]] bool fetching() const { return !m_priceRequests.isEmpty() || !m_rateRequests.isEmpty(); }
 
     // Forgets the search, the choice and the prices asked; a late answer is
     // ignored.
@@ -75,28 +78,45 @@ public:
     // InvestmentsController.assets).
     Q_INVOKABLE bool link(int assetId);
     Q_INVOKABLE bool unlink(int assetId);
-    // `symbols`: the codes of the linked assets. The answer is pricesReady().
-    Q_INVOKABLE void fetchPrices(const QStringList& symbols);
+    // `symbols`: the codes of the linked assets. `dateIso`: "yyyy-MM-dd", today
+    // or before (else `error`). `currency`: the currency of the account. The
+    // answer is pricesReady().
+    Q_INVOKABLE void fetchPrices(const QStringList& symbols, const QString& dateIso, const QString& currency);
     // The page of an asset on the source, in the browser of the user.
     Q_INVOKABLE void openAssetPage(const QString& symbol) const;
 
 signals:
     void changed();
-    // `prices`: the code → the last price. A code with no price is not there.
+    // `prices`: the code → { price, detail }: the price in the currency of the
+    // account, and the price and the rate that it comes from ("189,10 USD ·
+    // 1 EUR = 1,0842 USD · 22/12/2026"). A code with no price, or with no
+    // rate, is not there.
     void pricesReady(const QVariantMap& prices);
 
 private:
     void onQuotes(int requestId, const QVector<Market::Quote>& quotes, int total, const QString& error);
+    void onDayPrice(int requestId, const Market::DayPrice& price, const QString& error);
+    // The rates that the prices need, then pricesReady().
+    void requestRates();
+    void finishPrices();
     void onHistory(int requestId, const Market::History& history, const QString& error);
 
     int m_searchId = 0;
     int m_checkId = 0;
-    int m_pricesId = 0;
     bool m_searched = false;
     bool m_ready = false;
     QVariantList m_results;
     QVariantMap m_chosen;
     QString m_error;
+
+    // fetchPrices(): the requests that run (request id → code, or currency),
+    // and their answers.
+    QHash<int, QString> m_priceRequests;
+    QHash<int, QString> m_rateRequests;
+    QDate m_priceDate;
+    QString m_priceCurrency;
+    QHash<QString, Market::DayPrice> m_dayPrices;
+    QHash<QString, double> m_perEuro;
 };
 
 #endif // FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_ASSETLINKCONTROLLER_H

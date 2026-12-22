@@ -33,8 +33,8 @@ FormDialog {
         open()
     }
 
-    // The currency of an online price is not the one of the account: the app
-    // converts nothing, so it does not use this price.
+    // The online price is not in the currency of the account: "Update the
+    // values" converts it.
     function otherCurrency(currency) {
         return currency.length > 0 && currency !== root.investments.currencyCode
     }
@@ -174,7 +174,7 @@ FormDialog {
         }
     }
 
-    // ── The chosen asset: its currency decides if its price can be used ──────
+    // ── The chosen asset ─────────────────────────────────────────────────────
     Text {
         visible: links.ready
         Layout.fillWidth: true
@@ -189,11 +189,11 @@ FormDialog {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         textFormat: Text.PlainText
-        text: links.ready ? qsTr("Its price is in %1 and this account is in %2. The app converts nothing: you can link the "
-            + "asset, but its online price will not be filled in. Another market may have it in %2.")
+        text: links.ready ? qsTr("Its price is in %1. \"Update the values\" converts it to %2 with the exchange rate of the "
+            + "date that you choose.")
             .arg(links.chosen.currency).arg(root.investments.currencyCode) : ""
         font.pixelSize: 13
-        color: Theme.yellow
+        color: Theme.subtext0
     }
     Text {
         visible: links.error.length > 0

@@ -66,7 +66,8 @@ Landing page — "how am I doing overall?"
 One investment account at a time (PEA, CTO…), chosen at the top of the page.
 
 - Assets: each asset has a free name. The first buy creates it.
-- **Link**: links an asset to the matching asset of Yahoo Finance. The update form can then fill in its online price.
+- **Link**: links an asset to the matching asset of Yahoo Finance. The update form can then fill in its online price on the chosen date, converted to the currency of the account.
+- Euro rate in dollars, at the top of the page.
 - **Buy / sell**: date, units with up to 8 decimals, unit price, fees.
 - **Update the values**: one date, and one price for each asset held.
 - In the update form, the user types the unit price or the value of the line. The other field follows.

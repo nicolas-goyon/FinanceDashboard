@@ -270,7 +270,8 @@ set_tests_properties(market_test PROPERTIES
 
 # asset_link_test
 #   The online link of an investment asset: AssetLinkController (search,
-#   choice, link, removal, online prices) with a source of the test in place
+#   choice, link, removal, online prices of a date), CurrencyConversion and
+#   EuroRateController, with a source of the test in place
 #   of Yahoo Finance (the test defines Market::provider()), the database, and
 #   the rows of InvestmentsController. No network.
 
@@ -281,6 +282,10 @@ qt_add_executable(asset_link_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetLinkController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetLinkController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroRateController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroRateController.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.h
+    ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.cpp
     ${CMAKE_SOURCE_DIR}/src/market/MarketDataProvider.h
     ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.h
     ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.cpp
@@ -290,6 +295,7 @@ qt_add_executable(asset_link_test
 target_include_directories(asset_link_test PRIVATE
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/src/controllers/investments
+    ${CMAKE_SOURCE_DIR}/src/controllers/market
 )
 # Qt6::Qml for the QML_ELEMENT macros in the controller headers; Qt6::Gui for
 # QDesktopServices.

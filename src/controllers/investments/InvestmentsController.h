@@ -105,8 +105,8 @@ public:
     Q_INVOKABLE bool removeAsset(int assetIndex);
 
     // The price update form: one row for each asset that has units,
-    // [{ assetIndex, name, unitsText, priceText, marketSymbol,
-    //    marketCurrency }] (the latest price; the online link, or empty).
+    // [{ assetIndex, name, unitsText, priceText, marketSymbol }]
+    // (the latest price; the code of the online link, or empty).
     Q_INVOKABLE [[nodiscard]] QVariantList priceRows() const;
     // The other field of a row of the form: the value of the line for a unit
     // price, or the unit price for a value of the line. Empty when the text

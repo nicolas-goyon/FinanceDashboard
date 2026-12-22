@@ -11,14 +11,16 @@ invested, the allocation and the performance of each month on their own pages, w
 crypto from Yahoo Finance: lists, search on every market, filters, the price history of each
 asset, a list of the assets that you follow, and a link to the page of each asset on Yahoo
 Finance. **Link** links one of your assets to its page on Yahoo Finance, and "Update the
-values" can then fill in its last price. Each account has a
+values" can then fill in its price, converted to the currency of your account. The page also
+shows the euro rate in dollars. Each account has a
 kind (current account, investment or savings) that decides how the app handles it. Its type
 (CCP, PEA…) and its category are free labels. All data stays local in a SQLite file, with no
 bank connectivity.
 The app connects to GitHub: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below). It connects to Yahoo Finance only when you open
-**Explore the markets**, link an asset or ask for the online prices (see "Market data" below).
+the **Investments** page (euro rate) or **Explore the markets**, link an asset or ask for the online
+prices (see "Market data" below).
 
 The app is in English and in French: choose the language on the **Settings** page ("System
 language" follows the language of your computer). The same page has the theme: dark (the
@@ -80,9 +82,16 @@ asset has a button that opens its page on Yahoo Finance in your browser.
 
 **Link**, on the row of an asset of the Investments page, links it to an asset of Yahoo
 Finance. Search its name, its code or its ISIN, click a result, then click **Link** again. After that, **Update
-the values** has the button **Fill in the online prices**: it writes the last price of each linked
-asset in its field, and you save the form. Yahoo then gets the codes of the linked assets. The app
-converts no currency: it does not fill in a price in another currency than the account.
+the values** has the button **Fill in the online prices**: it writes the price of each linked
+asset on the date of the form in its field, and you save the form. A price in another currency is
+converted to the currency of the account with the exchange rate of the same date, and the form shows
+the original price and the rate. If the market was closed on that date, the app takes the last price
+before it. Yahoo then gets the codes of the linked assets, the currencies and the date. Enter your
+buys and your sells in the currency of the account, as before. The past prices of Yahoo take later
+splits into account: check the price if the asset was split after the date.
+
+The **Investments** page shows the euro rate in dollars, and reads it from Yahoo Finance each time you
+open the page.
 
 ### Updates
 
@@ -242,9 +251,9 @@ the installation, with a local test server instead of GitHub, and the QML engine
 file from the network) and `calc_test` (the calculations behind the texts and charts of the pages,
 the units, costs and values of the investment assets, the money format and the whole cents of
 `Money`), `market_test` (the addresses and the saved answers of Yahoo Finance, and the figures of a
-price history, with no network), `asset_link_test` (the online link of an investment asset, with a
-test source instead of Yahoo Finance) and `qml_test` (the QML components, with Qt Quick
-Test: a wheel over a wide table scrolls the page, the "＋ New…" row of a drop-down list and its
+price history, with no network), `asset_link_test` (the online link of an investment asset, the
+conversion of its price and the euro rate, with a test source instead of Yahoo Finance) and
+`qml_test` (the QML components, with Qt Quick Test: a wheel over a wide table scrolls the page, the "＋ New…" row of a drop-down list and its
 dialog, the calendar of a date field, the sidebar and its long labels, the dialogs in a small
 window, the contrast of the two palettes) and `translations_test` (every text has a French
 translation).

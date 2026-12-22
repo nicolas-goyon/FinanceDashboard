@@ -254,6 +254,9 @@ qt_add_qml_module(FinanceDashboard
         # The link of an asset to an asset of the market data source.
         src/controllers/investments/AssetLinkController.h
         src/controllers/investments/AssetLinkController.cpp
+        # The EUR/USD rate of the Investments page.
+        src/controllers/market/EuroRateController.h
+        src/controllers/market/EuroRateController.cpp
         # Investments → Explore the markets: the list and one asset. The
         # data comes from src/market/ (Yahoo Finance, ARCHITECTURE.MD
         # § Network rule).
@@ -267,6 +270,8 @@ qt_add_qml_module(FinanceDashboard
         src/market/MarketStats.cpp
         src/market/MarketFormat.h
         src/market/MarketFormat.cpp
+        src/market/CurrencyConversion.h
+        src/market/CurrencyConversion.cpp
         src/market/YahooFinance.h
         src/market/YahooFinance.cpp
         src/market/MarketDataProvider.h

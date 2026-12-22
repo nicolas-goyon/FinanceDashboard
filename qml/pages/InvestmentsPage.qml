@@ -88,8 +88,11 @@ Item {
             page.tableMessage = ""
             page.importMessage = ""
             controller.reload()
+            euroRate.refresh()
         }
     }
+
+    EuroRateController { id: euroRate }
 
     ScrollView {
         anchors.fill: parent
@@ -140,6 +143,27 @@ Item {
                     visible: controller.hasAssets
                     text: qsTr("Update the values")
                     onClicked: pricesDialog.openNew()
+                }
+            }
+
+            // The euro rate of the day, with a link to its page on the source.
+            Flow {
+                Layout.fillWidth: true
+                spacing: 10
+                Text {
+                    height: rateLink.height
+                    verticalAlignment: Text.AlignVCenter
+                    textFormat: Text.PlainText
+                    text: euroRate.rateText.length > 0
+                        ? qsTr("Euro rate: %1 (%2)").arg(euroRate.rateText).arg(euroRate.dateText)
+                        : (euroRate.failed ? qsTr("Euro rate: not available") : qsTr("Euro rate: reading…"))
+                    font.pixelSize: 13
+                    color: Theme.subtext0
+                }
+                GhostButton {
+                    id: rateLink
+                    text: euroRate.sourceName + " ↗"
+                    onClicked: euroRate.openPage()
                 }
             }
 
@@ -724,17 +748,12 @@ Item {
         // What "Fill in the online prices" did.
         property string onlineMessage: ""
 
-        // The codes of the linked assets whose online price is in the currency
-        // of the account (the app converts nothing).
-        readonly property var onlineSymbols: rows.filter(function (row) {
-            return row.marketSymbol.length > 0 && row.marketCurrency === controller.currencyCode
-        }).map(function (row) { return row.marketSymbol })
-        // The names of the linked assets that have their price in another currency.
-        readonly property var otherCurrencyNames: rows.filter(function (row) {
-            return row.marketSymbol.length > 0 && row.marketCurrency !== controller.currencyCode
-        }).map(function (row) { return row.name })
+        // The codes of the linked assets.
+        readonly property var onlineSymbols: rows.filter(function (row) { return row.marketSymbol.length > 0 })
+            .map(function (row) { return row.marketSymbol })
 
         // The online prices, in the fields: the user saves them.
+        // `prices`: AssetLinkController.pricesReady().
         function fillOnline(prices) {
             var filled = 0
             var missing = []
@@ -751,15 +770,13 @@ Item {
                     missing.push(rows[i].name)
                     continue
                 }
-                row.priceText = controller.priceFieldText(price)
+                row.priceText = controller.priceFieldText(price.price)
+                row.onlineDetail = price.detail
                 filled++
             }
             // New rows: the fields take their text again.
             entered = updated.map(function (r) { return r.priceText })
             rows = updated
-            // They are the prices of now, not of another date.
-            if (filled > 0)
-                pricesDateRow.text = controller.todayIso()
             var parts = [qsTr("%1 online price(s) filled in. Check them, then save.").arg(filled)]
             if (missing.length > 0)
                 parts.push(qsTr("No price received for: %1.").arg(missing.join(", ")))
@@ -801,7 +818,7 @@ Item {
                 enabled: !priceLinks.fetching
                 onClicked: {
                     pricesDialog.onlineMessage = ""
-                    priceLinks.fetchPrices(pricesDialog.onlineSymbols)
+                    priceLinks.fetchPrices(pricesDialog.onlineSymbols, pricesDateRow.text, controller.currencyCode)
                 }
             }
         }
@@ -815,13 +832,13 @@ Item {
             color: Theme.subtext0
         }
         Text {
-            visible: pricesDialog.otherCurrencyNames.length > 0
+            visible: priceLinks.error.length > 0
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             textFormat: Text.PlainText
-            text: qsTr("Online price in another currency, to enter yourself: %1.").arg(pricesDialog.otherCurrencyNames.join(", "))
+            text: priceLinks.error
             font.pixelSize: 13
-            color: Theme.overlay0
+            color: Theme.red
         }
         RowLayout {
             Layout.fillWidth: true
@@ -844,6 +861,16 @@ Item {
                     spacing: 0
                     Text { text: priceRow.modelData.name; font.pixelSize: 15; color: Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
                     Text { text: qsTr("%1 unit(s)").arg(priceRow.modelData.unitsText); font.pixelSize: 12; color: Theme.overlay0 }
+                    // The online price and the exchange rate that the price comes from.
+                    Text {
+                        visible: text.length > 0
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        textFormat: Text.PlainText
+                        text: priceRow.modelData.onlineDetail ?? ""
+                        font.pixelSize: 12
+                        color: Theme.subtext0
+                    }
                 }
                 TextField {
                     id: priceField

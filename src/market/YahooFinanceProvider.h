@@ -20,7 +20,8 @@ class QNetworkReply;
 // and no data of the user. Yahoo sees the internet address of the computer,
 // the texts that the user searches and the codes of the assets that the user
 // opens or links to an investment asset. Nothing is sent before the user opens
-// the explorer, or clicks in the link dialog or on "Fill in the online prices".
+// the explorer or the Investments page (it shows the euro rate). The codes of
+// the linked assets are sent only on "Fill in the online prices".
 //
 // A cache in memory keeps each answer for kCacheSeconds: a return to a list
 // or to an asset does not call Yahoo again. The cache is lost when the app
@@ -39,6 +40,8 @@ public:
     int requestSearch(const QString& text) override;
     int requestHistory(const QString& symbol, Market::Range range) override;
     int requestPrices(const QVector<Market::Quote>& quotes) override;
+    int requestDayPrice(const QString& symbol, const QDate& date) override;
+    [[nodiscard]] QString rateSymbol(const QString& currency) const override;
 
     [[nodiscard]] QUrl assetPageUrl(const QString& symbol) const override;
     [[nodiscard]] QUrl historyPageUrl(const QString& symbol) const override;

@@ -191,6 +191,45 @@ private slots:
         QCOMPARE(error, QStringLiteral("No data found, symbol may be delisted"));
     }
 
+    void dayPrice()
+    {
+        const QUrl url = YahooFinance::dayChartUrl(YahooFinance::rateSymbol(QStringLiteral("USD")), QDate(2026, 12, 11));
+        QVERIFY(url.toString(QUrl::FullyEncoded).contains(QStringLiteral("/v8/finance/chart/EURUSD=X?")));
+        // 2026-12-01 and 2026-12-13, at midnight UTC.
+        QCOMPARE(QUrlQuery(url).queryItemValue(QStringLiteral("period1")), QStringLiteral("1796083200"));
+        QCOMPARE(QUrlQuery(url).queryItemValue(QStringLiteral("period2")), QStringLiteral("1797120000"));
+        QCOMPARE(QUrlQuery(url).queryItemValue(QStringLiteral("interval")), QStringLiteral("1d"));
+
+        // The points are 10, 11, 14, 15 and 16 December 2026, and the 17 has
+        // no close: the price of a day, or of the last day before it.
+        const QByteArray json = readData("chart_cw8.json");
+        Market::DayPrice price;
+        QString error;
+        QVERIFY(YahooFinance::parseDayPrice(json, QDate(2026, 12, 11), price, error));
+        QCOMPARE(price.date, QDate(2026, 12, 11));
+        QCOMPARE(price.price, 687.8300170898438);
+        QCOMPARE(price.currency, QStringLiteral("EUR"));
+        QVERIFY(YahooFinance::parseDayPrice(json, QDate(2026, 12, 13), price, error)); // a Sunday
+        QCOMPARE(price.date, QDate(2026, 12, 11));
+        QVERIFY(YahooFinance::parseDayPrice(json, QDate(2026, 12, 17), price, error));
+        QCOMPARE(price.date, QDate(2026, 12, 16));
+        QVERIFY(!YahooFinance::parseDayPrice(json, QDate(2026, 12, 1), price, error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(!YahooFinance::parseDayPrice(readData("chart_notfound.json"), QDate(2026, 12, 17), price, error));
+
+        // The price of the moment counts for its day only, and the day is the
+        // one of the market: 23:00 UTC is the next day in London in summer.
+        const QByteArray open(R"({"chart":{"result":[{"meta":{"currency":"USD","symbol":"EURUSD=X","gmtoffset":3600,
+            "regularMarketPrice":1.09,"regularMarketTime":1783078200},"timestamp":[1782946800,1783033200],
+            "indicators":{"quote":[{"close":[1.08,null]}]}}],"error":null}})");
+        QVERIFY(YahooFinance::parseDayPrice(open, QDate(2026, 7, 3), price, error));
+        QCOMPARE(price.date, QDate(2026, 7, 3));
+        QCOMPARE(price.price, 1.09);
+        QVERIFY(YahooFinance::parseDayPrice(open, QDate(2026, 7, 2), price, error));
+        QCOMPARE(price.date, QDate(2026, 7, 2));
+        QCOMPARE(price.price, 1.08);
+    }
+
     void stats()
     {
         const QVector<qint64> times = {1, 2, 3, 4, 5};

@@ -70,8 +70,10 @@ src/market/           The market data of "Explore the markets" (see § Market da
                       figures of a price history (MarketStats), the addresses and answers of Yahoo
                       Finance with no network (YahooFinance), the source interface
                       (MarketDataProvider) and its network implementation (YahooFinanceProvider),
+                      the conversion between currencies (CurrencyConversion),
                       the watchlist (QSettings). market_test checks the parts with no network.
-                      asset_link_test checks the link of an investment asset with a test source.
+                      asset_link_test checks the link of an investment asset, the conversion and the
+                      euro rate with a test source.
 src/startup/          Start-up checks (StartupChecks) and the QML network block (LocalOnlyNetwork).
 src/utils/            Money, AccountHashing and other helpers.
 tests/                The CTest suites. tests/CMakeLists.txt has one comment for each test.
@@ -429,11 +431,23 @@ when it closes.
     user searches and picks a result. The controller leaves the indices out: they have no unit to
     hold. A search gives no currency, so the controller reads the price history of the picked
     asset for its currency. It saves no link without a currency.
-  - "Fill in the online prices" in "Update the values" writes the last prices of the linked
-    assets in the fields, and the date of today. The app saves nothing before the user clicks
-    Save, so an online price becomes a normal `price` operation.
-  - The app converts no currency. It fills in a price only when its currency is the currency of
-    the account. The comparison is exact: "GBp" (pence) is not "GBP".
+  - "Fill in the online prices" in "Update the values" writes the prices of the linked assets
+    in the fields, for the date of the form. The app saves nothing before the user clicks Save,
+    so an online price becomes a normal `price` operation.
+  - The price of a date is the last price on that date, or before it when the market was closed
+    (at most 10 days, `YahooFinance::kDayPriceSpan`). For today, it is the price of the moment.
+  - When the price is not in the currency of the account, the app converts it with the exchange
+    rate of the same date (`CurrencyConversion`). All rates are the units of a currency for
+    1 EUR, so a conversion between two other currencies uses two rates. Pence and other
+    hundredths ("GBp", "ZAc", "ILA") are first divided by 100.
+  - With no rate, the app fills in no price. Below the name of the asset, the form shows the
+    online price, the rate and the date of the price.
+  - The database keeps only the converted price, not the rate. The user enters the buys and the
+    sells in the currency of the account.
+  - The past prices of Yahoo take the later splits of the asset into account. For a date before
+    a split, the user must check the price against the units.
+- The line "Euro rate" below the title of the Investments page shows the dollars for 1 euro
+  (`EuroRateController`). The app reads this rate when the page opens.
 
 ### Market data
 
@@ -448,7 +462,8 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   signal with the same id, also from the cache. A controller ignores the answers of the
   requests of other pages.
 - `YahooFinance` (`src/market/YahooFinance.h`) has the addresses and the parsers of the four
-  answers (search, predefined screener, spark, chart), with no network. `tests/market_test.cpp`
+  answers (search, predefined screener, spark, chart), with no network. An exchange rate is the
+  chart of a pair, such as `EURUSD=X`. `tests/market_test.cpp`
   checks them with saved answers (`tests/data/market/`). A field that the source does not give
   is NaN (`Market::kNoValue`), and the page shows "—".
 - The lists of a kind of asset: the predefined screeners of Yahoo (mostly US markets, with
@@ -460,7 +475,8 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
 - The watchlist (the "Followed" list, the star on an asset) is in QSettings
   (`src/market/Watchlist.h`), not in the database: it is a preference, as the theme. It keeps
   the code, the name, the kind, the market and the currency.
-- The prices stay in the currency of the asset. The app converts nothing.
+- The prices on these pages stay in the currency of the asset. Only "Fill in the online prices"
+  converts (§ Investment assets).
 - The pages show the texts of the source as plain text (`DataTable` cells, names, errors).
 - Every list, kind of asset, search and asset has a link to its page on the source. The
   controllers open only the addresses of the provider (`openSourcePage()`, `openAssetPage()`,
@@ -606,7 +622,7 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
 
 The app makes two kinds of network calls: the update check and download, in
 `src/controllers/updates/` (#117), and the market data of "Explore the markets" and of the
-linked investment assets, in `src/market/YahooFinanceProvider.cpp` (decision of the maintainer of
+linked investment assets with the exchange rates, in `src/market/YahooFinanceProvider.cpp` (decision of the maintainer of
 2026-12-16, see the end of this part).
 
 1. The update check of `UpdateController`. It reads the list of releases of the project
@@ -650,12 +666,15 @@ The market data (`YahooFinanceProvider`):
 
 - `GET` requests to `query1.finance.yahoo.com` only (search, screener, spark, chart). A redirect
   must stay on the same host (`SameOriginRedirectPolicy`).
-- The app sends nothing before the user opens "Explore the markets", or clicks in the link
-  dialog of an asset or on "Fill in the online prices" (Investments page). The page of an asset
+- The app sends nothing before the user opens the Investments page or "Explore the markets".
+  The Investments page reads the euro rate each time it opens (asked by the maintainer on
+  2026-12-22). It sends the codes of the linked assets only when the user clicks in the link
+  dialog of an asset or on "Fill in the online prices". The page of an asset
   reads its history when the user opens it.
 - They send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
   address of the computer, the texts that the user searches, the codes of the assets of the
-  lists and of the assets that the user opens or links. The search field of the link dialog
+  lists and of the assets that the user opens or links, the currencies to convert and the date
+  of the prices. The search field of the link dialog
   starts with the name of the asset: the user sends it, or another text, with "Search".
 - They send `Accept-Language: en` and a `User-Agent` that starts with `Mozilla/5.0` (Yahoo
   refuses some calls without it) and names the app and its version.
