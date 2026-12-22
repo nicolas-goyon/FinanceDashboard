@@ -5322,6 +5322,10 @@ Les données de test d'avant la copie se trouvent dans :
             <source>Update</source>
             <translation>Mettre à jour</translation>
         </message>
+        <message>
+            <source>Look back</source>
+            <translation>Rétrospective</translation>
+        </message>
     </context>
     <context>
         <name>MarketAssetController</name>
@@ -7753,6 +7757,413 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Yahoo Finance could not be reached. Check the internet connection.</source>
             <translation>Yahoo Finance est injoignable. Vérifiez la connexion à Internet.</translation>
+        </message>
+    </context>
+    <context>
+        <name>InvestmentRetrospectivePage</name>
+        <message>
+            <source>Look back</source>
+            <translation>Rétrospective</translation>
+        </message>
+        <message>
+            <source>Compare with</source>
+            <translation>Comparer à</translation>
+        </message>
+        <message>
+            <source>Since the first buy, on %1</source>
+            <translation>Depuis le premier achat, le %1</translation>
+        </message>
+        <message>
+            <source>No investment account yet. Give an account the kind "Investment" in Accounts → Manage Accounts.</source>
+            <translation>Aucun compte d'investissement. Donnez la nature « Investissement » à un compte dans Comptes → Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>No buy yet. Add the buys of the account on the My positions tab.</source>
+            <translation>Aucun achat pour l'instant. Ajoutez les achats du compte dans l'onglet Mes positions.</translation>
+        </message>
+        <message>
+            <source>Reading the prices of the index…</source>
+            <translation>Lecture des cours de l'indice…</translation>
+        </message>
+        <message>
+            <source>Try again</source>
+            <translation>Réessayer</translation>
+        </message>
+        <message>
+            <source>Average age of your money</source>
+            <translation>Ancienneté moyenne de votre argent</translation>
+        </message>
+        <message>
+            <source>Gap of the return a year with the index</source>
+            <translation>Écart de rendement par an avec l'indice</translation>
+        </message>
+        <message>
+            <source>How long your money has been invested, on average. A large buy counts more than a small one.</source>
+            <translation>Depuis combien de temps votre argent est investi, en moyenne. Un gros achat compte plus qu'un petit.</translation>
+        </message>
+        <message>
+            <source>How much more or less than the index your money gave each year.</source>
+            <translation>Ce que votre argent a rapporté de plus ou de moins que l'indice chaque année.</translation>
+        </message>
+        <message>
+            <source>sum of (money of each buy × its days until today) ÷ money of the buys.</source>
+            <translation>somme de (montant de chaque achat × ses jours jusqu'à aujourd'hui) ÷ montant des achats.</translation>
+        </message>
+        <message>
+            <source>your return a year − return a year of the index at your dates. The parts of the scale change at −5, −1, +1 and +5 points.</source>
+            <translation>votre rendement par an − rendement par an de l'indice à vos dates. Les parties de l'échelle changent à −5, −1, +1 et +5 points.</translation>
+        </message>
+        <message>
+            <source>clearly worse</source>
+            <translation>nettement moins bien</translation>
+        </message>
+        <message>
+            <source>as the market</source>
+            <translation>comme le marché</translation>
+        </message>
+        <message>
+            <source>clearly better</source>
+            <translation>nettement mieux</translation>
+        </message>
+        <message>
+            <source>Your money has been invested for %1 on average: this verdict is still fragile. It is more solid from 3 years.</source>
+            <translation>Votre argent est investi depuis %1 en moyenne : ce bilan est encore fragile. Il est plus solide à partir de 3 ans.</translation>
+        </message>
+        <message>
+            <source>Your money has been invested for %1 on average.</source>
+            <translation>Votre argent est investi depuis %1 en moyenne.</translation>
+        </message>
+        <message>
+            <source>%1 out of 12 months</source>
+            <translation>%1 sur 12 mois</translation>
+        </message>
+        <message>
+            <source>The same money, three ways to invest it (%1)</source>
+            <translation>Le même argent, trois façons de l'investir (%1)</translation>
+        </message>
+        <message>
+            <source>What each way was worth over time, with the money of the sells.</source>
+            <translation>Ce que valait chaque façon d'investir au fil du temps, avec l'argent des ventes.</translation>
+        </message>
+        <message>
+            <source>Money invested</source>
+            <translation>Argent investi</translation>
+        </message>
+        <message>
+            <source>Regular investor</source>
+            <translation>Boursier régulier</translation>
+        </message>
+        <message>
+            <source>Index at your dates</source>
+            <translation>Indice à vos dates</translation>
+        </message>
+        <message>
+            <source>You</source>
+            <translation>Vous</translation>
+        </message>
+        <message>
+            <source>Where the gap comes from</source>
+            <translation>D'où vient l'écart</translation>
+        </message>
+        <message>
+            <source>Line by line</source>
+            <translation>Ligne par ligne</translation>
+        </message>
+        <message>
+            <source>What each line gained or lost against the same money in the index.</source>
+            <translation>Ce que chaque ligne a gagné ou perdu face au même argent dans l'indice.</translation>
+        </message>
+        <message>
+            <source>gain of the line − gain of the index bought on the same dates.</source>
+            <translation>gain de la ligne − gain de l'indice acheté aux mêmes dates.</translation>
+        </message>
+        <message>
+            <source>Buy by buy</source>
+            <translation>Achat par achat</translation>
+        </message>
+        <message>
+            <source>What each buy gave from its day to today, also when you sold it later.</source>
+            <translation>Ce que chaque achat a donné de son jour jusqu'à aujourd'hui, même si vous l'avez revendu ensuite.</translation>
+        </message>
+        <message>
+            <source>Buy</source>
+            <translation>Achat</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>Result</source>
+            <translation>Résultat</translation>
+        </message>
+        <message>
+            <source>What the units of this buy gained or lost.</source>
+            <translation>Ce que les parts de cet achat ont gagné ou perdu.</translation>
+        </message>
+        <message>
+            <source>value of these units today ÷ money of the buy, with its fees − 1.</source>
+            <translation>valeur de ces parts aujourd'hui ÷ montant de l'achat, frais compris − 1.</translation>
+        </message>
+        <message>
+            <source>Index</source>
+            <translation>Indice</translation>
+        </message>
+        <message>
+            <source>What the index did from the same day.</source>
+            <translation>Ce que l'indice a fait depuis le même jour.</translation>
+        </message>
+        <message>
+            <source>price of the index today ÷ its price on the day of the buy − 1.</source>
+            <translation>cours de l'indice aujourd'hui ÷ son cours le jour de l'achat − 1.</translation>
+        </message>
+        <message>
+            <source>Gap</source>
+            <translation>Écart</translation>
+        </message>
+        <message>
+            <source>Above zero, this buy did better than the index.</source>
+            <translation>Au-dessus de zéro, cet achat a fait mieux que l'indice.</translation>
+        </message>
+        <message>
+            <source>result − index, in points.</source>
+            <translation>résultat − indice, en points.</translation>
+        </message>
+        <message>
+            <source>Price paid</source>
+            <translation>Prix payé</translation>
+        </message>
+        <message>
+            <source>Below zero, you paid less than the average price of the days around the buy. Only for a line with online prices.</source>
+            <translation>En dessous de zéro, vous avez payé moins cher que le cours moyen des jours autour de l'achat. Seulement pour une ligne avec des cours en ligne.</translation>
+        </message>
+        <message>
+            <source>price paid ÷ average online price of the 30 days before and after − 1. For the first buy of a line, the app knows only the days after.</source>
+            <translation>prix payé ÷ cours en ligne moyen des 30 jours avant et après − 1. Pour le premier achat d'une ligne, l'application ne connaît que les jours d'après.</translation>
+        </message>
+        <message>
+            <source>Show the %1 buys</source>
+            <translation>Voir les %1 achats</translation>
+        </message>
+        <message>
+            <source>To keep in mind</source>
+            <translation>À garder en tête</translation>
+        </message>
+        <message>
+            <source>The dividends</source>
+            <translation>Les dividendes</translation>
+        </message>
+        <message>
+            <source>The index is an ETF that reinvests its dividends. The app does not know the dividends that your lines paid you: your real result is a little better if you had some.</source>
+            <translation>L'indice est un ETF qui réinvestit ses dividendes. L'application ne connaît pas les dividendes que vos lignes vous ont versés : si vous en avez reçu, votre résultat réel est un peu meilleur.</translation>
+        </message>
+        <message>
+            <source>The regular investor</source>
+            <translation>Le boursier régulier</translation>
+        </message>
+        <message>
+            <source>It is a computed reference: the same total, in equal parts each month, in the index. It is not a statistic on real people.</source>
+            <translation>C'est un repère calculé : la même somme totale, versée en parts égales chaque mois dans l'indice. Ce n'est pas une statistique sur les particuliers.</translation>
+        </message>
+        <message>
+            <source>The past is not a promise</source>
+            <translation>Le passé n'est pas une promesse</translation>
+        </message>
+        <message>
+            <source>A gap over one or two years is mostly luck. This page describes what happened. It does not advise any buy.</source>
+            <translation>Un écart sur un ou deux ans tient surtout au hasard. Cette page décrit ce qui s'est passé. Elle ne conseille aucun achat.</translation>
+        </message>
+    </context>
+    <context>
+        <name>RetrospectiveController</name>
+        <message>
+            <source>All accounts</source>
+            <translation>Tous les comptes</translation>
+        </message>
+        <message>
+            <source>The prices of the index are not available: %1</source>
+            <translation>Les cours de l'indice ne sont pas disponibles : %1</translation>
+        </message>
+        <message>
+            <source>The prices of the index are not available in the currency of the account.</source>
+            <translation>Les cours de l'indice ne sont pas disponibles dans la devise du compte.</translation>
+        </message>
+        <message>
+            <source>This index has no price on your first buy (%1). Its first price is of %2. Choose another index.</source>
+            <translation>Cet indice n'a pas de cours le jour de votre premier achat (%1). Son premier cours date du %2. Choisissez un autre indice.</translation>
+        </message>
+        <message>
+            <source>Too early to judge you</source>
+            <translation>Trop tôt pour vous juger</translation>
+        </message>
+        <message>
+            <source>You do clearly worse than the market, for now</source>
+            <translation>Vous faites nettement moins bien que le marché, pour l'instant</translation>
+        </message>
+        <message>
+            <source>You do a little worse than the market, for now</source>
+            <translation>Vous faites un peu moins bien que le marché, pour l'instant</translation>
+        </message>
+        <message>
+            <source>You do as well as the market</source>
+            <translation>Vous faites aussi bien que le marché</translation>
+        </message>
+        <message>
+            <source>You do a little better than the market, for now</source>
+            <translation>Vous faites un peu mieux que le marché, pour l'instant</translation>
+        </message>
+        <message>
+            <source>You do clearly better than the market, for now</source>
+            <translation>Vous faites nettement mieux que le marché, pour l'instant</translation>
+        </message>
+        <message>
+            <source>Your money has been invested for %1 on average. Over so short a time, a gap with the market is mostly luck. The verdict comes from 12 months on average. Until then, here is what the app can already measure.</source>
+            <translation>Votre argent est investi depuis %1 en moyenne. Sur une durée aussi courte, un écart avec le marché tient surtout au hasard. Le verdict arrive à partir de 12 mois en moyenne. En attendant, voici ce que l'application peut déjà mesurer.</translation>
+        </message>
+        <message>
+            <source>Your %1 of buys gave %2, with the money of your sells.</source>
+            <translation>Vos %1 d'achats ont donné %2, avec l'argent de vos ventes.</translation>
+        </message>
+        <message>
+            <source>Your %1 of buys are worth %2.</source>
+            <translation>Vos %1 d'achats valent %2.</translation>
+        </message>
+        <message>
+            <source>On the same dates in an ETF %1, they would have given %2.</source>
+            <translation>Placés aux mêmes dates dans un ETF %1, ils auraient donné %2.</translation>
+        </message>
+        <message>
+            <source>The line that weighs the most in this gap: %1.</source>
+            <translation>La ligne qui pèse le plus dans cet écart : %1.</translation>
+        </message>
+        <message>
+            <source>Your dates helped you: %1 against an equal amount each month.</source>
+            <translation>Vos dates d'achat vous ont aidé : %1 face à un versement égal chaque mois.</translation>
+        </message>
+        <message>
+            <source>Your dates did not help you: %1 against an equal amount each month.</source>
+            <translation>Vos dates d'achat ne vous ont pas aidé : %1 face à un versement égal chaque mois.</translation>
+        </message>
+        <message>
+            <source>%1 points a year</source>
+            <translation>%1 points par an</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n day(s)</source>
+            <translation>
+                <numerusform>%n jour</numerusform>
+                <numerusform>%n jours</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n month(s)</source>
+            <translation>
+                <numerusform>%n mois</numerusform>
+                <numerusform>%n mois</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Prices older than a week make the comparison wrong: %1. Update them, or link these lines to an online price.</source>
+            <translation>Des cours de plus d'une semaine faussent la comparaison : %1. Mettez-les à jour, ou liez ces lignes à un cours en ligne.</translation>
+        </message>
+        <message>
+            <source>%1 a year</source>
+            <translation>%1 par an</translation>
+        </message>
+        <message>
+            <source>no return a year before 3 months</source>
+            <translation>pas de rendement par an avant 3 mois</translation>
+        </message>
+        <message>
+            <source>You</source>
+            <translation>Vous</translation>
+        </message>
+        <message>
+            <source>your lines, at your dates</source>
+            <translation>vos lignes, à vos dates</translation>
+        </message>
+        <message>
+            <source>What your buys are worth today, with the money that your sells gave.</source>
+            <translation>Ce que valent vos achats aujourd'hui, avec l'argent que vos ventes ont donné.</translation>
+        </message>
+        <message>
+            <source>value today + money of the sells. Gain: this amount − money of the buys. A year: the rate that gives this result from the date of each buy and sell.</source>
+            <translation>valeur aujourd'hui + argent des ventes. Gain : ce montant − montant des achats. Par an : le taux qui donne ce résultat à partir de la date de chaque achat et vente.</translation>
+        </message>
+        <message>
+            <source>Index at your dates</source>
+            <translation>Indice à vos dates</translation>
+        </message>
+        <message>
+            <source>each buy replaced by %1</source>
+            <translation>chaque achat remplacé par du %1</translation>
+        </message>
+        <message>
+            <source>What you would have with the same money, on the same days, in one ETF of the index.</source>
+            <translation>Ce que vous auriez avec le même argent, les mêmes jours, dans un seul ETF de l'indice.</translation>
+        </message>
+        <message>
+            <source>each buy, with its fees, buys the ETF at its price of the day. When you sell a part of a line, the same part of its ETF is sold.</source>
+            <translation>chaque achat, frais compris, achète l'ETF à son cours du jour. Quand vous vendez une partie d'une ligne, la même partie de son ETF est vendue.</translation>
+        </message>
+        <message>
+            <source>Regular investor</source>
+            <translation>Boursier régulier</translation>
+        </message>
+        <message>
+            <source>%1 of %2 each month, same total</source>
+            <translation>%1 de %2 chaque mois, même total</translation>
+        </message>
+        <message>
+            <source>A simple reference for an average investor: no choice of a line, no choice of a date. It is computed, not a statistic on real people.</source>
+            <translation>Un repère simple pour un boursier moyen : aucun choix de ligne, aucun choix de date. Il est calculé, ce n'est pas une statistique sur les particuliers.</translation>
+        </message>
+        <message numerus="yes">
+            <source>your total ÷ %n month(s), in the ETF on the same day of each month. Your sells take the same part out of it as out of your portfolio.</source>
+            <translation>
+                <numerusform>votre total ÷ %n mois, dans l'ETF le même jour de chaque mois. Vos ventes en retirent la même part que de votre portefeuille.</numerusform>
+                <numerusform>votre total ÷ %n mois, dans l'ETF le même jour de chaque mois. Vos ventes en retirent la même part que de votre portefeuille.</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>The choice of the lines</source>
+            <translation>Le choix des lignes</translation>
+        </message>
+        <message>
+            <source>against the index at the same dates</source>
+            <translation>face à l'indice aux mêmes dates</translation>
+        </message>
+        <message>
+            <source>What you gained or lost because you chose these lines and not the index.</source>
+            <translation>Ce que vous avez gagné ou perdu parce que vous avez choisi ces lignes et non l'indice.</translation>
+        </message>
+        <message>
+            <source>your gain − gain of the index at your dates.</source>
+            <translation>votre gain − gain de l'indice à vos dates.</translation>
+        </message>
+        <message>
+            <source>The choice of the dates</source>
+            <translation>Le choix des dates</translation>
+        </message>
+        <message>
+            <source>against an equal amount each month</source>
+            <translation>face à un versement égal chaque mois</translation>
+        </message>
+        <message>
+            <source>What your dates gave. An early buy in a market that goes up counts for a lot.</source>
+            <translation>Ce que vos dates ont apporté. Un achat précoce dans un marché qui monte compte beaucoup.</translation>
+        </message>
+        <message>
+            <source>gain of the index at your dates − gain of the regular investor.</source>
+            <translation>gain de l'indice à vos dates − gain du boursier régulier.</translation>
+        </message>
+        <message>
+            <source>%1 pts</source>
+            <translation>%1 pts</translation>
         </message>
     </context>
 </TS>

@@ -10,6 +10,7 @@
 #include "EuroHistoryController.h"
 #include "EuroRateController.h"
 #include "OnlineHistoryController.h"
+#include "RetrospectiveController.h"
 #include "InvestmentsController.h"
 #include "calc/InvestmentCalc.h"
 #include "db/Database.h"
@@ -159,6 +160,7 @@ private slots:
     void euroHistoryIsShown();
     void valueFollowsTheOnlineHistory();
     void farPriceStopsTheOnlineHistory();
+    void retrospectiveComparesWithTheIndex();
 
 private:
     QTemporaryDir m_dir;
@@ -598,6 +600,59 @@ void AssetLinkTest::farPriceStopsTheOnlineHistory()
     QVERIFY(updated.isEmpty());
     QVERIFY(db.loadInvestmentAssets(m_account).first().onlinePrices.isEmpty());
     QCOMPARE(InvestmentsController().priceRows().size(), qsizetype(1));
+}
+
+void AssetLinkTest::retrospectiveComparesWithTheIndex()
+{
+    Database& db = Database::instance();
+    const QDate today = QDate::currentDate();
+    const QDate buy = today.addDays(-800);
+    RetrospectiveController page;
+    page.reload();
+    QVERIFY(!page.hasBuys() && !page.running() && !page.hasResult());
+    QVERIFY(source().ranges.isEmpty());
+    // The date axis of the chart always has a length (Qt Graphs divides by it).
+    QVERIFY(page.maxTimeMs() - page.minTimeMs() >= 6 * 86'400'000.0);
+
+    const int asset = db.addInvestmentAsset(m_account, QStringLiteral("World"),
+                                            {0, 0, buy, Data::AssetOperationKind::Buy, 2, 100.0, 0});
+    QVERIFY2(asset >= 0, qPrintable(db.lastError()));
+    page.reload();
+    QVERIFY(page.hasBuys() && page.running());
+    QCOMPARE(source().ranges.size(), qsizetype(1));
+    QCOMPARE(source().ranges.first().date, buy);
+
+    // Another index is chosen: the late answer of the first one is ignored.
+    page.setIndexIndex(1);
+    const QString eur = QStringLiteral("EUR");
+    QVERIFY(source().answerRange(QStringLiteral("EUNL.DE"), {{buy, 50.0}, {today, 500.0}}, eur));
+    QVERIFY(page.running() && !page.hasResult());
+    QVERIFY(source().answerRange(QStringLiteral("SXR8.DE"), {{buy, 50.0}, {today, 100.0}}, eur));
+    QVERIFY(!page.running() && page.hasResult() && !page.tooEarly());
+    QCOMPARE(page.ways().size(), qsizetype(3));
+    QCOMPARE(page.points().last().toMap().value(QStringLiteral("index")).toDouble(), 400.0);
+    QCOMPARE(page.lineRows().first().toMap().value(QStringLiteral("gap")).toDouble(), -200.0);
+    QVERIFY(page.gapPosition() < 0.2);
+    // The price of the line is the one of the buy: a warning.
+    QVERIFY(page.oldPricesText().contains(QStringLiteral("World")));
+
+    // An index in dollars: with the rate of each day.
+    const QString usd = QStringLiteral("USD");
+    page.refresh();
+    QVERIFY(source().answerRange(QStringLiteral("SXR8.DE"), {{buy, 50.0}, {today, 100.0}}, usd));
+    QVERIFY(page.running() && !page.hasResult());
+    QVERIFY(source().answerRange(QStringLiteral("rate:USD"), {{buy, 1.0}, {today, 2.0}}, usd));
+    QVERIFY(page.hasResult());
+    QCOMPARE(page.points().last().toMap().value(QStringLiteral("index")).toDouble(), 200.0);
+
+    // No answer, or an index younger than the first buy: a message.
+    page.refresh();
+    QVERIFY(source().answerRange(QStringLiteral("SXR8.DE"), {}, QString(), QStringLiteral("offline")));
+    QVERIFY(!page.hasResult() && page.errorText().contains(QStringLiteral("offline")));
+    page.refresh();
+    QVERIFY(page.errorText().isEmpty());
+    QVERIFY(source().answerRange(QStringLiteral("SXR8.DE"), {{today, 100.0}}, eur));
+    QVERIFY(!page.hasResult() && !page.errorText().isEmpty());
 }
 
 QTEST_GUILESS_MAIN(AssetLinkTest)

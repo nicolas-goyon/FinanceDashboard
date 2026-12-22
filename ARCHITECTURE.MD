@@ -89,7 +89,8 @@ src/models/           Plain data structs (Account, Transaction, Category, Invest
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
 src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, NetWorthCalc,
-                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile). calc_test checks them.
+                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective).
+                      calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
 src/market/           The market data of "Explore the markets" (see § Market data): the types, the
                       figures of a price history (MarketStats), the addresses and answers of Yahoo
@@ -540,6 +541,26 @@ when it closes.
   and the spread (the share of the largest line today). With fewer than 5 buys, or fewer than 3
   months, the size or the rhythm is "Too early to say". The style describes habits. It does not
   judge them.
+- "Look back" (`InvestmentRetrospectivePage.qml`, `RetrospectiveController`) compares the buys and
+  the sells with an index (asked by the maintainer on 2026-12-22). The calculation is
+  `Retrospective::compare()` (`src/calc/`), with three ways to invest the same money:
+  - You: the lines and the dates of the user.
+  - The index at your dates: each buy, with its fees, buys the index on the same day. A sell of a
+    part of a line sells the same part of the index of this line.
+  - The regular investor: the same total in equal parts, one part a month from the first buy. Each
+    sell takes the same part out of it as it takes out of the portfolio. This is a computed
+    reference, not a statistic.
+- "You − index" is the effect of the lines, and "index − regular" is the effect of the dates. The
+  verdict is the gap of the return a year with the index, with limits at 1 and 5 points
+  (`verdictOf()`). There is no verdict when the money has an average age of less than 12 months
+  (`kMinAgeDays`). Under 3 years, the page says that the verdict is fragile.
+- An index is an accumulating ETF in euros: `EUNL.DE` (MSCI World), `SXR8.DE` (S&P 500) or
+  `CACC.PA` (CAC 40). Its price contains its dividends. The app does not know the dividends of the
+  user, and the page says so. The controller reads the prices each time the page opens, and
+  converts them to the currency of the account. The app does not save them. With no connection,
+  the page shows a message and "Try again".
+- The range of a `DateTimeAxis` must never be a few milliseconds: Qt Graphs 6.11 divides by zero,
+  and the app stops. `RetrospectiveController::maxTimeMs()` keeps at least 7 days.
 - An asset can have a link to an asset of the market data source (below): the columns
   `market_symbol`, `market_name` and `market_currency` of `investment_assets` (schema step 14,
   `Data::MarketLink`). An empty code is no link. The link changes neither the name, the category
@@ -862,6 +883,7 @@ The market data (`YahooFinanceProvider`):
   2026-12-22). The Investments overview reads the euro rate of each day of the chosen period
   when it opens and when the period changes (asked by the maintainer on 2026-12-22). It also reads the price history of the linked assets, with their codes and the date
   of the first operation of each code. The page of an asset reads its history when the user opens it.
+  "Look back" reads the prices of the chosen index, with its code and the date of the first buy.
 - They send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
   address of the computer, the texts that the user searches, the codes of the assets of the
   lists and of the assets that the user opens or links, the currencies to convert and the date
@@ -986,6 +1008,7 @@ reason.
 | Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
+| Look back (the investments against an index) | `src/calc/Retrospective.h`, `src/controllers/investments/RetrospectiveController.h`, `qml/pages/InvestmentRetrospectivePage.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
 | Update check and installation | `src/controllers/updates/UpdateController.h`, `UpdateInstaller.h`, `src/update/`, `packaging/windows/update-restart.iss`, `README.md` § Updates |

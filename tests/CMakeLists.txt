@@ -234,6 +234,8 @@ qt_add_executable(calc_test
     ${CMAKE_SOURCE_DIR}/src/calc/InvestmentCalc.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/InvestorProfile.h
     ${CMAKE_SOURCE_DIR}/src/calc/InvestorProfile.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/Retrospective.h
+    ${CMAKE_SOURCE_DIR}/src/calc/Retrospective.cpp
     ${CMAKE_SOURCE_DIR}/src/models/Investment.h
     ${CMAKE_SOURCE_DIR}/src/models/Transaction.h
     ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.h
@@ -284,9 +286,10 @@ set_tests_properties(market_test PROPERTIES
 # asset_link_test
 #   The online link of an investment asset: AssetLinkController (search,
 #   choice, link, removal, online prices of a date), CurrencyConversion,
-#   EuroRateController, EuroHistoryController and OnlineHistoryController, with a source of the test in place
-#   of Yahoo Finance (the test defines Market::provider()), the database, and
-#   the rows of InvestmentsController. No network.
+#   EuroRateController, EuroHistoryController, OnlineHistoryController and
+#   RetrospectiveController, with a source of the test in place of Yahoo
+#   Finance (the test defines Market::provider()), the database, and the rows
+#   of InvestmentsController. No network.
 
 qt_add_executable(asset_link_test
     asset_link_test.cpp
@@ -297,6 +300,8 @@ qt_add_executable(asset_link_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetLinkController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/OnlineHistoryController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/OnlineHistoryController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/RetrospectiveController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/RetrospectiveController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroRateController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroRateController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroHistoryController.h
