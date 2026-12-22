@@ -687,16 +687,15 @@ Item {
         dialogTitle: qsTr("New line")
         saveText: qsTr("Add")
         preferredWidth: 440
+        headerText: assetFields.totalText.length > 0 ? qsTr("Total: %1").arg(assetFields.totalText) : ""
+        saveEnabled: assetFields.canSave
 
         property string message: ""
 
         function openNew() {
             message = ""
             assetNameRow.text = ""
-            assetDateRow.text = controller.todayIso()
-            assetUnitsRow.text = ""
-            assetPriceRow.text = ""
-            assetFeesRow.text = ""
+            assetFields.reset(controller.todayIso())
             assetCategoryBox.currentIndex = -1
             open()
         }
@@ -735,10 +734,11 @@ Item {
                 onAddRequested: newAssetCategoryDialog.openWith(qsTr("New asset category"), qsTr("e.g. Bonds"))
             }
         }
-        DateField { id: assetDateRow; label: qsTr("Date"); labelWidth: 90 }
-        FormRow { id: assetUnitsRow; label: qsTr("Units"); labelWidth: 90; placeholderText: qsTr("e.g. 12.3456") }
-        FormRow { id: assetPriceRow; label: qsTr("Unit price"); labelWidth: 90; placeholderText: qsTr("e.g. 98.50") }
-        FormRow { id: assetFeesRow; label: qsTr("Fees"); labelWidth: 90; placeholderText: qsTr("optional") }
+        TradeAmountFields {
+            id: assetFields
+            Layout.fillWidth: true
+            accountCurrency: controller.currencyCode
+        }
         Text {
             visible: newAssetDialog.message.length > 0
             Layout.fillWidth: true
@@ -749,8 +749,8 @@ Item {
         }
 
         onSaveClicked: {
-            if (controller.addAsset(assetNameRow.text, assetDateRow.text, assetUnitsRow.text,
-                                    assetPriceRow.text, assetFeesRow.text,
+            if (controller.addAsset(assetNameRow.text, assetFields.dateText, assetFields.unitsText,
+                                    assetFields.price(), assetFields.fees(),
                                     page.assetCategoryName(assetCategoryBox.currentIndex))) {
                 close()
                 onlineHistory.refresh()
@@ -766,6 +766,8 @@ Item {
         dialogTitle: tradeKindBox.currentIndex === 1 ? qsTr("Sell") : qsTr("Buy")
         saveText: qsTr("Save")
         preferredWidth: 440
+        headerText: tradeFields.totalText.length > 0 ? qsTr("Total: %1").arg(tradeFields.totalText) : ""
+        saveEnabled: tradeFields.canSave
 
         property string message: ""
 
@@ -774,10 +776,7 @@ Item {
             message = ""
             tradeAssetBox.currentIndex = assetId >= 0 ? Math.max(0, controller.indexOfAsset(assetId)) : 0
             tradeKindBox.currentIndex = sell ? 1 : 0
-            tradeDateRow.text = controller.todayIso()
-            tradeUnitsRow.text = ""
-            tradePriceRow.text = ""
-            tradeFeesRow.text = ""
+            tradeFields.reset(controller.todayIso())
             open()
         }
 
@@ -821,10 +820,12 @@ Item {
             font.pixelSize: 13
             color: Theme.overlay0
         }
-        DateField { id: tradeDateRow; label: qsTr("Date"); labelWidth: 90 }
-        FormRow { id: tradeUnitsRow; label: qsTr("Units"); labelWidth: 90; placeholderText: qsTr("e.g. 12.3456") }
-        FormRow { id: tradePriceRow; label: qsTr("Unit price"); labelWidth: 90; placeholderText: qsTr("e.g. 98.50") }
-        FormRow { id: tradeFeesRow; label: qsTr("Fees"); labelWidth: 90; placeholderText: qsTr("optional") }
+        TradeAmountFields {
+            id: tradeFields
+            Layout.fillWidth: true
+            accountCurrency: controller.currencyCode
+            sell: tradeKindBox.currentIndex === 1
+        }
         Text {
             visible: tradeDialog.message.length > 0
             Layout.fillWidth: true
@@ -835,8 +836,8 @@ Item {
         }
 
         onSaveClicked: {
-            if (controller.addTrade(tradeAssetBox.currentIndex, tradeKindBox.currentIndex === 1, tradeDateRow.text,
-                                    tradeUnitsRow.text, tradePriceRow.text, tradeFeesRow.text)) {
+            if (controller.addTrade(tradeAssetBox.currentIndex, tradeKindBox.currentIndex === 1, tradeFields.dateText,
+                                    tradeFields.unitsText, tradeFields.price(), tradeFields.fees())) {
                 close()
                 onlineHistory.refresh()
             } else {
