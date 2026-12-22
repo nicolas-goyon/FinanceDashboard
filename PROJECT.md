@@ -104,7 +104,7 @@ Per project:
 ### 6. Operations (tabs of Cash Flow)
 
 - **Import a statement**: choose a statement file, review each row (name, category, subcategory, keep or not), choose the account, then save. The import removes the bank identifiers of each row before it shows or saves it. A check compares the balances of the statement with the balances of the account. A report shows the income, the spending and the categories of the import.
-- **All operations**: the saved transactions of every account or of one, with filters (income, expenses, no category, a text) — **editable**, including **re-categorizing past transactions**.
+- **All operations**: the saved transactions of every account or of one, with filters (income, expenses, no category, a text). They are **editable**, including **re-categorizing past transactions**.
 - **Categories**: add, rename, recolour, remove (see Category System).
 - **Internal Transfers**: find, confirm and mark the moves of money between two accounts of the net worth.
 
