@@ -257,6 +257,11 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/investments/InvestmentOverviewController.cpp
         src/controllers/investments/AssetDetailController.h
         src/controllers/investments/AssetDetailController.cpp
+        # The "My positions" and "Update" tabs of Investments.
+        src/controllers/investments/PositionsController.h
+        src/controllers/investments/PositionsController.cpp
+        src/controllers/investments/PriceUpdateController.h
+        src/controllers/investments/PriceUpdateController.cpp
         # The link of an asset to an asset of the market data source.
         src/controllers/investments/AssetLinkController.h
         src/controllers/investments/AssetLinkController.cpp

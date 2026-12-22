@@ -1,0 +1,398 @@
+#include "PositionsController.h"
+
+#include "calc/InvestmentCalc.h"
+#include "db/Database.h"
+#include "models/Account.h"
+#include "utils/Formatter.h"
+#include "utils/Money.h"
+
+#include <QDate>
+#include <QHash>
+#include <QLocale>
+#include <QMap>
+#include <QRegularExpression>
+#include <QVariantMap>
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+
+constexpr double kPercent = 100.0;
+constexpr int kStaleDays = 7;
+constexpr int kSparkWeeks = 52;  // the small chart of a line: 12 months
+constexpr int kWeekDays = 7;
+constexpr int kMaxInitials = 2;
+constexpr int kShortWordLength = 4; // "ETF", "SCPI": a kind, not a name
+
+int toneOf(qint64 value)
+{
+    if (value > 0) {
+        return 1;
+    }
+    return value < 0 ? -1 : 0;
+}
+
+QString percentText(double pct)
+{
+    if (!std::isfinite(pct)) {
+        return QStringLiteral("—");
+    }
+    return QStringLiteral("%1%2 %").arg(pct >= 0 ? QStringLiteral("+") : QString(), QLocale().toString(pct, 'f', 1));
+}
+
+// Up to `decimals` decimals, without the zeros at the end (as InvestmentsController).
+QString number(double value, int decimals, int minDecimals = 0)
+{
+    QLocale locale;
+    QString text = locale.toString(value, 'f', decimals);
+    const QChar point = locale.decimalPoint().at(0);
+    const qsizetype dot = text.indexOf(point);
+    if (dot < 0) {
+        return text;
+    }
+    qsizetype end = text.size();
+    while (end > dot + 1 + minDecimals && text.at(end - 1) == QLatin1Char('0')) {
+        --end;
+    }
+    if (end == dot + 1) {
+        --end;
+    }
+    return text.left(end);
+}
+
+QString gainText(qint64 gainCents, qint64 costCents, Fmt::Currency currency)
+{
+    const double pct = costCents > 0 ? static_cast<double>(gainCents) / static_cast<double>(costCents) * kPercent : 0.0;
+    return QStringLiteral("%1 · %2").arg(Fmt::money(Money::fromCents(gainCents), currency, true), percentText(pct));
+}
+
+QString weightText(double weight)
+{
+    return QStringLiteral("%1 %").arg(QLocale().toString(weight * kPercent, 'f', 0));
+}
+
+} // namespace
+
+PositionsController::PositionsController(QObject* parent)
+    : QObject(parent)
+{
+    reload();
+}
+
+void PositionsController::setAccountId(int accountId)
+{
+    if (accountId == m_accountId) {
+        return;
+    }
+    m_accountId = accountId;
+    compute();
+}
+
+void PositionsController::setCategory(const QString& category)
+{
+    if (category == m_category) {
+        return;
+    }
+    m_category = category;
+    compute();
+}
+
+void PositionsController::setGroupBy(const QString& groupBy)
+{
+    const QString value = groupBy == QLatin1String("category") || groupBy == QLatin1String("none")
+        ? groupBy : QStringLiteral("account");
+    if (value == m_groupBy) {
+        return;
+    }
+    m_groupBy = value;
+    compute();
+}
+
+void PositionsController::setSearch(const QString& search)
+{
+    if (search == m_search) {
+        return;
+    }
+    m_search = search;
+    compute();
+}
+
+QString PositionsController::initialsOf(const QString& name)
+{
+    static const QRegularExpression separators(QStringLiteral("[^\\p{L}\\p{N}]+"));
+    QStringList words = name.split(separators, Qt::SkipEmptyParts);
+    if (words.isEmpty()) {
+        return QStringLiteral("?");
+    }
+    // "ETF MSCI World": the kind of the fund says nothing of the line.
+    if (words.size() > 2 && words.first().size() <= kShortWordLength && words.first() == words.first().toUpper()) {
+        words.removeFirst();
+    }
+    if (words.size() == 1) {
+        // "TotalEnergies" → "TE"; "Bitcoin" → "B".
+        QString capitals;
+        for (const QChar c : words.first()) {
+            if (c.isUpper()) {
+                capitals += c;
+            }
+        }
+        return capitals.size() >= kMaxInitials ? capitals.left(kMaxInitials) : words.first().left(1).toUpper();
+    }
+    return (words.at(0).left(1) + words.at(1).left(1)).toUpper();
+}
+
+void PositionsController::reload()
+{
+    m_accounts.clear();
+    for (const Data::Account& account : Database::instance().loadAccounts()) {
+        if (!Data::isInvestment(account)) {
+            continue;
+        }
+        m_accounts.append(Account{account.id, account.name, account.currency,
+                                  Database::instance().loadInvestmentAssets(account.id)});
+    }
+    compute();
+}
+
+void PositionsController::compute()
+{
+    const QDate today = QDate::currentDate();
+
+    struct Line {
+        const Data::InvestmentAsset* asset = nullptr;
+        const Account* account = nullptr;
+        InvestmentCalc::Position position;
+    };
+
+    // ── The lines held, and the choices of the filters ──────────────────────
+    QVector<Line> held;
+    QStringList categories;
+    bool uncategorized = false;
+    // The portfolio of a currency: its value, for the weights.
+    QHash<int, qint64> portfolioByCurrency;
+    for (const Account& account : std::as_const(m_accounts)) {
+        for (const Data::InvestmentAsset& asset : account.assets) {
+            const InvestmentCalc::Position position = InvestmentCalc::positionAt(asset, today);
+            if (position.units <= 0) {
+                continue;
+            }
+            held.append(Line{&asset, &account, position});
+            portfolioByCurrency[static_cast<int>(Fmt::currencyFromCode(account.currency))] += position.valueCents;
+            if (asset.category.isEmpty()) {
+                uncategorized = true;
+            } else if (!categories.contains(asset.category, Qt::CaseInsensitive)) {
+                categories.append(asset.category);
+            }
+        }
+    }
+    m_hasLines = !held.isEmpty();
+    categories.sort(Qt::CaseInsensitive);
+
+    m_accountOptions = {QVariantMap{{"value", -1}, {"label", tr("All")}}};
+    bool accountFound = m_accountId < 0;
+    for (const Account& account : std::as_const(m_accounts)) {
+        m_accountOptions.append(QVariantMap{{"value", account.id}, {"label", account.name}});
+        accountFound = accountFound || account.id == m_accountId;
+    }
+    if (!accountFound) {
+        m_accountId = -1;
+    }
+    m_categoryOptions = {QVariantMap{{"value", QString()}, {"label", tr("All")}}};
+    for (const QString& category : std::as_const(categories)) {
+        m_categoryOptions.append(QVariantMap{{"value", category}, {"label", category}});
+    }
+    // "-": the lines with no category.
+    if (uncategorized && !categories.isEmpty()) {
+        m_categoryOptions.append(QVariantMap{{"value", QStringLiteral("-")}, {"label", tr("No category")}});
+    }
+    if (!m_category.isEmpty() && m_category != QLatin1String("-")
+        && !categories.contains(m_category, Qt::CaseInsensitive)) {
+        m_category.clear();
+    }
+
+    // ── The filters ──────────────────────────────────────────────────────────
+    const QString needle = m_search.trimmed();
+    QVector<Line> lines;
+    for (const Line& line : std::as_const(held)) {
+        if (m_accountId >= 0 && line.account->id != m_accountId) {
+            continue;
+        }
+        if (m_category == QLatin1String("-") ? !line.asset->category.isEmpty()
+                                             : !m_category.isEmpty()
+                                                   && line.asset->category.compare(m_category, Qt::CaseInsensitive) != 0) {
+            continue;
+        }
+        if (!needle.isEmpty() && !line.asset->name.contains(needle, Qt::CaseInsensitive)
+            && !line.asset->category.contains(needle, Qt::CaseInsensitive)
+            && !line.asset->market.symbol.contains(needle, Qt::CaseInsensitive)
+            && !line.asset->market.name.contains(needle, Qt::CaseInsensitive)) {
+            continue;
+        }
+        lines.append(line);
+    }
+
+    // ── The groups: in the order of the accounts, of the categories, or one ──
+    struct Group {
+        QString key;
+        QString label;
+        QVector<Line> lines;
+    };
+    QVector<Group> groups;
+    auto groupOf = [&groups](const QString& key, const QString& label) -> Group& {
+        for (Group& group : groups) {
+            if (group.key == key) {
+                return group;
+            }
+        }
+        groups.append(Group{key, label, {}});
+        return groups.last();
+    };
+    for (const Line& line : std::as_const(lines)) {
+        if (m_groupBy == QLatin1String("account")) {
+            groupOf(QString::number(line.account->id), line.account->name).lines.append(line);
+        } else if (m_groupBy == QLatin1String("category")) {
+            const QString label = line.asset->category.isEmpty() ? tr("No category") : line.asset->category;
+            groupOf(label.toLower(), label).lines.append(line);
+        } else {
+            groupOf(QString(), QString()).lines.append(line);
+        }
+    }
+    if (m_groupBy == QLatin1String("category")) {
+        std::stable_sort(groups.begin(), groups.end(), [](const Group& a, const Group& b) {
+            return a.label.localeAwareCompare(b.label) < 0;
+        });
+    }
+
+    // The colour of the badge of a line: its category (the same colour in every group).
+    QStringList colorKeys;
+    auto colorIndexOf = [&colorKeys](const QString& key) {
+        const qsizetype found = colorKeys.indexOf(key.toLower());
+        if (found >= 0) {
+            return static_cast<int>(found);
+        }
+        colorKeys.append(key.toLower());
+        return static_cast<int>(colorKeys.size() - 1);
+    };
+    for (const QString& category : std::as_const(categories)) {
+        colorIndexOf(category);
+    }
+
+    // ── The rows ─────────────────────────────────────────────────────────────
+    m_rows.clear();
+    QMap<int, qint64> totalByCurrency;
+    QDate newestPrice;
+    for (int g = 0; g < groups.size(); ++g) {
+        Group& group = groups[g];
+        // The biggest lines first.
+        std::stable_sort(group.lines.begin(), group.lines.end(), [](const Line& a, const Line& b) {
+            return a.position.valueCents > b.position.valueCents;
+        });
+        // A group of lines in several currencies (by category) adds what it can:
+        // the currency of its first line.
+        const Fmt::Currency groupCurrency = Fmt::currencyFromCode(group.lines.first().account->currency);
+        qint64 groupValue = 0;
+        qint64 groupCost = 0;
+        for (const Line& line : std::as_const(group.lines)) {
+            if (Fmt::currencyFromCode(line.account->currency) == groupCurrency) {
+                groupValue += line.position.valueCents;
+                groupCost += line.position.costCents;
+            }
+        }
+        const qint64 groupPortfolio = portfolioByCurrency.value(static_cast<int>(groupCurrency));
+        if (m_groupBy != QLatin1String("none")) {
+            m_rows.append(QVariantMap{
+                {"type", QStringLiteral("group")},
+                {"key", group.key},
+                {"label", group.label},
+                {"colorIndex", g},
+                {"countText", tr("%1 line(s)").arg(group.lines.size())},
+                {"valueText", Fmt::money(Money::fromCents(groupValue), groupCurrency)},
+                {"weightText", groupPortfolio > 0 ? weightText(static_cast<double>(groupValue) / static_cast<double>(groupPortfolio))
+                                                  : QStringLiteral("—")},
+                {"gainText", gainText(groupValue - groupCost, groupCost, groupCurrency)},
+                {"tone", toneOf(groupValue - groupCost)},
+            });
+        }
+
+        for (const Line& line : std::as_const(group.lines)) {
+            const Data::InvestmentAsset& asset = *line.asset;
+            const InvestmentCalc::Position& position = line.position;
+            const Fmt::Currency currency = Fmt::currencyFromCode(line.account->currency);
+            const qint64 portfolio = portfolioByCurrency.value(static_cast<int>(currency));
+            const double weight = portfolio > 0 ? static_cast<double>(position.valueCents) / static_cast<double>(portfolio) : 0.0;
+            totalByCurrency[static_cast<int>(currency)] += position.valueCents;
+            if (position.priceDate.isValid() && (!newestPrice.isValid() || position.priceDate > newestPrice)) {
+                newestPrice = position.priceDate;
+            }
+
+            // Online: the price of today comes from the source.
+            const std::optional<Data::DatedPrice> online = InvestmentCalc::priceOn(asset.onlinePrices, today);
+            const bool isOnline = online.has_value() && online->date == position.priceDate;
+            const bool stale = position.priceDate.isValid() && position.priceDate.daysTo(today) > kStaleDays;
+
+            // The price of each week of the last 12 months.
+            QVariantList spark;
+            double first = 0;
+            double last = 0;
+            for (int week = kSparkWeeks; week >= 0; --week) {
+                const InvestmentCalc::Position at = InvestmentCalc::positionAt(asset, today.addDays(-week * kWeekDays));
+                if (!at.priceDate.isValid() || at.units <= 0) {
+                    continue;
+                }
+                if (spark.isEmpty()) {
+                    first = at.unitPrice;
+                }
+                last = at.unitPrice;
+                spark.append(at.unitPrice);
+            }
+
+            QStringList sub;
+            if (!asset.category.isEmpty()) {
+                sub.append(asset.category);
+            }
+            if (asset.market.isSet()) {
+                sub.append(asset.market.symbol);
+            }
+            if (m_groupBy != QLatin1String("account") && m_accounts.size() > 1) {
+                sub.append(line.account->name);
+            }
+
+            m_rows.append(QVariantMap{
+                {"type", QStringLiteral("line")},
+                {"groupKey", group.key},
+                {"assetId", asset.id},
+                {"accountId", line.account->id},
+                {"name", asset.name},
+                {"initials", initialsOf(asset.name)},
+                {"colorIndex", colorIndexOf(asset.category.isEmpty() ? asset.name : asset.category)},
+                {"subText", sub.join(QStringLiteral(" · "))},
+                {"unitsText", number(InvestmentCalc::fromUnits(position.units), InvestmentCalc::kQuantityDecimals)},
+                {"averageCostText", Fmt::money(position.averageCost(), currency)},
+                {"priceText", position.priceDate.isValid() ? Fmt::money(position.unitPrice, currency) : QStringLiteral("—")},
+                {"priceDateText", position.priceDate.isValid() ? QLocale().toString(position.priceDate, QStringLiteral("dd/MM"))
+                                                               : QString()},
+                {"online", isOnline},
+                {"stale", stale},
+                {"spark", spark},
+                {"sparkTone", spark.size() > 1 ? toneOf(last > first ? 1 : (last < first ? -1 : 0)) : 0},
+                {"valueText", Fmt::money(Money::fromCents(position.valueCents), currency)},
+                {"weight", weight},
+                {"weightText", portfolio > 0 ? weightText(weight) : QStringLiteral("—")},
+                {"gainText", gainText(position.unrealizedCents(), position.costCents, currency)},
+                {"tone", toneOf(position.unrealizedCents())},
+            });
+        }
+    }
+
+    QStringList totals;
+    for (auto it = totalByCurrency.cbegin(); it != totalByCurrency.cend(); ++it) {
+        totals.append(Fmt::money(Money::fromCents(it.value()), static_cast<Fmt::Currency>(it.key())));
+    }
+    m_totalText = totals.join(QStringLiteral(" + "));
+    m_priceDateText = Fmt::dateOrDash(newestPrice);
+    if (!newestPrice.isValid()) {
+        m_priceDateText.clear();
+    }
+    emit changed();
+}
