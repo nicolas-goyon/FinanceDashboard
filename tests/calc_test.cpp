@@ -11,6 +11,8 @@
 //         of a buy and of a price update, the gain of a sell, a sell of too
 //         many units, the deposit of a month is not performance, and the value
 //         of an account with assets in NetWorthCalc
+//   InvestorProfile: the money of each month, the size and the rhythm of the
+//         buys, the sells, and no style from too few buys or months
 //   #48   Fmt::money(): rounded to cents before the sign, "—" for NaN and
 //         infinity, and the currency of the amount
 //   #207  TransferMatcher: a debit and a credit of the same amount on two
@@ -25,6 +27,7 @@
 #include "ProjectsController.h"
 #include "calc/CashFlowCalc.h"
 #include "calc/InvestmentCalc.h"
+#include "calc/InvestorProfile.h"
 #include "calc/NetWorthCalc.h"
 #include "calc/SavingsCalc.h"
 #include "calc/TransferMatcher.h"
@@ -109,6 +112,11 @@ private slots:
     void annualizedReturnOfOneBuyIsItsYearlyGrowth();
     void annualizedReturnNeedsEnoughTime();
     void unitsAreExactWithFractions();
+    void monthlyAmountsCountEachMonth();
+    void profileOfRegularSmallBuys();
+    void profileOfAFewLargeBuys();
+    void profileNeedsEnoughBuysAndTime();
+    void spreadFollowsTheLargestLine();
     void averageCostStaysAfterASell();
     void priceUpdateWinsOverTheTradeOfTheSameDay();
     void onlinePricesReplaceTheEnteredPrices();
@@ -821,6 +829,120 @@ void CalcTest::accountKindDecidesTheGroup()
     }
     QCOMPARE(Data::kindFromString(u"loan"), Data::AccountKind::Current);
     QVERIFY(!Data::isKnownKind(u"loan"));
+}
+
+namespace {
+
+Data::InvestmentAsset assetWith(const QVector<Data::AssetOperation>& operations)
+{
+    Data::InvestmentAsset asset;
+    asset.operations = operations;
+    return asset;
+}
+
+Data::AssetOperation trade(Data::AssetOperationKind kind, const QDate& date, double amount, double fees = 0)
+{
+    Data::AssetOperation op;
+    op.kind = kind;
+    op.date = date;
+    op.quantity = 1;
+    op.unitPrice = amount;
+    op.fees = fees;
+    return op;
+}
+
+} // namespace
+
+void CalcTest::monthlyAmountsCountEachMonth()
+{
+    using Kind = Data::AssetOperationKind;
+    const QVector<Data::InvestmentAsset> assets = {
+        assetWith({trade(Kind::Buy, QDate(2025, 11, 3), 999), // before the period
+                   trade(Kind::Buy, QDate(2025, 12, 31), 100, 2), trade(Kind::Price, QDate(2026, 1, 5), 120),
+                   trade(Kind::Sell, QDate(2026, 2, 10), 60, 1)}),
+        assetWith({trade(Kind::Buy, QDate(2025, 12, 1), 50), trade(Kind::Buy, QDate(2026, 2, 20), 30)}),
+    };
+    // Up to the 15th of February: the buy of the 20th does not count.
+    const QVector<InvestorProfile::Month> months =
+        InvestorProfile::monthlyAmounts(assets, QDate(2025, 12, 1), QDate(2026, 2, 15));
+    QCOMPARE(months.size(), 3);
+    QCOMPARE(months.at(0).month, QDate(2025, 12, 1));
+    QCOMPARE(months.at(0).boughtCents, qint64(15200)); // with the fees
+    QCOMPARE(months.at(1).boughtCents, qint64(0));     // a price update is not money
+    QCOMPARE(months.at(2).boughtCents, qint64(0));
+    QCOMPARE(months.at(2).soldCents, qint64(5900));    // without the fees
+    QVERIFY(InvestorProfile::monthlyAmounts(assets, QDate(), QDate(2026, 2, 15)).isEmpty());
+}
+
+void CalcTest::profileOfRegularSmallBuys()
+{
+    using Kind = Data::AssetOperationKind;
+    QVector<Data::AssetOperation> operations;
+    for (int month = 1; month <= 12; ++month) {
+        if (month != 8) { // one month with no buy
+            operations.append(trade(Kind::Buy, QDate(2026, month, 5), 100));
+            operations.append(trade(Kind::Buy, QDate(2026, month, 6), 100));
+        }
+    }
+    operations.append(trade(Kind::Sell, QDate(2026, 12, 10), 101, 1));
+    const InvestorProfile::Profile profile =
+        InvestorProfile::profile({assetWith(operations)}, QDate(2025, 1, 1), QDate(2026, 12, 22));
+    QCOMPARE(profile.buys, 22);
+    QCOMPARE(profile.boughtCents, qint64(220000));
+    QCOMPARE(profile.months, 12); // from the first buy, not from the start of the period
+    QCOMPARE(profile.monthsWithBuy, 11);
+    QCOMPARE(profile.longestPause, 1);
+    QCOMPARE(profile.size, InvestorProfile::Size::ManySmall);
+    QCOMPARE(profile.rhythm, InvestorProfile::Rhythm::Steady);
+    QCOMPARE(profile.sells, 1);
+    QCOMPARE(profile.soldCents, qint64(10000));
+    QCOMPARE(profile.feesCents, qint64(100));
+    QCOMPARE(profile.holding, InvestorProfile::Holding::SellsLittle);
+}
+
+void CalcTest::profileOfAFewLargeBuys()
+{
+    using Kind = Data::AssetOperationKind;
+    const QVector<Data::InvestmentAsset> assets = {
+        assetWith({trade(Kind::Buy, QDate(2026, 1, 5), 5000), trade(Kind::Buy, QDate(2026, 1, 6), 100),
+                   trade(Kind::Buy, QDate(2026, 7, 5), 3000), trade(Kind::Buy, QDate(2026, 7, 6), 200),
+                   trade(Kind::Buy, QDate(2026, 7, 7), 300), trade(Kind::Buy, QDate(2026, 7, 8), 400)})};
+    const InvestorProfile::Profile profile =
+        InvestorProfile::profile(assets, QDate(2026, 1, 1), QDate(2026, 12, 22));
+    QCOMPARE(profile.size, InvestorProfile::Size::FewLarge);
+    QVERIFY(qAbs(profile.topBuysPercent - (8400.0 / 9000.0 * 100.0)) < 1e-9);
+    QCOMPARE(profile.medianBuyCents, qint64(35000)); // between 300 and 400
+    QCOMPARE(profile.largestBuyCents, qint64(500000));
+    QCOMPARE(profile.largestBuyDate, QDate(2026, 1, 5));
+    QCOMPARE(profile.monthsWithBuy, 2);
+    QCOMPARE(profile.longestPause, 5);
+    QCOMPARE(profile.rhythm, InvestorProfile::Rhythm::Occasional);
+    QCOMPARE(profile.holding, InvestorProfile::Holding::Keeps);
+}
+
+void CalcTest::profileNeedsEnoughBuysAndTime()
+{
+    using Kind = Data::AssetOperationKind;
+    const InvestorProfile::Profile few = InvestorProfile::profile(
+        {assetWith({trade(Kind::Buy, QDate(2026, 12, 16), 100), trade(Kind::Buy, QDate(2026, 12, 16), 200)})},
+        QDate(2026, 1, 1), QDate(2026, 12, 22));
+    QCOMPARE(few.buys, 2);
+    QCOMPARE(few.months, 1);
+    QCOMPARE(few.size, InvestorProfile::Size::Unknown);
+    QCOMPARE(few.rhythm, InvestorProfile::Rhythm::Unknown);
+
+    const InvestorProfile::Profile none = InvestorProfile::profile({}, QDate(2026, 1, 1), QDate(2026, 12, 22));
+    QCOMPARE(none.buys, 0);
+    QCOMPARE(none.holding, InvestorProfile::Holding::Unknown);
+}
+
+void CalcTest::spreadFollowsTheLargestLine()
+{
+    using InvestorProfile::Spread;
+    QCOMPARE(InvestorProfile::spreadOf(0), Spread::Unknown);
+    QCOMPARE(InvestorProfile::spreadOf(20), Spread::Spread);
+    QCOMPARE(InvestorProfile::spreadOf(30), Spread::Balanced);
+    QCOMPARE(InvestorProfile::spreadOf(40), Spread::Concentrated);
 }
 
 QTEST_GUILESS_MAIN(CalcTest)

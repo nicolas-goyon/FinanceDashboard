@@ -89,7 +89,7 @@ src/models/           Plain data structs (Account, Transaction, Category, Invest
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
 src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, NetWorthCalc,
-                      CashFlowCalc, SavingsCalc, InvestmentCalc). calc_test checks them.
+                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile). calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
 src/market/           The market data of "Explore the markets" (see § Market data): the types, the
                       figures of a price history (MarketStats), the addresses and answers of Yahoo
@@ -530,6 +530,16 @@ when it closes.
   each month, the unrealized gain of each line today, and the performance of each month
   (`performancePercent()`). A month with no money at work has no performance: the figures of
   the period (cumulative, average, best and worst month) leave it out.
+- "Portfolio vs Deposits" also shows the money of each month and the investor style
+  (`InvestorProfile`, `src/calc/`), for the same filters. A bar is the buys of the month with their
+  fees. A second bar shows what the sells gave, only when the period has a sell. The labels under
+  the bars are thinned to the width of the chart (`flowLabelStep`), and the tooltip gives the month
+  (`HoverBar.titles`). The style has four words, and the thresholds are in `InvestorProfile.cpp`:
+  the size of the buys (the share of the 3 largest), the rhythm (the share of the months with a
+  buy, from the first buy of the period), the sells (their money against the money of the buys)
+  and the spread (the share of the largest line today). With fewer than 5 buys, or fewer than 3
+  months, the size or the rhythm is "Too early to say". The style describes habits. It does not
+  judge them.
 - An asset can have a link to an asset of the market data source (below): the columns
   `market_symbol`, `market_name` and `market_currency` of `investment_assets` (schema step 14,
   `Data::MarketLink`). An empty code is no link. The link changes neither the name, the category

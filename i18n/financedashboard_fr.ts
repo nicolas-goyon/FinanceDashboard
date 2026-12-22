@@ -4089,6 +4089,200 @@ Les données de test d'avant la copie se trouvent dans :
             <source>The month of the period with the lowest performance.</source>
             <translation>Le mois de la période avec la performance la plus basse.</translation>
         </message>
+        <message>
+            <source>Average a month</source>
+            <translation>Moyenne par mois</translation>
+        </message>
+        <message numerus="yes">
+            <source>over %n month(s) since the first buy</source>
+            <translation>
+                <numerusform>sur %n mois depuis le premier achat</numerusform>
+                <numerusform>sur %n mois depuis le premier achat</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>What you invest in an average month, months with no buy included.</source>
+            <translation>Ce que vous investissez en moyenne chaque mois, y compris les mois sans achat.</translation>
+        </message>
+        <message>
+            <source>buys with their fees ÷ months since the first buy of the period. The sells do not count.</source>
+            <translation>achats frais compris ÷ mois depuis le premier achat de la période. Les ventes ne comptent pas.</translation>
+        </message>
+        <message>
+            <source>Buys</source>
+            <translation>Achats</translation>
+        </message>
+        <message>
+            <source>%1 in all, with the fees</source>
+            <translation>%1 en tout, frais compris</translation>
+        </message>
+        <message>
+            <source>How many times you bought during the period.</source>
+            <translation>Le nombre de fois où vous avez acheté sur la période.</translation>
+        </message>
+        <message>
+            <source>each buy of the History tab counts for one, also on the same day.</source>
+            <translation>chaque achat de l'onglet Historique compte pour un, même le même jour.</translation>
+        </message>
+        <message>
+            <source>Typical buy</source>
+            <translation>Achat typique</translation>
+        </message>
+        <message>
+            <source>half of the buys are below</source>
+            <translation>la moitié des achats sont en dessous</translation>
+        </message>
+        <message>
+            <source>The size of your usual buy. One very large buy does not change it, unlike an average.</source>
+            <translation>La taille de votre achat habituel. Un très gros achat ne la change pas, contrairement à une moyenne.</translation>
+        </message>
+        <message>
+            <source>the buys are put in order of size, and the one in the middle is taken (median).</source>
+            <translation>les achats sont rangés par taille, et on prend celui du milieu (médiane).</translation>
+        </message>
+        <message>
+            <source>Largest buy</source>
+            <translation>Plus gros achat</translation>
+        </message>
+        <message>
+            <source>The most money that you put in one buy during the period, and its date.</source>
+            <translation>La plus grosse somme mise dans un seul achat sur la période, et sa date.</translation>
+        </message>
+        <message>
+            <source>units × unit price + fees.</source>
+            <translation>parts × prix unitaire + frais.</translation>
+        </message>
+        <message>
+            <source>Too early to say</source>
+            <translation>Trop tôt pour le dire</translation>
+        </message>
+        <message>
+            <source>A few large buys</source>
+            <translation>Quelques gros achats</translation>
+        </message>
+        <message>
+            <source>Mixed sizes</source>
+            <translation>Tailles variées</translation>
+        </message>
+        <message>
+            <source>Many small buys</source>
+            <translation>Beaucoup de petits achats</translation>
+        </message>
+        <message>
+            <source>Steady</source>
+            <translation>Régulier</translation>
+        </message>
+        <message>
+            <source>Irregular</source>
+            <translation>Irrégulier</translation>
+        </message>
+        <message>
+            <source>Occasional</source>
+            <translation>Occasionnel</translation>
+        </message>
+        <message>
+            <source>You keep</source>
+            <translation>Vous conservez</translation>
+        </message>
+        <message>
+            <source>You sell little</source>
+            <translation>Vous vendez peu</translation>
+        </message>
+        <message>
+            <source>You sell often</source>
+            <translation>Vous vendez souvent</translation>
+        </message>
+        <message>
+            <source>Concentrated</source>
+            <translation>Concentré</translation>
+        </message>
+        <message>
+            <source>Balanced</source>
+            <translation>Équilibré</translation>
+        </message>
+        <message>
+            <source>Spread out</source>
+            <translation>Réparti</translation>
+        </message>
+        <message>
+            <source>your %1 largest buys are %2 of the money</source>
+            <translation>vos %1 plus gros achats font %2 de l'argent</translation>
+        </message>
+        <message>
+            <source>from %1 buys in the period</source>
+            <translation>à partir de %1 achats sur la période</translation>
+        </message>
+        <message>
+            <source>a buy in %1 of %2 months, longest pause: %3 month(s)</source>
+            <translation>un achat dans %1 mois sur %2, plus longue pause : %3 mois</translation>
+        </message>
+        <message>
+            <source>from %1 months after the first buy</source>
+            <translation>à partir de %1 mois après le premier achat</translation>
+        </message>
+        <message>
+            <source>no sell in the period</source>
+            <translation>aucune vente sur la période</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n sell(s), %1 of the money of the buys</source>
+            <translation>
+                <numerusform>%n vente, soit %1 de l'argent des achats</numerusform>
+                <numerusform>%n ventes, soit %1 de l'argent des achats</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Size of the buys</source>
+            <translation>Taille des achats</translation>
+        </message>
+        <message>
+            <source>Whether your money went in with a few large buys or many small ones.</source>
+            <translation>Dit si votre argent est entré par quelques gros achats ou par beaucoup de petits.</translation>
+        </message>
+        <message>
+            <source>3 largest buys ÷ all the buys. From 50 %: a few large buys. Up to 25 %: many small buys.</source>
+            <translation>3 plus gros achats ÷ tous les achats. À partir de 50 % : quelques gros achats. Jusqu'à 25 % : beaucoup de petits achats.</translation>
+        </message>
+        <message>
+            <source>Rhythm</source>
+            <translation>Rythme</translation>
+        </message>
+        <message>
+            <source>Whether you buy nearly every month or from time to time.</source>
+            <translation>Dit si vous achetez presque chaque mois ou de temps en temps.</translation>
+        </message>
+        <message>
+            <source>months with a buy ÷ months since the first buy of the period. From 75 %: steady. Below 40 %: occasional.</source>
+            <translation>mois avec un achat ÷ mois depuis le premier achat de la période. À partir de 75 % : régulier. Sous 40 % : occasionnel.</translation>
+        </message>
+        <message>
+            <source>Sells</source>
+            <translation>Ventes</translation>
+        </message>
+        <message>
+            <source>Whether you keep what you buy or sell it again.</source>
+            <translation>Dit si vous gardez ce que vous achetez ou si vous le revendez.</translation>
+        </message>
+        <message>
+            <source>money of the sells ÷ money of the buys, over the period. From 25 %: you sell often.</source>
+            <translation>argent des ventes ÷ argent des achats, sur la période. À partir de 25 % : vous vendez souvent.</translation>
+        </message>
+        <message>
+            <source>Spread of the lines</source>
+            <translation>Répartition des lignes</translation>
+        </message>
+        <message>
+            <source>%1 is %2 of the value today</source>
+            <translation>%1 fait %2 de la valeur actuelle</translation>
+        </message>
+        <message>
+            <source>How much you depend on one line. An ETF counts as one line, even when it holds many companies.</source>
+            <translation>À quel point vous dépendez d'une seule ligne. Un ETF compte pour une ligne, même s'il contient beaucoup d'entreprises.</translation>
+        </message>
+        <message>
+            <source>value of the largest line ÷ value of all the lines. From 40 %: concentrated. Up to 20 %: spread out.</source>
+            <translation>valeur de la plus grosse ligne ÷ valeur de toutes les lignes. À partir de 40 % : concentré. Jusqu'à 20 % : réparti.</translation>
+        </message>
     </context>
     <context>
         <name>InvestmentFilterBar</name>
@@ -4571,6 +4765,34 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Gain %</source>
             <translation>Gain %</translation>
+        </message>
+        <message>
+            <source>Money invested each month (%1)</source>
+            <translation>Argent investi par mois (%1)</translation>
+        </message>
+        <message>
+            <source>The money of your buys in each month, and of your sells when there are any.</source>
+            <translation>L'argent de vos achats de chaque mois, et celui de vos ventes s'il y en a.</translation>
+        </message>
+        <message>
+            <source>buys with their fees; sells after their fees. A price update is not money.</source>
+            <translation>achats frais compris ; ventes frais déduits. Une mise à jour de prix n'est pas de l'argent.</translation>
+        </message>
+        <message>
+            <source>Buys</source>
+            <translation>Achats</translation>
+        </message>
+        <message>
+            <source>Sells</source>
+            <translation>Ventes</translation>
+        </message>
+        <message>
+            <source>Your investor style</source>
+            <translation>Votre style d'investisseur</translation>
+        </message>
+        <message>
+            <source>Your habits over the period, from your buys and sells. They are neither good nor bad: an ETF counts as one line, even when it holds hundreds of companies.</source>
+            <translation>Vos habitudes sur la période, d'après vos achats et vos ventes. Elles ne sont ni bonnes ni mauvaises : un ETF compte pour une seule ligne, même s'il contient des centaines d'entreprises.</translation>
         </message>
     </context>
     <context>

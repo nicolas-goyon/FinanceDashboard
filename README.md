@@ -7,7 +7,8 @@ investment account, enter the buys, the sells and the prices of its assets, each
 (ETF, stocks, crypto, metals, or your own), one at a time or all your history at once ("Import the
 history": open a CSV file, see the preview, then import). Then follow the value against the money
 invested, the allocation and the performance of each month on their own pages, with filters
-(account, category, period). **Explore the markets** browses stocks, ETFs, funds, indices and
+(account, category, period). **Portfolio vs Deposits** also shows the money that you invest each
+month and your investor style: large or small buys, steady or occasional, kept or sold. **Explore the markets** browses stocks, ETFs, funds, indices and
 crypto from Yahoo Finance: lists, search on every market, filters, the price history of each
 asset, a list of the assets that you follow, and a link to the page of each asset on Yahoo
 Finance. **Link** links one of your assets to its page on Yahoo Finance. The value of this

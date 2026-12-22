@@ -55,6 +55,18 @@ class InvestmentAnalysisController : public QObject
     Q_PROPERTY(double minTimeMs READ minTimeMs NOTIFY changed)
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
 
+    // The money of each month: one bar for the buys (with their fees), one for
+    // what the sells gave. The months are texts "yyyy-MM-dd" (DateAxisLabel).
+    Q_PROPERTY(QStringList flowMonths READ flowMonths NOTIFY changed)
+    Q_PROPERTY(QVariantList monthlyBuys READ monthlyBuys NOTIFY changed)
+    Q_PROPERTY(QVariantList monthlySells READ monthlySells NOTIFY changed)
+    Q_PROPERTY(bool hasSells READ hasSells NOTIFY changed)
+    Q_PROPERTY(double flowMax READ flowMax NOTIFY changed)
+    Q_PROPERTY(QVariantList flowKpis READ flowKpis NOTIFY changed)
+    // The habits of the user in the period (calc/InvestorProfile.h): the size
+    // and the rhythm of the buys, what is sold, the weight of the largest line.
+    Q_PROPERTY(QVariantList profileKpis READ profileKpis NOTIFY changed)
+
     // ── Allocation ────────────────────────────────────────────────────────────
     // [{ label, value }] for the donut, largest first
     Q_PROPERTY(QVariantList allocationSlices READ allocationSlices NOTIFY changed)
@@ -101,6 +113,14 @@ public:
     [[nodiscard]] double minTimeMs() const { return m_minTimeMs; }
     [[nodiscard]] double maxTimeMs() const { return m_maxTimeMs; }
 
+    [[nodiscard]] QStringList flowMonths() const { return m_flowMonths; }
+    [[nodiscard]] QVariantList monthlyBuys() const { return m_monthlyBuys; }
+    [[nodiscard]] QVariantList monthlySells() const { return m_monthlySells; }
+    [[nodiscard]] bool hasSells() const { return m_hasSells; }
+    [[nodiscard]] double flowMax() const { return m_flowMax; }
+    [[nodiscard]] QVariantList flowKpis() const { return m_flowKpis; }
+    [[nodiscard]] QVariantList profileKpis() const { return m_profileKpis; }
+
     [[nodiscard]] QVariantList allocationSlices() const { return m_allocationSlices; }
     [[nodiscard]] QVariantList allocationRows() const { return m_allocationRows; }
     [[nodiscard]] QVariantList allocationKpis() const { return m_allocationKpis; }
@@ -132,6 +152,7 @@ private:
     void loadAssets();
     void compute();
     void computePerformance(const QDate& firstMonth, const QDate& today);
+    void computeFlows(const QDate& firstMonth, const QDate& today);
     void computeAllocation(const QDate& today);
     void computeMonthly(const QDate& firstMonth, const QDate& today);
     [[nodiscard]] QString money(qint64 cents, bool plus = false) const;
@@ -154,6 +175,10 @@ private:
     QVariantList m_timestamps, m_portfolioValues, m_investedValues, m_gainValues;
     double m_valueMax = 1, m_gainMin = -1, m_gainMax = 1;
     double m_minTimeMs = 0, m_maxTimeMs = 0;
+    QStringList m_flowMonths;
+    QVariantList m_monthlyBuys, m_monthlySells, m_flowKpis, m_profileKpis;
+    bool m_hasSells = false;
+    double m_flowMax = 1;
     QVariantList m_allocationSlices, m_allocationRows, m_allocationKpis;
     QStringList m_monthLabels;
     QVariantList m_monthlyPerformance, m_monthlyRows, m_monthlyKpis;

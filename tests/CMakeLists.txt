@@ -232,6 +232,8 @@ qt_add_executable(calc_test
     ${CMAKE_SOURCE_DIR}/src/calc/SavingsCalc.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/InvestmentCalc.h
     ${CMAKE_SOURCE_DIR}/src/calc/InvestmentCalc.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/InvestorProfile.h
+    ${CMAKE_SOURCE_DIR}/src/calc/InvestorProfile.cpp
     ${CMAKE_SOURCE_DIR}/src/models/Investment.h
     ${CMAKE_SOURCE_DIR}/src/models/Transaction.h
     ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.h

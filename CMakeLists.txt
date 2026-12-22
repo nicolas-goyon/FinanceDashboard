@@ -176,6 +176,8 @@ set(FD_CORE_SOURCES
     src/calc/SavingsCalc.cpp
     src/calc/InvestmentCalc.h
     src/calc/InvestmentCalc.cpp
+    src/calc/InvestorProfile.h
+    src/calc/InvestorProfile.cpp
     src/utils/StatusMessage.h
     src/utils/StatusMessage.cpp
     # Category prediction. UI-independent

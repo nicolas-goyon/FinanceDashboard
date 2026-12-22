@@ -23,12 +23,6 @@ int kindOrder(Data::AssetOperationKind kind)
     return 2;
 }
 
-// units × price in whole cents.
-qint64 amountCents(qint64 units, double price)
-{
-    return Money::toCents(fromUnits(units) * price);
-}
-
 } // namespace
 
 qint64 toUnits(double quantity)
@@ -43,6 +37,11 @@ qint64 toUnits(double quantity)
 double fromUnits(qint64 units)
 {
     return static_cast<double>(units) / static_cast<double>(kUnitsPerUnit);
+}
+
+qint64 amountCents(qint64 units, double price)
+{
+    return Money::toCents(fromUnits(units) * price);
 }
 
 double roundQuantity(double quantity)
