@@ -168,6 +168,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   SavingsOperationDialog, SavingsValuationDialog, Database::addTransaction(),
   changeTransaction(), removeTransaction() and updateBalanceCheckpoint(), calc_test,
   db_write_test).
+- A small "i" next to the figures of the Overview, Cash Flow, Savings, Projects, Account
+  details, the Investments pages (overview, my positions, page of a line, analysis) and the
+  page of a market asset: under the cursor or after a click, it says what the figure means and
+  how the app computes it (the formula for a ratio). New components InfoTip and InfoLabel.
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

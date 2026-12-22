@@ -650,6 +650,8 @@ Item {
                     // Its share of the account, of its category, of the portfolio.
                     SideBlock {
                         title: qsTr("Weight of the line")
+                        info: qsTr("How much this line counts in your investments.")
+                        method: qsTr("value of the line ÷ value of the account, of the category or of the portfolio (your investment accounts in the same currency).")
                         visible: detail.weights.length > 0
                         Repeater {
                             model: detail.weights
@@ -701,6 +703,8 @@ Item {
                     // The change of the price over each span.
                     SideBlock {
                         title: qsTr("Change of the price")
+                        info: qsTr("How much the price of a unit changed over each span, without your buys and sells.")
+                        method: qsTr("(price today − price at the start of the span) ÷ price at the start.")
                         GridLayout {
                             Layout.fillWidth: true
                             columns: 3
@@ -763,7 +767,13 @@ Item {
                                 id: summaryRow
                                 required property var modelData
                                 Layout.fillWidth: true
-                                Text { Layout.fillWidth: true; text: summaryRow.modelData.label; font.pixelSize: 13; color: Theme.subtext0 }
+                                InfoLabel {
+                                    Layout.fillWidth: true
+                                    text: summaryRow.modelData.label
+                                    info: summaryRow.modelData.info || ""
+                                    method: summaryRow.modelData.method || ""
+                                    color: Theme.subtext0
+                                }
                                 Text {
                                     text: summaryRow.modelData.value
                                     font.pixelSize: 13
@@ -785,11 +795,15 @@ Item {
     component SideBlock: ColumnLayout {
         id: block
         property string title: ""
+        property alias info: blockTitle.info
+        property alias method: blockTitle.method
         default property alias content: blockBody.data
         Layout.fillWidth: true
         spacing: 10
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.surface0 }
-        Text {
+        InfoLabel {
+            id: blockTitle
+            Layout.fillWidth: true
             text: block.title.toUpperCase()
             font.pixelSize: 11
             font.bold: true

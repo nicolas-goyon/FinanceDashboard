@@ -2,6 +2,7 @@
 
 #include "calc/NetWorthCalc.h"
 #include "calc/SavingsCalc.h"
+#include "controllers/common/KpiHelp.h"
 #include "controllers/common/NetWorthScope.h"
 #include "utils/Formatter.h"
 #include "utils/Money.h"
@@ -17,6 +18,8 @@
 #include <array>
 #include <cmath>
 #include <iterator>
+
+using KpiHelp::explained;
 
 namespace {
 constexpr double kBalanceAxisHeadroom = 1.15;  // 15% headroom above the max balance for the chart axis
@@ -65,14 +68,20 @@ void SavingsController::reload()
     const qint64 startOfYear = NetWorthCalc::period(NetWorthScope::histories(savings), yearStart, today).startValueCents;
     const qint64 added = totalCents - startOfYear - interestThisYear;
     m_kpis = {
-        QVariantMap{{"label", tr("Total Savings")}, {"value", Fmt::money(Money::fromCents(totalCents))},
+        explained(QVariantMap{{"label", tr("Total Savings")}, {"value", Fmt::money(Money::fromCents(totalCents))},
                     {"sub", tr("%1 account(s)").arg(savings.size())}, {"color", kKpiText}},
-        QVariantMap{{"label", tr("Added This Year")}, {"value", Fmt::money(Money::fromCents(added), true)},
+                  tr("What the savings accounts of your net worth hold today."),
+                  tr("the sum of the balances. A balance is the last valuation of the account, plus the operations after it.")),
+        explained(QVariantMap{{"label", tr("Added This Year")}, {"value", Fmt::money(Money::fromCents(added), true)},
                     {"sub", tr("deposits − withdrawals since 1 January")},
                     {"color", added >= 0 ? kGreen : QStringLiteral("#f38ba8")}},
-        QVariantMap{{"label", tr("Interest This Year")},
+                  tr("How much your savings grew this year without the interest. The opening balance of an account that starts this year and the gap between a valuation and your operations count here too."),
+                  tr("balance today − balance on 1 January − interest of the year.")),
+        explained(QVariantMap{{"label", tr("Interest This Year")},
                     {"value", Fmt::money(Money::fromCents(interestThisYear))},
                     {"sub", tr("the rows of interest")}, {"color", kGreen}},
+                  tr("The interest that your savings accounts received this year."),
+                  tr("the sum of the credits since 1 January whose category, name or description says \"interest\".")),
     };
 
     // ── Ceilings ─────────────────────────────────────────────────────────────

@@ -507,6 +507,8 @@ Item {
                     Layout.fillHeight: true
                     implicitHeight: Math.max(360, contributionList.implicitHeight + 70)
                     title: qsTr("Where the gain comes from")
+                    info: qsTr("What each line held adds to your gain, or takes from it, if you sold it at the last known price.")
+                    method: qsTr("value of the line − cost of the units held, with the buying fees.")
 
                     ColumnLayout {
                         id: contributionList
@@ -827,6 +829,8 @@ Item {
                     Layout.alignment: Qt.AlignTop
                     implicitHeight: heat.implicitHeight + 70
                     title: qsTr("Performance of each month, new money left out")
+                    info: qsTr("How each month went, whatever the money that you added or took out. \"12 M\" chains the 12 months.")
+                    method: qsTr("gain of the month ÷ (value at its start + new money of the month, when it is above 0).")
 
                     GridLayout {
                         id: heat
@@ -927,12 +931,16 @@ Item {
                         anchors { left: parent.left; right: parent.right; top: parent.top }
                         rows: controller.accountRows
                         clickable: controller.accountNames.length > 1
-                        fillMinimum: 120
+                        fillMinimum: 90
                         columns: [
                             { title: qsTr("Account"), role: "name", width: 0, bold: true },
                             { title: qsTr("Value"), role: "valueText", width: 100, align: "right", bold: true },
-                            { title: qsTr("Gain"), role: "gainText", width: 140, align: "right", toneRole: "tone" },
-                            { title: qsTr("Share"), role: "shareText", width: 44, align: "right" }
+                            { title: qsTr("Gain"), role: "gainText", width: 140, align: "right", toneRole: "tone",
+                              info: qsTr("What the account gained or lost since the first buy, with the units already sold."),
+                              method: qsTr("value − money invested. In %: gain ÷ money invested.") },
+                            { title: qsTr("Share"), role: "shareText", width: 60, align: "right",
+                              info: qsTr("The weight of the account in the portfolio."),
+                              method: qsTr("value of the account ÷ value of the accounts shown.") }
                         ]
                         // A click shows the account alone.
                         onRowClicked: (index, row) => {

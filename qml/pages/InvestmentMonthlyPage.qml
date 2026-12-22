@@ -124,10 +124,16 @@ Item {
                     columns: [
                         { title: qsTr("Month"), role: "monthText", width: 0 },
                         { title: qsTr("Start value"), role: "startText", width: 120, align: "right", muted: true },
-                        { title: qsTr("New money"), role: "flowText", width: 120, align: "right", muted: true },
+                        { title: qsTr("New money"), role: "flowText", width: 140, align: "right", muted: true,
+                          info: qsTr("The money that you added during the month. Below 0: money that you took out."),
+                          method: qsTr("buys with their fees − sells after their fees.") },
                         { title: qsTr("End value"), role: "endText", width: 120, align: "right" },
-                        { title: qsTr("Gain / Loss"), role: "gainText", width: 120, align: "right", toneRole: "tone" },
-                        { title: qsTr("Performance"), role: "perfText", width: 100, align: "right", toneRole: "tone", bold: true }
+                        { title: qsTr("Gain / Loss"), role: "gainText", width: 120, align: "right", toneRole: "tone",
+                          info: qsTr("What the assets gained or lost during the month."),
+                          method: qsTr("end value − start value − new money.") },
+                        { title: qsTr("Performance"), role: "perfText", width: 125, align: "right", toneRole: "tone", bold: true,
+                          info: qsTr("The gain of the month against the money at work."),
+                          method: qsTr("gain ÷ (start value + new money, when it is above 0).") }
                     ]
                     fillMinimum: 140
                 }

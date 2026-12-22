@@ -1,4 +1,6 @@
 #include "ProjectsController.h"
+
+#include "controllers/common/KpiHelp.h"
 #include "utils/Formatter.h"
 
 #include <QCoreApplication>
@@ -12,6 +14,8 @@
 #include <qtmetamacros.h> // for the emit macro (misc-include-cleaner)
 #include <cmath>
 #include <cstdint>
+
+using KpiHelp::explained;
 
 namespace {
 
@@ -218,14 +222,20 @@ void ProjectsController::recomputeProject()
 
     m_kpis = {
         // Earmarked above the target: nothing is needed, not a negative amount (#41).
-        kpi(tr("Still Needed"), Fmt::money(qMax(0.0, project.target - project.earmarked)),
+        explained(kpi(tr("Still Needed"), Fmt::money(qMax(0.0, project.target - project.earmarked)),
             tr("of %1").arg(Fmt::money(project.target))),
-        kpi(tr("Projected Completion"), m_completionText,
+                  tr("What you still have to save to reach the target."),
+                  tr("target − amount already saved, never below 0.")),
+        explained(kpi(tr("Projected Completion"), m_completionText,
             tr("at %1 / month").arg(Fmt::money(project.monthly))),
-        kpi(tr("Gap at Target Date"),
+                  tr("The month when you reach the target if you keep the same monthly contribution."),
+                  tr("amount still needed ÷ monthly contribution, rounded up to a whole number of months.")),
+        explained(kpi(tr("Gap at Target Date"),
             m_fundingGap > 0 ? Fmt::money(m_fundingGap) : tr("None"),
             QLocale().toString(project.targetDate, QStringLiteral("MMMM yyyy")),
             m_fundingGap > 0 ? "#f38ba8" : "#a6e3a1"),
+                  tr("What you will still miss on the target date with the same monthly contribution."),
+                  tr("target − (amount already saved + monthly contribution × months until the target date).")),
     };
 
     emit projectChanged();

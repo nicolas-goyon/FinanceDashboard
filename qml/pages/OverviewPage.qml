@@ -106,7 +106,7 @@ Item {
     // The 4 KPIs of the controller: net worth, this month, 12 months, savings
     // rate. Empty texts until the controller has them.
     function kpi(index) {
-        return index < controller.kpis.length ? controller.kpis[index] : { label: "", value: "", sub: "", color: "" }
+        return index < controller.kpis.length ? controller.kpis[index] : { label: "", value: "", sub: "", color: "", info: "", method: "" }
     }
 
     ScrollView {
@@ -141,10 +141,11 @@ Item {
                     Layout.alignment: Qt.AlignTop
                     spacing: 10
 
-                    Text {
+                    InfoLabel {
                         Layout.fillWidth: true
                         text: page.kpi(0).label + (page.kpi(0).sub.length > 0 ? "  ·  " + page.kpi(0).sub : "")
-                        elide: Text.ElideRight
+                        info: page.kpi(0).info
+                        method: page.kpi(0).method
                         font.pixelSize: 13
                         color: Theme.overlay0
                     }
@@ -186,10 +187,13 @@ Item {
                                     color: changeRow.negative ? Theme.red : Theme.green
                                 }
                             }
-                            Text {
+                            InfoLabel {
                                 Layout.fillWidth: true
                                 text: changeRow.kpiData.label.toLowerCase() + " · " + changeRow.kpiData.sub
-                                elide: Text.ElideRight
+                                info: changeRow.kpiData.info
+                                method: changeRow.kpiData.method
+                                // The date goes to a second line in a narrow column.
+                                wrapMode: Text.WordWrap
                                 font.pixelSize: 13
                                 color: Theme.overlay0
                             }
@@ -201,6 +205,8 @@ Item {
                         label: page.kpi(3).label
                         value: page.kpi(3).value
                         sub: page.kpi(3).sub
+                        info: page.kpi(3).info
+                        method: page.kpi(3).method
                         valueColor: page.kpi(3).color || Theme.text
                     }
                 }
@@ -211,6 +217,8 @@ Item {
                     Layout.alignment: Qt.AlignTop
                     implicitHeight: 360
                     title: qsTr("Net worth over time")
+                    info: qsTr("What your accounts are worth month after month, by group of accounts.")
+                    method: qsTr("the value at the end of each month, and the value of today for the current month.")
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -367,6 +375,8 @@ Item {
                     Layout.preferredWidth: 1
                     implicitHeight: 300
                     title: qsTr("Allocation")
+                    info: qsTr("How your net worth is shared today between the day-to-day, the savings and the investments.")
+                    method: qsTr("share = value of the group ÷ total of the groups. A group below 0 is left out.")
 
                     // Filled by page.fill(): label, value and colour of each
                     // group (controller.allocation).
@@ -382,6 +392,8 @@ Item {
                     Layout.preferredWidth: 1
                     implicitHeight: 300
                     title: qsTr("Change of the net worth each month (€)")
+                    info: qsTr("What each month added to your net worth, or took from it: savings, gains and losses together.")
+                    method: qsTr("net worth at the end of the month − net worth at the end of the month before.")
 
                     GraphsView {
                         anchors.fill: parent
@@ -420,6 +432,8 @@ Item {
                     Layout.columnSpan: bottomGrid.columns === 2 ? 2 : 1
                     implicitHeight: Math.max(300, yearCol.implicitHeight + 56)
                     title: qsTr("Year by year")
+                    info: qsTr("What you saved each year, and how your net worth changed. The note under the table explains the lines.")
+                    method: qsTr("savings rate = savings ÷ income of the year.")
 
                     ColumnLayout {
                         id: yearCol
@@ -510,6 +524,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: categoryCol.implicitHeight + 50
                 title: qsTr("Spending by category — this year (to date) against last year")
+                info: qsTr("What you spent in each category. Last year is the whole year, so the difference is complete only at the end of this year.")
+                method: qsTr("difference = spending since 1 January − spending of the whole of last year, without the internal transfers.")
 
                 ColumnLayout {
                     id: categoryCol

@@ -305,12 +305,39 @@ Item {
                         spacing: 12
                         Text { Layout.fillWidth: true; Layout.minimumWidth: 230; text: qsTr("LINE"); font.pixelSize: 12; font.letterSpacing: 0.6; color: Theme.overlay0 }
                         Text { Layout.preferredWidth: 100; horizontalAlignment: Text.AlignRight; text: qsTr("UNITS"); font.pixelSize: 12; font.letterSpacing: 0.6; color: Theme.overlay0 }
-                        Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("COST OF A UNIT"); font.pixelSize: 12; font.letterSpacing: 0.6; color: Theme.overlay0 }
+                        InfoLabel {
+                            Layout.preferredWidth: 110
+                            Layout.maximumWidth: 110
+                            alignRight: true
+                            text: qsTr("COST OF A UNIT")
+                            font.pixelSize: 12
+                            font.letterSpacing: 0.6
+                            info: qsTr("What a unit cost you on average. You gain when the price is above it.")
+                            method: qsTr("cost of the units held, with the buying fees ÷ units held. A sell does not change it.")
+                        }
                         Text { Layout.preferredWidth: 120; horizontalAlignment: Text.AlignRight; text: qsTr("LAST PRICE"); font.pixelSize: 12; font.letterSpacing: 0.6; color: Theme.overlay0 }
                         Text { Layout.preferredWidth: 84; horizontalAlignment: Text.AlignHCenter; text: qsTr("12 MONTHS"); font.pixelSize: 12; font.letterSpacing: 0.6; color: Theme.overlay0 }
                         Text { Layout.preferredWidth: 130; horizontalAlignment: Text.AlignRight; text: qsTr("VALUE"); font.pixelSize: 12; font.letterSpacing: 0.6; color: Theme.overlay0 }
-                        Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("WEIGHT"); font.pixelSize: 12; font.letterSpacing: 0.6; color: Theme.overlay0 }
-                        Text { Layout.preferredWidth: 170; horizontalAlignment: Text.AlignRight; text: qsTr("UNREALIZED GAIN"); font.pixelSize: 12; font.letterSpacing: 0.6; color: Theme.overlay0 }
+                        InfoLabel {
+                            Layout.preferredWidth: 110
+                            Layout.maximumWidth: 110
+                            alignRight: true
+                            text: qsTr("WEIGHT")
+                            font.pixelSize: 12
+                            font.letterSpacing: 0.6
+                            info: qsTr("How much the line counts in the portfolio: your investment accounts in the same currency.")
+                            method: qsTr("value of the line ÷ value of the portfolio.")
+                        }
+                        InfoLabel {
+                            Layout.preferredWidth: 170
+                            Layout.maximumWidth: 170
+                            alignRight: true
+                            text: qsTr("UNREALIZED GAIN")
+                            font.pixelSize: 12
+                            font.letterSpacing: 0.6
+                            info: qsTr("What you would gain or lose if you sold the line at the last known price, before fees and taxes.")
+                            method: qsTr("value − cost of the units held, with the buying fees. In %: gain ÷ this cost.")
+                        }
                         Item { Layout.preferredWidth: 170 }
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: Theme.surface0 }

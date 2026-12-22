@@ -7,7 +7,8 @@ import QtQuick.Layouts
 // A grid of KpiCard: as many cards on a line as have 200 px or more, so a
 // narrow window puts them on two lines instead of cutting their values (as on
 // the Investments page).
-//   kpis: [{ label, value, sub, tone }] — tone: 1 gain (green), -1 loss (red)
+//   kpis: [{ label, value, sub, tone, info, method }] — tone: 1 gain (green),
+//   -1 loss (red); info, method: the texts of the "i" (InfoTip), or left out
 GridLayout {
     id: root
 
@@ -30,6 +31,8 @@ GridLayout {
             label: modelData.label
             value: modelData.value
             sub: modelData.sub
+            info: modelData.info || ""
+            method: modelData.method || ""
             valueColor: modelData.tone > 0 ? Theme.green : (modelData.tone < 0 ? Theme.red : Theme.text)
         }
     }
