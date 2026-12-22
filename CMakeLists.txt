@@ -250,6 +250,9 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/cashflow/CashFlowController.cpp
         src/controllers/savings/SavingsController.h
         src/controllers/savings/SavingsController.cpp
+        # The page of one savings account.
+        src/controllers/savings/SavingsAccountController.h
+        src/controllers/savings/SavingsAccountController.cpp
         src/controllers/investments/InvestmentsController.h
         src/controllers/investments/InvestmentsController.cpp
         # The three pages of the Investments sub-menu (read only).
@@ -370,10 +373,13 @@ qt_add_qml_module(FinanceDashboard
         qml/components/PeriodStepper.qml
         qml/components/OperationEditDialog.qml
         qml/components/Sparkline.qml
+        qml/components/SavingsOperationDialog.qml
+        qml/components/SavingsValuationDialog.qml
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
         qml/pages/CashFlowPage.qml
         qml/pages/SavingsPage.qml
+        qml/pages/SavingsAccountPage.qml
         qml/pages/InvestmentsPage.qml
         qml/pages/InvestmentOverviewPage.qml
         qml/pages/InvestmentHistoryPage.qml

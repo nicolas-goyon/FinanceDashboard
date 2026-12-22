@@ -33,6 +33,8 @@
 #include "controllers/investments/AssetDetailController.h"
 #include "controllers/investments/PositionsController.h"
 #include "controllers/investments/PriceUpdateController.h"
+#include "controllers/savings/SavingsAccountController.h"
+#include "controllers/savings/SavingsController.h"
 #include "calc/NetWorthCalc.h"
 #include "db/Database.h"
 #include "models/DefaultAccounts.h"
@@ -166,6 +168,9 @@ private slots:
     void assetHistoryIsImported();
     void accountKindIsSavedAndChecked();
     void assetCategoriesAreSeededRenamedAndRemoved();
+    void savingsOperationsMoveTheBalance();
+    void savingsValuationsAreChecked();
+    void removedTransferReopensItsOtherSide();
 
 private:
     QTemporaryDir m_dir;
@@ -1766,6 +1771,154 @@ void DbWriteTest::pricesAreUpdatedOnTheUpdateTab()
     QCOMPARE(prices.storedValueText(), Fmt::money(1284.0, Fmt::Currency::EUR));
     QCOMPARE(prices.history().size(), qsizetype(2));
     QCOMPARE(prices.history().first().toMap().value(QStringLiteral("ageText")).toString(), PriceUpdateController::tr("today"));
+void DbWriteTest::savingsOperationsMoveTheBalance()
+{
+    // The page of a savings account: an operation added, changed or removed
+    // moves today's balance by its amount, also when it is the first row.
+    Database& db = Database::instance();
+    const int livret = db.addAccount(QStringLiteral("Livret A"), QStringLiteral("Livret A"), QString(),
+                                     QStringLiteral("EUR"), QString(), Data::AccountKind::Savings);
+    QVERIFY(livret >= 0);
+    const auto balance = [&db, livret]() {
+        NetWorthCalc::AccountHistory history;
+        history.rows = db.transactionsForAccount(livret);
+        history.checkpoints = db.loadBalanceCheckpoints(livret);
+        return NetWorthCalc::valueCentsAt(history, QDate::currentDate());
+    };
+    // One row of a statement: 1 000 € before it.
+    Data::Transaction first = transaction(QStringLiteral("VIR"), QString(), QString());
+    first.operationDate = QDate(2026, 3, 10);
+    first.confirmationDate = QDate(2026, 3, 10);
+    first.debit = 0.0;
+    first.credit = 100.0;
+    first.balanceAfter = 1100.0;
+    first.sourceTemplate = QStringLiteral("test");
+    QVERIFY(db.insertTransactions(livret, {first}));
+    QCOMPARE(balance(), qint64(110000));
+
+    SavingsAccountController page;
+    page.setAccountId(livret);
+    QVERIFY(page.exists());
+    const auto rowAt = [&page](int index) { return page.operations().at(index).toMap(); };
+
+    // Before the first row, then two identical ones.
+    QVERIFY2(page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("2026-01-05"), QStringLiteral("50,00"),
+                                QString(), QString(), QString(), false), qPrintable(page.error()));
+    QCOMPARE(balance(), qint64(115000));
+    for (int i = 0; i < 2; ++i) {
+        QVERIFY(page.saveOperation(-1, QStringLiteral("withdrawal"), QStringLiteral("2026-04-01"), QStringLiteral("20"),
+                                   QStringLiteral("Trip"), QString(), QString(), false));
+    }
+    QCOMPARE(balance(), qint64(111000));
+    QCOMPARE(page.operations().size(), 4);
+    QCOMPARE(rowAt(0).value(QStringLiteral("kind")).toString(), QStringLiteral("withdrawal"));
+    QVERIFY(!rowAt(0).value(QStringLiteral("imported")).toBool());
+    QVERIFY(rowAt(2).value(QStringLiteral("imported")).toBool());
+
+    // The first row: its amount, its day (after the statement row), removed.
+    const int added = rowAt(3).value(QStringLiteral("id")).toInt();
+    QVERIFY(page.saveOperation(added, QStringLiteral("deposit"), QStringLiteral("2026-01-05"), QStringLiteral("80"),
+                               QStringLiteral("Gift"), QString(), QString(), false));
+    QCOMPARE(balance(), qint64(114000));
+    QVERIFY(page.saveOperation(added, QStringLiteral("deposit"), QStringLiteral("2026-05-01"), QStringLiteral("80"),
+                               QStringLiteral("Gift"), QString(), QString(), false));
+    QCOMPARE(balance(), qint64(114000));
+    const int imported = rowAt(3).value(QStringLiteral("id")).toInt();
+    QVERIFY(rowAt(3).value(QStringLiteral("imported")).toBool());
+    QVERIFY(page.removeOperation(imported));
+    QCOMPARE(balance(), qint64(104000));
+
+    // Interest: found by its name; a deposit cannot say "interest".
+    QVERIFY(page.saveOperation(-1, QStringLiteral("interest"), QStringLiteral("2026-06-30"), QStringLiteral("12.5"),
+                               QString(), QString(), QString(), false));
+    QCOMPARE(rowAt(0).value(QStringLiteral("kind")).toString(), QStringLiteral("interest"));
+    QVERIFY(!page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("2026-06-30"), QStringLiteral("5"),
+                                QStringLiteral("Interest"), QString(), QString(), false));
+    QVERIFY(!page.error().isEmpty());
+
+    // Refused: an amount of 0, a text, a date that is not one.
+    QVERIFY(!page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("2026-06-30"), QStringLiteral("0"),
+                                QString(), QString(), QString(), false));
+    QVERIFY(!page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("2026-06-30"), QStringLiteral("abc"),
+                                QString(), QString(), QString(), false));
+    QVERIFY(!page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("30/06/2026"), QStringLiteral("5"),
+                                QString(), QString(), QString(), false));
+    QCOMPARE(balance(), qint64(105250));
+
+    // Only a savings account has this page; an investment account has no rows.
+    const int pea = db.addAccount(QStringLiteral("PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"),
+                                  QString(), Data::AccountKind::Investment);
+    QCOMPARE(db.addTransaction(pea, first), -1);
+    page.setAccountId(pea);
+    QVERIFY(!page.exists());
+
+    // The list of the Savings overview.
+    SavingsController overview;
+    QCOMPARE(overview.accountRows().size(), 1);
+    QCOMPARE(overview.accountRows().first().toMap().value(QStringLiteral("accountId")).toInt(), livret);
+}
+
+void DbWriteTest::savingsValuationsAreChecked()
+{
+    Database& db = Database::instance();
+    const int ldds = db.addAccount(QStringLiteral("LDDS"), QStringLiteral("LDDS"), QString(), QStringLiteral("EUR"),
+                                   QString(), Data::AccountKind::Savings);
+    SavingsAccountController page;
+    page.setAccountId(ldds);
+    QVERIFY2(page.saveValuation(-1, QStringLiteral("2026-01-01"), QStringLiteral("8 000"), QStringLiteral("statement")),
+             qPrintable(page.error()));
+    QVERIFY(page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("2026-02-01"), QStringLiteral("300"),
+                               QString(), QString(), QString(), false));
+    QVERIFY(page.saveValuation(-1, QStringLiteral("2026-03-01"), QStringLiteral("8 320"), QString()));
+    QCOMPARE(page.valuations().size(), 2);
+    QCOMPARE(page.lastValuationIso(), QStringLiteral("2026-03-01"));
+    QVariantMap last = page.valuations().first().toMap();
+    QCOMPARE(last.value(QStringLiteral("gapTone")).toInt(), 1); // 20 € that no row explains
+    QVERIFY(page.valuations().last().toMap().value(QStringLiteral("expectedText")).toString().isEmpty());
+
+    // One a day, none after today, a number.
+    QVERIFY(!page.saveValuation(-1, QStringLiteral("2026-03-01"), QStringLiteral("1"), QString()));
+    QVERIFY(!page.saveValuation(-1, QDate::currentDate().addDays(1).toString(Qt::ISODate), QStringLiteral("1"), QString()));
+    QVERIFY(!page.saveValuation(-1, QStringLiteral("2026-03-02"), QString(), QString()));
+    QCOMPARE(page.valuations().size(), 2);
+
+    // Changed: its own day stays free for it.
+    const int id = last.value(QStringLiteral("id")).toInt();
+    QVERIFY(page.saveValuation(id, QStringLiteral("2026-03-01"), QStringLiteral("8300"), QStringLiteral("fixed")));
+    last = page.valuations().first().toMap();
+    QCOMPARE(last.value(QStringLiteral("gapTone")).toInt(), 0);
+    QCOMPARE(last.value(QStringLiteral("note")).toString(), QStringLiteral("fixed"));
+    QVERIFY(page.removeValuation(id));
+    QCOMPARE(page.lastValuationIso(), QStringLiteral("2026-01-01"));
+    QVERIFY(!db.updateBalanceCheckpoint(id, QDate(2026, 3, 1), 1.0, QString())); // gone
+}
+
+void DbWriteTest::removedTransferReopensItsOtherSide()
+{
+    Database& db = Database::instance();
+    const int checking = db.addAccount(QStringLiteral("Checking"), QString(), QString(), QStringLiteral("EUR"), QString());
+    const int livret = db.addAccount(QStringLiteral("Livret A"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                     Data::AccountKind::Savings);
+    Data::Transaction out;
+    out.operationDate = QDate(2026, 5, 4);
+    out.name = QStringLiteral("To savings");
+    out.debit = 40.0;
+    Data::Transaction in = out;
+    in.debit = 0.0;
+    in.credit = 40.0;
+    const int outId = db.addTransaction(checking, out);
+    const int inId = db.addTransaction(livret, in);
+    QVERIFY(outId >= 0 && inId >= 0);
+    QVERIFY(db.confirmTransfer(outId, inId));
+    QVERIFY(db.removeTransaction(inId));
+    QCOMPARE(db.transactionCountForAccount(livret), 0);
+    QCOMPARE(db.transactionsForAccount(checking).first().transferId, 0); // to decide again
+    QVERIFY(!db.removeTransaction(inId));
+
+    // Marked as a transfer on its own when it is added.
+    in.transferId = 1;
+    const int alone = db.addTransaction(livret, in);
+    QCOMPARE(db.transactionsForAccount(livret).first().transferId, alone);
 }
 
 QTEST_GUILESS_MAIN(DbWriteTest)

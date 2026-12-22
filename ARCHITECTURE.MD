@@ -75,6 +75,8 @@ qml/components/PeriodStepper.qml  "‹ period ›" in one pill, with round arrow
 qml/components/ChipGroup.qml  A row of chips, one of them chosen (a period, a kind of asset, a
                       filter with a few values). KpiGrid.qml is a grid of KpiCard. InputField.qml
                       is the TextField of FormRow without its label.
+qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms of an operation and of
+                      a valuation of a savings account (SavingsAccountPage).
 qml/components/AssetLinkDialog.qml  Links an investment asset to an online asset (see
                       § Investment assets).
 src/controllers/      One subfolder for each domain. One controller class for each page.
@@ -349,8 +351,8 @@ when it closes.
   - investment: assets, buys and sells, price updates, valuations (§ Investment assets). No
     statement import: `Database::saveImport()` and `SnapshotImportController::save()` refuse
     it, and the import review turns Save off.
-  - savings: works as a current account for now. The Savings page shows it. A lighter way to
-    follow a savings account (deposits, interest, ceiling) is for later.
+  - savings: imports statements as a current account, and has its own page, a tab of Savings
+    (§ Net worth): the user adds, changes and removes its operations and valuations by hand.
 - The type (CCP, PEA…) and the category (Day-to-day, Savings…) of an account are labels only.
   No code reads their names to decide a behaviour. Use `Data::isInvestment()` and
   `Data::isSavings()`, which read the kind.
@@ -407,6 +409,21 @@ when it closes.
   "interest" or "intérêts" in its category, name or description). A chart has 4 fixed series:
   the 4 accounts with the highest balance. A series with no account has an empty name and is
   hidden.
+- Each savings account has a tab of Savings, also when it is outside the net worth
+  (`SavingsAccountPage.qml`, `SavingsAccountController`). `Main.qml` makes the tabs from
+  `AccountController.accounts`: the view id is `savingsAccount_<accounts.id>`.
+  - Its operations are the rows of `transactions`. Its valuations are the balance checkpoints
+    (one a day, none after today). The gap of a valuation (`SavingsCalc::expectedCents()`) is
+    what no row explains.
+  - `Database::addTransaction()`, `changeTransaction()` and `removeTransaction()` write a row
+    typed by hand. With no checkpoint, the balance of an account starts from its first row, so
+    these methods keep the balance before that row (`keepOpening()`, which can write
+    `balance_after`): today's balance then moves by the amount that changed.
+    `updateTransaction()` (View & Edit Transactions) does not do this.
+  - An operation on or before the day of the last valuation does not change today's balance.
+    The form tells it.
+  - A row typed by hand has an empty `source_template` and a fingerprint `manual-<uuid>`: an
+    import never matches it, so a later import of the same operation adds a second row.
 - The yearly summary of the Overview (#212) shows this year (to date) and the 2 years before:
   income, spending, savings, savings rate, gains and other changes, change of the net worth,
   and the spending by category against last year (`NetWorthController::buildYearSummary()`).

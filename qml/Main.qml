@@ -128,6 +128,17 @@ ApplicationWindow {
         "investmentOverview", "investmentUpdate", "investmentHistory", "investmentAsset", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
     ]
     readonly property bool isOverlayView: root.overlayViewIds.indexOf(root.currentViewId) !== -1
+                                          || root.savingsAccountId >= 0
+
+    // The tabs of the savings accounts: "savingsAccount_<accounts.id>". They
+    // follow the list of the accounts (a new one, a new name).
+    readonly property string savingsAccountPrefix: "savingsAccount_"
+    readonly property var savingsAccountViews: AccountController.accounts
+        .filter((account) => account.kind === "savings")
+        .map((account) => ({ id: root.savingsAccountPrefix + account.id, label: account.name }))
+    // The account of the tab on screen, -1 on another page.
+    readonly property int savingsAccountId: root.currentViewId.startsWith(root.savingsAccountPrefix)
+        ? Number(root.currentViewId.slice(root.savingsAccountPrefix.length)) : -1
 
     // The sections of the dock, and the pages of each section (its tabs).
     // The first page of a section opens when its dock entry is clicked. The
@@ -141,9 +152,10 @@ ApplicationWindow {
         { id: "cashflow", label: qsTr("Cash Flow"), icon: "flow", views: [
             { id: "cashflow", label: qsTr("Cash Flow") }
         ] },
+        // The overview, and one tab for each savings account.
         { id: "savings", label: qsTr("Savings"), icon: "savings", views: [
-            { id: "savings", label: qsTr("Savings") }
-        ] },
+            { id: "savings", label: qsTr("Overview") }
+        ].concat(root.savingsAccountViews) },
         { id: "investments", label: qsTr("Investments"), icon: "invest", views: [
             { id: "investmentOverview", label: qsTr("Overview") },
             // The lines of every account, by account (InvestmentsPage).
@@ -404,7 +416,10 @@ ApplicationWindow {
             onCategoriesRequested: root.openView("manageCategories")
             onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
         }
-        SavingsPage                   { onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind) }
+        SavingsPage {
+            onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
+            onAccountRequested: (accountId) => root.openView(root.savingsAccountPrefix + accountId)
+        }
         InvestmentsPage {
             onAssetRequested: (assetId) => root.openInvestmentAsset(assetId, "investments")
             onHistoryRequested: root.openView("investmentHistory")
@@ -552,6 +567,18 @@ ApplicationWindow {
         AccountTypesCategoriesPage {
             onCloseRequested: root.currentViewId = "manageAccounts"
         }
+    }
+
+    // ── Overlay — one savings account (a tab of Savings). Lazily
+    //    loaded/unloaded via Loader.active; another account keeps the page. ──
+    Loader {
+        anchors {
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
+        }
+        active: root.savingsAccountId >= 0
+        visible: active
+        sourceComponent: SavingsAccountPage { accountId: root.savingsAccountId }
     }
 
     Loader {

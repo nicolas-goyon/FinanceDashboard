@@ -15,6 +15,8 @@ Item {
 
     // A new account of the kind "savings" (the form of Manage Accounts).
     signal newAccountRequested(string kind)
+    // A click on an account opens its tab (SavingsAccountPage).
+    signal accountRequested(int accountId)
 
     SavingsController { id: controller }
 
@@ -110,6 +112,93 @@ Item {
                         value: modelData.value
                         sub: modelData.sub
                         valueColor: modelData.color
+                    }
+                }
+            }
+
+            // ── The accounts ──────────────────────────────────────────────────
+            // Every savings account, also outside the net worth.
+            ChartCard {
+                objectName: "savingsAccounts"
+                visible: controller.accountRows.length > 0
+                Layout.fillWidth: true
+                implicitHeight: accountsCol.implicitHeight + 50
+                title: qsTr("Accounts")
+
+                ColumnLayout {
+                    id: accountsCol
+                    anchors.fill: parent
+                    spacing: 0
+
+                    // A narrow window hides the interest and the ceiling.
+                    readonly property bool wide: width > 640
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 10
+                        Layout.rightMargin: 10
+                        Layout.bottomMargin: 6
+                        spacing: 10
+                        Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 200; text: qsTr("Account"); font.pixelSize: 13; color: Theme.overlay0 }
+                        Text { visible: accountsCol.wide; Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: qsTr("Ceiling"); font.pixelSize: 13; color: Theme.overlay0 }
+                        Text { visible: accountsCol.wide; Layout.preferredWidth: 145; horizontalAlignment: Text.AlignRight; text: qsTr("Interest this year"); font.pixelSize: 13; color: Theme.overlay0 }
+                        Text { Layout.preferredWidth: 145; horizontalAlignment: Text.AlignRight; text: qsTr("Change this year"); font.pixelSize: 13; color: Theme.overlay0 }
+                        Text { Layout.preferredWidth: 120; horizontalAlignment: Text.AlignRight; text: qsTr("Balance"); font.pixelSize: 13; color: Theme.overlay0 }
+                        Item { Layout.preferredWidth: 16 }
+                    }
+
+                    Repeater {
+                        model: controller.accountRows
+                        delegate: TableRow {
+                            id: accountRow
+                            required property var modelData
+                            required property int index
+                            objectName: "savingsAccountRow_" + modelData.accountId
+                            rowIndex: index
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 48
+
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
+                            TapHandler {
+                                gesturePolicy: TapHandler.ReleaseWithinBounds
+                                onTapped: page.accountRequested(accountRow.modelData.accountId)
+                            }
+
+                            RowLayout {
+                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                spacing: 10
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    Layout.preferredWidth: 200
+                                    spacing: 0
+                                    Text { Layout.fillWidth: true; text: accountRow.modelData.name; textFormat: Text.PlainText; elide: Text.ElideRight; font.pixelSize: 15; font.bold: true; color: Theme.text }
+                                    Text {
+                                        visible: text.length > 0
+                                        Layout.fillWidth: true
+                                        text: [accountRow.modelData.type,
+                                               accountRow.modelData.inNetWorth ? "" : qsTr("not in your net worth")]
+                                            .filter(function (t) { return t.length > 0 }).join(" · ")
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        font.pixelSize: 12
+                                        color: Theme.overlay0
+                                    }
+                                }
+                                Text { visible: accountsCol.wide; Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.ceilingText.length > 0 ? accountRow.modelData.ceilingText : "—"; font.pixelSize: 14; color: Theme.subtext0 }
+                                Text { visible: accountsCol.wide; Layout.preferredWidth: 145; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.interestText; font.pixelSize: 14; color: Theme.subtext0 }
+                                Text {
+                                    Layout.preferredWidth: 145
+                                    horizontalAlignment: Text.AlignRight
+                                    text: accountRow.modelData.changeText
+                                    font.pixelSize: 14
+                                    color: accountRow.modelData.changeTone > 0 ? Theme.green
+                                         : accountRow.modelData.changeTone < 0 ? Theme.red : Theme.subtext0
+                                }
+                                Text { Layout.preferredWidth: 120; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.balanceText; font.pixelSize: 15; font.bold: true; color: Theme.text }
+                                Text { Layout.preferredWidth: 16; horizontalAlignment: Text.AlignRight; text: "›"; font.pixelSize: 18; color: Theme.overlay0 }
+                            }
+                        }
                     }
                 }
             }

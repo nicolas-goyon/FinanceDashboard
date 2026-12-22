@@ -1,0 +1,151 @@
+#ifndef FINANCEDASHBOARD_CONTROLLERS_SAVINGS_SAVINGSACCOUNTCONTROLLER_H
+#define FINANCEDASHBOARD_CONTROLLERS_SAVINGS_SAVINGSACCOUNTCONTROLLER_H
+
+#include "calc/NetWorthCalc.h"
+#include "models/Account.h"
+
+#include <QObject>
+#include <QString>
+#include <QVariantList>
+#include <QtQml/qqml.h>
+
+// ── SavingsAccountController ─────────────────────────────────────────────────
+//
+// The page of one savings account (qml/pages/SavingsAccountPage.qml, a tab of
+// Savings): its balance, what was added and the interest of the year, the
+// room under its ceiling, the balance over time, its operations (the rows of
+// `transactions`) and its valuations (the balance checkpoints: the balance
+// read on a statement). The page adds, changes and removes both.
+//
+// The balance follows NetWorthCalc::valueCentsAt(), as the Overview: the last
+// valuation, plus the operations booked after its day. So an operation on or
+// before the day of the last valuation does not change today's balance
+// (lastValuationIso, for the hint of the form).
+//
+// The write functions return false with a message in `error`.
+class SavingsAccountController : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+
+    // The account to show (accounts.id). -1: none.
+    Q_PROPERTY(int accountId READ accountId WRITE setAccountId NOTIFY changed)
+    // The period of the chart, in months. 0: since the first data.
+    Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
+    Q_PROPERTY(bool exists READ exists NOTIFY changed)
+    Q_PROPERTY(QString name READ name NOTIFY changed)
+    // "Livret A · Savings": the type and the category.
+    Q_PROPERTY(QString details READ details NOTIFY changed)
+    Q_PROPERTY(bool inNetWorth READ inNetWorth NOTIFY changed)
+    Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
+    // [{ label, value, sub, tone }] (KpiGrid)
+    Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
+
+    // The chart: its axes, and the valuations on it [{ t, value, dateText, valueText }].
+    Q_PROPERTY(double valueMin READ valueMin NOTIFY changed)
+    Q_PROPERTY(double valueMax READ valueMax NOTIFY changed)
+    Q_PROPERTY(double minTimeMs READ minTimeMs NOTIFY changed)
+    Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
+    Q_PROPERTY(QVariantList valuationPoints READ valuationPoints NOTIFY changed)
+
+    // The operations, newest first: [{ id, kind ("deposit", "withdrawal",
+    // "interest"), kindText, dateIso, dateText, name, category, subcategory,
+    // internalTransfer, imported, amountText, balanceText, amountField }].
+    // dateText is "—" for a row with no date.
+    Q_PROPERTY(QVariantList operations READ operations NOTIFY changed)
+    // The valuations, newest first: [{ id, dateIso, dateText, valueText,
+    // expectedText, gapText, gapTone, note, valueField }]. `expected`: the
+    // balance that the operations give on that day; empty when there is no
+    // data before it.
+    Q_PROPERTY(QVariantList valuations READ valuations NOTIFY changed)
+    // The day of the last valuation, or empty.
+    Q_PROPERTY(QString lastValuationIso READ lastValuationIso NOTIFY changed)
+    Q_PROPERTY(QString lastValuationText READ lastValuationText NOTIFY changed)
+    // The message of the last refused write; empty after a write that worked.
+    Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+
+public:
+    explicit SavingsAccountController(QObject* parent = nullptr);
+
+    [[nodiscard]] int accountId() const { return m_accountId; }
+    void setAccountId(int accountId);
+    [[nodiscard]] int months() const { return m_months; }
+    void setMonths(int months);
+    [[nodiscard]] bool exists() const { return m_account.id >= 0; }
+    [[nodiscard]] QString name() const { return m_account.name; }
+    [[nodiscard]] QString details() const;
+    [[nodiscard]] bool inNetWorth() const { return m_account.inNetWorth; }
+    [[nodiscard]] QString currencySymbol() const;
+    [[nodiscard]] QVariantList kpis() const { return m_kpis; }
+    [[nodiscard]] double valueMin() const { return m_valueMin; }
+    [[nodiscard]] double valueMax() const { return m_valueMax; }
+    [[nodiscard]] double minTimeMs() const { return m_minTimeMs; }
+    [[nodiscard]] double maxTimeMs() const { return m_maxTimeMs; }
+    [[nodiscard]] QVariantList valuationPoints() const { return m_valuationPoints; }
+    [[nodiscard]] QVariantList operations() const { return m_operations; }
+    [[nodiscard]] QVariantList valuations() const { return m_valuations; }
+    [[nodiscard]] QString lastValuationIso() const { return m_lastValuationIso; }
+    [[nodiscard]] QString lastValuationText() const { return m_lastValuationText; }
+    [[nodiscard]] QString error() const { return m_error; }
+
+    // The points of the balance line.
+    Q_INVOKABLE [[nodiscard]] QVariantList timestamps() const { return m_timestamps; }
+    Q_INVOKABLE [[nodiscard]] QVariantList values() const { return m_values; }
+
+    // Today, as "yyyy-MM-dd", to fill the date fields.
+    Q_INVOKABLE [[nodiscard]] QString todayIso() const;
+
+    // Adds (`id` -1) or changes an operation. `kind`: "deposit", "withdrawal"
+    // or "interest". `amount` is the text of the field ("1 234,50"), more
+    // than 0. An operation is interest when its name or its category says so
+    // (SavingsCalc::isInterest()): with no category, an interest takes the
+    // category "Interest" of the list when it exists; a name or category that
+    // does not agree with the kind is refused.
+    // NOLINTBEGIN(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called from QML with named fields
+    Q_INVOKABLE bool saveOperation(int id, const QString& kind, const QString& dateIso, const QString& amount,
+                                   const QString& name, const QString& category, const QString& subcategory,
+                                   bool internalTransfer);
+    Q_INVOKABLE bool removeOperation(int id);
+    // Adds (`id` -1) or changes a valuation: the balance at the end of a day.
+    // One valuation a day; none after today.
+    Q_INVOKABLE bool saveValuation(int id, const QString& dateIso, const QString& value, const QString& note);
+    // NOLINTEND(bugprone-easily-swappable-parameters)
+    Q_INVOKABLE bool removeValuation(int id);
+
+    // Reads the account again.
+    Q_INVOKABLE void reload();
+
+signals:
+    void changed();
+    void errorChanged();
+
+private:
+    void setError(const QString& message);
+    void compute();
+    void computeKpis();
+    void computeChart();
+    void computeRows();
+    [[nodiscard]] QString money(qint64 cents, bool plus = false) const;
+
+    int m_accountId = -1;
+    int m_months = 12;
+
+    Data::Account m_account;
+    NetWorthCalc::AccountHistory m_history;
+
+    QVariantList m_kpis;
+    QVariantList m_timestamps;
+    QVariantList m_values;
+    QVariantList m_valuationPoints;
+    double m_valueMin = 0;
+    double m_valueMax = 1;
+    double m_minTimeMs = 0;
+    double m_maxTimeMs = 0;
+    QVariantList m_operations;
+    QVariantList m_valuations;
+    QString m_lastValuationIso;
+    QString m_lastValuationText;
+    QString m_error;
+};
+
+#endif // FINANCEDASHBOARD_CONTROLLERS_SAVINGS_SAVINGSACCOUNTCONTROLLER_H

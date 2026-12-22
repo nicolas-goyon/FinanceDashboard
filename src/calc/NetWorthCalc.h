@@ -48,6 +48,13 @@ struct AccountHistory {
 
 [[nodiscard]] qint64 valueCentsAt(const AccountHistory& account, const QDate& date);
 
+// The balance before the first booked row (its balanceAfter minus its own
+// amount): where an account with no checkpoint starts. 0 with no booked row.
+[[nodiscard]] qint64 openingCents(const QVector<Data::Transaction>& rows);
+
+// The first row in booking order (its date, then its id), or null.
+[[nodiscard]] const Data::Transaction* firstBooked(const QVector<Data::Transaction>& rows);
+
 struct Flows {
     qint64 incomeCents = 0;
     qint64 spendingCents = 0;
