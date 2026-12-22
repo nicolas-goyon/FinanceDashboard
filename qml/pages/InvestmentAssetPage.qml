@@ -589,7 +589,7 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 10
                                 Text {
-                                    Layout.preferredWidth: 120
+                                    Layout.preferredWidth: 150
                                     elide: Text.ElideRight
                                     textFormat: Text.PlainText
                                     text: weightRow.modelData.label
