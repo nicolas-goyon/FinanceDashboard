@@ -38,6 +38,7 @@ public:
 
     int requestList(const QString& listId, int start) override;
     int requestSearch(const QString& text) override;
+    int requestSearchOf(const QString& text, Market::AssetClass assetClass) override;
     int requestHistory(const QString& symbol, Market::Range range) override;
     int requestPrices(const QVector<Market::Quote>& quotes) override;
     int requestDayPrice(const QString& symbol, const QDate& date) override;
@@ -55,6 +56,7 @@ private:
     static constexpr int kTimeoutMs = 20000;      // 20 s with no data: the call fails
     static constexpr qint64 kMaxAnswerBytes = 8 * 1024 * 1024;
     static constexpr int kSearchCount = 10;
+    static constexpr int kLookupCount = 25;
 
     // The answer of `url` (from the cache or from Yahoo): `done` gets the
     // body, or an empty body and a message for the user.
@@ -71,6 +73,10 @@ private:
     // Puts the asset of Paris with the code `parisSymbol` first in the results
     // of a search, then addPricesThenEmit(). A failure still gives `quotes`.
     void addParisThenEmit(int requestId, const QVector<Market::Quote>& quotes, const QString& parisSymbol);
+
+    // The full names of the rows of a lookup (a search of the same text), then
+    // quotesReady(). A failure still gives `quotes`.
+    void addNamesThenEmit(int requestId, const QVector<Market::Quote>& quotes, const QString& text);
 
     struct CacheEntry {
         QDateTime time;

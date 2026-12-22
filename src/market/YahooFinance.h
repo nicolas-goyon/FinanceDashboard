@@ -18,9 +18,11 @@
 // notice. This file has no network, so tests/market_test.cpp checks it with
 // saved answers (tests/data/market/).
 //
-// The four addresses that the app reads (query1.finance.yahoo.com):
+// The five addresses that the app reads (query1.finance.yahoo.com):
 //   - v1/finance/search: the assets whose name or code matches a text (seven
 //     at most, every market). No price.
+//   - v1/finance/lookup: the assets of one kind whose name or code matches a
+//     text, with prices. As many as asked, but the names are short.
 //   - v1/finance/screener/predefined/saved: a list of Yahoo ("most active",
 //     "day gainers"…), with prices and figures. Mostly US markets.
 //   - v8/finance/spark: the last prices of up to 20 codes. The app uses it for
@@ -71,6 +73,8 @@ struct KnownSymbol {
 
 // ── Addresses ────────────────────────────────────────────────────────────────
 [[nodiscard]] QUrl searchUrl(const QString& text, int count);
+// A search of one kind of asset.
+[[nodiscard]] QUrl lookupUrl(const QString& text, Market::AssetClass assetClass, int count);
 // The text to search for `text`. The code of a broker with its market becomes
 // the code of Yahoo: "AM-FP" gives "AM.PA". Every other text stays.
 [[nodiscard]] QString searchText(const QString& text);
@@ -112,6 +116,10 @@ inline constexpr int kDayPriceSpan = 10;
 [[nodiscard]] Market::AssetClass assetClassFromQuoteType(const QString& quoteType);
 
 [[nodiscard]] bool parseSearch(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error);
+[[nodiscard]] bool parseLookup(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error);
+// Gives to `quotes` the names and the markets of `named`, for the same codes:
+// the names of parseLookup() are cut, those of parseSearch() are not.
+void takeNames(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& named);
 // `total`: the number of rows of the whole list (the answer has one page).
 [[nodiscard]] bool parseScreener(const QByteArray& json, QVector<Market::Quote>& quotes, int& total, QString& error);
 // Sets the price and the change of the day of the quotes whose code is in

@@ -156,6 +156,39 @@ private slots:
         QCOMPARE(quotes.size(), 2);
     }
 
+    void lookup()
+    {
+        const QUrl url = YahooFinance::lookupUrl(QStringLiteral(" cw8 "), Market::AssetClass::Etf, 25);
+        QCOMPARE(url.path(), QStringLiteral("/v1/finance/lookup"));
+        QCOMPARE(QUrlQuery(url).queryItemValue(QStringLiteral("query")), QStringLiteral("cw8"));
+        QCOMPARE(QUrlQuery(url).queryItemValue(QStringLiteral("type")), QStringLiteral("etf"));
+        QCOMPARE(QUrlQuery(url).queryItemValue(QStringLiteral("count")), QStringLiteral("25"));
+
+        QVector<Market::Quote> quotes;
+        QString error;
+        QVERIFY(YahooFinance::parseLookup(readData("lookup_cw8.json"), quotes, error));
+        QCOMPARE(quotes.size(), 2);
+        QCOMPARE(quotes.at(0).symbol, QStringLiteral("CW8.PA"));
+        QCOMPARE(quotes.at(0).assetClass, Market::AssetClass::Etf);
+        QCOMPARE(quotes.at(0).exchange, QStringLiteral("Paris"));
+        QCOMPARE(quotes.at(0).price, 707.5399780273438);
+        QCOMPARE(quotes.at(1).exchange, QStringLiteral("London"));
+
+        Market::Quote named;
+        named.symbol = QStringLiteral("CW8G.L");
+        named.name = QStringLiteral("A full name");
+        named.exchange = QStringLiteral("LSE");
+        YahooFinance::takeNames(quotes, {named});
+        QCOMPARE(quotes.at(0).name, QStringLiteral("Amundi MSCI World Swap UCITS ET"));
+        QCOMPARE(quotes.at(1).name, named.name);
+        QCOMPARE(quotes.at(1).price, 57660.0);
+
+        QVERIFY(YahooFinance::parseLookup(R"({"finance":{"result":[{"documents":[]}],"error":null}})", quotes, error));
+        QVERIFY(quotes.isEmpty());
+        QVERIFY(!YahooFinance::parseLookup(R"({"finance":{"result":null,"error":{"description":"no"}}})", quotes, error));
+        QCOMPARE(error, QStringLiteral("no"));
+    }
+
     void parseScreener()
     {
         QVector<Market::Quote> quotes;

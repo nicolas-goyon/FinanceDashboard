@@ -75,6 +75,42 @@ double withoutNoise(double price)
     return QString::number(price, 'g', kDigits).toDouble();
 }
 
+// The "type" of a lookup.
+QString lookupType(Market::AssetClass assetClass)
+{
+    using Market::AssetClass;
+    switch (assetClass) {
+    case AssetClass::Stock: return QStringLiteral("equity");
+    case AssetClass::Etf: return QStringLiteral("etf");
+    case AssetClass::Fund: return QStringLiteral("mutualfund");
+    case AssetClass::Index: return QStringLiteral("index");
+    case AssetClass::Crypto: return QStringLiteral("cryptocurrency");
+    case AssetClass::Other: break;
+    }
+    return QStringLiteral("all");
+}
+
+// The name of a market for its code: a lookup gives only the code. An unknown
+// code stays.
+QString exchangeName(const QString& code)
+{
+    static const QHash<QString, QString> kNames = {
+        {QStringLiteral("PAR"), QStringLiteral("Paris")},     {QStringLiteral("AMS"), QStringLiteral("Amsterdam")},
+        {QStringLiteral("BRU"), QStringLiteral("Brussels")},  {QStringLiteral("LIS"), QStringLiteral("Lisbon")},
+        {QStringLiteral("GER"), QStringLiteral("XETRA")},     {QStringLiteral("FRA"), QStringLiteral("Frankfurt")},
+        {QStringLiteral("MUN"), QStringLiteral("Munich")},    {QStringLiteral("HAM"), QStringLiteral("Hamburg")},
+        {QStringLiteral("DUS"), QStringLiteral("Dusseldorf")}, {QStringLiteral("HAN"), QStringLiteral("Hanover")},
+        {QStringLiteral("STU"), QStringLiteral("Stuttgart")}, {QStringLiteral("BER"), QStringLiteral("Berlin")},
+        {QStringLiteral("LSE"), QStringLiteral("London")},    {QStringLiteral("MIL"), QStringLiteral("Milan")},
+        {QStringLiteral("EBS"), QStringLiteral("Swiss")},     {QStringLiteral("MCE"), QStringLiteral("Madrid")},
+        {QStringLiteral("VIE"), QStringLiteral("Vienna")},    {QStringLiteral("NYQ"), QStringLiteral("NYSE")},
+        {QStringLiteral("PCX"), QStringLiteral("NYSEArca")},  {QStringLiteral("NMS"), QStringLiteral("NASDAQ")},
+        {QStringLiteral("NGM"), QStringLiteral("NASDAQ")},    {QStringLiteral("NCM"), QStringLiteral("NASDAQ")},
+        {QStringLiteral("PNK"), QStringLiteral("OTC Markets")},
+    };
+    return kNames.value(code, code);
+}
+
 KnownSymbol known(const char* symbol, const char* name, const char* currency, const char* exchange)
 {
     return KnownSymbol{QString::fromUtf8(symbol), QString::fromUtf8(name), QString::fromUtf8(currency),
@@ -209,6 +245,19 @@ QUrl searchUrl(const QString& text, int count)
     query.addQueryItem(QStringLiteral("newsCount"), QStringLiteral("0"));
     query.addQueryItem(QStringLiteral("listsCount"), QStringLiteral("0"));
     return apiUrl(QStringLiteral("/v1/finance/search"), query);
+}
+
+QUrl lookupUrl(const QString& text, Market::AssetClass assetClass, int count)
+{
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("query"), text.trimmed());
+    query.addQueryItem(QStringLiteral("type"), lookupType(assetClass));
+    query.addQueryItem(QStringLiteral("start"), QStringLiteral("0"));
+    query.addQueryItem(QStringLiteral("count"), QString::number(count));
+    // Plain numbers, not { raw, fmt }.
+    query.addQueryItem(QStringLiteral("formatted"), QStringLiteral("false"));
+    query.addQueryItem(QStringLiteral("fetchPricingData"), QStringLiteral("true"));
+    return apiUrl(QStringLiteral("/v1/finance/lookup"), query);
 }
 
 QString searchText(const QString& text)
@@ -401,6 +450,54 @@ bool parseSearch(const QByteArray& json, QVector<Market::Quote>& quotes, QString
         quotes.append(quote);
     }
     return true;
+}
+
+bool parseLookup(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error)
+{
+    QJsonObject root;
+    if (!readObject(json, root, error)) {
+        return false;
+    }
+    const QJsonObject finance = root.value(QStringLiteral("finance")).toObject();
+    const QJsonArray results = finance.value(QStringLiteral("result")).toArray();
+    if (results.isEmpty()) {
+        const QJsonObject apiError = finance.value(QStringLiteral("error")).toObject();
+        error = apiError.isEmpty() ? QStringLiteral("no result")
+                                   : textOf(apiError, QStringLiteral("description"));
+        return false;
+    }
+    quotes.clear();
+    const QJsonArray items = results.first().toObject().value(QStringLiteral("documents")).toArray();
+    for (const QJsonValue& item : items) {
+        const QJsonObject object = item.toObject();
+        Market::Quote quote;
+        quote.symbol = textOf(object, QStringLiteral("symbol"));
+        if (quote.symbol.isEmpty()) {
+            continue;
+        }
+        quote.name = textOf(object, QStringLiteral("shortName")).simplified();
+        if (quote.name.isEmpty()) {
+            quote.name = quote.symbol;
+        }
+        quote.assetClass = assetClassFromQuoteType(textOf(object, QStringLiteral("quoteType")));
+        quote.exchange = exchangeName(textOf(object, QStringLiteral("exchange")));
+        quote.price = numberOf(object, QStringLiteral("regularMarketPrice"));
+        quote.changePercent = numberOf(object, QStringLiteral("regularMarketPercentChange"));
+        quotes.append(quote);
+    }
+    return true;
+}
+
+void takeNames(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& named)
+{
+    for (Market::Quote& quote : quotes) {
+        const auto it = std::find_if(named.cbegin(), named.cend(),
+                                     [&quote](const Market::Quote& other) { return other.symbol == quote.symbol; });
+        if (it != named.cend()) {
+            quote.name = it->name;
+            quote.exchange = it->exchange;
+        }
+    }
 }
 
 void putFirst(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& found, const QString& symbol)
