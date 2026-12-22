@@ -85,6 +85,29 @@ int AssetOperationsTable::insert(const Data::AssetOperation& operation)
     return query.lastInsertId().toInt();
 }
 
+bool AssetOperationsTable::update(const Data::AssetOperation& operation)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral(
+            "UPDATE asset_operations SET date = ?, kind = ?, quantity = ?, unit_price = ?, fees = ?"
+            " WHERE id = ?;"))) {
+        Sql::logPrepareError(query, "[AssetOperationsTable] update");
+        return false;
+    }
+    const bool price = operation.kind == Data::AssetOperationKind::Price;
+    query.addBindValue(operation.date.isValid() ? operation.date.toString(Qt::ISODate) : QString());
+    query.addBindValue(Data::assetOperationKindToDb(operation.kind));
+    query.addBindValue(price ? 0.0 : InvestmentCalc::roundQuantity(operation.quantity));
+    query.addBindValue(InvestmentCalc::roundPrice(operation.unitPrice));
+    query.addBindValue(price ? 0.0 : Money::roundToCents(operation.fees));
+    query.addBindValue(operation.id);
+    if (!query.exec()) {
+        qWarning() << "[AssetOperationsTable] update error:" << query.lastError().text();
+        return false;
+    }
+    return query.numRowsAffected() == 1;
+}
+
 bool AssetOperationsTable::remove(int operationId)
 {
     QSqlQuery query(db());

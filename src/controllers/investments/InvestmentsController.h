@@ -124,6 +124,16 @@ public:
     // [{ id, dateText, kindText, unitsText, priceText, amountText }]
     Q_INVOKABLE [[nodiscard]] QVariantList operations(int assetIndex) const;
     Q_INVOKABLE bool removeOperation(int operationId);
+    // Every operation of the account (Investments → History), newest first:
+    // [{ id, assetIndex, assetName, kind ("buy", "sell", "price"), kindText,
+    //    dateIso, dateText, unitsText, priceText, feesText, amountText,
+    //    unitsField, priceField, feesField, linked }]. The *Field texts are the
+    // values for the edit form. `linked`: the asset follows online prices.
+    Q_INVOKABLE [[nodiscard]] QVariantList accountOperations() const;
+    // Changes one operation. `kind`: "buy", "sell" or "price" (a price stays
+    // a price, a trade stays a trade).
+    Q_INVOKABLE bool updateOperation(int operationId, const QString& kind, const QString& dateIso,
+                                     const QString& quantity, const QString& unitPrice, const QString& fees);
 
     // ── Bulk import of the history (import/AssetHistoryImport.h) ────────────
     // The text of a file, for the import dialog (UTF-8, or Latin-1 when the

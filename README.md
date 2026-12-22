@@ -35,7 +35,7 @@ the transactions, and the account types and asset categories. **Settings** holds
 the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
 adds an account of their kind, and Cash Flow has a button that opens the categories. Investments opens on its Overview: the value of
 each account against the money invested, where the gain comes from, the composition (click a box
-to see what is in it), the performance of each month and the accounts. The light theme shows the big numbers and the titles in Caladea, a
+to see what is in it), the performance of each month and the accounts. Its History tab lists every buy, sell and price of an account, and changes or removes each one. The light theme shows the big numbers and the titles in Caladea, a
 font that the app carries (SIL Open Font License 1.1, `assets/fonts/caladea/OFL.txt`).
 
 For what the app is trying to do product-wise, see `PROJECT.md`. For how it's built, see
@@ -151,7 +151,7 @@ the old folder.
 
 ### Import the history of an investment account
 
-On the **Investments** page, **Import the history** adds many buys, sells and prices at once.
+On the **History** tab of **Investments**, **Import the history** adds many buys, sells and prices at once.
 Open a CSV file (save it as CSV from your spreadsheet). Put one operation on each line:
 
 ```

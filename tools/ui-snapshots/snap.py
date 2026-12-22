@@ -31,6 +31,7 @@ PAGES = {
     "cashflow": "cashflow",
     "savings": "savings",
     "investmentOverview": "investmentOverview",
+    "investmentHistory": "investmentHistory",
     "investments": "investments",
     "portfolioVsDeposits": "portfolioVsDeposits",
     "assetAllocation": "assetAllocation",

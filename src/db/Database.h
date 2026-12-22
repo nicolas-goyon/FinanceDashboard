@@ -306,6 +306,10 @@ public:
     // Removes one operation. A buy is refused when a later sell would then
     // sell more units than the asset has.
     bool removeAssetOperation(int operationId);
+    // Changes one operation (its date, kind, quantity, unit price, fees). A buy
+    // stays a buy or becomes a sell, and the reverse; a price stays a price.
+    // Refused when a sell would then sell more units than the asset has.
+    bool updateAssetOperation(const Data::AssetOperation& operation);
     // The bulk import of the history of an account (import/AssetHistoryImport.h):
     // one SQL transaction for every row, all or nothing. A row whose asset
     // (same name, case ignored) is not in the account creates the asset, with

@@ -125,7 +125,7 @@ ApplicationWindow {
         "importTransactions", "manageCategories",
         "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers",
         // The pages of the Investments sub-menu, and the market explorer.
-        "investmentOverview", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
+        "investmentOverview", "investmentHistory", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
     ]
     readonly property bool isOverlayView: root.overlayViewIds.indexOf(root.currentViewId) !== -1
 
@@ -147,6 +147,8 @@ ApplicationWindow {
         { id: "investments", label: qsTr("Investments"), icon: "invest", views: [
             { id: "investmentOverview", label: qsTr("Overview") },
             { id: "investments", label: qsTr("Portfolio") },
+            // Every buy, sell and price of an account, to change; the import.
+            { id: "investmentHistory", label: qsTr("History") },
             { id: "portfolioVsDeposits", label: qsTr("Portfolio vs Deposits (P&L)") },
             { id: "assetAllocation", label: qsTr("Asset Allocation") },
             { id: "monthlyPerformance", label: qsTr("Monthly Performance") },
@@ -520,6 +522,16 @@ ApplicationWindow {
         AccountTypesCategoriesPage {
             onCloseRequested: root.currentViewId = "manageAccounts"
         }
+    }
+
+    Loader {
+        anchors {
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
+        }
+        active: root.currentViewId === "investmentHistory"
+        visible: active
+        sourceComponent: InvestmentHistoryPage {}
     }
 
     // ── Overlays — the pages of the Investments sub-menu: Portfolio vs

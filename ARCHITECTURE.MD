@@ -423,7 +423,12 @@ when it closes.
 - The first buy creates the asset (`addInvestmentAsset()`, one SQL transaction). The removal of
   an asset or an account removes its operations.
 - The dividends are not operations: they arrive on another account as a transaction.
-- "Import the history" (Investments page, `AssetHistoryImportDialog`) adds many operations in one
+- The History tab (`InvestmentHistoryPage.qml`) lists every operation of the account
+  (`InvestmentsController::accountOperations()`). Its form changes one operation
+  (`updateOperation()`, `Database::updateAssetOperation()`): a trade stays a trade, a price stays
+  a price, and a sell of more units than held is refused. The page then reads the online prices
+  again (`OnlineHistoryController::refresh()`), because a new date can need earlier prices.
+- "Import the history" (Investments → History, `AssetHistoryImportDialog`) adds many operations in one
   step from a CSV file (maintainer choice: a file in a simple format, no paste field). `AssetHistoryImport`
   (`src/import/`, Qt Core only) reads the text. Each line has a date, an asset, an operation
   (buy, sell or price), a quantity, a unit price, and optional fees and category. A tab, a

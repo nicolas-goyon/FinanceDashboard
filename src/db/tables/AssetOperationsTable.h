@@ -36,6 +36,9 @@ public:
     // Returns the new row id, or -1 on failure.
     int  insert(const Data::AssetOperation& operation);
     bool remove(int operationId);
+    // Writes the date, kind, quantity, unit price and fees of the operation
+    // `operation.id` (its asset does not change).
+    bool update(const Data::AssetOperation& operation);
     // Removes the price updates of `assetId` on `date` (one price a day).
     bool removePricesOn(int assetId, const QDate& date);
     bool removeForAsset(int assetId);

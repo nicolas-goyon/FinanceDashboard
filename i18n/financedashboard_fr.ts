@@ -1052,6 +1052,133 @@
         </message>
     </context>
     <context>
+        <name>InvestmentHistoryPage</name>
+        <message>
+            <source>All</source>
+            <translation>Tout</translation>
+        </message>
+        <message>
+            <source>All assets</source>
+            <translation>Tous les actifs</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>Asset</source>
+            <translation>Actif</translation>
+        </message>
+        <message>
+            <source>Buy</source>
+            <translation>Achat</translation>
+        </message>
+        <message>
+            <source>Buys</source>
+            <translation>Achats</translation>
+        </message>
+        <message>
+            <source>Change the operation</source>
+            <translation>Modifier l&apos;opération</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Edit</source>
+            <translation>Modifier</translation>
+        </message>
+        <message>
+            <source>Fees</source>
+            <translation>Frais</translation>
+        </message>
+        <message>
+            <source>History of the operations</source>
+            <translation>Historique des opérations</translation>
+        </message>
+        <message>
+            <source>Import the history</source>
+            <translation>Importer l&apos;historique</translation>
+        </message>
+        <message>
+            <source>No investment account yet. Give an account the kind &quot;Investment&quot; in Accounts → Manage Accounts.</source>
+            <translation>Aucun compte d&apos;investissement. Donnez à un compte la nature « Investissement » dans Comptes → Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>No operation matches the filters.</source>
+            <translation>Aucune opération ne correspond aux filtres.</translation>
+        </message>
+        <message>
+            <source>No operation yet: add an asset on the Portfolio tab, or import the history.</source>
+            <translation>Aucune opération : ajoutez un actif dans l&apos;onglet Portefeuille, ou importez l&apos;historique.</translation>
+        </message>
+        <message>
+            <source>Operation</source>
+            <translation>Opération</translation>
+        </message>
+        <message>
+            <source>Operations (%1)</source>
+            <translation>Opérations (%1)</translation>
+        </message>
+        <message>
+            <source>Price update</source>
+            <translation>Mise à jour du cours</translation>
+        </message>
+        <message>
+            <source>Prices</source>
+            <translation>Cours</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Supprimer</translation>
+        </message>
+        <message>
+            <source>Remove the operation</source>
+            <translation>Supprimer l&apos;opération</translation>
+        </message>
+        <message>
+            <source>Remove the operation &quot;%1&quot; of %2 on %3? The value of the account changes.</source>
+            <translation>Supprimer l&apos;opération « %1 » de %2 du %3 ? La valeur du compte change.</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vente</translation>
+        </message>
+        <message>
+            <source>Sells</source>
+            <translation>Ventes</translation>
+        </message>
+        <message>
+            <source>Unit price</source>
+            <translation>Prix unitaire</translation>
+        </message>
+        <message>
+            <source>Units</source>
+            <translation>Parts</translation>
+        </message>
+        <message>
+            <source>e.g. 12.3456</source>
+            <translation>ex. 12,3456</translation>
+        </message>
+        <message>
+            <source>e.g. 98.50</source>
+            <translation>ex. 98,50</translation>
+        </message>
+        <message>
+            <source>online prices count</source>
+            <translation>les cours en ligne comptent</translation>
+        </message>
+        <message>
+            <source>optional</source>
+            <translation>facultatif</translation>
+        </message>
+    </context>
+    <context>
         <name>OnlineHistoryController</name>
         <message>
             <source>%1: %2</source>
@@ -3859,10 +3986,6 @@ Les données de test d'avant la copie se trouvent dans :
             <source>Performance</source>
             <translation>Performance</translation>
         </message>
-        <message>
-            <source>Import the history</source>
-            <translation>Importer l'historique</translation>
-        </message>
     </context>
     <context>
         <name>Language</name>
@@ -3996,6 +4119,10 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Accounts</source>
             <translation>Comptes</translation>
+        </message>
+        <message>
+            <source>History</source>
+            <translation>Historique</translation>
         </message>
     </context>
     <context>
