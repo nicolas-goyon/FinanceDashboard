@@ -3533,6 +3533,46 @@ Les données de test d'avant la copie se trouvent dans :
             <source>+ Investment account</source>
             <translation>+ Compte d&apos;investissement</translation>
         </message>
+        <message>
+            <source>%1 on %2</source>
+            <translation>%1 le %2</translation>
+        </message>
+        <message>
+            <source>1 EUR</source>
+            <translation>1 EUR</translation>
+        </message>
+        <message>
+            <source>1 month</source>
+            <translation>1 mois</translation>
+        </message>
+        <message>
+            <source>1 week</source>
+            <translation>1 semaine</translation>
+        </message>
+        <message>
+            <source>3 months</source>
+            <translation>3 mois</translation>
+        </message>
+        <message>
+            <source>Euro in dollars</source>
+            <translation>L&apos;euro en dollars</translation>
+        </message>
+        <message>
+            <source>Euro rate: not available</source>
+            <translation>Cours de l&apos;euro : indisponible</translation>
+        </message>
+        <message>
+            <source>Euro rate: reading…</source>
+            <translation>Cours de l&apos;euro : lecture…</translation>
+        </message>
+        <message>
+            <source>Period of the page</source>
+            <translation>Période de la page</translation>
+        </message>
+        <message>
+            <source>low – high: %1</source>
+            <translation>plus bas – plus haut : %1</translation>
+        </message>
     </context>
     <context>
         <name>InvestmentPerformancePage</name>

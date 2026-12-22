@@ -121,6 +121,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   a change. "Import the history" moves here from the Portfolio tab (InvestmentHistoryPage,
   InvestmentsController::accountOperations() and updateOperation(),
   Database::updateAssetOperation()).
+- The Investments overview has a card "Euro in dollars": a small chart of the rate of each day
+  for one week (the default), one month, three months or the period of the page, with the last
+  rate, its change over the period, the lowest and highest rate, and a link to Yahoo Finance
+  (EuroHistoryController, asset_link_test).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

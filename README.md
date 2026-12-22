@@ -19,7 +19,7 @@ bank connectivity.
 The app connects to GitHub: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below). It connects to Yahoo Finance only when you open
-the **Investments** page (euro rate, prices of your linked assets) or **Explore the markets**, link an asset or ask for the online
+the **Investments** pages (euro rate, prices of your linked assets) or **Explore the markets**, link an asset or ask for the online
 prices (see "Market data" below).
 
 The app is in English and in French: choose the language on the **Settings** page ("System
@@ -116,7 +116,9 @@ from the online price of its day, the page shows a warning. The app then keeps y
 case, **Update the values** → **Fill in the online prices** can write the prices of one date for you.
 
 The **Investments** page shows the euro rate in dollars, and reads it from Yahoo Finance each time you
-open the page.
+open the page. The **Overview** of Investments shows a small chart of the euro in dollars, one point
+a day, for one week, one month, three months or the period of the page, with its change and its
+lowest and highest rate.
 
 ### Updates
 
@@ -277,7 +279,7 @@ file from the network), `calc_test` (the calculations behind the texts and chart
 the units, costs and values of the investment assets, the money format and the whole cents of
 `Money`), `market_test` (the addresses and the saved answers of Yahoo Finance, and the figures of a
 price history, with no network) and `asset_link_test` (the online link of an investment asset, the
-conversion of its price and the euro rate, with a test source instead of Yahoo Finance).
+conversion of its price, the euro rate and its history, with a test source instead of Yahoo Finance).
 `qml_test` tests the QML components with Qt Quick Test: the wheel over a wide table, the
 "＋ New…" row of a drop-down list and its dialog, and the calendar of a date field. It also tests
 the dock, the tabs of a section, the dialogs in a small window, and the contrast of the two palettes.

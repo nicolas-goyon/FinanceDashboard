@@ -7,6 +7,7 @@
 // and the history of the value of a linked asset.
 
 #include "AssetLinkController.h"
+#include "EuroHistoryController.h"
 #include "EuroRateController.h"
 #include "OnlineHistoryController.h"
 #include "InvestmentsController.h"
@@ -153,6 +154,7 @@ private slots:
     void onlinePricesAreConverted();
     void currenciesAreConverted();
     void euroRateIsShown();
+    void euroHistoryIsShown();
     void valueFollowsTheOnlineHistory();
     void farPriceStopsTheOnlineHistory();
 
@@ -420,6 +422,40 @@ void AssetLinkTest::euroRateIsShown()
     QVERIFY(source().answerDay(symbol, Market::kNoValue, QString(), QStringLiteral("no network")));
     QVERIFY(rate.failed());
     QCOMPARE(rate.rateText(), before);
+}
+
+void AssetLinkTest::euroHistoryIsShown()
+{
+    const QString symbol = QStringLiteral("rate:USD");
+    const QDate today = QDate::currentDate();
+    EuroHistoryController history;
+    QVERIFY(!history.hasData() && !history.failed());
+    history.refresh();
+    QVERIFY(history.running());
+    QCOMPARE(source().ranges.last().date, today.addDays(-7));
+    // The source sends some days before the period, and the days with no
+    // value are left out.
+    const QVector<Data::DatedPrice> prices{
+        {today.addDays(-12), 1.20}, {today.addDays(-6), 1.10}, {today.addDays(-5), Market::kNoValue},
+        {today.addDays(-3), 1.12}, {today, 1.155}};
+    QVERIFY(source().answerRange(symbol, prices, QStringLiteral("USD")));
+    QVERIFY(!history.running() && history.hasData());
+    QCOMPARE(history.values(), QVariantList({1.10, 1.12, 1.155}));
+    QCOMPARE(history.changeTone(), 1);
+    QVERIFY(history.changeText().startsWith(QLatin1Char('+')));
+    QVERIFY(history.lastText().startsWith(QStringLiteral("1 EUR = 1")));
+    QVERIFY(history.minValue() < 1.10 && history.maxValue() > 1.155);
+
+    // A new period asks again; an answer to the old request is ignored.
+    history.setDays(30);
+    QCOMPARE(source().ranges.last().date, today.addDays(-30));
+    const int newId = source().ranges.last().id;
+    emit source().dayPricesReady(newId - 1, Market::DayPrices{symbol, QStringLiteral("USD"), {{today, 2.0}}}, QString());
+    QCOMPARE(history.values().size(), qsizetype(3));
+    // A failure keeps the last points.
+    QVERIFY(source().answerRange(symbol, {}, QString(), QStringLiteral("no network")));
+    QVERIFY(history.failed());
+    QCOMPARE(history.values().size(), qsizetype(3));
 }
 
 void AssetLinkTest::valueFollowsTheOnlineHistory()

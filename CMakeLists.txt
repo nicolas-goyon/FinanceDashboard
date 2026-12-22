@@ -263,6 +263,8 @@ qt_add_qml_module(FinanceDashboard
         # The EUR/USD rate of the Investments page.
         src/controllers/market/EuroRateController.h
         src/controllers/market/EuroRateController.cpp
+        src/controllers/market/EuroHistoryController.h
+        src/controllers/market/EuroHistoryController.cpp
         # Investments → Explore the markets: the list and one asset. The
         # data comes from src/market/ (Yahoo Finance, ARCHITECTURE.MD
         # § Network rule).
