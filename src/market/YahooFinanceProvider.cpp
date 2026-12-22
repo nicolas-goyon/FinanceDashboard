@@ -174,6 +174,31 @@ int YahooFinanceProvider::requestPrices(const QVector<Market::Quote>& quotes)
     return id;
 }
 
+int YahooFinanceProvider::requestDayPrice(const QString& symbol, const QDate& date)
+{
+    const int id = ++m_lastId;
+    get(YahooFinance::dayChartUrl(symbol, date), [this, id, symbol, date](const QByteArray& body, const QString& error) {
+        if (!error.isEmpty()) {
+            emit dayPriceReady(id, {}, error);
+            return;
+        }
+        Market::DayPrice price;
+        QString parseError;
+        if (!YahooFinance::parseDayPrice(body, date, price, parseError)) {
+            qWarning().noquote() << "[YahooFinance] day price:" << parseError;
+            emit dayPriceReady(id, {}, tr("Yahoo Finance has no price for %1 on this date.").arg(symbol));
+            return;
+        }
+        emit dayPriceReady(id, price, QString());
+    });
+    return id;
+}
+
+QString YahooFinanceProvider::rateSymbol(const QString& currency) const
+{
+    return YahooFinance::rateSymbol(currency);
+}
+
 void YahooFinanceProvider::addPricesThenEmit(int requestId, QVector<Market::Quote> quotes, int total,
                                              bool keepWithoutPrices, qsizetype from)
 {

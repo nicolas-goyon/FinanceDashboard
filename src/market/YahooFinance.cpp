@@ -1,10 +1,13 @@
 #include "market/YahooFinance.h"
 
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QJsonValue>
+#include <QTime>
+#include <QTimeZone>
 #include <QUrlQuery>
 
 namespace YahooFinance {
@@ -237,6 +240,28 @@ QUrl chartUrl(const QString& symbol, Market::Range range)
     url.setPath(QStringLiteral("/v8/finance/chart/") + symbol.trimmed());
     url.setQuery(query);
     return url;
+}
+
+QUrl dayChartUrl(const QString& symbol, const QDate& date)
+{
+    const auto seconds = [](const QDate& day) {
+        return QString::number(QDateTime(day, QTime(0, 0), QTimeZone::UTC).toSecsSinceEpoch());
+    };
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("period1"), seconds(date.addDays(-kDayPriceSpan)));
+    // Two days after: the day of a market can end after the day in UTC.
+    // parseDayPrice() leaves out the prices after `date`.
+    query.addQueryItem(QStringLiteral("period2"), seconds(date.addDays(2)));
+    query.addQueryItem(QStringLiteral("interval"), QStringLiteral("1d"));
+    QUrl url(kApiHost);
+    url.setPath(QStringLiteral("/v8/finance/chart/") + symbol.trimmed());
+    url.setQuery(query);
+    return url;
+}
+
+QString rateSymbol(const QString& currency)
+{
+    return QStringLiteral("EUR%1=X").arg(currency);
 }
 
 QUrl quotePageUrl(const QString& symbol)
@@ -473,6 +498,47 @@ bool parseChart(const QByteArray& json, Market::History& history, QString& error
     }
     if (!Market::hasValue(history.price) && !history.closes.isEmpty()) {
         history.price = history.closes.last();
+    }
+    return true;
+}
+
+bool parseDayPrice(const QByteArray& json, const QDate& date, Market::DayPrice& price, QString& error)
+{
+    Market::History history;
+    if (!parseChart(json, history, error)) {
+        return false;
+    }
+    const QJsonObject meta = QJsonDocument::fromJson(json).object().value(QStringLiteral("chart")).toObject()
+                                 .value(QStringLiteral("result")).toArray().first().toObject()
+                                 .value(QStringLiteral("meta")).toObject();
+    const qint64 offset = meta.value(QStringLiteral("gmtoffset")).toInteger();
+    const auto dayOf = [offset](qint64 seconds) {
+        return QDateTime::fromSecsSinceEpoch(seconds + offset, QTimeZone::UTC).date();
+    };
+
+    price = Market::DayPrice{};
+    price.symbol = history.symbol;
+    price.currency = history.currency;
+    for (qsizetype i = 0; i < history.times.size(); ++i) {
+        const QDate day = dayOf(history.times.at(i) / kMsPerSecond);
+        if (day <= date && (!price.date.isValid() || day >= price.date)) {
+            price.date = day;
+            price.price = history.closes.at(i);
+        }
+    }
+    // The close of today can be missing (null) while the market is open.
+    const double now = numberOf(meta, QStringLiteral("regularMarketPrice"));
+    const qint64 nowTime = meta.value(QStringLiteral("regularMarketTime")).toInteger();
+    if (Market::hasValue(now) && nowTime > 0) {
+        const QDate day = dayOf(nowTime);
+        if (day <= date && day >= date.addDays(-kDayPriceSpan) && (!price.date.isValid() || day >= price.date)) {
+            price.date = day;
+            price.price = now;
+        }
+    }
+    if (!price.date.isValid()) {
+        error = QStringLiteral("no price on or before the date");
+        return false;
     }
     return true;
 }

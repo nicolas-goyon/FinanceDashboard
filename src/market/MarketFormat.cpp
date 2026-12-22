@@ -12,6 +12,7 @@ constexpr double kSmallPrice = 1.0;
 constexpr int kPriceDecimals = 2;
 constexpr int kSmallPriceDecimals = 4;
 constexpr int kPercentDecimals = 2;
+constexpr int kRateDecimals = 4;
 } // namespace
 
 QString MarketFormat::price(double value, const QString& currency)
@@ -22,6 +23,13 @@ QString MarketFormat::price(double value, const QString& currency)
     const int decimals = std::abs(value) < kSmallPrice && value != 0.0 ? kSmallPriceDecimals : kPriceDecimals;
     const QString number = QLocale().toString(value, 'f', decimals);
     return currency.isEmpty() ? number : QStringLiteral("%1 %2").arg(number, currency);
+}
+
+QString MarketFormat::euroRate(double perEuro, const QString& currency)
+{
+    return Market::hasValue(perEuro)
+        ? QStringLiteral("1 EUR = %1 %2").arg(QLocale().toString(perEuro, 'f', kRateDecimals), currency)
+        : QStringLiteral("—");
 }
 
 QString MarketFormat::percent(double value)

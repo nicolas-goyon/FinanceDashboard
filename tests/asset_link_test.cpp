@@ -6,8 +6,10 @@
 // the database, the rows of the Investments page, and the online prices.
 
 #include "AssetLinkController.h"
+#include "EuroRateController.h"
 #include "InvestmentsController.h"
 #include "db/Database.h"
+#include "market/CurrencyConversion.h"
 #include "market/MarketDataProvider.h"
 #include "models/Account.h"
 
@@ -33,21 +35,41 @@ public:
         histories.append(symbol);
         return ++lastId;
     }
-    int requestPrices(const QVector<Market::Quote>& quotes) override
+    int requestPrices(const QVector<Market::Quote>&) override { return ++lastId; }
+    int requestDayPrice(const QString& symbol, const QDate& date) override
     {
-        priced = quotes;
-        return ++lastId;
+        days.append({++lastId, symbol, date});
+        return lastId;
     }
+    [[nodiscard]] QString rateSymbol(const QString& currency) const override { return QStringLiteral("rate:") + currency; }
     [[nodiscard]] QUrl assetPageUrl(const QString&) const override { return {}; }
     [[nodiscard]] QUrl historyPageUrl(const QString&) const override { return {}; }
     [[nodiscard]] QUrl listPageUrl(const QString&) const override { return {}; }
     [[nodiscard]] QUrl assetClassPageUrl(Market::AssetClass) const override { return {}; }
     [[nodiscard]] QUrl searchPageUrl(const QString&) const override { return {}; }
 
+    // Answers the request of `symbol` that waits; false when there is none.
+    bool answerDay(const QString& symbol, double price, const QString& currency, const QString& error = {})
+    {
+        for (qsizetype i = 0; i < days.size(); ++i) {
+            if (days.at(i).symbol == symbol) {
+                const Day day = days.takeAt(i);
+                emit dayPriceReady(day.id, Market::DayPrice{symbol, currency, price, day.date}, error);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    struct Day {
+        int id = 0;
+        QString symbol;
+        QDate date;
+    };
+    QVector<Day> days;
     int lastId = 0;
     QStringList searches;
     QStringList histories;
-    QVector<Market::Quote> priced;
 };
 
 TestProvider& source()
@@ -96,7 +118,9 @@ private slots:
     void assetIsLinkedAndUnlinked();
     void assetWithoutCurrencyIsNotLinked();
     void lateAnswersAreIgnored();
-    void onlinePricesAreRead();
+    void onlinePricesAreConverted();
+    void currenciesAreConverted();
+    void euroRateIsShown();
 
 private:
     QTemporaryDir m_dir;
@@ -223,27 +247,67 @@ void AssetLinkTest::lateAnswersAreIgnored()
     QVERIFY(links.results().isEmpty());
 }
 
-void AssetLinkTest::onlinePricesAreRead()
+void AssetLinkTest::onlinePricesAreConverted()
 {
+    const QString cw8 = QStringLiteral("CW8.PA");
+    const QString urth = QStringLiteral("URTH");
+    const QString vod = QStringLiteral("VOD.L");
+    const QString eur = QStringLiteral("EUR");
     AssetLinkController links;
     QSignalSpy spy(&links, &AssetLinkController::pricesReady);
-    links.fetchPrices({QStringLiteral("CW8.PA"), QStringLiteral("GONE")});
+
+    links.fetchPrices({cw8, urth, vod, urth, QStringLiteral("GONE")}, QStringLiteral("2026-03-02"), eur);
     QVERIFY(links.fetching());
-    QCOMPARE(source().priced.size(), qsizetype(2));
-    emit source().quotesReady(source().lastId, {quote(QStringLiteral("CW8.PA"), Market::AssetClass::Etf, 673.99),
-                                                quote(QStringLiteral("GONE"), Market::AssetClass::Etf)}, 2, {});
+    QCOMPARE(source().days.size(), qsizetype(4)); // a code is read once
+    QCOMPARE(source().days.first().date, QDate(2026, 3, 2));
+    QVERIFY(source().answerDay(cw8, 673.99, eur));
+    QVERIFY(source().answerDay(urth, 189.0, QStringLiteral("USD")));
+    QVERIFY(source().answerDay(vod, 86.0, QStringLiteral("GBp")));
+    QVERIFY(source().answerDay(QStringLiteral("GONE"), Market::kNoValue, QString(), QStringLiteral("no price")));
+    // Then the rates of the same date.
+    QVERIFY(links.fetching());
+    QCOMPARE(spy.size(), qsizetype(0));
+    QCOMPARE(source().days.size(), qsizetype(2));
+    QCOMPARE(source().days.first().date, QDate(2026, 3, 2));
+    QVERIFY(source().answerDay(QStringLiteral("rate:USD"), 1.08, QStringLiteral("USD")));
+    QVERIFY(source().answerDay(QStringLiteral("rate:GBP"), 0.86, QStringLiteral("GBP")));
     QVERIFY(!links.fetching());
     QCOMPARE(spy.size(), qsizetype(1));
-    const QVariantMap prices = spy.first().first().toMap();
-    QCOMPARE(prices.size(), qsizetype(1)); // no price: not in the map
-    QCOMPARE(prices.value(QStringLiteral("CW8.PA")).toDouble(), 673.99);
+    QVariantMap prices = spy.first().first().toMap();
+    const auto priceOf = [&prices](const QString& symbol) {
+        return prices.value(symbol).toMap().value(QStringLiteral("price")).toDouble();
+    };
+    QCOMPARE(prices.size(), qsizetype(3));
+    QCOMPARE(priceOf(cw8), 673.99);
+    QCOMPARE(priceOf(urth), 175.0);
+    QCOMPARE(priceOf(vod), 1.0); // 86 pence = 0.86 GBP
+    QVERIFY(prices.value(urth).toMap().value(QStringLiteral("detail")).toString().contains(QStringLiteral("1 EUR = ")));
+    QVERIFY(!prices.value(cw8).toMap().value(QStringLiteral("detail")).toString().contains(QStringLiteral("1 EUR = ")));
+    QCOMPARE(links.error(), QStringLiteral("no price"));
+
+    // No rate: no price, never the price in dollars as euros.
+    spy.clear();
+    links.fetchPrices({urth}, QStringLiteral("2026-03-02"), eur);
+    QVERIFY(source().answerDay(urth, 189.0, QStringLiteral("USD")));
+    QVERIFY(source().answerDay(QStringLiteral("rate:USD"), Market::kNoValue, QString(), QStringLiteral("no rate")));
+    QCOMPARE(spy.size(), qsizetype(1));
+    QVERIFY(spy.first().first().toMap().isEmpty());
+    QCOMPARE(links.error(), QStringLiteral("no rate"));
+
+    // A date that is not valid, or after today: no call.
+    spy.clear();
+    for (const QString& date : {QStringLiteral("2026-02-31"), QDate::currentDate().addDays(1).toString(Qt::ISODate)}) {
+        links.fetchPrices({cw8}, date, eur);
+        QVERIFY(!links.fetching());
+        QVERIFY(!links.error().isEmpty());
+        QVERIFY(source().days.isEmpty());
+    }
 
     // The form was closed: the answer changes nothing.
-    links.fetchPrices({QStringLiteral("CW8.PA")});
-    const int late = source().lastId;
+    links.fetchPrices({cw8}, QStringLiteral("2026-03-02"), eur);
     links.reset();
-    emit source().quotesReady(late, {quote(QStringLiteral("CW8.PA"), Market::AssetClass::Etf, 1.0)}, 1, {});
-    QCOMPARE(spy.size(), qsizetype(1));
+    QVERIFY(source().answerDay(cw8, 1.0, eur));
+    QCOMPARE(spy.size(), qsizetype(0));
 
     // The text of a price field: read back as the same number.
     const InvestmentsController page;
@@ -251,6 +315,44 @@ void AssetLinkTest::onlinePricesAreRead()
     QVERIFY(InvestmentsController::parseNumber(page.priceFieldText(1673.99), value));
     QCOMPARE(value, 1673.99);
     QVERIFY(page.priceFieldText(Market::kNoValue).isEmpty());
+}
+
+void AssetLinkTest::currenciesAreConverted()
+{
+    using namespace CurrencyConversion;
+    const QString eur = QStringLiteral("EUR");
+    const QString usd = QStringLiteral("USD");
+    const QString gbp = QStringLiteral("GBP");
+    const QString pence = QStringLiteral("GBp");
+    const QHash<QString, double> rates{{usd, 1.25}, {gbp, 0.8}};
+    QVERIFY(ratesNeeded(eur, eur).isEmpty());
+    QVERIFY(ratesNeeded(pence, gbp).isEmpty());
+    QCOMPARE(ratesNeeded(usd, eur), QStringList{usd});
+    QCOMPARE(ratesNeeded(pence, usd), (QStringList{gbp, usd}));
+    QCOMPARE(convert(100.0, usd, eur, rates), 80.0);
+    QCOMPARE(convert(80.0, eur, usd, rates), 100.0);
+    QCOMPARE(convert(8000.0, pence, usd, rates), 125.0);
+    QCOMPARE(convert(250.0, pence, gbp, rates), 2.5);
+    QVERIFY(!Market::hasValue(convert(1.0, QStringLiteral("CHF"), eur, rates)));
+    QVERIFY(!Market::hasValue(convert(1.0, usd, eur, {{usd, 0.0}})));
+}
+
+void AssetLinkTest::euroRateIsShown()
+{
+    const QString symbol = QStringLiteral("rate:USD");
+    EuroRateController rate;
+    QVERIFY(rate.rateText().isEmpty() && !rate.failed());
+    rate.refresh();
+    QCOMPARE(source().days.last().date, QDate::currentDate());
+    QVERIFY(source().answerDay(symbol, 1.0842, QStringLiteral("USD")));
+    QVERIFY(rate.rateText().startsWith(QStringLiteral("1 EUR = 1")));
+    QVERIFY(!rate.dateText().isEmpty());
+    // A failure keeps the last rate.
+    const QString before = rate.rateText();
+    rate.refresh();
+    QVERIFY(source().answerDay(symbol, Market::kNoValue, QString(), QStringLiteral("no network")));
+    QVERIFY(rate.failed());
+    QCOMPARE(rate.rateText(), before);
 }
 
 QTEST_GUILESS_MAIN(AssetLinkTest)

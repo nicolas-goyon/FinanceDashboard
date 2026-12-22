@@ -1054,6 +1054,10 @@
     <context>
         <name>AssetLinkController</name>
         <message>
+            <source>Choose a valid date, today or before, to read the online prices.</source>
+            <translation>Choisissez une date valide, aujourd'hui ou avant, pour lire les prix en ligne.</translation>
+        </message>
+        <message>
             <source>The source gives no currency for this asset, so it cannot be linked.</source>
             <translation>La source ne donne pas la devise de cet actif, il ne peut donc pas être lié.</translation>
         </message>
@@ -1105,8 +1109,8 @@
             <translation>Dernier prix de %1 : %2</translation>
         </message>
         <message>
-            <source>Its price is in %1 and this account is in %2. The app converts nothing: you can link the asset, but its online price will not be filled in. Another market may have it in %2.</source>
-            <translation>Son prix est en %1 et ce compte est en %2. L'application ne convertit rien : vous pouvez lier l'actif, mais son prix en ligne ne sera pas rempli. Un autre marché le propose peut-être en %2.</translation>
+            <source>Its price is in %1. "Update the values" converts it to %2 with the exchange rate of the date that you choose.</source>
+            <translation>Son prix est en %1. « Mettre à jour les valeurs » le convertit en %2 avec le taux de change de la date choisie.</translation>
         </message>
     </context>
     <context>
@@ -3467,6 +3471,18 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Supprimer</translation>
         </message>
         <message>
+            <source>Euro rate: %1 (%2)</source>
+            <translation>Cours de l'euro : %1 (%2)</translation>
+        </message>
+        <message>
+            <source>Euro rate: not available</source>
+            <translation>Cours de l'euro : non disponible</translation>
+        </message>
+        <message>
+            <source>Euro rate: reading…</source>
+            <translation>Cours de l'euro : lecture…</translation>
+        </message>
+        <message>
             <source>Link</source>
             <translation>Lier</translation>
         </message>
@@ -3577,10 +3593,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Fill in the online prices</source>
             <translation>Remplir avec les prix en ligne</translation>
-        </message>
-        <message>
-            <source>Online price in another currency, to enter yourself: %1.</source>
-            <translation>Prix en ligne dans une autre devise, à saisir vous-même : %1.</translation>
         </message>
         <message>
             <source>Value of the line</source>
@@ -5316,6 +5328,10 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Yahoo Finance has no history for this asset.</source>
             <translation>Yahoo Finance n'a pas d'historique pour cet actif.</translation>
+        </message>
+        <message>
+            <source>Yahoo Finance has no price for %1 on this date.</source>
+            <translation>Yahoo Finance n'a pas de prix pour %1 à cette date.</translation>
         </message>
         <message>
             <source>Yahoo Finance refuses too many requests for now. Try again in a few minutes.</source>

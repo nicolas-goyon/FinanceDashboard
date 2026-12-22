@@ -388,7 +388,6 @@ QVariantList InvestmentsController::priceRows() const
             {"unitsText", number(InvestmentCalc::fromUnits(position.units), InvestmentCalc::kQuantityDecimals)},
             {"priceText", position.priceDate.isValid() ? number(position.unitPrice, InvestmentCalc::kPriceDecimals) : QString()},
             {"marketSymbol", m_assets.at(i).market.symbol},
-            {"marketCurrency", m_assets.at(i).market.currency},
         });
     }
     return rows;

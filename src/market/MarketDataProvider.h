@@ -3,6 +3,7 @@
 
 #include "market/MarketTypes.h"
 
+#include <QDate>
 #include <QObject>
 #include <QString>
 #include <QUrl>
@@ -50,6 +51,13 @@ public:
     // answer is `quotes` with their price and change of the day.
     virtual int requestPrices(const QVector<Quote>& quotes) = 0;
 
+    // The price of an asset on a date, or on the last day before it that has
+    // one (some days at most). The answer is dayPriceReady().
+    virtual int requestDayPrice(const QString& symbol, const QDate& date) = 0;
+    // The code of an exchange rate, for requestDayPrice(): the units of
+    // `currency` for 1 EUR.
+    [[nodiscard]] virtual QString rateSymbol(const QString& currency) const = 0;
+
     // The pages of the source, for the browser of the user.
     [[nodiscard]] virtual QUrl assetPageUrl(const QString& symbol) const = 0;
     [[nodiscard]] virtual QUrl historyPageUrl(const QString& symbol) const = 0;
@@ -62,6 +70,7 @@ signals:
     // list has more pages). `error`: empty, or a message for the user.
     void quotesReady(int requestId, const QVector<Market::Quote>& quotes, int total, const QString& error);
     void historyReady(int requestId, const Market::History& history, const QString& error);
+    void dayPriceReady(int requestId, const Market::DayPrice& price, const QString& error);
 };
 
 // The source of the app. Created at the first call, with the application as
