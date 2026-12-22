@@ -18,9 +18,11 @@
 // notice. This file has no network, so tests/market_test.cpp checks it with
 // saved answers (tests/data/market/).
 //
-// The four addresses that the app reads (query1.finance.yahoo.com):
-//   - v1/finance/search: the assets whose name or code matches a text (about
-//     ten, every market). No price.
+// The five addresses that the app reads (query1.finance.yahoo.com):
+//   - v1/finance/search: the assets whose name or code matches a text (seven
+//     at most, every market). No price.
+//   - v1/finance/lookup: the assets of one kind whose name or code matches a
+//     text, with prices. As many as asked, but the names are short.
 //   - v1/finance/screener/predefined/saved: a list of Yahoo ("most active",
 //     "day gainers"…), with prices and figures. Mostly US markets.
 //   - v8/finance/spark: the last prices of up to 20 codes. The app uses it for
@@ -71,6 +73,24 @@ struct KnownSymbol {
 
 // ── Addresses ────────────────────────────────────────────────────────────────
 [[nodiscard]] QUrl searchUrl(const QString& text, int count);
+// A search of one kind of asset.
+[[nodiscard]] QUrl lookupUrl(const QString& text, Market::AssetClass assetClass, int count);
+// The text to search for `text`. The code of a broker with its market becomes
+// the code of Yahoo: "AM-FP" gives "AM.PA". Every other text stays.
+[[nodiscard]] QString searchText(const QString& text);
+// "ORA.PA" for "ORA": a code with no market can be a code of Paris, and the
+// search can leave it out (other markets have the same code). Empty when
+// `text` is not a code with no market.
+[[nodiscard]] QString parisSymbol(const QString& text);
+// True for an ISIN ("IE00BKWQ0P07"). The search gives only one or two markets
+// for an ISIN: a search of the name gives the others.
+[[nodiscard]] bool isIsin(const QString& text);
+// Adds to `quotes` the quotes of `found` that have the same name as the first
+// one: the same asset on other markets.
+void addSameName(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& found);
+// Puts the quote `symbol` of `found` first in `quotes`. No change when `found`
+// does not have it.
+void putFirst(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& found, const QString& symbol);
 [[nodiscard]] QUrl screenerUrl(const QString& screenerId, int start, int count);
 [[nodiscard]] QUrl sparkUrl(const QStringList& symbols);
 [[nodiscard]] QUrl chartUrl(const QString& symbol, Market::Range range);
@@ -102,6 +122,10 @@ inline constexpr int kDayPriceSpan = 10;
 [[nodiscard]] Market::AssetClass assetClassFromQuoteType(const QString& quoteType);
 
 [[nodiscard]] bool parseSearch(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error);
+[[nodiscard]] bool parseLookup(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error);
+// Gives to `quotes` the names and the markets of `named`, for the same codes:
+// the names of parseLookup() are cut, those of parseSearch() are not.
+void takeNames(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& named);
 // `total`: the number of rows of the whole list (the answer has one page).
 [[nodiscard]] bool parseScreener(const QByteArray& json, QVector<Market::Quote>& quotes, int& total, QString& error);
 // Sets the price and the change of the day of the quotes whose code is in

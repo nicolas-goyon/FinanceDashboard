@@ -30,6 +30,11 @@ public:
         searches.append(text);
         return ++lastId;
     }
+    int requestSearchOf(const QString& text, Market::AssetClass assetClass) override
+    {
+        searches.append(Market::assetClassKey(assetClass) + QLatin1Char(':') + text);
+        return ++lastId;
+    }
     int requestHistory(const QString& symbol, Market::Range) override
     {
         histories.append(symbol);
@@ -118,6 +123,7 @@ private slots:
     void assetIsLinkedAndUnlinked();
     void assetWithoutCurrencyIsNotLinked();
     void lateAnswersAreIgnored();
+    void searchTakesOneKind();
     void onlinePricesAreConverted();
     void currenciesAreConverted();
     void euroRateIsShown();
@@ -161,9 +167,9 @@ void AssetLinkTest::assetIsLinkedAndUnlinked()
 
     AssetLinkController links;
     QVERIFY(!links.link(assetId)); // nothing chosen
-    links.search(QStringLiteral("  "));
+    links.search(QStringLiteral("  "), QString());
     QVERIFY(!links.searching());
-    links.search(QStringLiteral(" msci "));
+    links.search(QStringLiteral(" msci "), QString());
     QCOMPARE(source().searches.last(), QStringLiteral("msci"));
     QVERIFY(links.searching());
     emit source().quotesReady(source().lastId, {quote(QStringLiteral("^MSCI"), Market::AssetClass::Index, 1.0),
@@ -205,7 +211,7 @@ void AssetLinkTest::assetIsLinkedAndUnlinked()
 void AssetLinkTest::assetWithoutCurrencyIsNotLinked()
 {
     AssetLinkController links;
-    links.search(QStringLiteral("a"));
+    links.search(QStringLiteral("a"), QString());
     emit source().quotesReady(source().lastId, {quote(QStringLiteral("A"), Market::AssetClass::Stock)}, 1, {});
     links.choose(0);
     emit source().historyReady(source().lastId, history(QStringLiteral("A"), QString()), {});
@@ -218,7 +224,7 @@ void AssetLinkTest::assetWithoutCurrencyIsNotLinked()
     QVERIFY(!links.ready());
     QCOMPARE(links.error(), QStringLiteral("no answer"));
 
-    links.search(QStringLiteral("b"));
+    links.search(QStringLiteral("b"), QString());
     emit source().quotesReady(source().lastId, {}, 0, QStringLiteral("no network"));
     QVERIFY(!links.searched());
     QCOMPARE(links.error(), QStringLiteral("no network"));
@@ -227,7 +233,7 @@ void AssetLinkTest::assetWithoutCurrencyIsNotLinked()
 void AssetLinkTest::lateAnswersAreIgnored()
 {
     AssetLinkController links;
-    links.search(QStringLiteral("ab"));
+    links.search(QStringLiteral("ab"), QString());
     emit source().quotesReady(source().lastId, {quote(QStringLiteral("A"), Market::AssetClass::Stock),
                                                 quote(QStringLiteral("B"), Market::AssetClass::Stock)}, 2, {});
     links.choose(0);
@@ -240,11 +246,31 @@ void AssetLinkTest::lateAnswersAreIgnored()
     QCOMPARE(links.chosen().value(QStringLiteral("symbol")).toString(), QStringLiteral("B"));
     QCOMPARE(links.chosen().value(QStringLiteral("currency")).toString(), QStringLiteral("EUR"));
 
-    links.search(QStringLiteral("c"));
+    links.search(QStringLiteral("c"), QString());
     const int search = source().lastId;
     links.reset();
     emit source().quotesReady(search, {quote(QStringLiteral("C"), Market::AssetClass::Stock)}, 1, {});
     QVERIFY(links.results().isEmpty());
+}
+
+void AssetLinkTest::searchTakesOneKind()
+{
+    AssetLinkController links;
+    QCOMPARE(links.kinds().size(), qsizetype(5));
+    QCOMPARE(links.kinds().first().toMap().value(QStringLiteral("value")).toString(), QString());
+    links.search(QStringLiteral(" euro value "), QStringLiteral("etf"));
+    QVERIFY(links.searching());
+    QCOMPARE(source().searches.last(), QStringLiteral("etf:euro value"));
+    links.search(QStringLiteral("euro value"), QString());
+    QCOMPARE(source().searches.last(), QStringLiteral("euro value"));
+
+    // The full name comes with the price history.
+    emit source().quotesReady(source().lastId, {quote(QStringLiteral("A"), Market::AssetClass::Etf)}, 1, QString());
+    links.choose(0);
+    Market::History answer = history(QStringLiteral("A"), QStringLiteral("EUR"));
+    answer.name = QStringLiteral("The full name");
+    emit source().historyReady(source().lastId, answer, QString());
+    QCOMPARE(links.chosen().value(QStringLiteral("name")).toString(), answer.name);
 }
 
 void AssetLinkTest::onlinePricesAreConverted()
