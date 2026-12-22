@@ -1,6 +1,9 @@
 #ifndef FINANCEDASHBOARD_CONTROLLERS_SAVINGS_SAVINGSCONTROLLER_H
 #define FINANCEDASHBOARD_CONTROLLERS_SAVINGS_SAVINGSCONTROLLER_H
 
+#include "controllers/common/NetWorthScope.h"
+
+#include <QDate>
 #include <QObject>
 #include <QStringList>
 #include <QVariantList>
@@ -29,6 +32,11 @@ class SavingsController : public QObject
     Q_PROPERTY(QVariantList goals READ goals NOTIFY changed)
     // [{ name, color }] — kSlots entries; an unused slot has an empty name
     Q_PROPERTY(QVariantList seriesSlots READ seriesSlots NOTIFY changed)
+    // One entry for each savings account, also outside the net worth, the
+    // highest balance first: [{ accountId, name, type, balanceText,
+    // changeText, changeTone (this year), interestText (this year),
+    // ceilingText ("42 %", or empty), inNetWorth }]. A click opens its page.
+    Q_PROPERTY(QVariantList accountRows READ accountRows NOTIFY changed)
     Q_PROPERTY(QStringList yearLabels READ yearLabels NOTIFY changed)
     Q_PROPERTY(double interestMax READ interestMax NOTIFY changed)
     Q_PROPERTY(double balanceMax READ balanceMax NOTIFY changed)
@@ -44,6 +52,7 @@ public:
     [[nodiscard]] QVariantList kpis()  const { return m_kpis; }
     [[nodiscard]] QVariantList goals() const { return m_goals; }
     [[nodiscard]] QVariantList seriesSlots() const { return m_slots; }
+    [[nodiscard]] QVariantList accountRows() const { return m_accountRows; }
     [[nodiscard]] QStringList yearLabels() const { return m_yearLabels; }
     [[nodiscard]] double interestMax() const { return m_interestMax; }
     [[nodiscard]] double balanceMax()  const { return m_balanceMax; }
@@ -62,11 +71,14 @@ signals:
     void changed();
 
 private:
+    void buildAccountRows(const QVector<NetWorthScope::ScopeAccount>& accounts, const QDate& today);
+
     static constexpr int kMonths = 12;
     static constexpr int kYears = 3;
 
     bool m_hasData = false;
     QVariantList m_kpis, m_goals, m_slots, m_timestamps;
+    QVariantList m_accountRows;
     QStringList  m_yearLabels;
     QVector<QVariantList> m_balances; // [slot] 12 values
     QVector<QVariantList> m_interest; // [slot] kYears values

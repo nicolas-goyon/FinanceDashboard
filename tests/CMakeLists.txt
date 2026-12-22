@@ -96,8 +96,9 @@ set_tests_properties(db_migration_test PROPERTIES
 #   the checked results of prepare(), BEGIN and COMMIT (#49), the net worth
 #   flag (#206), the internal transfers (#207) and the investment assets (their
 #   writes, the checks of a sell, the value of the account in the net worth, the
-#   bulk import of their history: AssetHistoryImport and the controller). It
-#   compiles the core sources plus five controllers and NetWorthScope.
+#   bulk import of their history: AssetHistoryImport and the controller), and
+#   the operations and valuations of a savings account (its page). It
+#   compiles the core sources plus seven controllers and NetWorthScope.
 
 qt_add_executable(db_write_test
     db_write_test.cpp
@@ -118,6 +119,10 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PositionsController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PriceUpdateController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PriceUpdateController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsAccountController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsAccountController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.h
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.cpp
 )
