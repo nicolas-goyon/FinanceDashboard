@@ -1135,14 +1135,6 @@
     <context>
         <name>CashFlowPage</name>
         <message>
-            <source>Cash Flow</source>
-            <translation>Flux de trésorerie</translation>
-        </message>
-        <message>
-            <source>Month:</source>
-            <translation>Mois :</translation>
-        </message>
-        <message>
             <source>No transaction in the accounts of your net worth yet. Import a statement in Transactions → Import Transactions.</source>
             <translation>Aucune opération dans les comptes de votre patrimoine pour l'instant. Importez un relevé dans Opérations → Importer des opérations.</translation>
         </message>
@@ -1155,10 +1147,6 @@
             <translation>Budget mensuel</translation>
         </message>
         <message>
-            <source>Income vs expenses per month (€)</source>
-            <translation>Revenus et dépenses par mois (€)</translation>
-        </message>
-        <message>
             <source>Income</source>
             <translation>Revenus</translation>
         </message>
@@ -1167,24 +1155,60 @@
             <translation>Dépenses</translation>
         </message>
         <message>
-            <source>Rolling 3-month average spending (€)</source>
-            <translation>Dépenses moyennes glissantes sur 3 mois (€)</translation>
-        </message>
-        <message>
             <source>3-month avg</source>
             <translation>Moy. 3 mois</translation>
-        </message>
-        <message>
-            <source>Spending by category — %1 — click a slice</source>
-            <translation>Dépenses par catégorie — %1 — cliquez sur une part</translation>
         </message>
         <message>
             <source>Biggest expenses — %1</source>
             <translation>Plus grosses dépenses — %1</translation>
         </message>
         <message>
-            <source>Category spending across months (€)</source>
-            <translation>Dépenses par catégorie au fil des mois (€)</translation>
+            <source>3-month average</source>
+            <translation>Moyenne sur 3 mois</translation>
+        </message>
+        <message>
+            <source>Balance of the month</source>
+            <translation>Solde du mois</translation>
+        </message>
+        <message>
+            <source>Categories month by month (€)</source>
+            <translation>Catégories mois par mois (€)</translation>
+        </message>
+        <message>
+            <source>Each cell against the 12-month average of its category: red above, blue below.</source>
+            <translation>Chaque case comparée à la moyenne sur 12 mois de sa catégorie : rouge au-dessus, bleu en dessous.</translation>
+        </message>
+        <message>
+            <source>Income and expenses per month (€)</source>
+            <translation>Revenus et dépenses par mois (€)</translation>
+        </message>
+        <message>
+            <source>Internal transfers excluded</source>
+            <translation>Virements internes exclus</translation>
+        </message>
+        <message>
+            <source>No spending this month.</source>
+            <translation>Aucune dépense ce mois-ci.</translation>
+        </message>
+        <message>
+            <source>Savings rate</source>
+            <translation>Taux d&apos;épargne</translation>
+        </message>
+        <message>
+            <source>See the transactions</source>
+            <translation>Voir les opérations</translation>
+        </message>
+        <message>
+            <source>Spending by category — %1</source>
+            <translation>Dépenses par catégorie — %1</translation>
+        </message>
+        <message>
+            <source>of the income of the month</source>
+            <translation>des revenus du mois</translation>
+        </message>
+        <message>
+            <source>spending a month</source>
+            <translation>de dépenses par mois</translation>
         </message>
     </context>
     <context>
