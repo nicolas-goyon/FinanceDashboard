@@ -159,7 +159,10 @@ Item {
                             Layout.preferredHeight: 48
 
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: page.accountRequested(accountRow.modelData.accountId) }
+                            TapHandler {
+                                gesturePolicy: TapHandler.ReleaseWithinBounds
+                                onTapped: page.accountRequested(accountRow.modelData.accountId)
+                            }
 
                             RowLayout {
                                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
