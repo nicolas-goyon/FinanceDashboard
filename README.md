@@ -85,7 +85,7 @@ Finance. Search its name, its code or its ISIN, click a result, then click **Lin
 the values** has the button **Fill in the online prices**: it writes the price of each linked
 asset on the date of the form in its field, and you save the form. A price in another currency is
 converted to the currency of the account with the exchange rate of the same date, and the form shows
-the original price and the rate. If the market was closed on that date, the app takes the last price
+the original price and the rate. If the market did not open on that date, the app takes the last price
 before it. Yahoo then gets the codes of the linked assets, the currencies and the date. Enter your
 buys and your sells in the currency of the account, as before. The past prices of Yahoo take later
 splits into account: check the price if the asset was split after the date.
@@ -248,15 +248,15 @@ the balance history, the currency of an account, the checked database results, t
 rounded to the cent, the account tags, the investment assets and the import of their history), `db_copy_test`
 (the copy of the prod database in the Test app), `update_test` (the versions, the update check and
 the installation, with a local test server instead of GitHub, and the QML engine that reads no
-file from the network) and `calc_test` (the calculations behind the texts and charts of the pages,
+file from the network), `calc_test` (the calculations behind the texts and charts of the pages,
 the units, costs and values of the investment assets, the money format and the whole cents of
 `Money`), `market_test` (the addresses and the saved answers of Yahoo Finance, and the figures of a
-price history, with no network), `asset_link_test` (the online link of an investment asset, the
-conversion of its price and the euro rate, with a test source instead of Yahoo Finance) and
-`qml_test` (the QML components, with Qt Quick Test: a wheel over a wide table scrolls the page, the "＋ New…" row of a drop-down list and its
-dialog, the calendar of a date field, the sidebar and its long labels, the dialogs in a small
-window, the contrast of the two palettes) and `translations_test` (every text has a French
-translation).
+price history, with no network) and `asset_link_test` (the online link of an investment asset, the
+conversion of its price and the euro rate, with a test source instead of Yahoo Finance).
+`qml_test` tests the QML components with Qt Quick Test: the wheel over a wide table, the
+"＋ New…" row of a drop-down list and its dialog, and the calendar of a date field. It also tests
+the sidebar with long labels, the dialogs in a small window, and the contrast of the two palettes.
+`translations_test` checks that every text has a French translation.
 `cmake --build build --target fd_tests` builds only the tests. The release tools have their own
 tests: `python -m unittest discover -s tools -p "test_*.py"`.
 
