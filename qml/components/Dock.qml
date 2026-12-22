@@ -78,7 +78,7 @@ Rectangle {
             color: addHover.hovered ? Theme.accentHover : Theme.accent
             Icon { anchors.centerIn: parent; name: "plus"; size: 20; color: Theme.textOnAccent }
             HoverHandler { id: addHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.addClicked() }
+            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.addClicked() }
             ToolTipText { visible: addHover.hovered; text: qsTr("Import a statement") }
         }
     }
@@ -120,7 +120,7 @@ Rectangle {
         }
 
         HoverHandler { id: entryHover; cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: entry.clicked() }
+        TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: entry.clicked() }
         ToolTipText { visible: !entry.showLabel && entryHover.hovered; text: entry.section.label || "" }
     }
 

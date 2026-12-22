@@ -37,7 +37,7 @@ adds an account of their kind, and Cash Flow has a button that opens the categor
 overview and one tab for each savings account: its balance over time, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. Investments opens on its Overview: the value of
 each account against the money invested, where the gain comes from, the composition (click a box
-to see what is in it), the performance of each month and the accounts. Its History tab lists every buy, sell and price of an account, and changes or removes each one.
+to see what is in it), the performance of each month and the accounts. Its History tab lists every buy, sell and price of an account, and changes or removes each one. Its "＋ Operation" button adds one, with the asset and the kind of the filters already chosen.
 A click on the name of a line (Portfolio or History) opens the page of the line: its value, its
 gains, its chart with the buys and sells, its share of the portfolio, the change of its price,
 its operations and its prices, and the buttons to buy, sell, link, rename or remove it. The light theme shows the big numbers and the titles in Caladea, a
