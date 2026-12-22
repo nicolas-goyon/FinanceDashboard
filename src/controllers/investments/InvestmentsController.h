@@ -31,6 +31,8 @@ class InvestmentsController : public QObject
     // The investment accounts, for the account selector.
     Q_PROPERTY(QStringList accountNames READ accountNames NOTIFY changed)
     Q_PROPERTY(int currentIndex READ currentIndex WRITE setCurrentIndex NOTIFY changed)
+    // The id of the account shown (accounts.id), -1 with none.
+    Q_PROPERTY(int currentAccountId READ currentAccountId NOTIFY changed)
     Q_PROPERTY(bool hasAssets READ hasAssets NOTIFY changed)
     // The currency symbol of the account, for the chart titles.
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
@@ -66,6 +68,7 @@ public:
     [[nodiscard]] QStringList accountNames() const { return m_accountNames; }
     [[nodiscard]] int currentIndex() const { return m_currentIndex; }
     void setCurrentIndex(int index);
+    [[nodiscard]] int currentAccountId() const;
     [[nodiscard]] bool hasAssets() const { return !m_assets.isEmpty(); }
     [[nodiscard]] QString currencySymbol() const { return m_currencySymbol; }
     [[nodiscard]] QString currencyCode() const { return m_currencyCode; }
@@ -89,6 +92,11 @@ public:
 
     // Today, as "yyyy-MM-dd", to fill the date fields.
     Q_INVOKABLE [[nodiscard]] QString todayIso() const;
+    // The index of an account (accounts.id) in accountNames, and of an asset
+    // (investment_assets.id) in assets; -1 when there is none. The page of a
+    // line selects its account and its asset with them.
+    Q_INVOKABLE [[nodiscard]] int indexOfAccount(int accountId) const;
+    Q_INVOKABLE [[nodiscard]] int indexOfAsset(int assetId) const;
 
     // The numbers are the text of the fields: "1234.5", "1 234,5" and
     // "0,00012345" are numbers. An empty fee is 0.
@@ -125,7 +133,7 @@ public:
     Q_INVOKABLE [[nodiscard]] QVariantList operations(int assetIndex) const;
     Q_INVOKABLE bool removeOperation(int operationId);
     // Every operation of the account (Investments → History), newest first:
-    // [{ id, assetIndex, assetName, kind ("buy", "sell", "price"), kindText,
+    // [{ id, assetIndex, assetId, assetName, kind ("buy", "sell", "price"), kindText,
     //    dateIso, dateText, unitsText, priceText, feesText, amountText,
     //    unitsField, priceField, feesField, linked }]. The *Field texts are the
     // values for the edit form. `linked`: the asset follows online prices.
@@ -169,7 +177,6 @@ private:
     void setError(const QString& message);
     // Rebuilds every figure from m_assets.
     void compute();
-    [[nodiscard]] int currentAccountId() const;
     [[nodiscard]] const Data::InvestmentAsset* assetAt(int index) const;
 
     QVector<int> m_accountIds;

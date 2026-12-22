@@ -91,7 +91,7 @@ src/market/           The market data of "Explore the markets" (see § Market da
                       the conversion between currencies (CurrencyConversion),
                       the watchlist (QSettings). market_test checks the parts with no network.
                       asset_link_test checks the link of an investment asset, the conversion and the
-                      euro rate with a test source.
+                      euro rate and its history with a test source.
 src/startup/          Start-up checks (StartupChecks) and the QML network block (LocalOnlyNetwork).
 src/utils/            Money, AccountHashing and other helpers.
 tests/                The CTest suites. tests/CMakeLists.txt has one comment for each test.
@@ -179,6 +179,8 @@ A list of things that are simple to make (a name, and sometimes a colour) has a 
    - A page that stays loaded: add its id to `stackViewIds` and the page to the `StackLayout`
      at the same position. A page loaded when it is shown: add its id to `overlayViewIds`,
      and a `Loader` and a `Component`, as the other overlay pages do.
+   - A page that another page opens, with no tab (the page of an investment line): give its
+     view `hidden: true`. It stays in its section (the dock), but not in the tabs or Ctrl+K.
 7. Add a changelog entry (`python tools/version.py add <Section> "<text>"`).
 
 ## Data rule
@@ -426,6 +428,14 @@ when it closes.
 - The first buy creates the asset (`addInvestmentAsset()`, one SQL transaction). The removal of
   an asset or an account removes its operations.
 - The dividends are not operations: they arrive on another account as a transaction.
+- The page of a line (`InvestmentAssetPage.qml`, `AssetDetailController`) opens from the name
+  of a line on the Portfolio tab ("Details" in its menu too) and from the History tab. It shows
+  the value, the gains, the cost of a unit and the return a year of the line, its value against
+  the money invested with its buys and sells (a `ScatterSeries` for each), its share of the
+  account, of its category and of the portfolio (the investment accounts in its currency), the
+  change of its price, its operations and its last 30 prices. The changes (buy, sell, edit, link,
+  rename, removal) go through `InvestmentsController`, set to the account of the line
+  (`indexOfAccount()`, `indexOfAsset()`). The back arrow returns to the tab that opened it.
 - The History tab (`InvestmentHistoryPage.qml`) lists every operation of the account
   (`InvestmentsController::accountOperations()`). Its form changes one operation
   (`updateOperation()`, `Database::updateAssetOperation()`): a trade stays a trade, a price stays
@@ -450,6 +460,10 @@ when it closes.
 - The Overview tab of Investments (`InvestmentOverviewPage.qml`, `InvestmentOverviewController`)
   is the first page of the section, read only. Its scope is all the investment accounts (one
   currency) or one account, and its period is for the chart and the gain of the period. The
+  period is 1 week, 1 month or 3 months (`days`), or 6 months to all (`months`). The chart has
+  one point a day, up to `kMaxPoints` points (about three years). A longer period takes one point
+  every few days. A day with no price keeps the last price before it (`positionAt()`). A short
+  period starts the value axis near its lowest value (`valueMin`). The
   chart stacks one area an account (3 at most: the last one then holds the other accounts) under
   the money invested. The composition is a treemap that the page computes from `holdings`: a
   click on a box shows the next level (account, category, line), and the path above it goes
@@ -505,6 +519,10 @@ when it closes.
     a split, the user must check the price against the units.
 - The line "Euro rate" below the title of the Investments page shows the dollars for 1 euro
   (`EuroRateController`). The app reads this rate when the page opens.
+- The card "Euro in dollars" of the Investments overview shows the rate of each day of a period
+  (`EuroHistoryController`, `requestDayPrices()` of the rate code). The period is one week, one
+  month, three months or the period of the page. The source sends some days before the period:
+  `pricesFrom()` removes them. There is no point on a weekend.
 
 ### Market data
 
@@ -762,7 +780,8 @@ The market data (`YahooFinanceProvider`):
   must stay on the same host (`SameOriginRedirectPolicy`).
 - The app sends nothing before the user opens the Investments page or "Explore the markets".
   The Investments page reads the euro rate each time it opens (asked by the maintainer on
-  2026-12-22). It also reads the price history of the linked assets, with their codes and the date
+  2026-12-22). The Investments overview reads the euro rate of each day of the chosen period
+  when it opens and when the period changes (asked by the maintainer on 2026-12-22). It also reads the price history of the linked assets, with their codes and the date
   of the first operation of each code. The page of an asset reads its history when the user opens it.
 - They send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
   address of the computer, the texts that the user searches, the codes of the assets of the
@@ -879,6 +898,7 @@ reason.
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
 | Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `AssetOnlinePricesTable.h`, `src/controllers/investments/InvestmentsController.h`, `OnlineHistoryController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
+| Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |

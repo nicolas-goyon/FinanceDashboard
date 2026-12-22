@@ -30,6 +30,7 @@
 #include "controllers/common/NetWorthScope.h"
 #include "import/AssetHistoryImport.h"
 #include "controllers/investments/InvestmentsController.h"
+#include "controllers/investments/AssetDetailController.h"
 #include "calc/NetWorthCalc.h"
 #include "db/Database.h"
 #include "models/DefaultAccounts.h"
@@ -155,6 +156,8 @@ private slots:
     void transferIsConfirmedRefusedAndMarked();
     void investmentAssetsAreSavedAndChecked();
     void investmentsPageWorksOnTheAssets();
+    void assetPageShowsOneLine();
+    void historyTabChangesAnOperation();
     void assetHistoryTextIsParsed();
     void assetHistoryIsImported();
     void accountKindIsSavedAndChecked();
@@ -1198,6 +1201,129 @@ void DbWriteTest::investmentsPageWorksOnTheAssets()
     QCOMPARE(controller.assets().first().toMap().value(QStringLiteral("name")).toString(), QStringLiteral("MSCI World"));
     QVERIFY2(controller.removeAsset(0), qPrintable(controller.error()));
     QVERIFY(!controller.hasAssets());
+}
+
+void DbWriteTest::assetPageShowsOneLine()
+{
+    Database& db = Database::instance();
+    const int pea = db.addAccount(QStringLiteral("PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    const int cto = db.addAccount(QStringLiteral("CTO"), QStringLiteral("CTO"), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    QVERIFY(pea >= 0 && cto >= 0);
+    const QDate today = QDate::currentDate();
+    // World: 10 units at 100 + 2 of fees, a sell of 4 at 120, a price of 150.
+    const int world = db.addInvestmentAsset(pea, QStringLiteral("World"),
+                                            {0, 0, today.addMonths(-6), Data::AssetOperationKind::Buy, 10, 100.0, 2.0},
+                                            QStringLiteral("ETF"));
+    QVERIFY(world >= 0);
+    QVERIFY(db.addAssetTrade({0, world, today.addMonths(-2), Data::AssetOperationKind::Sell, 4, 120.0, 0}) >= 0);
+    QVERIFY(db.setAssetPrices(today.addDays(-1), {{world, 150.0}}));
+    // Two more lines: 300 in the PEA, 600 in the CTO (an ETF too).
+    QVERIFY(db.addInvestmentAsset(pea, QStringLiteral("Bond"), {0, 0, today.addMonths(-3), Data::AssetOperationKind::Buy, 3, 100.0, 0}) >= 0);
+    QVERIFY(db.addInvestmentAsset(cto, QStringLiteral("S&P"), {0, 0, today.addMonths(-3), Data::AssetOperationKind::Buy, 6, 100.0, 0},
+                                  QStringLiteral("ETF")) >= 0);
+
+    AssetDetailController detail;
+    QVERIFY(!detail.exists());
+    detail.setAssetId(world);
+    QVERIFY(detail.exists());
+    QCOMPARE(detail.name(), QStringLiteral("World"));
+    QCOMPARE(detail.accountName(), QStringLiteral("PEA"));
+    QCOMPARE(detail.accountId(), pea);
+    QCOMPARE(detail.category(), QStringLiteral("ETF"));
+    QVERIFY(!detail.stalePrice());
+
+    // Value 6 × 150 = 900. A unit cost 100.2 (fees in), so the 6 units 601.2.
+    // Realized: 4 × 120 - 4 × 100.2 = 79.2.
+    const QVariantList kpis = detail.kpis();
+    QCOMPARE(kpis.size(), qsizetype(5));
+    QCOMPARE(kpis.at(0).toMap().value(QStringLiteral("value")).toString(), Fmt::money(900.0, Fmt::Currency::EUR));
+    QCOMPARE(kpis.at(1).toMap().value(QStringLiteral("value")).toString(), Fmt::money(298.8, Fmt::Currency::EUR, true));
+    QCOMPARE(kpis.at(3).toMap().value(QStringLiteral("value")).toString(), Fmt::money(79.2, Fmt::Currency::EUR, true));
+
+    // Weights: 900 of 1200 in the PEA, 900 of 1500 ETF, 900 of 1800 in all.
+    const QVariantList weights = detail.weights();
+    QCOMPARE(weights.size(), qsizetype(3));
+    QCOMPARE(weights.at(0).toMap().value(QStringLiteral("share")).toDouble(), 0.75);
+    QCOMPARE(weights.at(1).toMap().value(QStringLiteral("share")).toDouble(), 0.6);
+    QCOMPARE(weights.at(2).toMap().value(QStringLiteral("share")).toDouble(), 0.5);
+    QVERIFY(!detail.weightNote().isEmpty()); // the biggest line
+
+    // The chart: the last point is today; one buy and one sell on it.
+    QCOMPARE(detail.values().last().toDouble(), 900.0);
+    QCOMPARE(detail.investedValues().last().toDouble(), 1002.0 - 480.0);
+    QCOMPARE(detail.trades().size(), qsizetype(2));
+    QVERIFY(detail.trades().at(1).toMap().value(QStringLiteral("sell")).toBool());
+
+    // The operations (trades only, newest first), and the prices.
+    QCOMPARE(detail.operations().size(), qsizetype(2));
+    QCOMPARE(detail.operations().first().toMap().value(QStringLiteral("kind")).toString(), QStringLiteral("sell"));
+    QCOMPARE(detail.prices().size(), qsizetype(1));
+    QVERIFY(!detail.prices().first().toMap().value(QStringLiteral("online")).toBool());
+    QCOMPARE(detail.summary().size(), qsizetype(5));
+
+    // Since the first buy, the price went from 100 to 150.
+    const QVariantMap sinceBuy = detail.pricePerformance().last().toMap();
+    QCOMPARE(sinceBuy.value(QStringLiteral("tone")).toInt(), 1);
+    QVERIFY(sinceBuy.value(QStringLiteral("text")).toString().startsWith(QStringLiteral("+50")));
+
+    // A line that does not exist.
+    detail.setAssetId(world + 100);
+    QVERIFY(!detail.exists());
+    QVERIFY(detail.kpis().isEmpty());
+
+    // InvestmentsController finds the account and the line of the page.
+    InvestmentsController controller;
+    QCOMPARE(controller.indexOfAccount(cto), 1);
+    QCOMPARE(controller.indexOfAccount(-5), -1);
+    controller.setCurrentIndex(controller.indexOfAccount(pea));
+    QCOMPARE(controller.currentAccountId(), pea);
+    QCOMPARE(controller.indexOfAsset(world), 0);
+    QCOMPARE(controller.indexOfAsset(world + 100), -1);
+}
+
+void DbWriteTest::historyTabChangesAnOperation()
+{
+    Database& db = Database::instance();
+    const int pea = db.addAccount(QStringLiteral("PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    const QDate today = QDate::currentDate();
+    const int world = db.addInvestmentAsset(pea, QStringLiteral("World"),
+                                            {0, 0, today.addMonths(-3), Data::AssetOperationKind::Buy, 10, 100.0, 0});
+    QVERIFY(db.addAssetTrade({0, world, today.addMonths(-1), Data::AssetOperationKind::Sell, 4, 120.0, 0}) >= 0);
+    QVERIFY(db.setAssetPrices(today, {{world, 130.0}}));
+
+    InvestmentsController controller;
+    QVariantList rows = controller.accountOperations();
+    QCOMPARE(rows.size(), qsizetype(3));
+    // Newest first: the price, the sell, the buy.
+    QCOMPARE(rows.at(0).toMap().value(QStringLiteral("kind")).toString(), QStringLiteral("price"));
+    QCOMPARE(rows.at(1).toMap().value(QStringLiteral("kind")).toString(), QStringLiteral("sell"));
+    const QVariantMap buy = rows.at(2).toMap();
+    QCOMPARE(buy.value(QStringLiteral("assetId")).toInt(), world);
+    QCOMPARE(buy.value(QStringLiteral("assetName")).toString(), QStringLiteral("World"));
+
+    // A buy of 3 units cannot carry a sell of 4.
+    const int buyId = buy.value(QStringLiteral("id")).toInt();
+    QVERIFY(!controller.updateOperation(buyId, QStringLiteral("buy"), buy.value(QStringLiteral("dateIso")).toString(),
+                                        QStringLiteral("3"), QStringLiteral("100"), QString()));
+    QVERIFY(!controller.error().isEmpty());
+    QVERIFY2(controller.updateOperation(buyId, QStringLiteral("buy"), buy.value(QStringLiteral("dateIso")).toString(),
+                                        QStringLiteral("12"), QStringLiteral("95,5"), QStringLiteral("1")),
+             qPrintable(controller.error()));
+    rows = controller.accountOperations();
+    QCOMPARE(rows.at(2).toMap().value(QStringLiteral("unitsField")).toString(), QStringLiteral("12"));
+    QCOMPARE(rows.at(2).toMap().value(QStringLiteral("feesField")).toString(), QLocale().toString(1));
+    // A price: its date and its price.
+    const QVariantMap price = rows.at(0).toMap();
+    QVERIFY2(controller.updateOperation(price.value(QStringLiteral("id")).toInt(), QStringLiteral("price"),
+                                        today.addDays(-1).toString(Qt::ISODate), QString(), QStringLiteral("128"), QString()),
+             qPrintable(controller.error()));
+    QCOMPARE(controller.accountOperations().at(0).toMap().value(QStringLiteral("dateIso")).toString(),
+             today.addDays(-1).toString(Qt::ISODate));
+    QVERIFY(!controller.updateOperation(buyId, QStringLiteral("buy"), QStringLiteral("not a date"), QStringLiteral("12"),
+                                        QStringLiteral("95"), QString()));
 }
 
 void DbWriteTest::assetHistoryTextIsParsed()

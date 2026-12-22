@@ -119,6 +119,21 @@ const Data::InvestmentAsset* InvestmentsController::assetAt(int index) const
     return index >= 0 && index < m_assets.size() ? &m_assets.at(index) : nullptr;
 }
 
+int InvestmentsController::indexOfAccount(int accountId) const
+{
+    return static_cast<int>(m_accountIds.indexOf(accountId));
+}
+
+int InvestmentsController::indexOfAsset(int assetId) const
+{
+    for (int i = 0; i < m_assets.size(); ++i) {
+        if (m_assets.at(i).id == assetId) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 void InvestmentsController::setCurrentIndex(int index)
 {
     if (index == m_currentIndex || index < 0 || index >= m_accountIds.size()) {
@@ -571,6 +586,7 @@ QVariantList InvestmentsController::accountOperations() const
         rows.append(QVariantMap{
             {"id", op.id},
             {"assetIndex", row.assetIndex},
+            {"assetId", asset.id},
             {"assetName", asset.name},
             {"kind", kind},
             {"kindText", kindText},

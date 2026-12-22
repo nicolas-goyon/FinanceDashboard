@@ -882,6 +882,129 @@
         </message>
     </context>
     <context>
+        <name>AssetDetailController</name>
+        <message>
+            <source>%1 in all, with the fees</source>
+            <translation>%1 au total, frais compris</translation>
+        </message>
+        <message>
+            <source>%1 on %2</source>
+            <translation>%1 le %2</translation>
+        </message>
+        <message>
+            <source>%1 units × %2 · price of %3</source>
+            <translation>%1 parts × %2 · cours du %3</translation>
+        </message>
+        <message>
+            <source>1 month</source>
+            <translation>1 mois</translation>
+        </message>
+        <message>
+            <source>1 year</source>
+            <translation>1 an</translation>
+        </message>
+        <message>
+            <source>2 years</source>
+            <translation>2 ans</translation>
+        </message>
+        <message>
+            <source>3 months</source>
+            <translation>3 mois</translation>
+        </message>
+        <message>
+            <source>Buy</source>
+            <translation>Achat</translation>
+        </message>
+        <message>
+            <source>Buys</source>
+            <translation>Achats</translation>
+        </message>
+        <message>
+            <source>Cost of a unit</source>
+            <translation>Prix de revient d&apos;une part</translation>
+        </message>
+        <message>
+            <source>Net money invested</source>
+            <translation>Argent investi net</translation>
+        </message>
+        <message>
+            <source>Realized gain</source>
+            <translation>Gain réalisé</translation>
+        </message>
+        <message>
+            <source>Return a year</source>
+            <translation>Rendement annualisé</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vente</translation>
+        </message>
+        <message>
+            <source>Sells</source>
+            <translation>Ventes</translation>
+        </message>
+        <message>
+            <source>Since January</source>
+            <translation>Depuis janvier</translation>
+        </message>
+        <message>
+            <source>Since the first buy</source>
+            <translation>Depuis le 1er achat</translation>
+        </message>
+        <message>
+            <source>Total gain</source>
+            <translation>Gain total</translation>
+        </message>
+        <message>
+            <source>Units held</source>
+            <translation>Parts détenues</translation>
+        </message>
+        <message>
+            <source>Unrealized gain</source>
+            <translation>Plus-value latente</translation>
+        </message>
+        <message>
+            <source>Value of the line</source>
+            <translation>Valeur de la ligne</translation>
+        </message>
+        <message>
+            <source>Your biggest line: %1 of the portfolio.</source>
+            <translation>Votre plus grosse ligne : %1 du portefeuille.</translation>
+        </message>
+        <message>
+            <source>after 90 days of history</source>
+            <translation>après 90 jours d&apos;historique</translation>
+        </message>
+        <message>
+            <source>no price yet</source>
+            <translation>pas encore de cours</translation>
+        </message>
+        <message>
+            <source>no unit held</source>
+            <translation>aucune part détenue</translation>
+        </message>
+        <message>
+            <source>of %1</source>
+            <translation>du compte %1</translation>
+        </message>
+        <message>
+            <source>of the %1 lines</source>
+            <translation>des lignes %1</translation>
+        </message>
+        <message>
+            <source>of the portfolio</source>
+            <translation>du portefeuille</translation>
+        </message>
+        <message>
+            <source>sells: %1</source>
+            <translation>ventes : %1</translation>
+        </message>
+        <message>
+            <source>since the first buy (%1)</source>
+            <translation>depuis le 1er achat (%1)</translation>
+        </message>
+    </context>
+    <context>
         <name>AssetHistoryImport</name>
         <message>
             <source>The text has no operation.</source>
@@ -1052,6 +1175,241 @@
         </message>
     </context>
     <context>
+        <name>InvestmentAssetPage</name>
+        <message>
+            <source>%1 × %2</source>
+            <translation>%1 × %2</translation>
+        </message>
+        <message>
+            <source>(none)</source>
+            <translation>(aucune)</translation>
+        </message>
+        <message>
+            <source>1 Y</source>
+            <translation>1 an</translation>
+        </message>
+        <message>
+            <source>2 Y</source>
+            <translation>2 ans</translation>
+        </message>
+        <message>
+            <source>6 M</source>
+            <translation>6 mois</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>Buy</source>
+            <translation>Achat</translation>
+        </message>
+        <message>
+            <source>Buy of %1 units</source>
+            <translation>Achat de %1 parts</translation>
+        </message>
+        <message>
+            <source>Category</source>
+            <translation>Catégorie</translation>
+        </message>
+        <message>
+            <source>Change of the price</source>
+            <translation>Évolution du cours</translation>
+        </message>
+        <message>
+            <source>Change the link</source>
+            <translation>Changer le lien</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Edit the line</source>
+            <translation>Modifier la ligne</translation>
+        </message>
+        <message>
+            <source>Fees</source>
+            <translation>Frais</translation>
+        </message>
+        <message>
+            <source>Import a history of operations</source>
+            <translation>Importer un historique d&apos;opérations</translation>
+        </message>
+        <message>
+            <source>In short</source>
+            <translation>En résumé</translation>
+        </message>
+        <message>
+            <source>Line not found</source>
+            <translation>Ligne introuvable</translation>
+        </message>
+        <message>
+            <source>Link to an online price</source>
+            <translation>Lier à un cours en ligne</translation>
+        </message>
+        <message>
+            <source>Manage the line</source>
+            <translation>Gérer la ligne</translation>
+        </message>
+        <message>
+            <source>Money invested</source>
+            <translation>Argent investi</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>No price yet: link the line, or update the values on the Portfolio tab.</source>
+            <translation>Pas encore de cours : liez la ligne, ou mettez à jour les valeurs dans l&apos;onglet Portefeuille.</translation>
+        </message>
+        <message>
+            <source>ONLINE PRICE</source>
+            <translation>COURS EN LIGNE</translation>
+        </message>
+        <message>
+            <source>Operations (%1)</source>
+            <translation>Opérations (%1)</translation>
+        </message>
+        <message>
+            <source>PRICE TYPED BY HAND</source>
+            <translation>COURS SAISI À LA MAIN</translation>
+        </message>
+        <message>
+            <source>Price</source>
+            <translation>Prix</translation>
+        </message>
+        <message>
+            <source>Prices</source>
+            <translation>Prix enregistrés</translation>
+        </message>
+        <message>
+            <source>Read the prices</source>
+            <translation>Actualiser</translation>
+        </message>
+        <message>
+            <source>Remove &quot;%1&quot; and all its operations? The value of the account changes.</source>
+            <translation>Supprimer « %1 » et toutes ses opérations ? La valeur du compte change.</translation>
+        </message>
+        <message>
+            <source>Remove the line</source>
+            <translation>Supprimer la ligne</translation>
+        </message>
+        <message>
+            <source>Remove the operation</source>
+            <translation>Supprimer l&apos;opération</translation>
+        </message>
+        <message>
+            <source>Remove the operation &quot;%1&quot; of %2 on %3? The value of the account changes.</source>
+            <translation>Supprimer l&apos;opération « %1 » de %2 du %3 ? La valeur du compte change.</translation>
+        </message>
+        <message>
+            <source>Rename, change the category</source>
+            <translation>Renommer, changer de catégorie</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vendre</translation>
+        </message>
+        <message>
+            <source>Sell of %1 units</source>
+            <translation>Vente de %1 parts</translation>
+        </message>
+        <message>
+            <source>Since the first buy</source>
+            <translation>Depuis le 1er achat</translation>
+        </message>
+        <message>
+            <source>Source</source>
+            <translation>Source</translation>
+        </message>
+        <message>
+            <source>This line is not in your investment accounts any more.</source>
+            <translation>Cette ligne n&apos;est plus dans vos comptes d&apos;investissement.</translation>
+        </message>
+        <message>
+            <source>Type</source>
+            <translation>Type</translation>
+        </message>
+        <message>
+            <source>Unit price</source>
+            <translation>Prix unitaire</translation>
+        </message>
+        <message>
+            <source>Units</source>
+            <translation>Parts</translation>
+        </message>
+        <message>
+            <source>Value</source>
+            <translation>Valeur</translation>
+        </message>
+        <message>
+            <source>Value of the line and money invested (%1)</source>
+            <translation>Valeur de la ligne et argent investi (%1)</translation>
+        </message>
+        <message>
+            <source>Weight of the line</source>
+            <translation>Poids de la ligne</translation>
+        </message>
+        <message>
+            <source>buy</source>
+            <translation>achat</translation>
+        </message>
+        <message>
+            <source>by hand</source>
+            <translation>à la main</translation>
+        </message>
+        <message>
+            <source>e.g. 12.3456</source>
+            <translation>ex. 12,3456</translation>
+        </message>
+        <message>
+            <source>e.g. 98.50</source>
+            <translation>ex. 98,50</translation>
+        </message>
+        <message>
+            <source>in %1</source>
+            <translation>dans %1</translation>
+        </message>
+        <message>
+            <source>last price %1</source>
+            <translation>dernier cours %1</translation>
+        </message>
+        <message>
+            <source>linked to %1 (%2)</source>
+            <translation>lié au cours en ligne %1 (%2)</translation>
+        </message>
+        <message>
+            <source>no price yet</source>
+            <translation>pas encore de cours</translation>
+        </message>
+        <message>
+            <source>not linked: prices typed by hand</source>
+            <translation>non lié : cours saisis à la main</translation>
+        </message>
+        <message>
+            <source>online</source>
+            <translation>en ligne</translation>
+        </message>
+        <message>
+            <source>optional</source>
+            <translation>facultatif</translation>
+        </message>
+        <message>
+            <source>sell</source>
+            <translation>vente</translation>
+        </message>
+        <message>
+            <source>＋ Buy</source>
+            <translation>＋ Acheter</translation>
+        </message>
+    </context>
+    <context>
         <name>InvestmentHistoryPage</name>
         <message>
             <source>All</source>
@@ -1070,16 +1428,8 @@
             <translation>Actif</translation>
         </message>
         <message>
-            <source>Buy</source>
-            <translation>Achat</translation>
-        </message>
-        <message>
             <source>Buys</source>
             <translation>Achats</translation>
-        </message>
-        <message>
-            <source>Change the operation</source>
-            <translation>Modifier l&apos;opération</translation>
         </message>
         <message>
             <source>Date</source>
@@ -1122,10 +1472,6 @@
             <translation>Opérations (%1)</translation>
         </message>
         <message>
-            <source>Price update</source>
-            <translation>Mise à jour du cours</translation>
-        </message>
-        <message>
             <source>Prices</source>
             <translation>Cours</translation>
         </message>
@@ -1142,14 +1488,6 @@
             <translation>Supprimer l&apos;opération « %1 » de %2 du %3 ? La valeur du compte change.</translation>
         </message>
         <message>
-            <source>Save</source>
-            <translation>Enregistrer</translation>
-        </message>
-        <message>
-            <source>Sell</source>
-            <translation>Vente</translation>
-        </message>
-        <message>
             <source>Sells</source>
             <translation>Ventes</translation>
         </message>
@@ -1162,20 +1500,8 @@
             <translation>Parts</translation>
         </message>
         <message>
-            <source>e.g. 12.3456</source>
-            <translation>ex. 12,3456</translation>
-        </message>
-        <message>
-            <source>e.g. 98.50</source>
-            <translation>ex. 98,50</translation>
-        </message>
-        <message>
             <source>online prices count</source>
             <translation>les cours en ligne comptent</translation>
-        </message>
-        <message>
-            <source>optional</source>
-            <translation>facultatif</translation>
         </message>
     </context>
     <context>
@@ -3533,6 +3859,58 @@ Les données de test d'avant la copie se trouvent dans :
             <source>+ Investment account</source>
             <translation>+ Compte d&apos;investissement</translation>
         </message>
+        <message>
+            <source>%1 on %2</source>
+            <translation>%1 le %2</translation>
+        </message>
+        <message>
+            <source>1 EUR</source>
+            <translation>1 EUR</translation>
+        </message>
+        <message>
+            <source>1 month</source>
+            <translation>1 mois</translation>
+        </message>
+        <message>
+            <source>1 week</source>
+            <translation>1 semaine</translation>
+        </message>
+        <message>
+            <source>3 months</source>
+            <translation>3 mois</translation>
+        </message>
+        <message>
+            <source>Euro in dollars</source>
+            <translation>L&apos;euro en dollars</translation>
+        </message>
+        <message>
+            <source>Euro rate: not available</source>
+            <translation>Cours de l&apos;euro : indisponible</translation>
+        </message>
+        <message>
+            <source>Euro rate: reading…</source>
+            <translation>Cours de l&apos;euro : lecture…</translation>
+        </message>
+        <message>
+            <source>Period of the page</source>
+            <translation>Période de la page</translation>
+        </message>
+        <message>
+            <source>low – high: %1</source>
+            <translation>plus bas – plus haut : %1</translation>
+        </message>
+        <message>
+            <source>1 M</source>
+            <translation>1 mois</translation>
+        </message>
+        <message>
+            <source>1 W</source>
+            <translation>1 sem.</translation>
+        </message>
+        <message>
+            <source>3 M</source>
+            <translation>3 mois</translation>
+        </message>
     </context>
     <context>
         <name>InvestmentPerformancePage</name>
@@ -3986,6 +4364,10 @@ Les données de test d'avant la copie se trouvent dans :
             <source>Performance</source>
             <translation>Performance</translation>
         </message>
+        <message>
+            <source>Details</source>
+            <translation>Détail</translation>
+        </message>
     </context>
     <context>
         <name>Language</name>
@@ -4123,6 +4505,10 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>History</source>
             <translation>Historique</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Ligne</translation>
         </message>
     </context>
     <context>
@@ -4722,6 +5108,65 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Choose color</source>
             <translation>Choisir une couleur</translation>
+        </message>
+    </context>
+    <context>
+        <name>OperationEditDialog</name>
+        <message>
+            <source>Asset</source>
+            <translation>Actif</translation>
+        </message>
+        <message>
+            <source>Buy</source>
+            <translation>Achat</translation>
+        </message>
+        <message>
+            <source>Change the operation</source>
+            <translation>Modifier l&apos;opération</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Fees</source>
+            <translation>Frais</translation>
+        </message>
+        <message>
+            <source>Operation</source>
+            <translation>Opération</translation>
+        </message>
+        <message>
+            <source>Price update</source>
+            <translation>Mise à jour du cours</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vente</translation>
+        </message>
+        <message>
+            <source>Unit price</source>
+            <translation>Prix unitaire</translation>
+        </message>
+        <message>
+            <source>Units</source>
+            <translation>Parts</translation>
+        </message>
+        <message>
+            <source>e.g. 12.3456</source>
+            <translation>ex. 12,3456</translation>
+        </message>
+        <message>
+            <source>e.g. 98.50</source>
+            <translation>ex. 98,50</translation>
+        </message>
+        <message>
+            <source>optional</source>
+            <translation>facultatif</translation>
         </message>
     </context>
     <context>

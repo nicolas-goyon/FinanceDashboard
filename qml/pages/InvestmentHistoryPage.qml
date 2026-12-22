@@ -27,6 +27,8 @@ Item {
     // What the last "Import the history" added, and the last error of a row.
     property string importMessage: ""
     property string tableMessage: ""
+    // A click on the name of an asset opens its page.
+    signal assetRequested(int assetId)
 
     InvestmentsController {
         id: controller
@@ -257,13 +259,17 @@ Item {
 
                                         Text { Layout.preferredWidth: 95; text: opRow.modelData.dateText; font.pixelSize: 14; color: Theme.text }
                                         Text {
+                                            objectName: "historyAssetName"
                                             Layout.fillWidth: true; Layout.minimumWidth: 160; Layout.preferredWidth: 200
                                             text: opRow.modelData.assetName
                                             textFormat: Text.PlainText
                                             elide: Text.ElideRight
                                             font.pixelSize: 14
                                             font.bold: true
+                                            font.underline: nameHover.hovered
                                             color: Theme.text
+                                            HoverHandler { id: nameHover; cursorShape: Qt.PointingHandCursor }
+                                            TapHandler { onTapped: page.assetRequested(opRow.modelData.assetId) }
                                         }
                                         ColumnLayout {
                                             // A layout in a layout fills the width by default.
@@ -310,7 +316,7 @@ Item {
                                             GhostButton {
                                                 objectName: "editOperation"
                                                 text: qsTr("Edit")
-                                                onClicked: editDialog.openFor(opRow.modelData)
+                                                onClicked: editDialog.openFor(opRow.modelData, opRow.modelData.assetName)
                                             }
                                         }
                                     }
@@ -326,68 +332,10 @@ Item {
     }
 
     // ── Change one operation ──────────────────────────────────────────────────
-    FormDialog {
+    OperationEditDialog {
         id: editDialog
-        dialogTitle: qsTr("Change the operation")
-        saveText: qsTr("Save")
-        preferredWidth: 440
-
-        property string message: ""
-        property int operationId: -1
-        property bool isPrice: false
-
-        function openFor(row) {
-            message = ""
-            operationId = row.id
-            isPrice = row.kind === "price"
-            editAssetText.text = row.assetName
-            editKindBox.currentIndex = row.kind === "sell" ? 1 : 0
-            editDateRow.text = row.dateIso
-            editUnitsRow.text = row.unitsField
-            editPriceRow.text = row.priceField
-            editFeesRow.text = row.feesField
-            open()
-        }
-
-        RowLayout {
-            spacing: 10
-            Text { Layout.preferredWidth: 90; text: qsTr("Asset"); font.pixelSize: 15; color: Theme.overlay0 }
-            Text { id: editAssetText; Layout.fillWidth: true; textFormat: Text.PlainText; elide: Text.ElideRight; font.pixelSize: 15; font.bold: true; color: Theme.text }
-        }
-        RowLayout {
-            spacing: 10
-            Text { Layout.preferredWidth: 90; text: qsTr("Operation"); font.pixelSize: 15; color: Theme.overlay0 }
-            SelectBox {
-                id: editKindBox
-                visible: !editDialog.isPrice
-                Layout.fillWidth: true
-                model: [qsTr("Buy"), qsTr("Sell")]
-            }
-            Text { visible: editDialog.isPrice; Layout.fillWidth: true; text: qsTr("Price update"); font.pixelSize: 15; color: Theme.text }
-        }
-        DateField { id: editDateRow; label: qsTr("Date"); labelWidth: 90 }
-        FormRow { id: editUnitsRow; visible: !editDialog.isPrice; label: qsTr("Units"); labelWidth: 90; placeholderText: qsTr("e.g. 12.3456") }
-        FormRow { id: editPriceRow; label: qsTr("Unit price"); labelWidth: 90; placeholderText: qsTr("e.g. 98.50") }
-        FormRow { id: editFeesRow; visible: !editDialog.isPrice; label: qsTr("Fees"); labelWidth: 90; placeholderText: qsTr("optional") }
-        Text {
-            visible: editDialog.message.length > 0
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            text: editDialog.message
-            font.pixelSize: 13
-            color: Theme.red
-        }
-
-        onSaveClicked: {
-            var kind = editDialog.isPrice ? "price" : (editKindBox.currentIndex === 1 ? "sell" : "buy")
-            if (controller.updateOperation(editDialog.operationId, kind, editDateRow.text,
-                                           editUnitsRow.text, editPriceRow.text, editFeesRow.text)) {
-                page.tableMessage = ""
-                close()
-            } else {
-                message = controller.error
-            }
-        }
+        investments: controller
+        onSaved: page.tableMessage = ""
     }
 
     // ── Remove one operation ──────────────────────────────────────────────────

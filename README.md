@@ -19,7 +19,7 @@ bank connectivity.
 The app connects to GitHub: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below). It connects to Yahoo Finance only when you open
-the **Investments** page (euro rate, prices of your linked assets) or **Explore the markets**, link an asset or ask for the online
+the **Investments** pages (euro rate, prices of your linked assets) or **Explore the markets**, link an asset or ask for the online
 prices (see "Market data" below).
 
 The app is in English and in French: choose the language on the **Settings** page ("System
@@ -35,7 +35,10 @@ the transactions, and the account types and asset categories. **Settings** holds
 the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
 adds an account of their kind, and Cash Flow has a button that opens the categories. Investments opens on its Overview: the value of
 each account against the money invested, where the gain comes from, the composition (click a box
-to see what is in it), the performance of each month and the accounts. Its History tab lists every buy, sell and price of an account, and changes or removes each one. The light theme shows the big numbers and the titles in Caladea, a
+to see what is in it), the performance of each month and the accounts. Its History tab lists every buy, sell and price of an account, and changes or removes each one.
+A click on the name of a line (Portfolio or History) opens the page of the line: its value, its
+gains, its chart with the buys and sells, its share of the portfolio, the change of its price,
+its operations and its prices, and the buttons to buy, sell, link, rename or remove it. The light theme shows the big numbers and the titles in Caladea, a
 font that the app carries (SIL Open Font License 1.1, `assets/fonts/caladea/OFL.txt`).
 
 For what the app is trying to do product-wise, see `PROJECT.md`. For how it's built, see
@@ -116,7 +119,9 @@ from the online price of its day, the page shows a warning. The app then keeps y
 case, **Update the values** → **Fill in the online prices** can write the prices of one date for you.
 
 The **Investments** page shows the euro rate in dollars, and reads it from Yahoo Finance each time you
-open the page.
+open the page. The **Overview** of Investments shows a small chart of the euro in dollars, one point
+a day, for one week, one month, three months or the period of the page, with its change and its
+lowest and highest rate.
 
 ### Updates
 
@@ -277,7 +282,7 @@ file from the network), `calc_test` (the calculations behind the texts and chart
 the units, costs and values of the investment assets, the money format and the whole cents of
 `Money`), `market_test` (the addresses and the saved answers of Yahoo Finance, and the figures of a
 price history, with no network) and `asset_link_test` (the online link of an investment asset, the
-conversion of its price and the euro rate, with a test source instead of Yahoo Finance).
+conversion of its price, the euro rate and its history, with a test source instead of Yahoo Finance).
 `qml_test` tests the QML components with Qt Quick Test: the wheel over a wide table, the
 "＋ New…" row of a drop-down list and its dialog, and the calendar of a date field. It also tests
 the dock, the tabs of a section, the dialogs in a small window, and the contrast of the two palettes.

@@ -15,6 +15,9 @@ import FinanceDashboard
 Item {
     id: page
 
+    // A line was chosen: its page (InvestmentAssetPage).
+    signal assetRequested(int assetId)
+
     InvestmentsController {
         id: controller
         onChanged: {
@@ -336,13 +339,18 @@ Item {
                                                 Layout.minimumWidth: 140
                                                 Layout.preferredWidth: 220
                                                 spacing: 0
+                                                // A click on the name opens the page of the line.
                                                 Text {
+                                                    objectName: "assetName"
                                                     Layout.fillWidth: true
                                                     text: assetRow.modelData.name
                                                     font.pixelSize: 15
                                                     font.bold: true
+                                                    font.underline: assetNameHover.hovered
                                                     color: Theme.text
                                                     elide: Text.ElideRight
+                                                    HoverHandler { id: assetNameHover; cursorShape: Qt.PointingHandCursor }
+                                                    TapHandler { onTapped: page.assetRequested(assetRow.modelData.id) }
                                                 }
                                                 Text {
                                                     visible: text.length > 0
@@ -418,6 +426,10 @@ Item {
                                             // fit in the card at 1280 px.
                                             RowActionsMenu {
                                                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                                MenuAction {
+                                                    text: qsTr("Details")
+                                                    onTriggered: page.assetRequested(assetRow.modelData.id)
+                                                }
                                                 MenuAction {
                                                     text: qsTr("Buy / Sell")
                                                     onTriggered: tradeDialog.openFor(assetRow.index)

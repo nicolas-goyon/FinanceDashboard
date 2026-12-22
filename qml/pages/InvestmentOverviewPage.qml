@@ -33,6 +33,35 @@ Item {
     property string groupBy: "account"
     property var path: []
 
+    // A period of 3 months or less: the axis shows the days.
+    readonly property bool shortPeriod: controller.days > 0
+
+    // The period of the euro chart: a number of days, or "page" (the period of
+    // the page). Default: the last week.
+    property string euroPeriod: "7"
+    readonly property int euroDays: {
+        if (page.euroPeriod !== "page")
+            return parseInt(page.euroPeriod)
+        if (controller.days > 0)
+            return Math.max(7, controller.days)
+        if (controller.months > 0)
+            return Math.round(controller.months * 30.44)
+        // All: since the first point of the portfolio.
+        return Math.max(7, Math.ceil((Date.now() - controller.minTimeMs) / 86400000))
+    }
+
+    EuroHistoryController {
+        id: euroHistory
+        days: page.euroDays
+        onChanged: {
+            euroLine.clear()
+            const t = euroHistory.timestamps()
+            const v = euroHistory.values()
+            for (let i = 0; i < t.length; ++i)
+                euroLine.append(t[i], v[i])
+        }
+    }
+
     InvestmentOverviewController {
         id: controller
         months: 12
@@ -66,12 +95,14 @@ Item {
     Component.onCompleted: {
         page.fill()
         onlineHistory.refresh()
+        euroHistory.refresh()
     }
     onVisibleChanged: {
         if (visible) {
             controller.reload()
             page.fill()
             onlineHistory.refresh()
+            euroHistory.refresh()
         }
     }
 
@@ -189,15 +220,25 @@ Item {
                 }
                 ChipGroup {
                     objectName: "periodChips"
+                    // "d…": a number of days; "m…": a number of months (m0: all).
                     model: [
-                        { value: 6, label: qsTr("6 M") },
-                        { value: 12, label: qsTr("1 Y") },
-                        { value: 24, label: qsTr("2 Y") },
-                        { value: 60, label: qsTr("5 Y") },
-                        { value: 0, label: qsTr("All") }
+                        { value: "d7", label: qsTr("1 W") },
+                        { value: "d30", label: qsTr("1 M") },
+                        { value: "d91", label: qsTr("3 M") },
+                        { value: "m6", label: qsTr("6 M") },
+                        { value: "m12", label: qsTr("1 Y") },
+                        { value: "m24", label: qsTr("2 Y") },
+                        { value: "m60", label: qsTr("5 Y") },
+                        { value: "m0", label: qsTr("All") }
                     ]
-                    current: controller.months
-                    onPicked: (value) => controller.months = value
+                    current: controller.days > 0 ? "d" + controller.days : "m" + controller.months
+                    onPicked: (value) => {
+                        const n = parseInt(value.substring(1))
+                        if (value[0] === "d")
+                            controller.days = n
+                        else
+                            controller.months = n
+                    }
                 }
                 Text {
                     height: 36
@@ -309,12 +350,12 @@ Item {
                                 min: new Date(controller.minTimeMs)
                                 max: new Date(controller.maxTimeMs)
                                 labelFormat: "yyyy-MM-dd"
-                                labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
+                                labelDelegate: Component { DateAxisLabel { displayFormat: page.shortPeriod ? "d MMM" : "MMM yy" } }
                             }
                             axisY: ValueAxis {
                                 subGridVisible: false
                                 lineVisible: false
-                                min: 0
+                                min: controller.valueMin
                                 max: controller.valueMax
                                 labelFormat: "%.0f"
                                 labelDelegate: Component { MoneyAxisLabel {} }
@@ -350,6 +391,7 @@ Item {
                                     HoverPoint {
                                         seriesName: controller.layers.length > 0 ? controller.layers[0].name : ""
                                         suffix: " " + controller.currencySymbol
+                                        dateFormat: "d MMM yyyy"
                                     }
                                 }
                             }
@@ -362,6 +404,7 @@ Item {
                                     HoverPoint {
                                         seriesName: qsTr("Total")
                                         suffix: " " + controller.currencySymbol
+                                        dateFormat: "d MMM yyyy"
                                     }
                                 }
                             }
@@ -374,6 +417,7 @@ Item {
                                     HoverPoint {
                                         seriesName: qsTr("Total")
                                         suffix: " " + controller.currencySymbol
+                                        dateFormat: "d MMM yyyy"
                                     }
                                 }
                             }
@@ -382,7 +426,7 @@ Item {
                                 color: Theme.overlay0
                                 width: 1.5
                                 pointDelegate: Component {
-                                    HoverPoint { seriesName: qsTr("Money invested"); suffix: " " + controller.currencySymbol }
+                                    HoverPoint { seriesName: qsTr("Money invested"); suffix: " " + controller.currencySymbol; dateFormat: "d MMM yyyy" }
                                 }
                             }
                         }
@@ -450,6 +494,112 @@ Item {
                             text: qsTr("Gains not sold yet. Already made by selling: %1").arg(controller.realizedText)
                             font.pixelSize: 12
                             color: Theme.overlay0
+                        }
+                    }
+                }
+            }
+
+            // ── The euro in dollars: a small chart, with its own period ──────
+            ChartCard {
+                objectName: "euroCard"
+                Layout.fillWidth: true
+                implicitHeight: 290
+                title: qsTr("Euro in dollars")
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 6
+
+                    Flow {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        spacing: 12
+                        ChipGroup {
+                            objectName: "euroPeriodChips"
+                            model: [
+                                { value: "7", label: qsTr("1 week") },
+                                { value: "30", label: qsTr("1 month") },
+                                { value: "91", label: qsTr("3 months") },
+                                { value: "page", label: qsTr("Period of the page") }
+                            ]
+                            current: page.euroPeriod
+                            onPicked: (value) => page.euroPeriod = value
+                        }
+                        Text {
+                            height: 30
+                            verticalAlignment: Text.AlignVCenter
+                            textFormat: Text.PlainText
+                            text: euroHistory.hasData
+                                ? qsTr("%1 on %2").arg(euroHistory.lastText).arg(euroHistory.dateText)
+                                : (euroHistory.failed ? qsTr("Euro rate: not available") : qsTr("Euro rate: reading…"))
+                            font.pixelSize: 14
+                            font.bold: euroHistory.hasData
+                            color: Theme.text
+                        }
+                        Text {
+                            visible: euroHistory.changeText.length > 0
+                            height: 30
+                            verticalAlignment: Text.AlignVCenter
+                            text: euroHistory.changeText
+                            font.pixelSize: 14
+                            font.bold: true
+                            color: euroHistory.changeTone > 0 ? Theme.green
+                                 : euroHistory.changeTone < 0 ? Theme.red : Theme.subtext0
+                        }
+                        Text {
+                            visible: euroHistory.rangeText.length > 0
+                            height: 30
+                            verticalAlignment: Text.AlignVCenter
+                            text: qsTr("low – high: %1").arg(euroHistory.rangeText)
+                            font.pixelSize: 13
+                            color: Theme.overlay0
+                        }
+                        GhostButton {
+                            text: euroHistory.sourceName + " ↗"
+                            onClicked: euroHistory.openPage()
+                        }
+                    }
+
+                    GraphsView {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        visible: euroHistory.hasData
+                        theme: ChartTheme {}
+
+                        axisX: DateTimeAxis {
+                            gridVisible: false
+                            subGridVisible: false
+                            min: new Date(euroHistory.minTimeMs)
+                            max: new Date(euroHistory.maxTimeMs)
+                            labelFormat: "yyyy-MM-dd"
+                            // For a DateTimeAxis, tickInterval is the number of
+                            // divisions (Qt Graphs axisrenderer.cpp): one a day for a
+                            // week, else 6.
+                            tickInterval: Math.min(6, Math.max(1, Math.round((euroHistory.maxTimeMs - euroHistory.minTimeMs) / 86400000)))
+                            labelDelegate: Component { DateAxisLabel { displayFormat: page.euroDays > 120 ? "MMM yy" : "d MMM" } }
+                        }
+                        axisY: ValueAxis {
+                            subGridVisible: false
+                            lineVisible: false
+                            min: euroHistory.minValue
+                            max: euroHistory.maxValue
+                            labelFormat: "%.3f"
+                            // Four lines: the axis shows a fraction of a cent.
+                            tickInterval: (euroHistory.maxValue - euroHistory.minValue) / 3
+                        }
+
+                        LineSeries {
+                            id: euroLine
+                            color: Theme.blue
+                            width: 2
+                            pointDelegate: Component {
+                                HoverPoint {
+                                    seriesName: qsTr("1 EUR")
+                                    suffix: " USD"
+                                    decimals: 4
+                                    dateFormat: "d MMM yyyy"
+                                }
+                            }
                         }
                     }
                 }

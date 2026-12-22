@@ -112,8 +112,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   against the money invested; where the gain comes from, line by line; the composition as boxes
   that open on a click (account › category › line, or category › line); the performance of each
   month for the portfolio and each account; and one row an account. "Update the values" opens
-  the Portfolio tab. The page reads the online prices of the linked assets when it opens
-  (OnlineHistoryController).
+  the Portfolio tab. The chart has one point a day (one every few days past three years: a day
+  with no price keeps the last price), and the period goes from 1 week, 1 month and 3 months
+  (the value axis then starts near the lowest value) to all. The page reads the online prices
+  of the linked assets when it opens (OnlineHistoryController).
 - Investments → History: every buy, sell and price update of an investment account, newest
   first, with filters (kind of operation, asset). Each row has Edit (date, buy or sell, units,
   unit price, fees, with the same checks as a new operation) and Remove. A price typed by hand
@@ -121,6 +123,18 @@ builds, source archives). Then CI opens a pull request that merges the release b
   a change. "Import the history" moves here from the Portfolio tab (InvestmentHistoryPage,
   InvestmentsController::accountOperations() and updateOperation(),
   Database::updateAssetOperation()).
+- The Investments overview has a card "Euro in dollars": a small chart of the rate of each day
+  for one week (the default), one month, three months or the period of the page, with the last
+  rate, its change over the period, the lowest and highest rate, and a link to Yahoo Finance
+  (EuroHistoryController, asset_link_test).
+- The page of a line of an investment account: click its name on the Portfolio tab (or
+  "Details" in its menu) or on the History tab. It shows the value of the line, its unrealized
+  and realized gains, the cost of a unit, its return a year, its value against the money
+  invested over 6 months to the first buy with each buy and sell on the chart, its share of the
+  account, of its category and of the portfolio, the change of its price over 1 month to the
+  first buy, its operations (to change or remove), its last 30 prices (online or typed by hand)
+  and a summary. Buttons buy, sell, link, rename and remove the line (AssetDetailController,
+  InvestmentAssetPage, OperationEditDialog shared with the History tab).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

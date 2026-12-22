@@ -255,6 +255,8 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/investments/InvestmentAnalysisController.cpp
         src/controllers/investments/InvestmentOverviewController.h
         src/controllers/investments/InvestmentOverviewController.cpp
+        src/controllers/investments/AssetDetailController.h
+        src/controllers/investments/AssetDetailController.cpp
         # The link of an asset to an asset of the market data source.
         src/controllers/investments/AssetLinkController.h
         src/controllers/investments/AssetLinkController.cpp
@@ -263,6 +265,8 @@ qt_add_qml_module(FinanceDashboard
         # The EUR/USD rate of the Investments page.
         src/controllers/market/EuroRateController.h
         src/controllers/market/EuroRateController.cpp
+        src/controllers/market/EuroHistoryController.h
+        src/controllers/market/EuroHistoryController.cpp
         # Investments → Explore the markets: the list and one asset. The
         # data comes from src/market/ (Yahoo Finance, ARCHITECTURE.MD
         # § Network rule).
@@ -356,6 +360,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/DataTable.qml
         qml/components/TableRow.qml
         qml/components/PeriodStepper.qml
+        qml/components/OperationEditDialog.qml
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
         qml/pages/CashFlowPage.qml
@@ -363,6 +368,7 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/InvestmentsPage.qml
         qml/pages/InvestmentOverviewPage.qml
         qml/pages/InvestmentHistoryPage.qml
+        qml/pages/InvestmentAssetPage.qml
         qml/pages/InvestmentPerformancePage.qml
         qml/pages/InvestmentAllocationPage.qml
         qml/pages/InvestmentMonthlyPage.qml
