@@ -57,7 +57,7 @@ Item {
         var b3 = controller.investmentsBound()
         var own1 = [], own2 = [], own3 = []
         for (var i = 0; i < t.length; i++) {
-            checkingBound.append(t[i], b1[i])
+            checkingBound.append(t[i], ChartFill.areaValue(b1[i]))
             savingsBound.append(t[i], b2[i])
             tradingBound.append(t[i], b3[i])
             hoverChecking.append(t[i], b1[i])

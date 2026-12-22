@@ -247,10 +247,26 @@ void AssetDetailController::compute()
         m_invested.append(invested);
         highest = std::max({highest, value, invested});
     };
+    // One point a week, and a point on the day of each buy or sell and on the
+    // day before: the line steps on the day of the trade, under its marker.
+    // Before, the line went from one week to the next, and the marker of a
+    // trade in the middle of a week was above it.
+    QVector<QDate> days;
     for (QDate day = start; day < today; day = day.addDays(kWeekDays)) {
+        days.append(day);
+    }
+    for (const Data::AssetOperation& op : sorted) {
+        if (op.kind != Data::AssetOperationKind::Price && op.date > start && op.date < today) {
+            days.append(op.date.addDays(-1));
+            days.append(op.date);
+        }
+    }
+    days.append(today);
+    std::sort(days.begin(), days.end());
+    days.erase(std::unique(days.begin(), days.end()), days.end());
+    for (const QDate& day : std::as_const(days)) {
         addPoint(day);
     }
-    addPoint(today);
     m_minTimeMs = msOf(start);
     m_maxTimeMs = std::max(msOf(today), m_minTimeMs + msOf(QDate(1970, 1, 2)) - msOf(QDate(1970, 1, 1)));
     m_valueMax = highest > 0 ? highest * kValueAxisHeadroom : 1.0;

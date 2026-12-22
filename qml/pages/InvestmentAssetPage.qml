@@ -73,7 +73,7 @@ Item {
         const v = detail.values()
         const inv = detail.investedValues()
         for (let i = 0; i < t.length; ++i) {
-            valueLine.append(t[i], v[i])
+            valueLine.append(t[i], ChartFill.areaValue(v[i]))
             investedLine.append(t[i], inv[i])
         }
         page.buyRows = detail.trades.filter(function (r) { return !r.sell })

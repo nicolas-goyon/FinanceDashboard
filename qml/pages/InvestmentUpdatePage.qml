@@ -384,7 +384,8 @@ Item {
                                         readOnly: page.mode !== "price"
                                         opacity: readOnly ? 0.7 : 1
                                         placeholderText: manualRow.modelData.currencySymbol
-                                        text: manualRow.priceText
+                                        // The field follows the other one, but not while the user types in it.
+                                        Binding on text { value: manualRow.priceText; when: !priceField.activeFocus }
                                         onTextEdited: page.setEntered(manualRow.modelData.assetId, text)
                                     }
                                     InputField {
@@ -395,7 +396,10 @@ Item {
                                         readOnly: page.mode !== "value"
                                         opacity: readOnly ? 0.7 : 1
                                         placeholderText: manualRow.modelData.currencySymbol
-                                        text: prices.valueFor(manualRow.modelData.assetId, manualRow.priceText)
+                                        Binding on text {
+                                            value: prices.valueFor(manualRow.modelData.assetId, manualRow.priceText)
+                                            when: !valueField.activeFocus
+                                        }
                                         onTextEdited: page.setEntered(manualRow.modelData.assetId,
                                                                       prices.priceFor(manualRow.modelData.assetId, text))
                                     }

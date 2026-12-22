@@ -62,7 +62,7 @@ Item {
             if (!layer)
                 continue
             for (let i = 0; i < t.length; ++i)
-                lines[k].append(t[i], layer.upper[i])
+                lines[k].append(t[i], ChartFill.areaValue(layer.upper[i]))
         }
         investedLine.clear()
         const invested = controller.investedValues()

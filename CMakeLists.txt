@@ -233,6 +233,8 @@ qt_add_executable(FinanceDashboard
 # ── QML module — controllers (QML_ELEMENT) + QML UI ───────────────────────────
 # Theme.qml is a QML singleton (`pragma Singleton`): every colour of the QML (#79).
 set_source_files_properties(qml/components/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# ChartFill.qml too: the value of a point under an AreaSeries.
+set_source_files_properties(qml/components/ChartFill.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(FinanceDashboard
     URI FinanceDashboard
@@ -323,6 +325,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/KpiCard.qml
         qml/components/ChartCard.qml
         qml/components/ChartTheme.qml
+        qml/components/ChartFill.qml
         qml/components/DonutChart.qml
         qml/components/HoverPoint.qml
         qml/components/HoverBar.qml
