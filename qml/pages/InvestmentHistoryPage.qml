@@ -361,6 +361,8 @@ Item {
         dialogTitle: qsTr("New operation")
         saveText: qsTr("Add")
         preferredWidth: 440
+        headerText: addFields.totalText.length > 0 ? qsTr("Total: %1").arg(addFields.totalText) : ""
+        saveEnabled: addFields.canSave
 
         property string message: ""
         // "buy", "sell" or "price".
@@ -372,10 +374,7 @@ Item {
             message = ""
             addAssetBox.currentIndex = Math.max(0, page.assetFilter)
             addKindBox.currentIndex = Math.max(0, kinds.indexOf(page.kindFilter))
-            addDateRow.text = controller.todayIso()
-            addUnitsRow.text = ""
-            addPriceRow.text = ""
-            addFeesRow.text = ""
+            addFields.reset(controller.todayIso())
             open()
         }
 
@@ -415,17 +414,12 @@ Item {
             font.pixelSize: 13
             color: Theme.overlay0
         }
-        DateField { id: addDateRow; label: qsTr("Date"); labelWidth: 90 }
-        FormRow {
-            id: addUnitsRow
-            visible: addDialog.kind !== "price"
-            label: qsTr("Units"); labelWidth: 90; placeholderText: qsTr("e.g. 12.3456")
-        }
-        FormRow { id: addPriceRow; label: qsTr("Unit price"); labelWidth: 90; placeholderText: qsTr("e.g. 98.50") }
-        FormRow {
-            id: addFeesRow
-            visible: addDialog.kind !== "price"
-            label: qsTr("Fees"); labelWidth: 90; placeholderText: qsTr("optional")
+        TradeAmountFields {
+            id: addFields
+            Layout.fillWidth: true
+            accountCurrency: controller.currencyCode
+            sell: addDialog.kind === "sell"
+            priceOnly: addDialog.kind === "price"
         }
         Text {
             visible: addDialog.message.length > 0
@@ -438,9 +432,9 @@ Item {
 
         onSaveClicked: {
             var ok = addDialog.kind === "price"
-                ? controller.setPrices(addDateRow.text, [{ assetIndex: addAssetBox.currentIndex, price: addPriceRow.text }])
-                : controller.addTrade(addAssetBox.currentIndex, addDialog.kind === "sell", addDateRow.text,
-                                      addUnitsRow.text, addPriceRow.text, addFeesRow.text)
+                ? controller.setPrices(addFields.dateText, [{ assetIndex: addAssetBox.currentIndex, price: addFields.price() }])
+                : controller.addTrade(addAssetBox.currentIndex, addDialog.kind === "sell", addFields.dateText,
+                                      addFields.unitsText, addFields.price(), addFields.fees())
             if (ok)
                 close()
             else

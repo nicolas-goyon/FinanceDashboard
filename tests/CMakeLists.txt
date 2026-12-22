@@ -304,6 +304,8 @@ qt_add_executable(asset_link_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/RetrospectiveController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroRateController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroRateController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/TradeAmountController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/TradeAmountController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroHistoryController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroHistoryController.cpp
     ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.h

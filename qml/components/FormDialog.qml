@@ -37,6 +37,8 @@ Popup {
     // False hides Cancel: a dialog that only shows a list has one Close button
     // (set saveText to "Close" and close it on saveClicked).
     property bool cancelVisible: true
+    // A short text at the right of the title: the total of a buy, for example.
+    property string headerText: ""
     default property alias content: formColumn.data
 
     signal saveClicked()
@@ -56,13 +58,27 @@ Popup {
     contentItem: ColumnLayout {
         spacing: 14
 
-        Text {
+        RowLayout {
             Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            text: root.dialogTitle
-            font.pixelSize: 18
-            font.weight: Font.DemiBold
-            color: Theme.text
+            spacing: 12
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: root.dialogTitle
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+                color: Theme.text
+            }
+            Text {
+                objectName: "formDialogHeader"
+                visible: root.headerText.length > 0
+                Layout.alignment: Qt.AlignVCenter
+                text: root.headerText
+                textFormat: Text.PlainText
+                font.pixelSize: 15
+                font.weight: Font.DemiBold
+                color: Theme.blue
+            }
         }
 
         // The form. It scrolls when the dialog is at its maximum height.

@@ -74,7 +74,7 @@ The tabs: Overview, My positions, Update, History, and the analysis pages.
 - Assets: each asset has a free name. The first buy creates it.
 - **Link**: links an asset to the matching asset of Yahoo Finance. Its value then follows the online price of each day since the first buy, converted to the currency of the account. The prices of the user stay stored, and count again with no link.
 - Euro rate in dollars: a one-line banner at the top of the Overview. It shows the rate, a small line, the change over 7 days (or 1 or 3 months), the low and the high.
-- **Buy / sell**: date, units with up to 8 decimals, unit price, fees.
+- **Buy / sell**: date, units with up to 8 decimals, unit price, fees. A button next to the price sets the price and the fees in dollars (in euros for an account in dollars). The app then converts them with the exchange rate of the date. With no rate, the form does not save. The total of the operation shows next to the title.
 - **Update the values** (Overview) opens the Update tab: one date, and one price for each line held that has no online prices.
 - The app keeps every price with its date, so the value has a history. The History tab lists every operation of the account. The page of a line shows its value, gains, chart, share of the portfolio, price changes and operations. The chart shows the value of the line, or the price of a unit and the cost of a unit held. A button opens the price history. The user can change or remove each operation there.
 - Table of the assets: units, average cost (PRU), latest price and its date, value, unrealized gain (€ and %).

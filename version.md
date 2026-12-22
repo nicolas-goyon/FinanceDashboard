@@ -184,6 +184,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the value of the three ways over time, what comes from your lines and from your dates, and
   each buy against the index. There is no verdict before 12 months of average age. The prices
   of the index come from Yahoo Finance when the page opens.
+- The forms of a buy, a sell, a price and a new line (Investments): a button next to the unit
+  price and the fees sets them in dollars (in euros for an account in dollars). The app reads
+  the exchange rate of the date of the operation, shows it under the fields, and saves the
+  amounts in the currency of the account. With no rate (no connection), the form does not save.
+  The total of the operation (units × price + fees, or − fees for a sell) shows next to the
+  title as you type (TradeAmountFields, TradeAmountController, FormDialog.headerText).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
