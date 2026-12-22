@@ -112,10 +112,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   against the money invested; where the gain comes from, line by line; the composition as boxes
   that open on a click (account › category › line, or category › line); the performance of each
   month for the portfolio and each account; and one row an account. "Update the values" opens
-  the Portfolio tab. The chart has one point a day (one every few days past three years: a day
+  the Update tab. The chart has one point a day (one every few days past three years: a day
   with no price keeps the last price), and the period goes from 1 week, 1 month and 3 months
-  (the value axis then starts near the lowest value) to all. The page reads the online prices
-  of the linked assets when it opens (OnlineHistoryController).
+  (the value axis then starts near the lowest value) to all. The area of each account is right
+  after a line is sold out (ChartFill: Qt Graphs 6.10 fills a wrong shape over a value of 0).
+  The page reads the online prices of the linked assets when it opens
+  (OnlineHistoryController).
 - Investments → History: every buy, sell and price update of an investment account, newest
   first, with filters (kind of operation, asset). Each row has Edit (date, buy or sell, units,
   unit price, fees, with the same checks as a new operation) and Remove. A price typed by hand
@@ -131,19 +133,21 @@ builds, source archives). Then CI opens a pull request that merges the release b
   Sparkline, asset_link_test).
 - The page of a line of an investment account: click it on the My positions tab or its name on
   the History tab. It shows the value of the line, its unrealized and realized gains, the cost
-  of a unit, its return a year, its value against the money invested over 6 months to the first
-  buy with each buy and sell on the chart, its share of the account, of its category and of the
-  portfolio, the change of its price over 1 month to the first buy, its operations (to change
-  or remove), its last 30 prices (online or typed by hand) and a summary. Buttons buy, sell,
-  link, rename and remove the line (AssetDetailController, InvestmentAssetPage,
-  OperationEditDialog shared with the History tab).
+  of a unit, its return a year, its value against the money invested, or the price of a unit
+  against the cost of a unit held (a toggle), over 6 months to the first buy, with each buy and
+  sell on the line (a point on each trade date), its share of the account, of its category and
+  of the portfolio, the change of its price over 1 month to the first buy, its operations (to
+  change or remove), a "Price history" button that opens its last 30 prices (online or typed by
+  hand), and a summary. Buttons buy, sell, link, rename and remove the line
+  (AssetDetailController, InvestmentAssetPage, OperationEditDialog shared with the History
+  tab).
 - Investments → My positions (replaces the Portfolio tab): the lines held in every investment
-  account, in groups by account (or by category, or in one list), with a search and filters by
-  account and category. Each line shows its units, the cost of a unit, its last price (online
-  or typed, in orange after 7 days), its price over 12 months, its value, its share of the
-  portfolio and its unrealized gain. Under the cursor, a line shows Buy and Sell; a click opens
-  its page. "＋ Line", Buy and Sell ask for the account (PositionsController, Sparkline,
-  db_write_test).
+  account, in groups by account with a sub-group for each category of the account (or by
+  category, or in one list), with a search and filters by account and category. Each line shows
+  its units, the cost of a unit, its last price (online or typed, in orange after 7 days), its
+  price over 12 months, its value, its share of the portfolio and its unrealized gain. Under
+  the cursor, a line shows Buy and Sell; a click opens its page. "＋ Line", Buy and Sell ask for
+  the account (PositionsController, Sparkline, db_write_test).
 - Investments → Update (replaces the form "Update the values"): the linked lines with their
   last online price, its change and whether it is the price of the last market day ("Read the
   prices" reads them again), and the other lines with two fields, the price of a unit or the

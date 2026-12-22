@@ -446,11 +446,16 @@ when it closes.
   the value, the gains, the cost of a unit and the return a year of the line, its value against
   the money invested with its buys and sells (a `ScatterSeries` for each), its share of the
   account, of its category and of the portfolio (the investment accounts in its currency), the
-  change of its price, its operations and its last 30 prices. The changes (buy, sell, edit, link,
+  change of its price and its operations. A toggle sets the chart to the price of a unit and the
+  cost of a unit held (`unitPrices()`, `averageCosts()`, axis `priceMin` to `priceMax`). The
+  markers then show the price of each trade. The chart has a point on each trade date and on the
+  day before, so a marker is on the line. The last 30 prices open in a dialog ("Price history"). The changes (buy, sell, edit, link,
   rename, removal) go through `InvestmentsController`, set to the account of the line
   (`indexOfAccount()`, `indexOfAsset()`). The back arrow returns to the tab that opened it.
 - The My positions tab (`InvestmentsPage.qml`, `PositionsController`) lists the lines held in
-  every investment account, in groups (by account, by category, or none), with filters. The weight
+  every investment account, in groups (by account, by category, or none), with filters. In a
+  group by account, an account with lines of more than one category has a `subgroup` row for
+  each category, the biggest first. The weight
   of a line is its share of the investment accounts in its currency. The 12-month line of a row is a
   `Sparkline` (QtQuick.Shapes, not Qt Graphs: one chart a row would be heavy). Buy, Sell and
   "＋ Line" go through `InvestmentsController`, set to the account of the line.
@@ -879,6 +884,11 @@ reason.
 
 ### Known Qt Graphs behaviour
 
+- In Qt Graphs 6.10, an `AreaSeries` whose upper series has points at exactly 0 fills the wrong
+  shape: large triangles (seen after a line is sold out). A lower series or a negative axis
+  minimum does not help. Append each value of an area through `ChartFill.areaValue()`
+  (`qml/components/ChartFill.qml`): it puts 0.001 in place of 0. `tests/qml/tst_chartfill.qml`
+  checks a pixel under the line.
 - A `PieSeries` must set `selectable: true`. The default is `false`, and then Qt Graphs emits no
   `clicked` signal.
 - In Qt Graphs 6.10, the hit test of a click ignores `holeSize`. A click in the hole of a donut

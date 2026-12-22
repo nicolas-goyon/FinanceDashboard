@@ -1261,10 +1261,6 @@
             <translation>Nom</translation>
         </message>
         <message>
-            <source>No price yet: link the line, or update the values on the Portfolio tab.</source>
-            <translation>Pas encore de cours : liez la ligne, ou mettez à jour les valeurs dans l&apos;onglet Portefeuille.</translation>
-        </message>
-        <message>
             <source>ONLINE PRICE</source>
             <translation>COURS EN LIGNE</translation>
         </message>
@@ -1279,10 +1275,6 @@
         <message>
             <source>Price</source>
             <translation>Prix</translation>
-        </message>
-        <message>
-            <source>Prices</source>
-            <translation>Prix enregistrés</translation>
         </message>
         <message>
             <source>Read the prices</source>
@@ -1408,6 +1400,30 @@
             <source>＋ Buy</source>
             <translation>＋ Acheter</translation>
         </message>
+        <message>
+            <source>Close</source>
+            <translation>Fermer</translation>
+        </message>
+        <message>
+            <source>Cost of a unit held</source>
+            <translation>PRU</translation>
+        </message>
+        <message>
+            <source>No price yet: link the line, or type a price on the Update tab.</source>
+            <translation>Pas encore de cours : liez la ligne, ou saisissez un cours dans l&apos;onglet Mettre à jour.</translation>
+        </message>
+        <message>
+            <source>Price history (%1)</source>
+            <translation>Historique des cours (%1)</translation>
+        </message>
+        <message>
+            <source>Price of a unit</source>
+            <translation>Cours</translation>
+        </message>
+        <message>
+            <source>Price of a unit and cost of a unit held (%1)</source>
+            <translation>Cours de la part et prix de revient (%1)</translation>
+        </message>
     </context>
     <context>
         <name>InvestmentHistoryPage</name>
@@ -1458,10 +1474,6 @@
         <message>
             <source>No operation matches the filters.</source>
             <translation>Aucune opération ne correspond aux filtres.</translation>
-        </message>
-        <message>
-            <source>No operation yet: add an asset on the Portfolio tab, or import the history.</source>
-            <translation>Aucune opération : ajoutez un actif dans l&apos;onglet Portefeuille, ou importez l&apos;historique.</translation>
         </message>
         <message>
             <source>Operation</source>
@@ -1558,6 +1570,10 @@
         <message>
             <source>＋ Sell</source>
             <translation>＋ Vente</translation>
+        </message>
+        <message>
+            <source>No operation yet: add a line on the My positions tab, or import the history.</source>
+            <translation>Aucune opération : ajoutez une ligne dans l&apos;onglet Mes positions, ou importez l&apos;historique.</translation>
         </message>
     </context>
     <context>
@@ -4003,10 +4019,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Argent investi</translation>
         </message>
         <message>
-            <source>No asset held. Add the assets of the account on the Portfolio tab.</source>
-            <translation>Aucun actif détenu. Ajoutez les actifs du compte dans l&apos;onglet Portefeuille.</translation>
-        </message>
-        <message>
             <source>No investment account yet. Give an account the kind &quot;Investment&quot; in Accounts → Manage Accounts.</source>
             <translation>Aucun compte d&apos;investissement. Donnez à un compte la nature « Investissement » dans Comptes → Gérer les comptes.</translation>
         </message>
@@ -4105,6 +4117,10 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>&lt;b&gt;%1&lt;/b&gt; over %2 days</source>
             <translation>&lt;b&gt;%1&lt;/b&gt; sur %2 jours</translation>
+        </message>
+        <message>
+            <source>No asset held. Add the lines of the account on the My positions tab.</source>
+            <translation>Aucune ligne détenue. Ajoutez les lignes du compte dans l&apos;onglet Mes positions.</translation>
         </message>
     </context>
     <context>

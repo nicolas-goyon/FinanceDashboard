@@ -33,7 +33,6 @@ PAGES = {
     "investmentOverview": "investmentOverview",
     "investmentHistory": "investmentHistory",
     "investmentUpdate": "investmentUpdate",
-    "investmentUpdate": "investmentUpdate",
     "investments": "investments",
     "portfolioVsDeposits": "portfolioVsDeposits",
     "assetAllocation": "assetAllocation",

@@ -1259,6 +1259,14 @@ void DbWriteTest::assetPageShowsOneLine()
     QCOMPARE(detail.investedValues().last().toDouble(), 1002.0 - 480.0);
     QCOMPARE(detail.trades().size(), qsizetype(2));
     QVERIFY(detail.trades().at(1).toMap().value(QStringLiteral("sell")).toBool());
+    // The unit price mode: the price of a unit, the cost of a unit held (fees
+    // in), the price of each trade, and an axis from 100 to 150 with a tenth of
+    // the range above and below.
+    QCOMPARE(detail.unitPrices().last().toDouble(), 150.0);
+    QVERIFY(qFuzzyCompare(detail.averageCosts().last().toDouble(), 100.2));
+    QCOMPARE(detail.trades().at(1).toMap().value(QStringLiteral("price")).toDouble(), 120.0);
+    QVERIFY(qFuzzyCompare(detail.priceMin(), 95.0));
+    QVERIFY(qFuzzyCompare(detail.priceMax(), 155.0));
 
     // The operations (trades only, newest first), and the prices.
     QCOMPARE(detail.operations().size(), qsizetype(2));
@@ -1651,20 +1659,30 @@ void DbWriteTest::positionsAreGroupedAndFiltered()
     QCOMPARE(positions.accountOptions().size(), qsizetype(3)); // All, PEA, CTO
     QCOMPARE(positions.categoryOptions().size(), qsizetype(4)); // All, ETF, Metals, No category
 
-    // By account: PEA (2 lines, biggest first), then CTO (1 line).
+    // By account: PEA (2 lines of 2 categories: a sub-group for each, the
+    // biggest first), then CTO (1 line: no sub-group).
     QVariantList rows = positions.rows();
-    QCOMPARE(rows.size(), qsizetype(5));
+    QCOMPARE(rows.size(), qsizetype(7));
     QVariantMap group = rows.at(0).toMap();
     QCOMPARE(group.value(QStringLiteral("type")).toString(), QStringLiteral("group"));
     QCOMPARE(group.value(QStringLiteral("label")).toString(), QStringLiteral("PEA"));
     QCOMPARE(group.value(QStringLiteral("valueText")).toString(), Fmt::money(1200.0, Fmt::Currency::EUR));
-    QVariantMap line = rows.at(1).toMap();
+    QVariantMap subgroup = rows.at(1).toMap();
+    QCOMPARE(subgroup.value(QStringLiteral("type")).toString(), QStringLiteral("subgroup"));
+    QCOMPARE(subgroup.value(QStringLiteral("label")).toString(), QStringLiteral("ETF"));
+    QCOMPARE(subgroup.value(QStringLiteral("valueText")).toString(), Fmt::money(900.0, Fmt::Currency::EUR));
+    QCOMPARE(subgroup.value(QStringLiteral("groupKey")).toString(), group.value(QStringLiteral("key")).toString());
+    QCOMPARE(rows.at(3).toMap().value(QStringLiteral("type")).toString(), QStringLiteral("subgroup"));
+    QCOMPARE(rows.at(4).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Bond"));
+    QVariantMap line = rows.at(2).toMap();
+    QCOMPARE(line.value(QStringLiteral("subgroupKey")).toString(), subgroup.value(QStringLiteral("key")).toString());
     QCOMPARE(line.value(QStringLiteral("assetId")).toInt(), world);
     QCOMPARE(line.value(QStringLiteral("initials")).toString(), QStringLiteral("MW"));
     QCOMPARE(line.value(QStringLiteral("weight")).toDouble(), 0.5); // 900 of 1800
     QCOMPARE(line.value(QStringLiteral("tone")).toInt(), 1);
     QVERIFY(!line.value(QStringLiteral("online")).toBool());
-    QCOMPARE(rows.at(3).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("CTO"));
+    QCOMPARE(rows.at(5).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("CTO"));
+    QCOMPARE(rows.at(6).toMap().value(QStringLiteral("type")).toString(), QStringLiteral("line"));
 
     // The filters.
     positions.setAccountId(cto);
@@ -1675,7 +1693,7 @@ void DbWriteTest::positionsAreGroupedAndFiltered()
     QCOMPARE(positions.rows().size(), qsizetype(2));
     positions.setCategory(QString());
     positions.setSearch(QStringLiteral("bon"));
-    QCOMPARE(positions.rows().size(), qsizetype(2));
+    QCOMPARE(positions.rows().size(), qsizetype(2)); // one category left in the PEA: no sub-group
     QCOMPARE(positions.rows().at(1).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Bond"));
     positions.setSearch(QString());
 

@@ -6,8 +6,9 @@ import QtQuick.Layouts
 import FinanceDashboard
 
 // ── Investments, My positions — PROJECT.md page 4 ────────────────────────────
-// The lines held in every investment account, in groups by account (or by
-// category, or one list), with a filter by account, by category and by name
+// The lines held in every investment account, in groups by account (with a
+// sub-group for each category when an account holds several), by category,
+// or in one list, with a filter by account, by category and by name
 // (PositionsController). Each line: units, cost of a unit, last price (online
 // or typed), its price over 12 months, value, share of the portfolio and
 // unrealized gain. Under the cursor, a line shows Buy and Sell. A click on a
@@ -320,7 +321,8 @@ Item {
                             id: rowLoader
                             required property var modelData
                             Layout.fillWidth: true
-                            sourceComponent: modelData.type === "group" ? groupRow : lineRow
+                            sourceComponent: modelData.type === "group" ? groupRow
+                                           : modelData.type === "subgroup" ? subgroupRow : lineRow
 
                             // ── A group: its account or category, and its totals ──
                             Component {
@@ -376,6 +378,64 @@ Item {
                                             text: rowLoader.modelData.gainText
                                             font.pixelSize: 14
                                             font.bold: true
+                                            color: page.toneColor(rowLoader.modelData.tone)
+                                        }
+                                        Item { Layout.preferredWidth: 170 }
+                                    }
+                                }
+                            }
+
+                            // ── A category in an account (with lines of several
+                            // categories): its name and its totals, smaller ──
+                            Component {
+                                id: subgroupRow
+                                Rectangle {
+                                    objectName: "positionSubgroup"
+                                    implicitHeight: 32
+                                    color: Theme.mantle
+                                    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.surface0 }
+                                    RowLayout {
+                                        anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                        spacing: 12
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 230
+                                            spacing: 8
+                                            Text {
+                                                text: rowLoader.modelData.label.toUpperCase()
+                                                textFormat: Text.PlainText
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                                font.letterSpacing: 0.6
+                                                color: Theme.subtext0
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: rowLoader.modelData.countText
+                                                font.pixelSize: 12
+                                                color: Theme.overlay0
+                                            }
+                                        }
+                                        Item { Layout.preferredWidth: 100 + 110 + 120 + 84 + 3 * 12 }
+                                        Text {
+                                            Layout.preferredWidth: 130
+                                            horizontalAlignment: Text.AlignRight
+                                            text: rowLoader.modelData.valueText
+                                            font.pixelSize: 13
+                                            color: Theme.subtext0
+                                        }
+                                        Text {
+                                            Layout.preferredWidth: 110
+                                            horizontalAlignment: Text.AlignRight
+                                            text: rowLoader.modelData.weightText
+                                            font.pixelSize: 13
+                                            color: Theme.subtext0
+                                        }
+                                        Text {
+                                            Layout.preferredWidth: 170
+                                            horizontalAlignment: Text.AlignRight
+                                            text: rowLoader.modelData.gainText
+                                            font.pixelSize: 13
                                             color: page.toneColor(rowLoader.modelData.tone)
                                         }
                                         Item { Layout.preferredWidth: 170 }

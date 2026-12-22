@@ -19,6 +19,8 @@ namespace {
 
 constexpr double kPercent = 100.0;
 constexpr double kValueAxisHeadroom = 1.1; // 10 % above the highest value
+constexpr double kPriceMargin = 0.1;        // the unit price chart: a tenth of the range
+constexpr double kFlatPriceMargin = 0.05;
 constexpr int kMaxMonths = 240;
 constexpr int kStaleDays = 7;
 constexpr int kWeekDays = 7;
@@ -159,6 +161,10 @@ void AssetDetailController::compute()
     m_timestamps.clear();
     m_values.clear();
     m_invested.clear();
+    m_unitPrices.clear();
+    m_averageCosts.clear();
+    m_priceMin = 0;
+    m_priceMax = 1;
     m_trades.clear();
     m_weights.clear();
     m_weightNote.clear();
@@ -238,6 +244,8 @@ void AssetDetailController::compute()
         start = firstBuy.isValid() ? firstBuy : today;
     }
     double highest = 0;
+    double lowestPrice = std::numeric_limits<double>::max();
+    double highestPrice = 0;
     auto addPoint = [&](const QDate& date) {
         const InvestmentCalc::Position at = InvestmentCalc::positionAt(m_asset, date);
         const double value = Money::fromCents(at.valueCents);
@@ -246,6 +254,16 @@ void AssetDetailController::compute()
         m_values.append(value);
         m_invested.append(invested);
         highest = std::max({highest, value, invested});
+        const double price = at.priceDate.isValid() ? at.unitPrice : 0.0;
+        const double cost = at.units > 0 ? at.averageCost() : 0.0;
+        m_unitPrices.append(price);
+        m_averageCosts.append(cost);
+        for (const double p : {price, cost}) {
+            if (p > 0) {
+                lowestPrice = std::min(lowestPrice, p);
+                highestPrice = std::max(highestPrice, p);
+            }
+        }
     };
     // One point a week, and a point on the day of each buy or sell and on the
     // day before: the line steps on the day of the trade, under its marker.
@@ -271,6 +289,19 @@ void AssetDetailController::compute()
     m_maxTimeMs = std::max(msOf(today), m_minTimeMs + msOf(QDate(1970, 1, 2)) - msOf(QDate(1970, 1, 1)));
     m_valueMax = highest > 0 ? highest * kValueAxisHeadroom : 1.0;
     for (const Data::AssetOperation& op : sorted) {
+        if (op.kind != Data::AssetOperationKind::Price && op.date >= start && op.unitPrice > 0) {
+            lowestPrice = std::min(lowestPrice, op.unitPrice);
+            highestPrice = std::max(highestPrice, op.unitPrice);
+        }
+    }
+    if (highestPrice > 0) {
+        // A margin of a tenth of the range (or 5 % of the price when it does not move).
+        const double margin = highestPrice > lowestPrice ? (highestPrice - lowestPrice) * kPriceMargin
+                                                         : highestPrice * kFlatPriceMargin;
+        m_priceMin = std::max(0.0, lowestPrice - margin);
+        m_priceMax = highestPrice + margin;
+    }
+    for (const Data::AssetOperation& op : sorted) {
         if (op.kind == Data::AssetOperationKind::Price || op.date < start) {
             continue;
         }
@@ -278,6 +309,7 @@ void AssetDetailController::compute()
             {"t", msOf(op.date)},
             {"value", Money::fromCents(InvestmentCalc::positionAt(m_asset, op.date).valueCents)},
             {"sell", op.kind == Data::AssetOperationKind::Sell},
+            {"price", op.unitPrice},
             {"unitsText", number(op.quantity, InvestmentCalc::kQuantityDecimals)},
         });
     }
