@@ -15,7 +15,8 @@
 // The figures of the Cash Flow page (#210), with no database: the income and
 // the spending of the last 12 months, by category, from the rows of the
 // accounts of the net worth. The internal transfers (#207) are left out: a
-// transfer to the Livret A is not spending. Whole cents (#33).
+// transfer to the Livret A is not spending. Their net amount is apart
+// (transferCents), for the page of one account. Whole cents (#33).
 //
 // Income = the credits, spending = the debits. A row with no category is in
 // "Uncategorized".
@@ -35,6 +36,7 @@ struct Result {
     QVector<QDate> months;                       // the first day of each month, oldest first
     QVector<qint64> incomeCents;                 // [month]
     QVector<qint64> spendingCents;               // [month]
+    QVector<qint64> transferCents;               // [month] internal transfers: received - sent
     QVector<QHash<QString, qint64>> byCategory;  // [month] category -> spending
     QVector<double> rolling;                     // the 3-month average, from the third month
     QStringList stackedNames;                    // kStackedCategories names (some can be empty)

@@ -31,6 +31,7 @@
 #include "import/AssetHistoryImport.h"
 #include "controllers/investments/InvestmentsController.h"
 #include "controllers/investments/AssetDetailController.h"
+#include "controllers/cashflow/CashFlowController.h"
 #include "controllers/savings/SavingsAccountController.h"
 #include "controllers/savings/SavingsController.h"
 #include "calc/NetWorthCalc.h"
@@ -165,6 +166,7 @@ private slots:
     void accountKindIsSavedAndChecked();
     void assetCategoriesAreSeededRenamedAndRemoved();
     void savingsOperationsMoveTheBalance();
+    void cashFlowOfOneAccount();
     void savingsValuationsAreChecked();
     void removedTransferReopensItsOtherSide();
 
@@ -1704,6 +1706,68 @@ void DbWriteTest::savingsOperationsMoveTheBalance()
     SavingsController overview;
     QCOMPARE(overview.accountRows().size(), 1);
     QCOMPARE(overview.accountRows().first().toMap().value(QStringLiteral("accountId")).toInt(), livret);
+}
+
+void DbWriteTest::cashFlowOfOneAccount()
+{
+    Database& db = Database::instance();
+    const int main = db.addAccount(QStringLiteral("Main"), QStringLiteral("CCP"), QStringLiteral("Day-to-day"),
+                                   QStringLiteral("EUR"), QString());
+    const int joint = db.addAccount(QStringLiteral("Joint"), QString(), QString(), QStringLiteral("USD"), QString());
+    db.addAccount(QStringLiteral("Livret A"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                  Data::AccountKind::Savings);
+    QVERIFY(db.setAccountInNetWorth(joint, false));
+
+    const QDate today = QDate::currentDate();
+    const auto row = [&today](const QString& name, double debit, double credit) {
+        Data::Transaction tx = transaction(name, QStringLiteral("Groceries"), QString());
+        tx.operationDate = today;
+        tx.confirmationDate = today;
+        tx.debit = debit;
+        tx.credit = credit;
+        return tx;
+    };
+    QVERIFY(db.insertTransactions(main, {row(QStringLiteral("Salary"), 0, 2000), row(QStringLiteral("Shop"), 150, 0),
+                                         row(QStringLiteral("To savings"), 300, 0)}));
+    QVERIFY(db.insertTransactions(joint, {row(QStringLiteral("Market"), 40, 0)}));
+    for (const Data::Transaction& tx : db.transactionsForAccount(main)) {
+        if (tx.name == QStringLiteral("To savings")) {
+            QVERIFY(db.setInternalTransfer(tx.id, true));
+        }
+    }
+
+    // The overview: the net worth only, but every current account in the list.
+    CashFlowController page;
+    QVERIFY(!page.exists());
+    QCOMPARE(page.incomeValues().last().toDouble(), 2000.0);
+    QCOMPARE(page.expenseValues().last().toDouble(), 150.0);
+    QCOMPARE(page.accountRows().size(), 2);
+    QCOMPARE(page.accountRows().first().toMap().value(QStringLiteral("accountId")).toInt(), main);
+    QVERIFY(!page.accountRows().last().toMap().value(QStringLiteral("inNetWorth")).toBool());
+    QCOMPARE(page.selectedMonthIso(), today.toString(QStringLiteral("yyyy-MM")));
+
+    // One account: its transfers are apart, and the balance has all its rows.
+    QSignalSpy changed(&page, &CashFlowController::changed);
+    page.setAccountId(main);
+    QCOMPARE(changed.count(), 1);
+    QVERIFY(page.exists());
+    QCOMPARE(page.accountDetails(), QStringLiteral("CCP · Day-to-day"));
+    QCOMPARE(page.expenseValues().last().toDouble(), 150.0);
+    QCOMPARE(page.monthTransfers(), -300.0);
+    QVERIFY(page.accountRows().isEmpty());
+
+    // Outside the net worth, in dollars.
+    page.setAccountId(joint);
+    QCOMPARE(page.incomeValues().last().toDouble(), 0.0);
+    QCOMPARE(page.expenseValues().last().toDouble(), 40.0);
+    QCOMPARE(page.monthTransfers(), 0.0);
+    QCOMPARE(page.currencySymbol(), QStringLiteral("$"));
+    QVERIFY(!page.inNetWorth());
+
+    // An account that is gone.
+    page.setAccountId(joint + 100);
+    QVERIFY(!page.exists());
+    QVERIFY(!page.hasData());
 }
 
 void DbWriteTest::savingsValuationsAreChecked()
