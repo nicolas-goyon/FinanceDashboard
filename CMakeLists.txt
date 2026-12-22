@@ -233,6 +233,8 @@ qt_add_executable(FinanceDashboard
 # ── QML module — controllers (QML_ELEMENT) + QML UI ───────────────────────────
 # Theme.qml is a QML singleton (`pragma Singleton`): every colour of the QML (#79).
 set_source_files_properties(qml/components/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# ChartFill.qml too: the value of a point under an AreaSeries.
+set_source_files_properties(qml/components/ChartFill.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(FinanceDashboard
     URI FinanceDashboard
@@ -260,6 +262,11 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/investments/InvestmentOverviewController.cpp
         src/controllers/investments/AssetDetailController.h
         src/controllers/investments/AssetDetailController.cpp
+        # The "My positions" and "Update" tabs of Investments.
+        src/controllers/investments/PositionsController.h
+        src/controllers/investments/PositionsController.cpp
+        src/controllers/investments/PriceUpdateController.h
+        src/controllers/investments/PriceUpdateController.cpp
         # The link of an asset to an asset of the market data source.
         src/controllers/investments/AssetLinkController.h
         src/controllers/investments/AssetLinkController.cpp
@@ -321,6 +328,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/KpiCard.qml
         qml/components/ChartCard.qml
         qml/components/ChartTheme.qml
+        qml/components/ChartFill.qml
         qml/components/DonutChart.qml
         qml/components/HoverPoint.qml
         qml/components/HoverBar.qml
@@ -365,6 +373,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/PeriodStepper.qml
         qml/components/OperationEditDialog.qml
         qml/components/TransactionTable.qml
+        qml/components/Sparkline.qml
         qml/components/SavingsOperationDialog.qml
         qml/components/SavingsValuationDialog.qml
         qml/components/Theme.qml
@@ -375,6 +384,7 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/InvestmentsPage.qml
         qml/pages/InvestmentOverviewPage.qml
         qml/pages/InvestmentHistoryPage.qml
+        qml/pages/InvestmentUpdatePage.qml
         qml/pages/InvestmentAssetPage.qml
         qml/pages/InvestmentPerformancePage.qml
         qml/pages/InvestmentAllocationPage.qml

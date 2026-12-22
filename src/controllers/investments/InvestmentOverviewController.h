@@ -14,7 +14,7 @@
 //
 // Backs qml/pages/InvestmentOverviewPage.qml, the "Overview" tab of the
 // Investments section (Orbite redesign, v0.3.3). Read only: the operations
-// are entered on the Portfolio tab (InvestmentsController).
+// are entered on the My positions and Update tabs (InvestmentsController).
 //
 // The scope: all the investment accounts (when they have one currency), or
 // one of them. The period (`days`, or `months` when `days` is 0; months 0:

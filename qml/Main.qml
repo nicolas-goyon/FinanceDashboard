@@ -123,7 +123,7 @@ ApplicationWindow {
         "importTransactions", "manageCategories",
         "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers",
         // The pages of the Investments sub-menu, and the market explorer.
-        "investmentOverview", "investmentHistory", "investmentAsset", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
+        "investmentOverview", "investmentUpdate", "investmentHistory", "investmentAsset", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
     ]
     readonly property bool isOverlayView: root.overlayViewIds.indexOf(root.currentViewId) !== -1
                                           || root.savingsAccountId >= 0 || root.currentAccountId >= 0
@@ -171,7 +171,10 @@ ApplicationWindow {
         ].concat(root.accountViews("savings", root.savingsAccountPrefix)) },
         { id: "investments", label: qsTr("Investments"), icon: "invest", views: [
             { id: "investmentOverview", label: qsTr("Overview") },
-            { id: "investments", label: qsTr("Portfolio") },
+            // The lines of every account, by account (InvestmentsPage).
+            { id: "investments", label: qsTr("My positions") },
+            // The prices: online, and typed by hand (InvestmentUpdatePage).
+            { id: "investmentUpdate", label: qsTr("Update") },
             // Every buy, sell and price of an account, to change; the import.
             { id: "investmentHistory", label: qsTr("History") },
             // The page of one line: opened from a line, not a tab (hidden).
@@ -359,6 +362,17 @@ ApplicationWindow {
         // The page of a line keeps the tab that opened it.
         currentViewId: root.currentViewId === "investmentAsset" ? root.investmentAssetReturnViewId : root.currentViewId
         onViewSelected: (viewId) => root.openView(viewId)
+        // The lines whose price, typed by hand, is older than a week.
+        badges: ({ investmentUpdate: priceBadge.dueCount })
+    }
+    // Read again each time the user opens a page of Investments.
+    PriceUpdateController { id: priceBadge }
+    Connections {
+        target: root
+        function onCurrentViewIdChanged() {
+            if (root.currentSection.id === "investments")
+                priceBadge.reload()
+        }
     }
 
     // The top of the pages: below the tabs, or below the banner.
@@ -412,7 +426,10 @@ ApplicationWindow {
             onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
             onAccountRequested: (accountId) => root.openView(root.savingsAccountPrefix + accountId)
         }
-        InvestmentsPage               { onAssetRequested: (assetId) => root.openInvestmentAsset(assetId, "investments") }
+        InvestmentsPage {
+            onAssetRequested: (assetId) => root.openInvestmentAsset(assetId, "investments")
+            onHistoryRequested: root.openView("investmentHistory")
+        }
         ProjectsPage                  {}
         DatabaseManagementPage        { prodDatabasePath: root.prodDatabasePath }
         UpdatesPage                   {}
@@ -587,6 +604,15 @@ ApplicationWindow {
             top: pageTop.bottom; bottom: dockStrip.top
             left: parent.left; right: parent.right
         }
+        active: root.currentViewId === "investmentUpdate"
+        visible: active
+        sourceComponent: InvestmentUpdatePage {}
+    }
+    Loader {
+        anchors {
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
+        }
         active: root.currentViewId === "investmentHistory"
         visible: active
         sourceComponent: InvestmentHistoryPage {
@@ -619,7 +645,7 @@ ApplicationWindow {
         active: root.currentViewId === "investmentOverview"
         visible: active
         sourceComponent: InvestmentOverviewPage {
-            onPortfolioRequested: root.openView("investments")
+            onUpdateRequested: root.openView("investmentUpdate")
             onAssetCategoriesRequested: root.openView("accountTypes")
             onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
         }

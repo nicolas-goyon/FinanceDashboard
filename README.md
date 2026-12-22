@@ -40,10 +40,11 @@ internal transfers and the import of a statement. Savings has an
 overview and one tab for each savings account: its balance over time, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. Investments opens on its Overview: the value of
 each account against the money invested, where the gain comes from, the composition (click a box
-to see what is in it), the performance of each month and the accounts. Its History tab lists every buy, sell and price of an account, and changes or removes each one. Its "＋ Operation" button adds one, with the asset and the kind of the filters already chosen.
-A click on the name of a line (Portfolio or History) opens the page of the line: its value, its
-gains, its chart with the buys and sells, its share of the portfolio, the change of its price,
-its operations and its prices, and the buttons to buy, sell, link, rename or remove it. The light theme shows the big numbers and the titles in Caladea, a
+to see what is in it), the performance of each month and the accounts. Its My positions tab lists the lines of every account, grouped by account, and by category in each account. Each line shows its last price, its price over 12 months, its weight and its gain. Its Update tab reads the online prices and takes the prices that you type for the other lines. A banner at the top of the Overview shows the euro in dollars and its change. Its History tab lists every buy, sell and price of an account, and changes or removes each one. Its "＋ Operation" button adds one, with the asset and the kind of the filters already chosen.
+A click on a line (My positions or History) opens the page of the line: its value, its
+gains, its chart with the buys and sells (the value of the line, or the price of a unit), its
+share of the portfolio, the change of its price, its operations, a button for its price history,
+and the buttons to buy, sell, link, rename or remove it. The light theme shows the big numbers and the titles in Caladea, a
 font that the app carries (SIL Open Font License 1.1, `assets/fonts/caladea/OFL.txt`).
 
 For what the app is trying to do product-wise, see `PROJECT.md`. For how it's built, see
