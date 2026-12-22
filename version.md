@@ -111,7 +111,8 @@ builds, source archives). Then CI opens a pull request that merges the release b
   against the money invested; where the gain comes from, line by line; the composition as boxes
   that open on a click (account › category › line, or category › line); the performance of each
   month for the portfolio and each account; and one row an account. "Update the values" opens
-  the Portfolio tab.
+  the Portfolio tab. The page reads the online prices of the linked assets when it opens
+  (OnlineHistoryController).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

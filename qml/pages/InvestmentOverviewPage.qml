@@ -52,11 +52,22 @@ Item {
             investedLine.append(t[i], invested[i])
     }
 
-    Component.onCompleted: page.fill()
+    // The online prices of the linked assets (as on the Portfolio tab): read
+    // when the page shows, then the values follow them.
+    OnlineHistoryController {
+        id: onlineHistory
+        onUpdated: controller.reload()
+    }
+
+    Component.onCompleted: {
+        page.fill()
+        onlineHistory.refresh()
+    }
     onVisibleChanged: {
         if (visible) {
             controller.reload()
             page.fill()
+            onlineHistory.refresh()
         }
     }
 
