@@ -71,7 +71,7 @@ One investment account at a time (PEA, CTO…), chosen at the top of the page.
 - **Buy / sell**: date, units with up to 8 decimals, unit price, fees.
 - **Update the values**: one date, and one price for each asset held that has no online prices.
 - In the update form, the user types the unit price or the value of the line. The other field follows.
-- The app keeps every price with its date, so the value has a history. The History tab lists every operation of the account. The user can change or remove each operation there.
+- The app keeps every price with its date, so the value has a history. The History tab lists every operation of the account. The page of a line shows its value, gains, chart, share of the portfolio, price changes, operations and prices. The user can change or remove each operation there.
 - Table of the assets: units, average cost (PRU), latest price and its date, value, unrealized gain (€ and %).
 - Line chart, two series: **value vs money invested** (buys and fees, minus sells). The gap is the real gain.
 - Donut: allocation by asset

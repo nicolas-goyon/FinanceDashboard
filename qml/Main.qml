@@ -125,7 +125,7 @@ ApplicationWindow {
         "importTransactions", "manageCategories",
         "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers",
         // The pages of the Investments sub-menu, and the market explorer.
-        "investmentOverview", "investmentHistory", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
+        "investmentOverview", "investmentHistory", "investmentAsset", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
     ]
     readonly property bool isOverlayView: root.overlayViewIds.indexOf(root.currentViewId) !== -1
 
@@ -149,6 +149,8 @@ ApplicationWindow {
             { id: "investments", label: qsTr("Portfolio") },
             // Every buy, sell and price of an account, to change; the import.
             { id: "investmentHistory", label: qsTr("History") },
+            // The page of one line: opened from a line, not a tab (hidden).
+            { id: "investmentAsset", label: qsTr("Line"), hidden: true },
             { id: "portfolioVsDeposits", label: qsTr("Portfolio vs Deposits (P&L)") },
             { id: "assetAllocation", label: qsTr("Asset Allocation") },
             { id: "monthlyPerformance", label: qsTr("Monthly Performance") },
@@ -198,9 +200,19 @@ ApplicationWindow {
     readonly property var paletteEntries: {
         let list = []
         for (const section of root.sections)
-            for (const view of section.views)
+            for (const view of section.views.filter((v) => !v.hidden))
                 list.push({ id: view.id, label: view.label, section: section.label })
         return list
+    }
+
+    // The page of one investment line (InvestmentAssetPage), and the tab that
+    // opened it (its back arrow returns there).
+    property int investmentAssetId: -1
+    property string investmentAssetReturnViewId: "investments"
+    function openInvestmentAsset(assetId, returnViewId) {
+        root.investmentAssetId = assetId
+        root.investmentAssetReturnViewId = returnViewId
+        root.currentViewId = "investmentAsset"
     }
 
     // Opens a page. "View & Edit Transactions" opened from the tabs, the dock
@@ -325,8 +337,9 @@ ApplicationWindow {
         }
         height: visible ? implicitHeight : 0
         visible: root.currentSection.views.length > 1
-        views: root.currentSection.views
-        currentViewId: root.currentViewId
+        views: root.currentSection.views.filter((v) => !v.hidden)
+        // The page of a line keeps the tab that opened it.
+        currentViewId: root.currentViewId === "investmentAsset" ? root.investmentAssetReturnViewId : root.currentViewId
         onViewSelected: (viewId) => root.openView(viewId)
     }
 
@@ -378,7 +391,7 @@ ApplicationWindow {
             onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
         }
         SavingsPage                   { onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind) }
-        InvestmentsPage               {}
+        InvestmentsPage               { onAssetRequested: (assetId) => root.openInvestmentAsset(assetId, "investments") }
         ProjectsPage                  {}
         DatabaseManagementPage        { prodDatabasePath: root.prodDatabasePath }
         UpdatesPage                   {}
@@ -531,7 +544,22 @@ ApplicationWindow {
         }
         active: root.currentViewId === "investmentHistory"
         visible: active
-        sourceComponent: InvestmentHistoryPage {}
+        sourceComponent: InvestmentHistoryPage {
+            onAssetRequested: (assetId) => root.openInvestmentAsset(assetId, "investmentHistory")
+        }
+    }
+    Loader {
+        anchors {
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
+        }
+        active: root.currentViewId === "investmentAsset"
+        visible: active
+        sourceComponent: InvestmentAssetPage {
+            assetId: root.investmentAssetId
+            onBackRequested: root.openView(root.investmentAssetReturnViewId)
+            onHistoryRequested: root.openView("investmentHistory")
+        }
     }
 
     // ── Overlays — the pages of the Investments sub-menu: Portfolio vs

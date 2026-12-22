@@ -179,6 +179,8 @@ A list of things that are simple to make (a name, and sometimes a colour) has a 
    - A page that stays loaded: add its id to `stackViewIds` and the page to the `StackLayout`
      at the same position. A page loaded when it is shown: add its id to `overlayViewIds`,
      and a `Loader` and a `Component`, as the other overlay pages do.
+   - A page that another page opens, with no tab (the page of an investment line): give its
+     view `hidden: true`. It stays in its section (the dock), but not in the tabs or Ctrl+K.
 7. Add a changelog entry (`python tools/version.py add <Section> "<text>"`).
 
 ## Data rule
@@ -426,6 +428,14 @@ when it closes.
 - The first buy creates the asset (`addInvestmentAsset()`, one SQL transaction). The removal of
   an asset or an account removes its operations.
 - The dividends are not operations: they arrive on another account as a transaction.
+- The page of a line (`InvestmentAssetPage.qml`, `AssetDetailController`) opens from the name
+  of a line on the Portfolio tab ("Details" in its menu too) and from the History tab. It shows
+  the value, the gains, the cost of a unit and the return a year of the line, its value against
+  the money invested with its buys and sells (a `ScatterSeries` for each), its share of the
+  account, of its category and of the portfolio (the investment accounts in its currency), the
+  change of its price, its operations and its last 30 prices. The changes (buy, sell, edit, link,
+  rename, removal) go through `InvestmentsController`, set to the account of the line
+  (`indexOfAccount()`, `indexOfAsset()`). The back arrow returns to the tab that opened it.
 - The History tab (`InvestmentHistoryPage.qml`) lists every operation of the account
   (`InvestmentsController::accountOperations()`). Its form changes one operation
   (`updateOperation()`, `Database::updateAssetOperation()`): a trade stays a trade, a price stays
@@ -884,6 +894,7 @@ reason.
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
 | Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `AssetOnlinePricesTable.h`, `src/controllers/investments/InvestmentsController.h`, `OnlineHistoryController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
+| Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |

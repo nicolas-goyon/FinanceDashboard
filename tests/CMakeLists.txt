@@ -112,6 +112,8 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/TransfersController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetDetailController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetDetailController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.h
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.cpp
 )

@@ -1,0 +1,387 @@
+#include "AssetDetailController.h"
+
+#include "calc/InvestmentCalc.h"
+#include "db/Database.h"
+#include "models/Account.h"
+#include "utils/Formatter.h"
+#include "utils/Money.h"
+
+#include <QDate>
+#include <QDateTime>
+#include <QLocale>
+#include <QVariantMap>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace {
+
+constexpr double kPercent = 100.0;
+constexpr double kValueAxisHeadroom = 1.1; // 10 % above the highest value
+constexpr int kMaxMonths = 240;
+constexpr int kStaleDays = 7;
+constexpr int kWeekDays = 7;
+constexpr int kMonthDays = 31;
+constexpr int kMoneyDecimals = 2;
+
+int toneOf(double value)
+{
+    if (value > 0) {
+        return 1;
+    }
+    return value < 0 ? -1 : 0;
+}
+
+QString percentText(double pct, bool plus = true)
+{
+    if (!std::isfinite(pct)) {
+        return QStringLiteral("—");
+    }
+    return QStringLiteral("%1%2 %").arg(plus && pct >= 0 ? QStringLiteral("+") : QString(),
+                                        QLocale().toString(pct, 'f', 1));
+}
+
+double ratioPercent(qint64 part, qint64 whole)
+{
+    return whole != 0 ? static_cast<double>(part) / static_cast<double>(whole) * kPercent
+                      : std::numeric_limits<double>::quiet_NaN();
+}
+
+// Up to `decimals` decimals, without the zeros at the end (as InvestmentsController).
+QString number(double value, int decimals, int minDecimals = 0)
+{
+    QLocale locale;
+    locale.setNumberOptions(QLocale::OmitGroupSeparator);
+    QString text = locale.toString(value, 'f', decimals);
+    const QChar point = locale.decimalPoint().at(0);
+    const qsizetype dot = text.indexOf(point);
+    if (dot < 0) {
+        return text;
+    }
+    qsizetype end = text.size();
+    while (end > dot + 1 + minDecimals && text.at(end - 1) == QLatin1Char('0')) {
+        --end;
+    }
+    if (end == dot + 1) {
+        --end;
+    }
+    return text.left(end);
+}
+
+double msOf(const QDate& date)
+{
+    return static_cast<double>(date.startOfDay().toMSecsSinceEpoch());
+}
+
+QVariantMap kpi(const QString& label, const QString& value, const QString& sub, int tone)
+{
+    return QVariantMap{{"label", label}, {"value", value}, {"sub", sub}, {"tone", tone}};
+}
+
+} // namespace
+
+AssetDetailController::AssetDetailController(QObject* parent)
+    : QObject(parent)
+{
+}
+
+void AssetDetailController::setAssetId(int assetId)
+{
+    if (assetId == m_assetId) {
+        return;
+    }
+    m_assetId = assetId;
+    reload();
+}
+
+void AssetDetailController::setMonths(int months)
+{
+    months = std::clamp(months, 0, kMaxMonths);
+    if (months == m_months) {
+        return;
+    }
+    m_months = months;
+    compute();
+}
+
+QString AssetDetailController::currencySymbol() const
+{
+    return Fmt::currencySymbol(Fmt::currencyFromCode(m_currency));
+}
+
+QString AssetDetailController::money(qint64 cents, bool plus) const
+{
+    return Fmt::money(Money::fromCents(cents), Fmt::currencyFromCode(m_currency), plus);
+}
+
+void AssetDetailController::reload()
+{
+    m_asset = Data::InvestmentAsset();
+    m_accountName.clear();
+    m_currency.clear();
+    m_accountAssets.clear();
+    m_portfolioAssets.clear();
+
+    struct Loaded {
+        Data::Account account;
+        QVector<Data::InvestmentAsset> assets;
+    };
+    QVector<Loaded> accounts;
+    for (const Data::Account& account : Database::instance().loadAccounts()) {
+        if (!Data::isInvestment(account)) {
+            continue;
+        }
+        Loaded loaded{account, Database::instance().loadInvestmentAssets(account.id)};
+        for (const Data::InvestmentAsset& asset : std::as_const(loaded.assets)) {
+            if (asset.id == m_assetId) {
+                m_asset = asset;
+                m_accountName = account.name;
+                m_currency = account.currency;
+                m_accountAssets = loaded.assets;
+            }
+        }
+        accounts.append(loaded);
+    }
+    // The portfolio: the investment accounts in the currency of the line.
+    for (const Loaded& loaded : std::as_const(accounts)) {
+        if (m_asset.id >= 0
+            && Fmt::currencyFromCode(loaded.account.currency) == Fmt::currencyFromCode(m_currency)) {
+            m_portfolioAssets += loaded.assets;
+        }
+    }
+    compute();
+}
+
+void AssetDetailController::compute()
+{
+    m_kpis.clear();
+    m_timestamps.clear();
+    m_values.clear();
+    m_invested.clear();
+    m_trades.clear();
+    m_weights.clear();
+    m_weightNote.clear();
+    m_pricePerformance.clear();
+    m_operations.clear();
+    m_prices.clear();
+    m_summary.clear();
+    m_lastPriceText.clear();
+    m_stalePrice = false;
+    m_valueMax = 1;
+    m_minTimeMs = 0;
+    m_maxTimeMs = 0;
+    if (m_asset.id < 0) {
+        emit changed();
+        return;
+    }
+
+    const QDate today = QDate::currentDate();
+    const InvestmentCalc::Position now = InvestmentCalc::positionAt(m_asset, today);
+    const QVector<Data::AssetOperation> sorted = InvestmentCalc::sorted(m_asset.operations);
+    QDate firstBuy;
+    for (const Data::AssetOperation& op : sorted) {
+        if (op.kind == Data::AssetOperationKind::Buy) {
+            firstBuy = op.date;
+            break;
+        }
+    }
+    const double units = InvestmentCalc::fromUnits(now.units);
+    const QString unitPrice = Fmt::money(now.unitPrice, Fmt::currencyFromCode(m_currency));
+
+    if (now.priceDate.isValid()) {
+        m_lastPriceText = tr("%1 on %2").arg(unitPrice, Fmt::dateOrDash(now.priceDate));
+        m_stalePrice = now.priceDate.daysTo(today) > kStaleDays;
+    }
+
+    // ── KPIs ──────────────────────────────────────────────────────────────────
+    const QVector<InvestmentCalc::CashFlow> flows = InvestmentCalc::cashFlows({m_asset});
+    const double annual = InvestmentCalc::annualizedReturnPercent(flows, today, now.valueCents);
+    int sells = 0;
+    int buys = 0;
+    qint64 boughtCents = 0;
+    qint64 soldCents = 0;
+    for (const Data::AssetOperation& op : sorted) {
+        const qint64 gross = Money::toCents(op.quantity * op.unitPrice);
+        if (op.kind == Data::AssetOperationKind::Buy) {
+            ++buys;
+            boughtCents += gross + Money::toCents(op.fees);
+        } else if (op.kind == Data::AssetOperationKind::Sell) {
+            ++sells;
+            soldCents += gross - Money::toCents(op.fees);
+        }
+    }
+    m_kpis = {
+        kpi(tr("Value of the line"), money(now.valueCents),
+            now.priceDate.isValid()
+                ? tr("%1 units × %2 · price of %3")
+                      .arg(number(units, InvestmentCalc::kQuantityDecimals), unitPrice, Fmt::dateOrDash(now.priceDate))
+                : tr("no price yet"),
+            0),
+        kpi(tr("Unrealized gain"), now.units > 0 ? money(now.unrealizedCents(), true) : QStringLiteral("—"),
+            now.units > 0 ? percentText(ratioPercent(now.unrealizedCents(), now.costCents)) : tr("no unit held"),
+            now.units > 0 ? toneOf(static_cast<double>(now.unrealizedCents())) : 0),
+        kpi(tr("Cost of a unit"),
+            now.units > 0 ? Fmt::money(now.averageCost(), Fmt::currencyFromCode(m_currency)) : QStringLiteral("—"),
+            tr("%1 in all, with the fees").arg(money(now.costCents)), 0),
+        kpi(tr("Realized gain"), money(now.realizedCents, true), tr("sells: %1").arg(sells),
+            toneOf(static_cast<double>(now.realizedCents))),
+        kpi(tr("Return a year"), percentText(annual, false),
+            std::isfinite(annual) ? tr("since the first buy (%1)").arg(QLocale().toString(firstBuy, QStringLiteral("MMM yyyy")))
+                                  : tr("after 90 days of history"),
+            std::isfinite(annual) ? toneOf(annual) : 0),
+    };
+
+    // ── Chart: one point a week, the buys and the sells ─────────────────────
+    QDate start = m_months > 0 ? today.addMonths(-m_months) : firstBuy;
+    if (!start.isValid() || (firstBuy.isValid() && start < firstBuy)) {
+        start = firstBuy.isValid() ? firstBuy : today;
+    }
+    double highest = 0;
+    auto addPoint = [&](const QDate& date) {
+        const InvestmentCalc::Position at = InvestmentCalc::positionAt(m_asset, date);
+        const double value = Money::fromCents(at.valueCents);
+        const double invested = Money::fromCents(at.investedCents);
+        m_timestamps.append(msOf(date));
+        m_values.append(value);
+        m_invested.append(invested);
+        highest = std::max({highest, value, invested});
+    };
+    for (QDate day = start; day < today; day = day.addDays(kWeekDays)) {
+        addPoint(day);
+    }
+    addPoint(today);
+    m_minTimeMs = msOf(start);
+    m_maxTimeMs = std::max(msOf(today), m_minTimeMs + msOf(QDate(1970, 1, 2)) - msOf(QDate(1970, 1, 1)));
+    m_valueMax = highest > 0 ? highest * kValueAxisHeadroom : 1.0;
+    for (const Data::AssetOperation& op : sorted) {
+        if (op.kind == Data::AssetOperationKind::Price || op.date < start) {
+            continue;
+        }
+        m_trades.append(QVariantMap{
+            {"t", msOf(op.date)},
+            {"value", Money::fromCents(InvestmentCalc::positionAt(m_asset, op.date).valueCents)},
+            {"sell", op.kind == Data::AssetOperationKind::Sell},
+            {"unitsText", number(op.quantity, InvestmentCalc::kQuantityDecimals)},
+        });
+    }
+
+    // ── Weights ─────────────────────────────────────────────────────────────
+    auto addWeight = [&](const QString& label, qint64 whole) {
+        if (whole <= 0) {
+            return;
+        }
+        const double share = static_cast<double>(now.valueCents) / static_cast<double>(whole);
+        m_weights.append(QVariantMap{{"label", label}, {"share", share}, {"shareText", percentText(share * kPercent, false)}});
+    };
+    addWeight(tr("of %1").arg(m_accountName), InvestmentCalc::valueCentsAt(m_accountAssets, today));
+    if (!m_asset.category.isEmpty()) {
+        QVector<Data::InvestmentAsset> sameCategory;
+        for (const Data::InvestmentAsset& asset : std::as_const(m_portfolioAssets)) {
+            if (asset.category == m_asset.category) {
+                sameCategory.append(asset);
+            }
+        }
+        addWeight(tr("of the %1 lines").arg(m_asset.category), InvestmentCalc::valueCentsAt(sameCategory, today));
+    }
+    const qint64 portfolio = InvestmentCalc::valueCentsAt(m_portfolioAssets, today);
+    addWeight(tr("of the portfolio"), portfolio);
+    if (portfolio > 0 && now.valueCents > 0) {
+        bool biggest = true;
+        for (const Data::InvestmentAsset& asset : std::as_const(m_portfolioAssets)) {
+            if (asset.id != m_asset.id && InvestmentCalc::positionAt(asset, today).valueCents > now.valueCents) {
+                biggest = false;
+                break;
+            }
+        }
+        if (biggest && m_portfolioAssets.size() > 1) {
+            m_weightNote = tr("Your biggest line: %1 of the portfolio.")
+                               .arg(percentText(ratioPercent(now.valueCents, portfolio), false));
+        }
+    }
+
+    // ── Change of the price ─────────────────────────────────────────────────
+    auto addChange = [&](const QString& label, const QDate& from) {
+        const InvestmentCalc::Position then = InvestmentCalc::positionAt(m_asset, from);
+        // No price within a month before `from`: the line did not exist yet.
+        if (!then.priceDate.isValid() || then.priceDate.daysTo(from) > kMonthDays || then.unitPrice <= 0
+            || now.unitPrice <= 0) {
+            m_pricePerformance.append(QVariantMap{{"label", label}, {"text", QStringLiteral("—")}, {"tone", 0}});
+            return;
+        }
+        const double pct = (now.unitPrice / then.unitPrice - 1.0) * kPercent;
+        m_pricePerformance.append(QVariantMap{{"label", label}, {"text", percentText(pct)}, {"tone", toneOf(pct)}});
+    };
+    addChange(tr("1 month"), today.addMonths(-1));
+    addChange(tr("3 months"), today.addMonths(-3));
+    addChange(tr("Since January"), QDate(today.year(), 1, 1).addDays(-1));
+    addChange(tr("1 year"), today.addYears(-1));
+    addChange(tr("2 years"), today.addYears(-2));
+    if (firstBuy.isValid()) {
+        addChange(tr("Since the first buy"), firstBuy);
+    }
+
+    // ── Operations, newest first ────────────────────────────────────────────
+    const Fmt::Currency currency = Fmt::currencyFromCode(m_currency);
+    for (auto it = sorted.crbegin(); it != sorted.crend(); ++it) {
+        const Data::AssetOperation& op = *it;
+        if (op.kind == Data::AssetOperationKind::Price) {
+            continue;
+        }
+        const bool sell = op.kind == Data::AssetOperationKind::Sell;
+        const double gross = Money::roundToCents(op.quantity * op.unitPrice);
+        m_operations.append(QVariantMap{
+            {"id", op.id},
+            {"kind", sell ? QStringLiteral("sell") : QStringLiteral("buy")},
+            {"kindText", sell ? tr("Sell") : tr("Buy")},
+            {"dateIso", op.date.toString(Qt::ISODate)},
+            {"dateText", Fmt::dateOrDash(op.date)},
+            {"unitsText", number(op.quantity, InvestmentCalc::kQuantityDecimals)},
+            {"priceText", Fmt::money(op.unitPrice, currency)},
+            {"amountText", Fmt::money(sell ? gross - op.fees : gross + op.fees, currency)},
+            {"unitsField", number(op.quantity, InvestmentCalc::kQuantityDecimals)},
+            {"priceField", number(op.unitPrice, InvestmentCalc::kPriceDecimals)},
+            {"feesField", op.fees > 0 ? number(op.fees, kMoneyDecimals) : QString()},
+        });
+    }
+
+    // ── Prices: online and typed, newest first ──────────────────────────────
+    struct PriceRow {
+        QDate date;
+        double price;
+        bool online;
+    };
+    QVector<PriceRow> rows;
+    for (const Data::DatedPrice& price : m_asset.onlinePrices) {
+        rows.append({price.date, price.price, true});
+    }
+    for (const Data::AssetOperation& op : sorted) {
+        if (op.kind == Data::AssetOperationKind::Price) {
+            rows.append({op.date, op.unitPrice, false});
+        }
+    }
+    std::sort(rows.begin(), rows.end(), [](const PriceRow& a, const PriceRow& b) {
+        return a.date != b.date ? a.date > b.date : a.online && !b.online;
+    });
+    for (qsizetype i = 0; i < rows.size() && i < kMaxPriceRows; ++i) {
+        const PriceRow& row = rows.at(i);
+        const double held = InvestmentCalc::fromUnits(InvestmentCalc::positionAt(m_asset, row.date).units);
+        m_prices.append(QVariantMap{
+            {"dateText", Fmt::dateOrDash(row.date)},
+            {"online", row.online},
+            {"priceText", Fmt::money(row.price, currency)},
+            {"valueText", Fmt::money(Money::roundToCents(held * row.price), currency)},
+        });
+    }
+
+    // ── Summary ─────────────────────────────────────────────────────────────
+    const qint64 totalGain = now.valueCents - now.investedCents;
+    m_summary = {
+        QVariantMap{{"label", tr("Units held")}, {"value", number(units, InvestmentCalc::kQuantityDecimals)}, {"tone", 0}},
+        QVariantMap{{"label", tr("Buys")}, {"value", QStringLiteral("%1 · %2").arg(buys).arg(money(boughtCents))}, {"tone", 0}},
+        QVariantMap{{"label", tr("Sells")}, {"value", QStringLiteral("%1 · %2").arg(sells).arg(money(soldCents))}, {"tone", 0}},
+        QVariantMap{{"label", tr("Net money invested")}, {"value", money(now.investedCents)}, {"tone", 0}},
+        QVariantMap{{"label", tr("Total gain")}, {"value", money(totalGain, true)}, {"tone", toneOf(static_cast<double>(totalGain))}},
+    };
+    emit changed();
+}
