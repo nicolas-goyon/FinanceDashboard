@@ -36,7 +36,11 @@ class InvestmentsController : public QObject
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
     // [{ label, value, sub, tone }] — tone: 1 gain, -1 loss, 0 neutral
     Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
-    // [{ id, name, unitsText, averageCostText, priceText, priceDateText,
+    // The code of the currency of the account ("EUR"), to compare with the
+    // currency of an online price.
+    Q_PROPERTY(QString currencyCode READ currencyCode NOTIFY changed)
+    // [{ id, name, category, marketSymbol, marketName, marketCurrency (the
+    //    online link, or empty), unitsText, averageCostText, priceText, priceDateText,
     //    valueText, gainText, gainPctText, tone }]
     Q_PROPERTY(QVariantList assets READ assets NOTIFY changed)
     // [{ label, value }] — the assets with a value, for the allocation donut
@@ -64,6 +68,7 @@ public:
     void setCurrentIndex(int index);
     [[nodiscard]] bool hasAssets() const { return !m_assets.isEmpty(); }
     [[nodiscard]] QString currencySymbol() const { return m_currencySymbol; }
+    [[nodiscard]] QString currencyCode() const { return m_currencyCode; }
     [[nodiscard]] QVariantList kpis() const { return m_kpis; }
     [[nodiscard]] QVariantList assets() const { return m_assetRows; }
     [[nodiscard]] QVariantList allocation() const { return m_allocation; }
@@ -100,13 +105,16 @@ public:
     Q_INVOKABLE bool removeAsset(int assetIndex);
 
     // The price update form: one row for each asset that has units,
-    // [{ assetIndex, name, unitsText, priceText }] (the latest price).
+    // [{ assetIndex, name, unitsText, priceText, marketSymbol,
+    //    marketCurrency }] (the latest price; the online link, or empty).
     Q_INVOKABLE [[nodiscard]] QVariantList priceRows() const;
     // The other field of a row of the form: the value of the line for a unit
     // price, or the unit price for a value of the line. Empty when the text
     // is not a number.
     Q_INVOKABLE [[nodiscard]] QString valueForPrice(int assetIndex, const QString& unitPrice) const;
     Q_INVOKABLE [[nodiscard]] QString priceForValue(int assetIndex, const QString& value) const;
+    // An online price as the text of a price field.
+    Q_INVOKABLE [[nodiscard]] QString priceFieldText(double price) const;
     // Saves the prices of one date. `prices`: [{ assetIndex, price }], the
     // price as text; a row with an empty price is left out.
     Q_INVOKABLE bool setPrices(const QString& dateIso, const QVariantList& prices);
@@ -158,6 +166,7 @@ private:
     int m_currentIndex = -1;
     QVector<Data::InvestmentAsset> m_assets;
     QString m_currencySymbol;
+    QString m_currencyCode;
     QString m_error;
     QString m_importResult;
 

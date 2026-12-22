@@ -514,6 +514,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 11: ok = migrateTo11(); break;
         case 12: ok = migrateTo12(); break;
         case 13: ok = migrateTo13(); break;
+        case 14: ok = migrateTo14(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -783,6 +784,26 @@ bool Database::migrateTo13()
     if (!columnsOf(QStringLiteral("investment_assets")).contains(QLatin1String("category"))) {
         QSqlQuery alter(m_db);
         if (!alter.exec(QStringLiteral("ALTER TABLE investment_assets ADD COLUMN category TEXT NOT NULL DEFAULT '';"))) {
+            m_lastError = sqlText(alter.lastError());
+            return false;
+        }
+    }
+    return true;
+}
+
+// Version 14 — the link of an investment asset to an asset of the market data
+// source (maintainer request of 2026-12-22): its code, its name and its
+// currency. The assets of before have no link.
+bool Database::migrateTo14()
+{
+    const QStringList existing = columnsOf(QStringLiteral("investment_assets"));
+    for (const QString& column : {QStringLiteral("market_symbol"), QStringLiteral("market_name"),
+                                  QStringLiteral("market_currency")}) {
+        if (existing.contains(column)) {
+            continue;
+        }
+        QSqlQuery alter(m_db);
+        if (!alter.exec(QStringLiteral("ALTER TABLE investment_assets ADD COLUMN %1 TEXT NOT NULL DEFAULT '';").arg(column))) {
             m_lastError = sqlText(alter.lastError());
             return false;
         }
@@ -2126,6 +2147,16 @@ bool Database::setInvestmentAssetCategory(int assetId, const QString& category)
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
     if (!m_investmentAssetsTable.setCategory(assetId, category)) {
         m_lastError = QCoreApplication::translate("Database", "Could not change the category of the asset.");
+        return false;
+    }
+    return true;
+}
+
+bool Database::setInvestmentAssetMarketLink(int assetId, const Data::MarketLink& link)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    if (!m_investmentAssetsTable.setMarketLink(assetId, link)) {
+        m_lastError = QCoreApplication::translate("Database", "Could not change the online link of the asset.");
         return false;
     }
     return true;

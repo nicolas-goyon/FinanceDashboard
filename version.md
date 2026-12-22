@@ -84,6 +84,16 @@ builds, source archives). Then CI opens a pull request that merges the release b
   Network rule, § Market data); the answers stay 10 minutes in memory. New src/market/
   (YahooFinance, MarketDataProvider, YahooFinanceProvider, MarketStats, Watchlist) and
   market_test.
+- Link an asset of an investment account to an online asset (Investments page → **Link**):
+  search it by name, code or ISIN on Yahoo Finance, pick a result, check its last price and its
+  currency, then link. The code of the linked asset shows under the name of yours. The same
+  window changes or removes the link and opens the page of the asset on Yahoo Finance. "Update
+  the values" then has the button "Fill in the online prices", which writes the last price of
+  each linked asset in its field: check them, then save. A price in another currency than the
+  account is not filled in (no conversion). The link changes nothing else on the asset, and
+  Yahoo gets only the text of the search and the codes (schema step 14, columns market_symbol,
+  market_name and market_currency of investment_assets; AssetLinkController, AssetLinkDialog,
+  asset_link_test).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

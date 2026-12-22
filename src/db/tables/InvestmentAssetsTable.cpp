@@ -88,6 +88,26 @@ bool InvestmentAssetsTable::setCategory(int assetId, const QString& category)
     return success;
 }
 
+bool InvestmentAssetsTable::setMarketLink(int assetId, const Data::MarketLink& link)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral(
+            "UPDATE investment_assets SET market_symbol = ?, market_name = ?, market_currency = ? WHERE id = ?;"))) {
+        Sql::logPrepareError(query, "[InvestmentAssetsTable] setMarketLink");
+        return false;
+    }
+    const Data::MarketLink saved = link.isSet() ? link : Data::MarketLink{};
+    query.addBindValue(Sql::text(saved.symbol));
+    query.addBindValue(Sql::text(saved.name));
+    query.addBindValue(Sql::text(saved.currency));
+    query.addBindValue(assetId);
+    const bool success = query.exec() && query.numRowsAffected() == 1;
+    if (!success) {
+        qWarning() << "[InvestmentAssetsTable] setMarketLink error:" << query.lastError().text();
+    }
+    return success;
+}
+
 bool InvestmentAssetsTable::renameCategory(const QString& oldName, const QString& newName)
 {
     QSqlQuery query(db());
@@ -154,7 +174,8 @@ QVector<Data::InvestmentAsset> InvestmentAssetsTable::allForAccount(int accountI
     QVector<Data::InvestmentAsset> result;
     QSqlQuery query(db());
     if (!query.prepare(QStringLiteral(
-            "SELECT id, account_id, name, category FROM investment_assets WHERE account_id = ? ORDER BY id ASC;"))) {
+            "SELECT id, account_id, name, category, market_symbol, market_name, market_currency"
+            " FROM investment_assets WHERE account_id = ? ORDER BY id ASC;"))) {
         Sql::logPrepareError(query, "[InvestmentAssetsTable] allForAccount");
         return result;
     }
@@ -169,6 +190,9 @@ QVector<Data::InvestmentAsset> InvestmentAssetsTable::allForAccount(int accountI
         asset.accountId = query.value(1).toInt();
         asset.name = query.value(2).toString();
         asset.category = query.value(3).toString();
+        asset.market.symbol = query.value(4).toString();
+        asset.market.name = query.value(5).toString();
+        asset.market.currency = query.value(6).toString();
         result.append(asset);
     }
     return result;

@@ -75,7 +75,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 13;
+    static constexpr int kSchemaVersion = 14;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -278,6 +278,9 @@ public:
                             const QString& category = {});
     bool renameInvestmentAsset(int assetId, const QString& name);
     bool setInvestmentAssetCategory(int assetId, const QString& category);
+    // Links an asset to an asset of the market data source, or removes its
+    // link (an empty symbol). The operations of the asset do not change.
+    bool setInvestmentAssetMarketLink(int assetId, const Data::MarketLink& link);
 
     // ── Asset categories (schema step 13) ─────────────────────────────────────
     // The assets store the name as text: a rename changes the assets of that
@@ -435,6 +438,7 @@ private:
     bool migrateTo11();                    // investment_assets and asset_operations
     bool migrateTo12();                    // accounts.kind: the fixed kind of each account
     bool migrateTo13();                    // asset_categories, investment_assets.category
+    bool migrateTo14();                    // asset_categories, investment_assets.category
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
