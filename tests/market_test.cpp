@@ -126,6 +126,36 @@ private slots:
         QVERIFY(!error.isEmpty());
     }
 
+    void brokerCodes()
+    {
+        const auto searched = [](const char* text) { return YahooFinance::searchText(QString::fromUtf8(text)); };
+        QCOMPARE(searched("AM-FP"), QStringLiteral("AM.PA"));
+        QCOMPARE(searched(" asml:na "), QStringLiteral("ASML.AS"));
+        QCOMPARE(searched("AAPL-US"), QStringLiteral("AAPL"));
+        // Codes of Yahoo, names and ISINs stay.
+        for (const char* text : {"BTC-USD", "BRK-B", "ORA.PA", "ORA", "Saint-Gobain", "FR0000133308"}) {
+            QCOMPARE(searched(text), QString::fromUtf8(text));
+        }
+
+        QCOMPARE(YahooFinance::parisSymbol(QStringLiteral(" ora ")), QStringLiteral("ORA.PA"));
+        for (const char* text : {"", "AM-FP", "ORA.PA", "msci world", "FR0000133308"}) {
+            QVERIFY(YahooFinance::parisSymbol(QString::fromUtf8(text)).isEmpty());
+        }
+
+        const auto quote = [](const char* symbol) {
+            Market::Quote result;
+            result.symbol = QString::fromUtf8(symbol);
+            return result;
+        };
+        const QString paris = QStringLiteral("ORA.PA");
+        QVector<Market::Quote> quotes{quote("ORA"), quote("ORA.PA")};
+        YahooFinance::putFirst(quotes, {quote("X"), quote("ORA.PA")}, paris);
+        QCOMPARE(quotes.size(), 2); // no double
+        QCOMPARE(quotes.first().symbol, paris);
+        YahooFinance::putFirst(quotes, {quote("X")}, QStringLiteral("Y.PA"));
+        QCOMPARE(quotes.size(), 2);
+    }
+
     void parseScreener()
     {
         QVector<Market::Quote> quotes;
@@ -207,7 +237,7 @@ private slots:
         QString error;
         QVERIFY(YahooFinance::parseDayPrice(json, QDate(2026, 12, 11), price, error));
         QCOMPARE(price.date, QDate(2026, 12, 11));
-        QCOMPARE(price.price, 687.8300170898438);
+        QCOMPARE(price.price, 687.83); // 687.8300170898438 in the answer
         QCOMPARE(price.currency, QStringLiteral("EUR"));
         QVERIFY(YahooFinance::parseDayPrice(json, QDate(2026, 12, 13), price, error)); // a Sunday
         QCOMPARE(price.date, QDate(2026, 12, 11));

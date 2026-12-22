@@ -479,6 +479,10 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   more pages on request), and three lists of the app (European ETFs, large European stocks,
   world indices) in `YahooFinance::knownSymbols()`, whose prices come from spark. The codes and
   the names of these lists come from Yahoo on 2026-12-16.
+- A search of Yahoo gives seven results at most, and often puts the US markets first. Thus "AI"
+  does not give Air Liquide. For a short code with no market, the app also searches the code of
+  Paris (`AI.PA`) and puts it first (`YahooFinance::parisSymbol()`). The app changes the code of a
+  broker into the code of Yahoo: "AM-FP" becomes `AM.PA` (`YahooFinance::searchText()`).
 - The filters and the order apply to the rows already read, with no new call. A row that has
   no value for a number filter does not pass that filter.
 - The watchlist (the "Followed" list, the star on an asset) is in QSettings

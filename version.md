@@ -73,9 +73,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Investments → Explore the markets: stocks, ETFs, funds, indices and cryptocurrencies of Yahoo
   Finance. Lists by kind (European ETFs, large European stocks, world indices, and the Yahoo
   lists: most active, day gainers and losers, top funds, all cryptocurrencies…), a search on
-  every market, the assets that you follow (★, kept in the settings of the computer), filters
-  on the rows read (name or code, market, currency, change of the day, price range, market
-  capitalization and P/E for stocks, fees and assets for ETFs and funds) and an order by
+  every market (a short code such as ORA gives the asset of Paris first, and a broker code such
+  as AM-FP finds AM.PA), the assets that you follow (★, kept in the settings of the computer),
+  filters on the rows read (name or code, market, currency, change of the day, price range,
+  market capitalization and P/E for stocks, fees and assets for ETFs and funds) and an order by
   column. The page of an asset: its price history for 1 month to the maximum, as a price or as
   a change in %, the change over the range, the highest and lowest close, the largest fall, the
   volatility, the 52-week range and the table of the prices. Each list, kind, search and asset

@@ -1,14 +1,18 @@
 #include "market/YahooFinance.h"
 
 #include <QDateTime>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QJsonValue>
+#include <QRegularExpression>
 #include <QTime>
 #include <QTimeZone>
 #include <QUrlQuery>
+
+#include <algorithm>
 
 namespace YahooFinance {
 
@@ -61,6 +65,14 @@ QUrl apiUrl(const QString& path, const QUrlQuery& query)
     QUrl url(kApiHost + path);
     url.setQuery(query);
     return url;
+}
+
+// Yahoo gives the prices as 32-bit numbers: 184.84 comes as 184.8399963. Such a
+// number has 7 correct digits.
+double withoutNoise(double price)
+{
+    constexpr int kDigits = 7;
+    return QString::number(price, 'g', kDigits).toDouble();
 }
 
 KnownSymbol known(const char* symbol, const char* name, const char* currency, const char* exchange)
@@ -199,6 +211,33 @@ QUrl searchUrl(const QString& text, int count)
     return apiUrl(QStringLiteral("/v1/finance/search"), query);
 }
 
+QString searchText(const QString& text)
+{
+    // The two letters of a market in the codes of the brokers and of the data
+    // terminals, and the end of the codes of Yahoo for this market.
+    static const QHash<QString, QString> kSuffixes = {
+        {QStringLiteral("FP"), QStringLiteral(".PA")}, {QStringLiteral("NA"), QStringLiteral(".AS")},
+        {QStringLiteral("BB"), QStringLiteral(".BR")}, {QStringLiteral("GY"), QStringLiteral(".DE")},
+        {QStringLiteral("GR"), QStringLiteral(".DE")}, {QStringLiteral("IM"), QStringLiteral(".MI")},
+        {QStringLiteral("SM"), QStringLiteral(".MC")}, {QStringLiteral("PL"), QStringLiteral(".LS")},
+        {QStringLiteral("SW"), QStringLiteral(".SW")}, {QStringLiteral("SE"), QStringLiteral(".SW")},
+        {QStringLiteral("LN"), QStringLiteral(".L")},  {QStringLiteral("US"), QString()},
+    };
+    static const QRegularExpression kCode(QStringLiteral("^([A-Z0-9]{1,6})[-:]([A-Z]{2})$"));
+    const QRegularExpressionMatch match = kCode.match(text.trimmed().toUpper());
+    if (!match.hasMatch() || !kSuffixes.contains(match.captured(2))) {
+        return text.trimmed();
+    }
+    return match.captured(1) + kSuffixes.value(match.captured(2));
+}
+
+QString parisSymbol(const QString& text)
+{
+    static const QRegularExpression kCode(QStringLiteral("^[A-Z0-9]{1,5}$"));
+    const QString code = text.trimmed().toUpper();
+    return kCode.match(code).hasMatch() ? code + QStringLiteral(".PA") : QString();
+}
+
 QUrl screenerUrl(const QString& screenerId, int start, int count)
 {
     QUrlQuery query;
@@ -305,7 +344,7 @@ QUrl searchPageUrl(const QString& text)
     QUrl url(kSiteHost);
     url.setPath(QStringLiteral("/lookup/"));
     QUrlQuery query;
-    query.addQueryItem(QStringLiteral("s"), text.trimmed());
+    query.addQueryItem(QStringLiteral("s"), searchText(text));
     url.setQuery(query);
     return url;
 }
@@ -362,6 +401,18 @@ bool parseSearch(const QByteArray& json, QVector<Market::Quote>& quotes, QString
         quotes.append(quote);
     }
     return true;
+}
+
+void putFirst(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& found, const QString& symbol)
+{
+    const auto isSymbol = [&symbol](const Market::Quote& quote) { return quote.symbol == symbol; };
+    const auto it = std::find_if(found.cbegin(), found.cend(), isSymbol);
+    if (it == found.cend()) {
+        return;
+    }
+    const Market::Quote quote = *it;
+    quotes.removeIf(isSymbol);
+    quotes.prepend(quote);
 }
 
 bool parseScreener(const QByteArray& json, QVector<Market::Quote>& quotes, int& total, QString& error)
@@ -523,7 +574,7 @@ bool parseDayPrice(const QByteArray& json, const QDate& date, Market::DayPrice& 
         const QDate day = dayOf(history.times.at(i) / kMsPerSecond);
         if (day <= date && (!price.date.isValid() || day >= price.date)) {
             price.date = day;
-            price.price = history.closes.at(i);
+            price.price = withoutNoise(history.closes.at(i));
         }
     }
     // The close of today can be missing (null) while the market is open.
@@ -533,7 +584,7 @@ bool parseDayPrice(const QByteArray& json, const QDate& date, Market::DayPrice& 
         const QDate day = dayOf(nowTime);
         if (day <= date && day >= date.addDays(-kDayPriceSpan) && (!price.date.isValid() || day >= price.date)) {
             price.date = day;
-            price.price = now;
+            price.price = withoutNoise(now);
         }
     }
     if (!price.date.isValid()) {

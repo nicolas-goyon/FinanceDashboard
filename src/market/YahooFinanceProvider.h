@@ -68,6 +68,10 @@ private:
     void addPricesThenEmit(int requestId, QVector<Market::Quote> quotes, int total, bool keepWithoutPrices,
                            qsizetype from = 0);
 
+    // Puts the asset of Paris with the code `parisSymbol` first in the results
+    // of a search, then addPricesThenEmit(). A failure still gives `quotes`.
+    void addParisThenEmit(int requestId, const QVector<Market::Quote>& quotes, const QString& parisSymbol);
+
     struct CacheEntry {
         QDateTime time;
         QByteArray body;
