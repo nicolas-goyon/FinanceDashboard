@@ -39,6 +39,18 @@ Item {
         onUpdated: positions.reload()
     }
 
+    // A new or changed account (the "＋ … account" buttons): read the data again,
+    // so that the new account shows at once.
+    Connections {
+        target: AccountController
+        function onAccountsChanged() {
+            if (page.visible) {
+                controller.reload()
+                positions.reload()
+            }
+        }
+    }
+
     // The page stays loaded in the StackLayout: read the data again each time
     // it is shown.
     onVisibleChanged: {

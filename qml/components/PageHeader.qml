@@ -67,7 +67,7 @@ GridLayout {
                 color: Theme.blue
             }
             HoverHandler { id: backHover }
-            TapHandler { onTapped: root.backClicked() }
+            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.backClicked() }
         }
 
         Text {

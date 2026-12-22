@@ -77,7 +77,7 @@ Flickable {
                     }
                 }
                 HoverHandler { id: tabHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: root.viewSelected(tab.modelData.id) }
+                TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.viewSelected(tab.modelData.id) }
             }
         }
     }

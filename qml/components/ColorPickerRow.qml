@@ -40,6 +40,7 @@ RowLayout {
         border.width: 2
         border.color: Theme.surface1
         TapHandler {
+            gesturePolicy: TapHandler.ReleaseWithinBounds
             onTapped: { colorDialog.selectedColor = root.selectedColor; colorDialog.open() }
         }
     }
@@ -50,6 +51,7 @@ RowLayout {
         Text { anchors.centerIn: parent; text: qsTr("Choose color…"); font.pixelSize: 14; color: Theme.text }
         HoverHandler { id: swatchHover }
         TapHandler {
+            gesturePolicy: TapHandler.ReleaseWithinBounds
             onTapped: { colorDialog.selectedColor = root.selectedColor; colorDialog.open() }
         }
     }

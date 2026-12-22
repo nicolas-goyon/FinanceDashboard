@@ -97,6 +97,7 @@ RowLayout {
 
         HoverHandler { id: buttonHover; cursorShape: Qt.PointingHandCursor }
         TapHandler {
+            gesturePolicy: TapHandler.ReleaseWithinBounds
             onTapped: picker.visible ? picker.close() : picker.open()
         }
     }

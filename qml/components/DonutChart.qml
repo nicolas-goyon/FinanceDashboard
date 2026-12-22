@@ -199,7 +199,7 @@ Item {
                     color: selected || rowHover.hovered ? Theme.surfaceHover : "transparent"
 
                     HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: root.select(row.entry.slice) }
+                    TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.select(row.entry.slice) }
 
                     Rectangle {
                         id: swatch
