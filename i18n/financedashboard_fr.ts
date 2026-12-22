@@ -4664,6 +4664,13 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
+        <name>RowActionsMenu</name>
+        <message>
+            <source>Actions</source>
+            <translation>Actions</translation>
+        </message>
+    </context>
+    <context>
         <name>SavingsController</name>
         <message>
             <source>Total Savings</source>

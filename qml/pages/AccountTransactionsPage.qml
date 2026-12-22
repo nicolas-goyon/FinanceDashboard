@@ -96,7 +96,7 @@ Item {
                 // AccountHistoryPage.qml's picker — see selectedAccountIndex's
                 // doc comment above for why plain ComboBox + onActivated is
                 // safe here.
-                ComboBox {
+                SelectBox {
                     id: accountPicker
                     width: 240
                     model: AccountController.accounts
@@ -319,9 +319,10 @@ Item {
 
         background: Rectangle {
             color: Theme.elevatedBg
-            border.color: Theme.surface1
-            radius: 8
+            border.color: Theme.surface0
+            radius: Theme.radiusDialog
         }
+        Overlay.modal: Rectangle { color: Theme.scrim }
 
         contentItem: ColumnLayout {
             spacing: 10

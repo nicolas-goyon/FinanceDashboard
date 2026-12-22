@@ -320,14 +320,19 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ColorComboBox.qml
         qml/components/AddOptionPopup.qml
         qml/components/AddOptionComboBox.qml
+        qml/components/SelectBox.qml
+        qml/components/Chevron.qml
         qml/components/NewOptionDialog.qml
         qml/components/PageHeader.qml
         qml/components/PillButton.qml
         qml/components/GhostButton.qml
+        qml/components/MenuAction.qml
+        qml/components/RowActionsMenu.qml
         qml/components/StatusBadge.qml
         qml/components/AccountKindBadge.qml
         qml/components/AccountFormDialog.qml
         qml/components/DateAxisLabel.qml
+        qml/components/MoneyAxisLabel.qml
         qml/components/TableScrollView.qml
         qml/components/ColumnHeaderCell.qml
         qml/components/FormRow.qml

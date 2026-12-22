@@ -23,6 +23,19 @@ Item {
         confirmText: "Rétablir les valeurs par défaut"
     }
 
+    // A page wider than the window, as a wide table makes it.
+    Item {
+        id: widePage
+        width: 1200
+        height: 300
+        ConfirmDialog {
+            id: wideConfirm
+            preferredWidth: 480
+            dialogTitle: "Supprimer ?"
+            message: "Un dialogue déclaré dans une page plus large que la fenêtre."
+        }
+    }
+
     FormDialog {
         id: form
         preferredWidth: 440
@@ -119,15 +132,19 @@ Item {
 
         // A page wider than the window (a wide table) does not move the
         // dialog: it is centred on the window.
+        // The dialog is declared in a page of 1200 px (widePage), in a window
+        // of 400 px. (Before the fade-in of the dialogs, this test made the
+        // whole test item 1200 px wide; the window then followed it while the
+        // dialog opened.)
         function test_dialogIsCentredOnTheWindow() {
-            root.width = 1200
-            confirm.open()
-            tryVerify(() => confirm.opened, 2000)
+            wideConfirm.open()
+            tryVerify(() => wideConfirm.opened, 2000)
             const win = root.Window.window
-            compare(confirm.width, win.width - 48)
-            const p = confirm.background.mapToItem(null, 0, 0)
+            compare(wideConfirm.width, win.width - 48)
+            const p = wideConfirm.background.mapToItem(null, 0, 0)
             verify(Math.abs(p.x - 24) <= 1, "x = " + p.x)
-            root.width = 400
+            wideConfirm.close()
+            tryVerify(() => !wideConfirm.visible, 2000)
         }
     }
 }

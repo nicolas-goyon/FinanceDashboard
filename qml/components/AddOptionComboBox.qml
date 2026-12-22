@@ -11,7 +11,7 @@ import QtQuick.Controls
 // colour. Keep a plain ComboBox for a fixed list (currency, language, update
 // channel, import template, month) and for a list that selects an existing
 // item to show or change (the account selectors of the pages).
-ComboBox {
+SelectBox {
     id: control
 
     // Text of the last row, for example qsTr("＋ New type…").

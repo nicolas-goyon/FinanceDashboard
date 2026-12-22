@@ -51,7 +51,7 @@ Item {
                             color: Theme.overlay0
                         }
 
-                        ComboBox {
+                        SelectBox {
                             id: languageBox
                             Layout.preferredWidth: 220
                             model: Language.choices
@@ -101,7 +101,7 @@ Item {
                             color: Theme.overlay0
                         }
 
-                        ComboBox {
+                        SelectBox {
                             id: themeBox
                             Layout.preferredWidth: 220
                             model: Appearance.choices

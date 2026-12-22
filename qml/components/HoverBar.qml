@@ -25,6 +25,8 @@ Rectangle {
 
     readonly property color fillColor: colorBySign ? (barValue < 0 ? Theme.red : Theme.green) : barColor
 
+    // v0.3.3 redesign: rounded bars, as in the finance apps.
+    radius: Math.min(4, width / 2)
     color: hh.hovered ? Qt.lighter(fillColor, 1.2) : fillColor
     // The fill colour, not barBorderColor: without a borderColors list on the
     // series, that is the outline colour of the theme on every bar (#71).
@@ -48,9 +50,9 @@ Rectangle {
         rightPadding: 8
 
         background: Rectangle {
-            radius: 4
+            radius: Theme.radiusControl
             color: Theme.elevatedBg
-            border.color: Theme.surface1
+            border.color: Theme.surface0
         }
 
         contentItem: Column {

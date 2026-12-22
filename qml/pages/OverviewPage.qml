@@ -259,6 +259,7 @@ Item {
                                 min: controller.minTotal
                                 max: controller.maxTotal
                                 labelFormat: "%.0f"
+                                labelDelegate: Component { MoneyAxisLabel {} }
                             }
 
                             AreaSeries {
@@ -392,6 +393,7 @@ Item {
                             min: controller.netChangeMin
                             max: controller.netChangeMax
                             labelFormat: "%.0f"
+                            labelDelegate: Component { MoneyAxisLabel {} }
                         }
 
                         BarSeries {

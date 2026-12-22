@@ -112,14 +112,23 @@ Item {
                         min: 0
                         max: analysis.valueMax
                         labelFormat: "%.0f"
+                        labelDelegate: Component { MoneyAxisLabel {} }
                     }
 
+                    // A soft fill under the value line, as in the finance apps (v0.3.3
+                    // redesign). Drawn first, so the lines and their points stay above it.
+                    AreaSeries {
+                        color: Theme.blueArea
+                        borderColor: Theme.blue
+                        borderWidth: 0
+                        upperSeries: valueLine
+                    }
                     // Filled by page.fill().
                     LineSeries {
                         id: valueLine
                         name: qsTr("Value")
                         color: Theme.blue
-                        width: 2
+                        width: 2.5
                         pointDelegate: Component {
                             HoverPoint { seriesName: qsTr("Value"); suffix: " " + analysis.currencySymbol }
                         }
@@ -160,6 +169,7 @@ Item {
                         min: analysis.gainMin
                         max: analysis.gainMax
                         labelFormat: "%.0f"
+                        labelDelegate: Component { MoneyAxisLabel {} }
                     }
 
                     LineSeries {

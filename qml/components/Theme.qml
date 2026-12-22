@@ -102,6 +102,15 @@ QtObject {
     readonly property bool flatCards: !dark
     readonly property int cardRadius: dark ? 16 : 0
     readonly property color sectionRule: dark ? surface0 : text
+    // The controls (SelectBox, text fields, menus, dialogs): softer corners
+    // in the dark theme, near-square ones on the paper of the light theme.
+    readonly property int radiusControl: dark ? 8 : 4    // buttons, fields, lists, menus
+    readonly property int radiusDialog: dark ? 16 : 6    // dialogs, the calendar of a date
+    readonly property int controlHeight: 36              // a field or a list in a form
+    // The veil on the window behind a modal dialog.
+    readonly property color scrim: dark ? "#a6000000" : "#591f1d1a"
+    // The fill of a neutral control of the Basic style (window palette `button`).
+    readonly property color neutralBg: dark ? "#1f2029" : "#f6f1e8"
     // The serif family of the system (Fonts.serif), set by Main.qml like
     // `dark`. The big numbers and the titles use it in the light theme.
     property string serifFamily: ""

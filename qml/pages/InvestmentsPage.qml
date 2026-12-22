@@ -107,7 +107,7 @@ Item {
             PageHeader {
                 title: qsTr("Investments")
 
-                ComboBox {
+                SelectBox {
                     visible: controller.accountNames.length > 0
                     width: 220
                     model: controller.accountNames
@@ -267,9 +267,9 @@ Item {
                         ColumnLayout {
                             id: assetTable
                             // The minimum widths of the columns (140 + 110 + 90 + 110 + 110
-                            // + 110 + 200 = 870), 6 spacings of 10 and the 10 + 10 margins of
+                            // + 110 + 32 = 702), 6 spacings of 10 and the 10 + 10 margins of
                             // a row. Keep it equal to the widths below.
-                            readonly property real columnsWidth: 870 + 6 * 10 + 20
+                            readonly property real columnsWidth: 702 + 6 * 10 + 20
                             // Delayed: see txTable in AccountTransactionsPage.qml.
                             Binding on width { value: Math.max(assetScroll.availableWidth, assetTable.columnsWidth); delayed: true }
                             spacing: 0
@@ -281,16 +281,17 @@ Item {
                                 Layout.rightMargin: 10
                                 Layout.bottomMargin: 6
                                 spacing: 10
-                                // The Asset column and the buttons share the free width
-                                // the same way in the header and in each row: same
-                                // minimum and preferred widths on both sides.
+                                // The Asset column takes the free width, in the header and
+                                // in each row: same minimum and preferred widths on both
+                                // sides. The last column is the "⋯" menu (32 px).
                                 Text { Layout.fillWidth: true; Layout.minimumWidth: 140; Layout.preferredWidth: 220; text: qsTr("Asset"); font.pixelSize: 13; color: Theme.overlay0 }
                                 Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Units"); font.pixelSize: 13; color: Theme.overlay0 }
                                 Text { Layout.preferredWidth: 90; horizontalAlignment: Text.AlignRight; text: qsTr("Avg. cost"); font.pixelSize: 13; color: Theme.overlay0 }
                                 Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Price"); font.pixelSize: 13; color: Theme.overlay0 }
                                 Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Value"); font.pixelSize: 13; color: Theme.overlay0 }
                                 Text { Layout.preferredWidth: 110; horizontalAlignment: Text.AlignRight; text: qsTr("Unrealized"); font.pixelSize: 13; color: Theme.overlay0 }
-                                Item { Layout.fillWidth: true; Layout.minimumWidth: 200; Layout.preferredWidth: 360 }
+                                // The "⋯" menu of each row.
+                                Item { Layout.preferredWidth: 32 }
                             }
 
                             Repeater {
@@ -304,10 +305,19 @@ Item {
 
                                     Rectangle {
                                         Layout.fillWidth: true
-                                        // 48 px, higher when the buttons wrap.
-                                        Layout.preferredHeight: Math.max(48, assetRowLayout.implicitHeight + 8)
-                                        color: assetRow.index % 2 === 0 ? "transparent" : Theme.mantle
-                                        radius: 4
+                                        Layout.preferredHeight: Math.max(52, assetRowLayout.implicitHeight + 8)
+                                        color: assetHover.hovered ? Theme.surfaceHover : "transparent"
+                                        radius: Theme.radiusControl
+
+                                        HoverHandler { id: assetHover }
+                                        // A thin line between two rows (v0.3.3 redesign),
+                                        // instead of a grey band on every other row.
+                                        Rectangle {
+                                            visible: assetRow.index > 0
+                                            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 10; rightMargin: 10 }
+                                            height: 1
+                                            color: Theme.surface0
+                                        }
 
                                         RowLayout {
                                             id: assetRowLayout
@@ -397,40 +407,35 @@ Item {
                                                     color: page.toneColor(assetRow.modelData.tone)
                                                 }
                                             }
-                                            // A Flow, right to left: the buttons stay at
-                                            // the right edge, and in a narrow card they
-                                            // go to a second line instead of past the
-                                            // border (v0.3.3).
-                                            Flow {
-                                                Layout.fillWidth: true
-                                                Layout.minimumWidth: 200
-                                                Layout.preferredWidth: 360
-                                                layoutDirection: Qt.RightToLeft
-                                                spacing: 4
-                                                GhostButton {
-                                                    text: qsTr("Remove")
-                                                    variant: "danger"
-                                                    onClicked: removeAssetDialog.openFor(assetRow.index, assetRow.modelData.name)
+                                            // The actions of the asset in a "⋯" menu
+                                            // (v0.3.3 redesign): a row of buttons did not
+                                            // fit in the card at 1280 px.
+                                            RowActionsMenu {
+                                                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                                MenuAction {
+                                                    text: qsTr("Buy / Sell")
+                                                    onTriggered: tradeDialog.openFor(assetRow.index)
                                                 }
-                                                GhostButton {
-                                                    text: qsTr("Edit")
-                                                    onClicked: renameDialog.openFor(assetRow.index, assetRow.modelData.name,
-                                                                                    assetRow.modelData.category)
-                                                }
-                                                GhostButton {
-                                                    text: qsTr("Link")
-                                                    onClicked: assetLinkDialog.openFor(assetRow.modelData)
-                                                }
-                                                GhostButton {
+                                                MenuAction {
                                                     text: page.openAssetIndex === assetRow.index ? qsTr("Hide") : qsTr("Operations")
-                                                    onClicked: {
+                                                    onTriggered: {
                                                         page.tableMessage = ""
                                                         page.openAssetIndex = page.openAssetIndex === assetRow.index ? -1 : assetRow.index
                                                     }
                                                 }
-                                                GhostButton {
-                                                    text: qsTr("Buy / Sell")
-                                                    onClicked: tradeDialog.openFor(assetRow.index)
+                                                MenuAction {
+                                                    text: qsTr("Link")
+                                                    onTriggered: assetLinkDialog.openFor(assetRow.modelData)
+                                                }
+                                                MenuAction {
+                                                    text: qsTr("Edit")
+                                                    onTriggered: renameDialog.openFor(assetRow.index, assetRow.modelData.name,
+                                                                                      assetRow.modelData.category)
+                                                }
+                                                MenuAction {
+                                                    text: qsTr("Remove")
+                                                    danger: true
+                                                    onTriggered: removeAssetDialog.openFor(assetRow.index, assetRow.modelData.name)
                                                 }
                                             }
                                         }
@@ -519,6 +524,23 @@ Item {
                         min: 0
                         max: controller.valueMax
                         labelFormat: "%.0f"
+                        labelDelegate: Component { MoneyAxisLabel {} }
+                    }
+
+                    // A soft fill under the value line, as in the finance apps (v0.3.3
+
+                    // redesign). Drawn first, so the lines and their points stay above it.
+
+                    AreaSeries {
+
+                        color: Theme.blueArea
+
+                        borderColor: Theme.blue
+
+                        borderWidth: 0
+
+                        upperSeries: valueLine
+
                     }
 
                     // Filled by page.fill().
@@ -526,7 +548,7 @@ Item {
                         id: valueLine
                         name: qsTr("Value")
                         color: Theme.blue
-                        width: 2
+                        width: 2.5
                         pointDelegate: Component {
                             HoverPoint { seriesName: qsTr("Value"); suffix: " " + controller.currencySymbol }
                         }
@@ -689,7 +711,7 @@ Item {
         RowLayout {
             spacing: 10
             Text { Layout.preferredWidth: 90; text: qsTr("Asset"); font.pixelSize: 15; color: Theme.overlay0 }
-            ComboBox {
+            SelectBox {
                 id: tradeAssetBox
                 Layout.fillWidth: true
                 model: controller.assets
@@ -699,7 +721,7 @@ Item {
         RowLayout {
             spacing: 10
             Text { Layout.preferredWidth: 90; text: qsTr("Operation"); font.pixelSize: 15; color: Theme.overlay0 }
-            ComboBox {
+            SelectBox {
                 id: tradeKindBox
                 Layout.fillWidth: true
                 model: [qsTr("Buy"), qsTr("Sell")]
@@ -878,7 +900,7 @@ Item {
                     text: priceRow.modelData.priceText
                     color: Theme.text
                     font.pixelSize: 15
-                    background: Rectangle { color: Theme.inputBg; radius: 4; border.color: priceField.activeFocus ? Theme.blue : Theme.surface0 }
+                    background: Rectangle { color: Theme.inputBg; radius: Theme.radiusControl; border.color: priceField.activeFocus ? Theme.blue : Theme.surface1 }
                     onTextChanged: pricesDialog.entered[priceRow.index] = text
                     onTextEdited: valueField.text = controller.valueForPrice(priceRow.modelData.assetIndex, text)
                 }
@@ -888,7 +910,7 @@ Item {
                     text: controller.valueForPrice(priceRow.modelData.assetIndex, priceRow.modelData.priceText)
                     color: Theme.text
                     font.pixelSize: 15
-                    background: Rectangle { color: Theme.inputBg; radius: 4; border.color: valueField.activeFocus ? Theme.blue : Theme.surface0 }
+                    background: Rectangle { color: Theme.inputBg; radius: Theme.radiusControl; border.color: valueField.activeFocus ? Theme.blue : Theme.surface1 }
                     onTextEdited: priceField.text = controller.priceForValue(priceRow.modelData.assetIndex, text)
                 }
             }

@@ -143,6 +143,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   spending of the month by category as bars with their share; each category month by month as a
   heat map (red above its 12-month average, blue below) instead of stacked bars; the biggest
   expenses with their date; the money flow of the month stays at the end.
+- The drop-down lists (new component SelectBox), the text fields, the check boxes, the scroll
+  bars and the menus take the colours of the theme: before, the lists stayed dark grey in the
+  light theme too (Investments account list, asset dialogs…). The dialogs put a veil on the
+  window behind them and fade in. The actions of an investment asset are in a ⋯ menu at the end
+  of its row. The charts show short amounts on their value axis (12 k, 1,2 M), rounded bars,
+  and a soft fill under the value line of the investment charts.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
@@ -171,6 +177,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - ARCHITECTURE.MD (navigation, Theme rule, Overflow rule), README (the dock, Ctrl+K) and
   tools/ui-snapshots (snap.py opens each page with Ctrl+K, seed.py gives each account its kind)
   follow the new navigation.
+- ARCHITECTURE.MD: SelectBox for every drop-down list (§ Drop-down lists), the sizes of the
+  controls, the window palette, the veil of the dialogs and RowActionsMenu (§ Theme rule),
+  MoneyAxisLabel and the fill under a value line (§ Chart style).
 
 ---
 

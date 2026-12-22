@@ -268,6 +268,7 @@ Item {
                                 min: 0
                                 max: controller.barsMax
                                 labelFormat: "%.0f"
+                                labelDelegate: Component { MoneyAxisLabel {} }
                             }
 
                             BarSeries {

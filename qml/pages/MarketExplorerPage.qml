@@ -203,7 +203,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: filtersFlow.implicitHeight + 24
                 color: Theme.base
-                radius: 8
+                radius: Theme.cardRadius
                 border.color: Theme.surface0
 
                 Flow {
@@ -225,7 +225,7 @@ Item {
                     Column {
                         spacing: 4
                         Text { text: qsTr("Market"); font.pixelSize: 12; color: Theme.overlay0 }
-                        ComboBox {
+                        SelectBox {
                             width: 170
                             model: explorer.exchangeOptions
                             textRole: "label"
@@ -237,7 +237,7 @@ Item {
                     Column {
                         spacing: 4
                         Text { text: qsTr("Currency"); font.pixelSize: 12; color: Theme.overlay0 }
-                        ComboBox {
+                        SelectBox {
                             width: 140
                             model: explorer.currencyOptions
                             textRole: "label"
@@ -250,7 +250,7 @@ Item {
                         visible: explorer.mode !== "list"
                         spacing: 4
                         Text { text: qsTr("Kind"); font.pixelSize: 12; color: Theme.overlay0 }
-                        ComboBox {
+                        SelectBox {
                             width: 140
                             model: explorer.kindOptions
                             textRole: "label"

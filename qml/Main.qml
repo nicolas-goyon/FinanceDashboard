@@ -33,6 +33,35 @@ ApplicationWindow {
     title: Application.displayName
     color: Theme.crust
 
+    // The colours of the Qt Quick Controls of the Basic style (text fields,
+    // check boxes, scroll bars, menus, tooltips, and the lists that are not a
+    // SelectBox yet) follow the theme: without it they kept the grey palette of
+    // Qt, the same in the dark and in the light theme. Popups and dialogs get
+    // the palette of the window. Roles: https://doc.qt.io/qt-6/qml-palette.html
+    palette {
+        window: Theme.elevatedBg
+        windowText: Theme.text
+        base: Theme.inputBg
+        alternateBase: Theme.mantle
+        text: Theme.text
+        button: Theme.neutralBg
+        buttonText: Theme.text
+        brightText: Theme.textOnAccent
+        highlight: Theme.accent
+        highlightedText: Theme.textOnAccent
+        accent: Theme.accent
+        light: Theme.surfaceHover
+        midlight: Theme.surface0
+        mid: Theme.surface1
+        dark: Theme.overlay0
+        shadow: Theme.crust
+        placeholderText: Theme.overlay0
+        toolTipBase: Theme.elevatedBg
+        toolTipText: Theme.text
+        link: Theme.blue
+        linkVisited: Theme.mauve
+    }
+
     // Light or dark, as chosen on the Settings page: Theme.qml has the two
     // palettes, the Appearance singleton keeps the choice.
     Binding {
@@ -579,7 +608,8 @@ ApplicationWindow {
         padding: 20
         modal: true
 
-        background: Rectangle { color: Theme.elevatedBg; border.color: Theme.surface1; radius: 8 }
+        background: Rectangle { color: Theme.elevatedBg; border.color: Theme.surface0; radius: Theme.radiusDialog }
+        Overlay.modal: Rectangle { color: Theme.scrim }
 
         contentItem: ColumnLayout {
             spacing: 14
