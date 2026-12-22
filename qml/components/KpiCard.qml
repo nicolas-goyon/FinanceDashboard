@@ -12,24 +12,34 @@ Rectangle {
     property string sub: ""
     property color valueColor: Theme.text
 
-    color: Theme.base
+    // Same shape as ChartCard: a panel in dark, a rule in light.
+    color: Theme.flatCards ? "transparent" : Theme.base
+    border.width: Theme.flatCards ? 0 : 1
     border.color: Theme.surface0
-    radius: 8
-    implicitHeight: col.implicitHeight + 20
+    radius: Theme.cardRadius
+
+    Rectangle {
+        visible: Theme.flatCards
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        height: 1
+        color: Theme.surface0
+    }
+    implicitHeight: col.implicitHeight + 24
 
     ColumnLayout {
         id: col
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
-        anchors.leftMargin: 14
-        anchors.rightMargin: 14
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+        anchors.leftMargin: Theme.flatCards ? 0 : 16
+        anchors.rightMargin: Theme.flatCards ? 0 : 16
         spacing: 2
 
         Text {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: root.label.toUpperCase()
-            font.pixelSize: 13
+            font.pixelSize: 12
             font.bold: true
+            font.letterSpacing: 0.6
             color: Theme.overlay0
         }
         Text {
@@ -39,8 +49,9 @@ Rectangle {
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 14
             elide: Text.ElideRight
-            font.pixelSize: 22
+            font.pixelSize: 24
             font.bold: true
+            font.family: Theme.displayFamily
             // Colours from C++ are Mocha: their Latte twin in light mode.
             color: Theme.adapt(root.valueColor)
         }

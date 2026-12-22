@@ -438,17 +438,6 @@
         </message>
     </context>
     <context>
-        <name>AccountManagementLandingPage</name>
-        <message>
-            <source>Account Management</source>
-            <translation>Gestion des comptes</translation>
-        </message>
-        <message>
-            <source>Use the sidebar actions to manage accounts: "Manage Accounts" to add/edit/remove accounts, choose your net worth, and view an account's transactions, or "Account types &amp; categories" to edit the type/category lists accounts are classified by. Expand this category in the sidebar (the arrow) to see both.</source>
-            <translation>Utilisez les actions de la barre latérale pour gérer les comptes : « Gérer les comptes » pour ajouter, modifier ou supprimer des comptes, choisir votre patrimoine et voir les opérations d'un compte, ou « Types et catégories de compte » pour modifier les listes qui classent les comptes. Dépliez cette catégorie dans la barre latérale (la flèche) pour voir les deux.</translation>
-        </message>
-    </context>
-    <context>
         <name>AccountTransactionsPage</name>
         <message>
             <source>Transactions — %1</source>
@@ -1408,6 +1397,13 @@
         <message>
             <source>Choose color…</source>
             <translation>Couleur…</translation>
+        </message>
+    </context>
+    <context>
+        <name>CommandPalette</name>
+        <message>
+            <source>Open a page…</source>
+            <translation>Ouvrir une page…</translation>
         </message>
     </context>
     <context>
@@ -2470,6 +2466,13 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Other</source>
             <translation>Autre</translation>
+        </message>
+    </context>
+    <context>
+        <name>Dock</name>
+        <message>
+            <source>Import a statement</source>
+            <translation>Importer un relevé</translation>
         </message>
     </context>
     <context>
@@ -3634,22 +3637,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Vue d'ensemble</translation>
         </message>
         <message>
-            <source>Net Worth Trend</source>
-            <translation>Évolution du patrimoine</translation>
-        </message>
-        <message>
-            <source>Allocation Breakdown</source>
-            <translation>Répartition des actifs</translation>
-        </message>
-        <message>
-            <source>Monthly Net Change</source>
-            <translation>Variation mensuelle nette</translation>
-        </message>
-        <message>
-            <source>KPI Summary</source>
-            <translation>Synthèse des indicateurs</translation>
-        </message>
-        <message>
             <source>Account Details</source>
             <translation>Détail des comptes</translation>
         </message>
@@ -3658,40 +3645,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Flux de trésorerie</translation>
         </message>
         <message>
-            <source>Income vs Expenses</source>
-            <translation>Revenus et dépenses</translation>
-        </message>
-        <message>
-            <source>Spending by Category</source>
-            <translation>Dépenses par catégorie</translation>
-        </message>
-        <message>
-            <source>Category Trends</source>
-            <translation>Tendances par catégorie</translation>
-        </message>
-        <message>
-            <source>Biggest Expenses</source>
-            <translation>Plus grosses dépenses</translation>
-        </message>
-        <message>
             <source>Savings</source>
             <translation>Épargne</translation>
-        </message>
-        <message>
-            <source>Balance History</source>
-            <translation>Historique des soldes</translation>
-        </message>
-        <message>
-            <source>Livret Ceilings &amp; Goals</source>
-            <translation>Plafonds et objectifs</translation>
-        </message>
-        <message>
-            <source>Interest Earned</source>
-            <translation>Intérêts perçus</translation>
-        </message>
-        <message>
-            <source>Blended Yield</source>
-            <translation>Rendement moyen</translation>
         </message>
         <message>
             <source>Investments</source>
@@ -3714,18 +3669,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Projets</translation>
         </message>
         <message>
-            <source>Project Overview</source>
-            <translation>Vue d'ensemble des projets</translation>
-        </message>
-        <message>
-            <source>Loan Simulator</source>
-            <translation>Simulateur de prêt</translation>
-        </message>
-        <message>
-            <source>Save vs Borrow Comparison</source>
-            <translation>Épargner ou emprunter</translation>
-        </message>
-        <message>
             <source>Transactions</source>
             <translation>Opérations</translation>
         </message>
@@ -3744,14 +3687,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Internal Transfers</source>
             <translation>Virements internes</translation>
-        </message>
-        <message>
-            <source>Account Management</source>
-            <translation>Comptes</translation>
-        </message>
-        <message>
-            <source>ADMIN</source>
-            <translation>ADMINISTRATION</translation>
         </message>
         <message>
             <source>Manage Accounts</source>
@@ -3808,6 +3743,18 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Explore the markets</source>
             <translation>Explorer les marchés</translation>
+        </message>
+        <message>
+            <source>Admin</source>
+            <translation>Admin</translation>
+        </message>
+        <message>
+            <source>Home</source>
+            <translation>Accueil</translation>
+        </message>
+        <message>
+            <source>Portfolio</source>
+            <translation>Portefeuille</translation>
         </message>
     </context>
     <context>
@@ -4373,6 +4320,10 @@ Les données de test d'avant la copie se trouvent dans :
             <source>Uncategorized</source>
             <translation>Sans catégorie</translation>
         </message>
+        <message>
+            <source>%1 this month</source>
+            <translation>%1 ce mois-ci</translation>
+        </message>
     </context>
     <context>
         <name>NewOptionDialog</name>
@@ -4396,18 +4347,6 @@ Les données de test d'avant la copie se trouvent dans :
     <context>
         <name>OverviewPage</name>
         <message>
-            <source>Overview — Net Worth</source>
-            <translation>Vue d'ensemble — Patrimoine</translation>
-        </message>
-        <message>
-            <source>No account is in your net worth yet. Add accounts in Account Management → Manage Accounts, and import their statements.</source>
-            <translation>Aucun compte n'est encore dans votre patrimoine. Ajoutez des comptes dans Gestion des comptes → Gérer les comptes, puis importez leurs relevés.</translation>
-        </message>
-        <message>
-            <source>Net worth over time — day-to-day, savings, investments (€) — hover the dots for values</source>
-            <translation>Patrimoine dans le temps — courant, épargne, investissements (€) — survolez les points pour voir les valeurs</translation>
-        </message>
-        <message>
             <source>Day-to-day</source>
             <translation>Courant</translation>
         </message>
@@ -4420,16 +4359,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Investissements</translation>
         </message>
         <message>
-            <source>Current allocation — click a slice for details</source>
-            <translation>Répartition actuelle — cliquez sur une part pour voir le détail</translation>
-        </message>
-        <message>
             <source>Change of the net worth each month (€)</source>
             <translation>Variation du patrimoine chaque mois (€)</translation>
-        </message>
-        <message>
-            <source>This year against the last years</source>
-            <translation>Cette année par rapport aux années précédentes</translation>
         </message>
         <message>
             <source>Savings = income − spending of the accounts of your net worth, without the internal transfers. Savings + gains, losses and other changes = change of the net worth. The other changes are the valuations of the investments, interest that is not in a transaction, a corrected balance, and the opening balance of an account whose first statement is in the year.</source>
@@ -4462,6 +4393,22 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Change</source>
             <translation>Variation</translation>
+        </message>
+        <message>
+            <source>Allocation</source>
+            <translation>Répartition</translation>
+        </message>
+        <message>
+            <source>Net worth over time</source>
+            <translation>Évolution du patrimoine</translation>
+        </message>
+        <message>
+            <source>No account is in your net worth yet. Add accounts in Admin → Manage Accounts, and import their statements.</source>
+            <translation>Aucun compte n&apos;est encore dans votre patrimoine. Ajoutez des comptes dans Admin → Gérer les comptes, et importez leurs relevés.</translation>
+        </message>
+        <message>
+            <source>Year by year</source>
+            <translation>Année par année</translation>
         </message>
     </context>
     <context>
@@ -5022,14 +4969,10 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
-        <name>TransactionsManagementPage</name>
+        <name>TopBar</name>
         <message>
-            <source>Transactions</source>
-            <translation>Opérations</translation>
-        </message>
-        <message>
-            <source>Use the sidebar actions to work with transactions: "Import Transactions" to bring in a bank statement file, "Categories &amp; Subcategories" to edit the category list used to classify them, or "View &amp; Edit Transactions" to see and fix the saved transaction table for any account. Expand this category in the sidebar (the arrow) to see all three.</source>
-            <translation>Utilisez les actions de la barre latérale pour travailler sur les opérations : « Importer des opérations » pour charger un fichier de relevé bancaire, « Catégories et sous-catégories » pour modifier la liste des catégories qui les classent, ou « Voir et modifier les opérations » pour consulter et corriger les opérations enregistrées de chaque compte. Dépliez cette catégorie dans la barre latérale (la flèche) pour voir les trois.</translation>
+            <source>Search a page…</source>
+            <translation>Rechercher une page…</translation>
         </message>
     </context>
     <context>

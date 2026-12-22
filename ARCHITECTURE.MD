@@ -28,14 +28,18 @@ database").
 ## Directory map
 
 ```
-qml/Main.qml          The window, the list of sidebar categories and the navigation (currentViewId).
+qml/Main.qml          The window (top bar, tabs, page, dock), the sections and their pages, and the
+                      navigation (currentViewId).
 qml/pages/            One file for each page. Display only.
 qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`), dark and light. See
                       § Theme rule.
-qml/components/Sidebar.qml  The sidebar (264 px): one category open at a time (the category of the
-                      current view), and a scroll bar in a small window. SidebarCategory.qml is one
-                      entry; a long label wraps to two lines instead of being cut.
+qml/components/Dock.qml  The navigation (Orbite, v0.3.3): a floating bar at the bottom, one entry
+                      for each section and "+" (import a statement). Icons only when the labels do
+                      not fit. SectionTabs.qml: the pages of the current section, as pills under
+                      the top bar. TopBar.qml: the name of the app, the search (Ctrl+K) and
+                      dark ↔ light. CommandPalette.qml: Ctrl+K, open a page by its name (or id).
+                      Icon.qml: the line icons, drawn from SVG paths (QtQuick.Shapes).
 qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
                       import review ("＋ New account…" in the target account list) use it.
 qml/components/AddOptionComboBox.qml  A ComboBox with a last row "＋ New…" (see § Drop-down lists).
@@ -80,11 +84,13 @@ tests/                The CTest suites. tests/CMakeLists.txt has one comment for
 tests/qml/            The QML tests (Qt Quick Test, run by qml_test). A test imports the components
                       with `import FinanceDashboard`: a copy of qml/components with Theme as a
                       singleton (tests/CMakeLists.txt), with no C++ type of the app.
+assets/fonts/          The fonts that the app carries in its resources (Caladea, the serif of the light
+                      theme), each with its licence.
 i18n/                 The translations (financedashboard_fr.ts). See § Text and language rule.
 tools/                version.py, release_flow.py, Docker wrappers, requirement checks, analyzers.
 tools/ui-snapshots/   Screenshots of every page at several window sizes, on Xvfb (run.sh, snap.py,
-                      seed.py). snap.py clicks the sidebar at fixed points: change BASE_Y and
-                      ACTION_COUNT there when the sidebar changes.
+                      seed.py). snap.py opens each page with the command palette (Ctrl+K, the
+                      id of the page, Enter): add a new page to PAGES there.
 launcher/             The start-up launcher (Windows exe, Linux script): FinanceDashboard[.exe] at the
                       root of every package. It checks app/requirements.txt, then starts
                       app/FinanceDashboardApp[.exe].
@@ -148,10 +154,12 @@ A list of things that are simple to make (a name, and sometimes a colour) has a 
 5. Add the controller files to `SOURCES` and the page to `QML_FILES` of `qt_add_qml_module` in
    `CMakeLists.txt`.
 6. Add the page to the navigation in `qml/Main.qml`:
-   - For a sidebar category page, add `{ id, label, actions }` to `categories`. Add the page to
-     the `StackLayout` at the same position.
-   - For a page that an action opens, add its id to `overlayViewIds`. Add a `Loader` and a
-     `Component`, as the other overlay pages do.
+   - Add `{ id, label }` to the `views` of its section in `sections` (a tab of that section,
+     and an entry of Ctrl+K). A new section also gets an `icon` (a name of `Icon.qml`) and an
+     entry in the dock.
+   - A page that stays loaded: add its id to `stackViewIds` and the page to the `StackLayout`
+     at the same position. A page loaded when it is shown: add its id to `overlayViewIds`,
+     and a `Loader` and a `Component`, as the other overlay pages do.
 7. Add a changelog entry (`python tools/version.py add <Section> "<text>"`).
 
 ## Data rule
@@ -555,8 +563,16 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   gives `Appearance.dark`. With `system`, it follows `QStyleHints::colorScheme()` while the app
   runs, and is dark when the computer does not say.
 - `Theme.qml` has two palettes, dark when `Theme.dark` is true and light when it is false
-  (since v0.3.3, Catppuccin Mocha and Latte before). Three planes are clearly apart: the
-  sidebar (`sidebarBg`), the window (`crust`) and the cards (`base`). Dialogs and tooltips use
+  (since v0.3.3, Catppuccin Mocha and Latte before). Dark is "Orbite" (night blue-black,
+  lavender accent with dark ink on it, rounded panels). Light is "Carnet" (paper, black ink
+  buttons, a blue for links and lines, a yellow highlight, no card panel but a thin ink rule
+  above each section: `flatCards`, `cardRadius`, `sectionRule`). ChartCard and KpiCard follow
+  it. The big numbers and the titles take `Theme.displayFamily`: Caladea in light (`Fonts.serif`,
+  given by Main.qml to `Theme.serifFamily`), the app font in dark. The app carries Caladea
+  (SIL Open Font License 1.1) in its resources: `assets/fonts/caladea/`, with its `OFL.txt`.
+  The three groups of accounts have their own colours (`groupDayToDay`, `groupSavings`,
+  `groupInvestments`). The planes: the dock (`sidebarBg`), the window (`crust`) and the cards
+  (`base`). Dialogs and tooltips use
   `elevatedBg`, input fields use `inputBg`. Every text colour has 4.5:1 or more on these
   backgrounds, and `surface1` (strong border) has 3:1 on a card. `tst_theme.qml` checks it.
 - Theme.qml keeps the names of the Catppuccin days (`crust`, `mantle`, `surface0`,
@@ -611,12 +627,13 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
   so a narrow window scrolls the table sideways.
 - A text that can hold a path or a file name (the message of a dialog, the database notice)
   uses `wrapMode: Text.Wrap`. `Text.WordWrap` cannot break a word with no space.
-- A label of the sidebar wraps (`wrapMode: Text.WordWrap`, two lines at most, then "…" and a
-  tool tip with the full text). Keep the labels of the sidebar short: the page title can be
-  longer (`i18n`, context `Main`).
+- The dock shows its icons only (the label as a tool tip) when its labels do not fit in the
+  window. The tabs of a section scroll sideways when they do not fit. Keep the labels of the
+  dock and of the tabs short: the page title can be longer (`i18n`, context `Main`). No page
+  goes under the dock: the pages end above its strip.
 - A strip for a scroll bar that changes the width of wrapped text makes a binding loop
   (width → height → scroll bar → width): keep the strip always (`scrollBar.implicitWidth`).
-- `tst_dialogs.qml` and `tst_sidebar.qml` check it.
+- `tst_dialogs.qml` and `tst_dock.qml` check it.
 
 ## Network rule
 
@@ -770,7 +787,7 @@ reason.
 
 | Topic | Where |
 |---|---|
-| Navigation (`currentViewId`, sidebar, overlay pages) | `qml/Main.qml` (comments at the top), `qml/components/Sidebar.qml` |
+| Navigation (`currentViewId`, dock, tabs, Ctrl+K, overlay pages) | `qml/Main.qml` (comments at the top), `qml/components/Dock.qml`, `SectionTabs.qml`, `CommandPalette.qml` |
 | Statement import, review and report | `src/controllers/dataentry/SnapshotImportController.h`, `qml/pages/ImportSnapshotPage.qml`, `src/import/` |
 | Category prediction | `src/predict/CategoryPredictor.h`, `src/predict/LabelNormalizer.h` |
 | Categories, accounts, account types | `src/controllers/dataentry/CategoryController.h`, `AccountController.h` |
