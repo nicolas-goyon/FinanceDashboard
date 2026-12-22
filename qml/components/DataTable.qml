@@ -5,8 +5,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // ── DataTable ────────────────────────────────────────────────────────────────
-// A read-only table of rows (a list of maps): a header, one line a row, odd
-// lines on Theme.mantle. Used by the pages of the Investments sub-menu and by
+// A read-only table of rows (a list of maps): a header, one line a row
+// (TableRow: odd lines on Theme.mantle, the line under the cursor lit). Used by the pages of the Investments sub-menu and by
 // the market explorer. In a narrow window the columns keep their width and
 // the table scrolls sideways (TableScrollView: a vertical wheel scrolls the
 // page).
@@ -19,7 +19,7 @@ import QtQuick.Layouts
 //     sortKey:  a key for headerClicked(); empty: no sort on the column
 //     muted:    the secondary text colour
 //   sortKey / sortDescending: the column of the order, to show an arrow
-//   clickable: a hover colour and rowClicked(index, row) on a click
+//   clickable: a hand cursor and rowClicked(index, row) on a click
 Item {
     id: root
 
@@ -100,14 +100,13 @@ Item {
 
             Repeater {
                 model: root.rows.length > root.maxRows ? root.rows.slice(0, root.maxRows) : root.rows
-                delegate: Rectangle {
+                delegate: TableRow {
                     id: line
                     required property var modelData
                     required property int index
                     width: table.width
                     height: root.rowHeight
-                    color: root.clickable && lineHover.hovered ? Theme.surfaceHover
-                         : (line.index % 2 === 0 ? "transparent" : Theme.mantle)
+                    rowIndex: line.index
 
                     RowLayout {
                         anchors.fill: parent
@@ -138,8 +137,8 @@ Item {
                         Item { Layout.preferredWidth: 0 }
                     }
 
+                    // The hover colour is TableRow's. This one gives the hand cursor.
                     HoverHandler {
-                        id: lineHover
                         enabled: root.clickable
                         cursorShape: Qt.PointingHandCursor
                     }

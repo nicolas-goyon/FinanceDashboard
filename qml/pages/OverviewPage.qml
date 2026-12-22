@@ -532,13 +532,13 @@ Item {
                     }
                     Repeater {
                         model: controller.categoryComparison
-                        delegate: Rectangle {
+                        delegate: TableRow {
                             id: categoryRow
                             required property var modelData
                             required property int index
                             Layout.fillWidth: true
                             Layout.preferredHeight: 32
-                            color: index % 2 === 0 ? "transparent" : Theme.mantle
+                            rowIndex: index
                             radius: 4
 
                             RowLayout {

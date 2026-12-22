@@ -505,11 +505,12 @@ Item {
 
                         Repeater {
                             model: controller.biggestRows
-                            delegate: Item {
+                            delegate: TableRow {
                                 id: expenseRow
                                 required property var modelData
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 40
+                                striped: false
 
                                 Rectangle {
                                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
@@ -517,7 +518,7 @@ Item {
                                     color: Theme.surface0
                                 }
                                 RowLayout {
-                                    anchors.fill: parent
+                                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                                     spacing: 10
 
                                     Text {

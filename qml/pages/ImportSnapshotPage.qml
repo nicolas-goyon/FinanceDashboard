@@ -662,13 +662,13 @@ Item {
 
                                 Repeater {
                                     model: controller.transactionRows
-                                    delegate: Rectangle {
+                                    delegate: TableRow {
                                         id: txRow
                                         required property var modelData
                                         required property int index
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 44
-                                        color: index % 2 === 0 ? "transparent" : Theme.mantle
+                                        rowIndex: index
                                         opacity: modelData.included ? 1.0 : 0.4
 
                                         RowLayout {
