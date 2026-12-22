@@ -115,6 +115,10 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetDetailController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetDetailController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/PositionsController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/PositionsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/PriceUpdateController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/PriceUpdateController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsAccountController.h
@@ -354,7 +358,7 @@ set(fd_test_qmldir "module FinanceDashboard\n")
 foreach(component IN LISTS fd_test_components)
     get_filename_component(type_name "${component}" NAME_WE)
     configure_file("${component}" "${fd_test_module_dir}/${type_name}.qml" COPYONLY)
-    if(type_name STREQUAL "Theme")
+    if(type_name STREQUAL "Theme" OR type_name STREQUAL "ChartFill")
         string(APPEND fd_test_qmldir "singleton ${type_name} 1.0 ${type_name}.qml\n")
     else()
         string(APPEND fd_test_qmldir "${type_name} 1.0 ${type_name}.qml\n")

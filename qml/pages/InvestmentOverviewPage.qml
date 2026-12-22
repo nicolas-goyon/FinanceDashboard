@@ -11,11 +11,11 @@ import FinanceDashboard
 // each account against the money invested, where the gain comes from, the
 // composition (a click on a box shows what is in it), the performance of each
 // month and one row an account. The operations and the prices are entered on
-// the Portfolio tab: "Update the values" opens it.
+// My positions and Update tabs: "Update the values" opens the Update tab.
 Item {
     id: page
 
-    signal portfolioRequested()
+    signal updateRequested()
     // The asset categories (Accounts → Account types & categories), and a new
     // account of the kind "investment".
     signal assetCategoriesRequested()
@@ -36,30 +36,15 @@ Item {
     // A period of 3 months or less: the axis shows the days.
     readonly property bool shortPeriod: controller.days > 0
 
-    // The period of the euro chart: a number of days, or "page" (the period of
-    // the page). Default: the last week.
-    property string euroPeriod: "7"
-    readonly property int euroDays: {
-        if (page.euroPeriod !== "page")
-            return parseInt(page.euroPeriod)
-        if (controller.days > 0)
-            return Math.max(7, controller.days)
-        if (controller.months > 0)
-            return Math.round(controller.months * 30.44)
-        // All: since the first point of the portfolio.
-        return Math.max(7, Math.ceil((Date.now() - controller.minTimeMs) / 86400000))
-    }
+    // The period of the euro banner, in days. Default: the last week.
+    property int euroDays: 7
+    // The rates of the period, for the small line of the banner.
+    property var euroValues: []
 
     EuroHistoryController {
         id: euroHistory
         days: page.euroDays
-        onChanged: {
-            euroLine.clear()
-            const t = euroHistory.timestamps()
-            const v = euroHistory.values()
-            for (let i = 0; i < t.length; ++i)
-                euroLine.append(t[i], v[i])
-        }
+        onChanged: page.euroValues = euroHistory.values()
     }
 
     InvestmentOverviewController {
@@ -77,7 +62,7 @@ Item {
             if (!layer)
                 continue
             for (let i = 0; i < t.length; ++i)
-                lines[k].append(t[i], layer.upper[i])
+                lines[k].append(t[i], ChartFill.areaValue(layer.upper[i]))
         }
         investedLine.clear()
         const invested = controller.investedValues()
@@ -85,7 +70,7 @@ Item {
             investedLine.append(t[i], invested[i])
     }
 
-    // The online prices of the linked assets (as on the Portfolio tab): read
+    // The online prices of the linked assets (as on the My positions tab): read
     // when the page shows, then the values follow them.
     OnlineHistoryController {
         id: onlineHistory
@@ -267,7 +252,7 @@ Item {
                     text: qsTr("Update the values")
                     variant: "primary"
                     fontSize: 14
-                    onClicked: page.portfolioRequested()
+                    onClicked: page.updateRequested()
                 }
                 PillButton {
                     objectName: "assetCategories"
@@ -295,7 +280,78 @@ Item {
             EmptyState {
                 visible: controller.accountNames.length > 0 && controller.holdings.length === 0
                 Layout.fillWidth: true
-                message: qsTr("No asset held. Add the assets of the account on the Portfolio tab.")
+                message: qsTr("No asset held. Add the lines of the account on the My positions tab.")
+            }
+
+            // ── The euro in dollars: one line, to see a big change at a glance ──
+            Rectangle {
+                objectName: "euroBanner"
+                Layout.preferredWidth: euroRow.implicitWidth + 28
+                Layout.maximumWidth: parent.width
+                implicitHeight: euroRow.implicitHeight + 16
+                color: Theme.base
+                border.color: Theme.surface0
+                radius: Theme.radiusControl
+                clip: true
+
+                Row {
+                    id: euroRow
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: 14
+                    spacing: 16
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
+                        text: euroHistory.hasData ? euroHistory.lastText
+                            : (euroHistory.failed ? qsTr("Euro rate: not available") : qsTr("Euro rate: reading…"))
+                        font.pixelSize: 14
+                        font.bold: true
+                        color: Theme.text
+                    }
+                    Sparkline {
+                        visible: euroHistory.hasData
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 110
+                        height: 22
+                        values: page.euroValues
+                        color: euroHistory.changeTone < 0 ? Theme.red : Theme.green
+                    }
+                    Text {
+                        visible: euroHistory.changeText.length > 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.StyledText
+                        text: qsTr("<b>%1</b> over %2 days").arg(euroHistory.changeText).arg(page.euroDays)
+                        font.pixelSize: 14
+                        color: euroHistory.changeTone > 0 ? Theme.green
+                             : euroHistory.changeTone < 0 ? Theme.red : Theme.subtext0
+                    }
+                    Text {
+                        visible: euroHistory.rangeText.length > 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("low – high: %1").arg(euroHistory.rangeText)
+                        font.pixelSize: 13
+                        color: Theme.overlay0
+                    }
+                    ChipGroup {
+                        objectName: "euroPeriodChips"
+                        anchors.verticalCenter: parent.verticalCenter
+                        fontSize: 12
+                        model: [
+                            { value: 7, label: qsTr("7 d") },
+                            { value: 30, label: qsTr("1 m") },
+                            { value: 91, label: qsTr("3 m") }
+                        ]
+                        current: page.euroDays
+                        onPicked: (value) => page.euroDays = value
+                    }
+                    GhostButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: euroHistory.sourceName + " ↗"
+                        textColor: Theme.blue
+                        onClicked: euroHistory.openPage()
+                    }
+                }
             }
 
             KpiGrid {
@@ -451,6 +507,8 @@ Item {
                     Layout.fillHeight: true
                     implicitHeight: Math.max(360, contributionList.implicitHeight + 70)
                     title: qsTr("Where the gain comes from")
+                    info: qsTr("What each line held adds to your gain, or takes from it, if you sold it at the last known price.")
+                    method: qsTr("value of the line − cost of the units held, with the buying fees.")
 
                     ColumnLayout {
                         id: contributionList
@@ -505,112 +563,6 @@ Item {
                             text: qsTr("Gains not sold yet. Already made by selling: %1").arg(controller.realizedText)
                             font.pixelSize: 12
                             color: Theme.overlay0
-                        }
-                    }
-                }
-            }
-
-            // ── The euro in dollars: a small chart, with its own period ──────
-            ChartCard {
-                objectName: "euroCard"
-                Layout.fillWidth: true
-                implicitHeight: 290
-                title: qsTr("Euro in dollars")
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    spacing: 6
-
-                    Flow {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        spacing: 12
-                        ChipGroup {
-                            objectName: "euroPeriodChips"
-                            model: [
-                                { value: "7", label: qsTr("1 week") },
-                                { value: "30", label: qsTr("1 month") },
-                                { value: "91", label: qsTr("3 months") },
-                                { value: "page", label: qsTr("Period of the page") }
-                            ]
-                            current: page.euroPeriod
-                            onPicked: (value) => page.euroPeriod = value
-                        }
-                        Text {
-                            height: 30
-                            verticalAlignment: Text.AlignVCenter
-                            textFormat: Text.PlainText
-                            text: euroHistory.hasData
-                                ? qsTr("%1 on %2").arg(euroHistory.lastText).arg(euroHistory.dateText)
-                                : (euroHistory.failed ? qsTr("Euro rate: not available") : qsTr("Euro rate: reading…"))
-                            font.pixelSize: 14
-                            font.bold: euroHistory.hasData
-                            color: Theme.text
-                        }
-                        Text {
-                            visible: euroHistory.changeText.length > 0
-                            height: 30
-                            verticalAlignment: Text.AlignVCenter
-                            text: euroHistory.changeText
-                            font.pixelSize: 14
-                            font.bold: true
-                            color: euroHistory.changeTone > 0 ? Theme.green
-                                 : euroHistory.changeTone < 0 ? Theme.red : Theme.subtext0
-                        }
-                        Text {
-                            visible: euroHistory.rangeText.length > 0
-                            height: 30
-                            verticalAlignment: Text.AlignVCenter
-                            text: qsTr("low – high: %1").arg(euroHistory.rangeText)
-                            font.pixelSize: 13
-                            color: Theme.overlay0
-                        }
-                        GhostButton {
-                            text: euroHistory.sourceName + " ↗"
-                            onClicked: euroHistory.openPage()
-                        }
-                    }
-
-                    GraphsView {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        visible: euroHistory.hasData
-                        theme: ChartTheme {}
-
-                        axisX: DateTimeAxis {
-                            gridVisible: false
-                            subGridVisible: false
-                            min: new Date(euroHistory.minTimeMs)
-                            max: new Date(euroHistory.maxTimeMs)
-                            labelFormat: "yyyy-MM-dd"
-                            // For a DateTimeAxis, tickInterval is the number of
-                            // divisions (Qt Graphs axisrenderer.cpp): one a day for a
-                            // week, else 6.
-                            tickInterval: Math.min(6, Math.max(1, Math.round((euroHistory.maxTimeMs - euroHistory.minTimeMs) / 86400000)))
-                            labelDelegate: Component { DateAxisLabel { displayFormat: page.euroDays > 120 ? "MMM yy" : "d MMM" } }
-                        }
-                        axisY: ValueAxis {
-                            subGridVisible: false
-                            lineVisible: false
-                            min: euroHistory.minValue
-                            max: euroHistory.maxValue
-                            labelFormat: "%.3f"
-                            // Four lines: the axis shows a fraction of a cent.
-                            tickInterval: (euroHistory.maxValue - euroHistory.minValue) / 3
-                        }
-
-                        LineSeries {
-                            id: euroLine
-                            color: Theme.blue
-                            width: 2
-                            pointDelegate: Component {
-                                HoverPoint {
-                                    seriesName: qsTr("1 EUR")
-                                    suffix: " USD"
-                                    decimals: 4
-                                    dateFormat: "d MMM yyyy"
-                                }
-                            }
                         }
                     }
                 }
@@ -877,6 +829,8 @@ Item {
                     Layout.alignment: Qt.AlignTop
                     implicitHeight: heat.implicitHeight + 70
                     title: qsTr("Performance of each month, new money left out")
+                    info: qsTr("How each month went, whatever the money that you added or took out. \"12 M\" chains the 12 months.")
+                    method: qsTr("gain of the month ÷ (value at its start + new money of the month, when it is above 0).")
 
                     GridLayout {
                         id: heat
@@ -977,12 +931,16 @@ Item {
                         anchors { left: parent.left; right: parent.right; top: parent.top }
                         rows: controller.accountRows
                         clickable: controller.accountNames.length > 1
-                        fillMinimum: 120
+                        fillMinimum: 104
                         columns: [
                             { title: qsTr("Account"), role: "name", width: 0, bold: true },
                             { title: qsTr("Value"), role: "valueText", width: 100, align: "right", bold: true },
-                            { title: qsTr("Gain"), role: "gainText", width: 140, align: "right", toneRole: "tone" },
-                            { title: qsTr("Share"), role: "shareText", width: 44, align: "right" }
+                            { title: qsTr("Gain"), role: "gainText", width: 140, align: "right", toneRole: "tone",
+                              info: qsTr("What the account gained or lost since the first buy, with the units already sold."),
+                              method: qsTr("value − money invested. In %: gain ÷ money invested.") },
+                            { title: qsTr("Share"), role: "shareText", width: 60, align: "right",
+                              info: qsTr("The weight of the account in the portfolio."),
+                              method: qsTr("value of the account ÷ value of the accounts shown.") }
                         ]
                         // A click shows the account alone.
                         onRowClicked: (index, row) => {

@@ -112,10 +112,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   against the money invested; where the gain comes from, line by line; the composition as boxes
   that open on a click (account › category › line, or category › line); the performance of each
   month for the portfolio and each account; and one row an account. "Update the values" opens
-  the Portfolio tab. The chart has one point a day (one every few days past three years: a day
+  the Update tab. The chart has one point a day (one every few days past three years: a day
   with no price keeps the last price), and the period goes from 1 week, 1 month and 3 months
-  (the value axis then starts near the lowest value) to all. The page reads the online prices
-  of the linked assets when it opens (OnlineHistoryController).
+  (the value axis then starts near the lowest value) to all. The area of each account is right
+  after a line is sold out (ChartFill: Qt Graphs 6.10 fills a wrong shape over a value of 0).
+  The page reads the online prices of the linked assets when it opens
+  (OnlineHistoryController).
 - Investments → History: every buy, sell and price update of an investment account, newest
   first, with filters (kind of operation, asset). Each row has Edit (date, buy or sell, units,
   unit price, fees, with the same checks as a new operation) and Remove. A price typed by hand
@@ -125,18 +127,34 @@ builds, source archives). Then CI opens a pull request that merges the release b
   Database::updateAssetOperation()). A button "＋ Operation" adds a buy, a sell or a price on a
   date: the form starts with the asset and the kind of the filters ("＋ Buy", "＋ Sell" or "＋
   Price" when a kind is chosen).
-- The Investments overview has a card "Euro in dollars": a small chart of the rate of each day
-  for one week (the default), one month, three months or the period of the page, with the last
-  rate, its change over the period, the lowest and highest rate, and a link to Yahoo Finance
-  (EuroHistoryController, asset_link_test).
-- The page of a line of an investment account: click its name on the Portfolio tab (or
-  "Details" in its menu) or on the History tab. It shows the value of the line, its unrealized
-  and realized gains, the cost of a unit, its return a year, its value against the money
-  invested over 6 months to the first buy with each buy and sell on the chart, its share of the
-  account, of its category and of the portfolio, the change of its price over 1 month to the
-  first buy, its operations (to change or remove), its last 30 prices (online or typed by hand)
-  and a summary. Buttons buy, sell, link, rename and remove the line (AssetDetailController,
-  InvestmentAssetPage, OperationEditDialog shared with the History tab).
+- The Investments overview shows the euro in dollars in a banner of one line at the top of the
+  page: the last rate, a small line of each day, the change over 7 days (the default), 1 month
+  or 3 months, the lowest and highest rate, and a link to Yahoo Finance (EuroHistoryController,
+  Sparkline, asset_link_test).
+- The page of a line of an investment account: click it on the My positions tab or its name on
+  the History tab. It shows the value of the line, its unrealized and realized gains, the cost
+  of a unit, its return a year, its value against the money invested, or the price of a unit
+  against the cost of a unit held (a toggle), over 6 months to the first buy, with each buy and
+  sell on the line (a point on each trade date), its share of the account, of its category and
+  of the portfolio, the change of its price over 1 month to the first buy, its operations (to
+  change or remove), a "Price history" button that opens its last 30 prices (online or typed by
+  hand), and a summary. Buttons buy, sell, link, rename and remove the line
+  (AssetDetailController, InvestmentAssetPage, OperationEditDialog shared with the History
+  tab).
+- Investments → My positions (replaces the Portfolio tab): the lines held in every investment
+  account, in groups by account with a sub-group for each category of the account (or by
+  category, or in one list), with a search and filters by account and category. Each line shows
+  its units, the cost of a unit, its last price (online or typed, in orange after 7 days), its
+  price over 12 months, its value, its share of the portfolio and its unrealized gain. Under
+  the cursor, a line shows Buy and Sell; a click opens its page. "＋ Line", Buy and Sell ask for
+  the account (PositionsController, Sparkline, db_write_test).
+- Investments → Update (replaces the form "Update the values"): the linked lines with their
+  last online price, its change and whether it is the price of the last market day ("Read the
+  prices" reads them again), and the other lines with two fields, the price of a unit or the
+  value of the line. The new value of the portfolio and its change show before the save, and
+  Save writes the prices on one date. "Link online" links a line. The last updates typed by
+  hand are listed, and the tab shows the number of typed prices older than a week
+  (PriceUpdateController, db_write_test).
 - Savings has sub-tabs: an overview, and one tab for each savings account. The overview gets
   the list of the accounts (balance, change and interest of the year, share of the ceiling); a
   click opens the account. The page of an account shows its balance, what was added and the
@@ -150,9 +168,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   changeTransaction(), removeTransaction() and updateBalanceCheckpoint(), calc_test,
   db_write_test).
 - A small "i" next to the figures of the Overview, Cash Flow, Savings, Projects, Account
-  details, the analysis pages of the investments and the page of a market asset: under the
-  cursor or after a click, it says what the figure means and how the app computes it (the
-  formula for a ratio). New components InfoTip and InfoLabel.
+  details, the Investments pages (overview, my positions, page of a line, analysis) and the
+  page of a market asset: under the cursor or after a click, it says what the figure means and
+  how the app computes it (the formula for a ratio). New components InfoTip and InfoLabel.
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
