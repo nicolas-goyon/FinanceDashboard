@@ -122,7 +122,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   on a linked asset shows that the online prices count. The online prices are read again after
   a change. "Import the history" moves here from the Portfolio tab (InvestmentHistoryPage,
   InvestmentsController::accountOperations() and updateOperation(),
-  Database::updateAssetOperation()).
+  Database::updateAssetOperation()). A button "＋ Operation" adds a buy, a sell or a price on a
+  date: the form starts with the asset and the kind of the filters ("＋ Buy", "＋ Sell" or "＋
+  Price" when a kind is chosen).
 - The Investments overview has a card "Euro in dollars": a small chart of the rate of each day
   for one week (the default), one month, three months or the period of the page, with the last
   rate, its change over the period, the lowest and highest rate, and a link to Yahoo Finance
@@ -192,7 +194,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - The dock splits Admin in two: Accounts (the accounts, the categories of the transactions, the
   account types and asset categories) and Settings (the language, the updates, the database).
   Cash Flow, Savings and the Investments Overview get a button that adds an account of their
-  kind, and Cash Flow and the Investments Overview get a button to their categories.
+  kind, and Cash Flow and the Investments Overview get a button to their categories. The form
+  of a new account starts with the kind of the page, and with the type and the category that
+  the accounts of this kind use most (else PEA, Livret A, CCP and the default categories); you
+  can change them, and a change of the kind picks them again. After a save, the page shows the
+  new account at once.
 - The month picker of Cash Flow is one pill with round arrows, without the square boxes around
   them. A faint arrow cannot move (new PeriodStepper component, tst_periodstepper).
 

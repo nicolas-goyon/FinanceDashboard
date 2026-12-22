@@ -45,6 +45,9 @@ qml/components/AccountFormDialog.qml  The form of an account (add, edit). The ac
                       import review ("＋ New account…" in the target account list) use it.
                       openForNew(name, kind) sets the kind first: Main.qml opens it so for the
                       "+ … account" buttons of Cash Flow, Savings and the Investments Overview.
+                      A new account gets the type and the category that the accounts of its kind
+                      use most (suggestFor()). The user can change them. These pages read their
+                      data again on AccountController.accountsChanged, so the new account shows.
 qml/components/SelectBox.qml  The drop-down list of the app: a ComboBox in the colours of Theme (see
                       § Drop-down lists). Chevron.qml is its arrow.
 qml/components/RowActionsMenu.qml  The "⋯" button at the end of a table row: the actions of the row in a
@@ -441,6 +444,8 @@ when it closes.
   (`updateOperation()`, `Database::updateAssetOperation()`): a trade stays a trade, a price stays
   a price, and a sell of more units than held is refused. The page then reads the online prices
   again (`OnlineHistoryController::refresh()`), because a new date can need earlier prices.
+  "＋ Operation" adds a buy, a sell or a price. Its form starts with the asset and the kind of
+  the filters (`addTrade()` or `setPrices()` with one price).
 - "Import the history" (Investments → History, `AssetHistoryImportDialog`) adds many operations in one
   step from a CSV file (maintainer choice: a file in a simple format, no paste field). `AssetHistoryImport`
   (`src/import/`, Qt Core only) reads the text. Each line has a date, an asset, an operation
