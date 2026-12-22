@@ -203,13 +203,13 @@ Item {
 
                             Repeater {
                                 model: page.rows
-                                delegate: Rectangle {
+                                delegate: TableRow {
                                     id: txRow
                                     required property var modelData
                                     required property int index
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 36
-                                    color: index % 2 === 0 ? "transparent" : Theme.mantle
+                                    rowIndex: index
 
                                     RowLayout {
                                         anchors { fill: parent; leftMargin: 10; rightMargin: 10 }

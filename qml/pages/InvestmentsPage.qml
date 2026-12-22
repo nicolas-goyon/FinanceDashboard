@@ -303,13 +303,10 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: 0
 
-                                    Rectangle {
+                                    TableRow {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: Math.max(52, assetRowLayout.implicitHeight + 8)
-                                        color: assetHover.hovered ? Theme.surfaceHover : "transparent"
-                                        radius: Theme.radiusControl
-
-                                        HoverHandler { id: assetHover }
+                                        striped: false
                                         // A thin line between two rows (v0.3.3 redesign),
                                         // instead of a grey band on every other row.
                                         Rectangle {

@@ -75,6 +75,7 @@ QtObject {
 
     // ── Backgrounds of the states ────────────────────────────────────────────
     readonly property color surfaceHover: dark ? "#1f2029" : "#f6f1e8"     // a hovered card, row or dock entry
+    readonly property color rowHover: dark ? "#272938" : "#ebe0cc"         // the line of a table under the cursor (TableRow)
     readonly property color primaryBg: accent                               // primary button, update banner
     readonly property color primaryBgHover: accentHover
     readonly property color successBg: dark ? "#11291f" : "#e3f1e8"        // status badges

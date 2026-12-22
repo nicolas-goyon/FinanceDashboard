@@ -331,13 +331,13 @@ Item {
                     }
                     Repeater {
                         model: controller.loanScenarios
-                        delegate: Rectangle {
+                        delegate: TableRow {
                             id: loanRow
                             required property var modelData
                             required property int index
                             Layout.fillWidth: true
                             Layout.preferredHeight: 34
-                            color: index % 2 === 0 ? "transparent" : Theme.mantle
+                            rowIndex: index
                             radius: 4
                             RowLayout {
                                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }

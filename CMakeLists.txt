@@ -348,6 +348,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/InputField.qml
         qml/components/InvestmentFilterBar.qml
         qml/components/DataTable.qml
+        qml/components/TableRow.qml
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
         qml/pages/CashFlowPage.qml

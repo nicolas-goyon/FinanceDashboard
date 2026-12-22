@@ -57,9 +57,12 @@ qml/components/DateField.qml  A form row for a date: a "yyyy-MM-dd" field that s
 qml/components/TableScrollView.qml  The ScrollView of a wide table in a page: a vertical wheel
                       scrolls the page, a sideways wheel scrolls the table.
 qml/components/DataTable.qml  A read-only table of rows (a list of maps) in a TableScrollView: a
-                      header (a click sorts, when the column has a sort key), odd rows on
-                      Theme.mantle, a colour by sign. The Investments sub-pages and the market
-                      explorer use it.
+                      header (a click sorts, when the column has a sort key), its lines (TableRow),
+                      a colour by sign. The Investments sub-pages and the market explorer use it.
+qml/components/TableRow.qml  The background of a line of a table: odd lines on Theme.mantle
+                      (`striped: false` for a table with rules), and under the cursor
+                      Theme.rowHover with an accent bar on the left edge. Every table of the
+                      pages uses it for its lines.
 qml/components/ChipGroup.qml  A row of chips, one of them chosen (a period, a kind of asset, a
                       filter with a few values). KpiGrid.qml is a grid of KpiCard. InputField.qml
                       is the TextField of FormRow without its label.
