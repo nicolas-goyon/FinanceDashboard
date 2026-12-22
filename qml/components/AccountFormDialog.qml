@@ -85,13 +85,15 @@ FormDialog {
     }
 
     // `name`: a name to start from (optional).
-    function openForNew(name) {
+    // `kind`: the kind to show first ("current", "savings", "investment"), for
+    // the "New account" buttons of Cash Flow, Savings and Investments.
+    function openForNew(name, kind) {
         editIndex = -1
         keptType = ""
         keptCategory = ""
         keptCurrency = ""
         accNameRow.text = name !== undefined ? name : ""
-        accKindBox.currentIndex = 0
+        accKindBox.currentIndex = kind !== undefined ? kindIndex(kind) : 0
         // -1 when there is no type, after "Reset Database" (#62).
         accTypeBox.currentIndex = AccountController.accountTypes.length > 0 ? 0 : -1
         accCategoryBox.currentIndex = -1

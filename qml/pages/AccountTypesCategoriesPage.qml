@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import FinanceDashboard
 
-// ── Account Types & Categories — Account Management → "Account types & categories" ──
+// ── Account Types & Categories — Accounts → "Account types & categories" ──
 // Manages the two classification lists accounts pick from (see
 // models/Account.h), and the list of the asset categories (ETF, Stocks,
 // Crypto, Metals, …) that the assets of the Investments page pick from:

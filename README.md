@@ -28,9 +28,12 @@ default), light, or "System theme", which follows the setting of your computer.
 The button at the top right switches between dark and light at once.
 
 The pages are in sections: the dock at the bottom of the window opens a section (Home, Cash
-Flow, Savings, Investments, Projects, Transactions, Admin), its "+" button imports a statement,
+Flow, Savings, Investments, Projects, Transactions, Accounts, Settings), its "+" button imports a statement,
 and the tabs under the top bar open the other pages of the section. **Ctrl+K** (or the search
-field at the top) opens any page by its name. Investments opens on its Overview: the value of
+field at the top) opens any page by its name. **Accounts** holds the accounts, the categories of
+the transactions, and the account types and asset categories. **Settings** holds the language,
+the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
+adds an account of their kind, and Cash Flow has a button that opens the categories. Investments opens on its Overview: the value of
 each account against the money invested, where the gain comes from, the composition (click a box
 to see what is in it), the performance of each month and the accounts. The light theme shows the big numbers and the titles in Caladea, a
 font that the app carries (SIL Open Font License 1.1, `assets/fonts/caladea/OFL.txt`).
@@ -113,7 +116,7 @@ open the page.
 ### Updates
 
 At each start, the app asks GitHub for the list of releases (one call to `api.github.com`, without
-a token). When a newer version exists, a banner tells it. The **Updates** page (in **Admin**,
+a token). When a newer version exists, a banner tells it. The **Updates** page (in **Settings**,
 the last entry of the dock) shows the version of the app, the versions of its channel with their notes and release
 pages, and a "Check now" button. GitHub sees the internet address of your computer and the version
 of the app; the app sends nothing else (no cookie, no token, and English as the language, not the

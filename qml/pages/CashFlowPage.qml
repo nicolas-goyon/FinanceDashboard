@@ -21,6 +21,9 @@ Item {
 
     // "See the transactions": Main.qml opens View & Edit Transactions.
     signal transactionsRequested()
+    // The categories page, and a new account of the kind "current".
+    signal categoriesRequested()
+    signal newAccountRequested(string kind)
 
     CashFlowController { id: controller }
 
@@ -163,6 +166,22 @@ Item {
                     variant: "neutral"
                     fontSize: 14
                     onClicked: page.transactionsRequested()
+                }
+                PillButton {
+                    objectName: "cashFlowCategories"
+                    height: 36
+                    text: qsTr("Categories")
+                    variant: "neutral"
+                    fontSize: 14
+                    onClicked: page.categoriesRequested()
+                }
+                PillButton {
+                    objectName: "newCurrentAccount"
+                    height: 36
+                    text: qsTr("+ Current account")
+                    variant: "neutral"
+                    fontSize: 14
+                    onClicked: page.newAccountRequested("current")
                 }
             }
 

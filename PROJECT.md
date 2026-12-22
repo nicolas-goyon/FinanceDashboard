@@ -98,16 +98,20 @@ Per project:
 ### 6. Transactions
 
 - **Import Transactions**: choose a statement file, review each row (name, category, subcategory, keep or not), choose the account, then save. The import removes the bank identifiers of each row before it shows or saves it. A check compares the balances of the statement with the balances of the account. A report shows the income, the spending and the categories of the import.
-- **Categories & Subcategories**: add, rename, recolour, remove (see Category System).
 - **View & Edit Transactions**: the saved transactions of an account — **editable**, including **re-categorizing past transactions**.
 - **Internal Transfers**: find, confirm and mark the moves of money between two accounts of the net worth.
 
 The yearly summary (savings and net worth, year by year) is on the Overview.
 
-### 7. Admin
+### 7. Accounts
 
 - **Manage Accounts**: the accounts (name, type, category, currency, part of the net worth or not), their link to the bank account of a statement, their balance checkpoints and valuations.
-- **Account types & categories**: the two lists that classify the accounts.
+- **Categories & Subcategories**: add, rename, recolour, remove (see Category System).
+- **Account types & categories**: the two lists that classify the accounts, and the asset categories.
+- Cash Flow, Savings and the Investments Overview each have a button that adds an account of their kind. It opens the same form, with the kind set. Cash Flow also has a button to the categories.
+
+### 8. Settings
+
 - **Database Management**: clear the transactions of an account, reset the lists or the whole database, sample data; in the Test app, a copy of the prod database.
 - **Updates**: the version of the app, the check for a new version, and its installation.
 - **Settings**: the language of the app (English, French).

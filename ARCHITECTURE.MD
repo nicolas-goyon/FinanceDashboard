@@ -29,7 +29,8 @@ database").
 
 ```
 qml/Main.qml          The window (top bar, tabs, page, dock), the sections and their pages, and the
-                      navigation (currentViewId).
+                      navigation (currentViewId). The section Accounts holds the accounts and the
+                      lists that classify them. The section Settings holds the app settings.
 qml/pages/            One file for each page. Display only.
 qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`), dark and light. See
@@ -42,6 +43,8 @@ qml/components/Dock.qml  The navigation (Orbite, v0.3.3): a floating bar at the 
                       Icon.qml: the line icons, drawn from SVG paths (QtQuick.Shapes).
 qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
                       import review ("＋ New account…" in the target account list) use it.
+                      openForNew(name, kind) sets the kind first: Main.qml opens it so for the
+                      "+ … account" buttons of Cash Flow, Savings and the Investments Overview.
 qml/components/SelectBox.qml  The drop-down list of the app: a ComboBox in the colours of Theme (see
                       § Drop-down lists). Chevron.qml is its arrow.
 qml/components/RowActionsMenu.qml  The "⋯" button at the end of a table row: the actions of the row in a

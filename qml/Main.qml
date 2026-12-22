@@ -158,18 +158,21 @@ ApplicationWindow {
         { id: "transactions", label: qsTr("Transactions"), icon: "list", views: [
             { id: "accountTransactions", label: qsTr("View & Edit Transactions") },
             { id: "importTransactions", label: qsTr("Import Transactions") },
-            { id: "manageCategories", label: qsTr("Categories & Subcategories") },
             // #207: the moves between two accounts of the net worth.
             { id: "internalTransfers", label: qsTr("Internal Transfers") }
         ] },
-        { id: "admin", label: qsTr("Admin"), icon: "settings", views: [
+        // The accounts and the categories, apart from the settings of the app.
+        { id: "accounts", label: qsTr("Accounts"), icon: "wallet", views: [
             { id: "manageAccounts", label: qsTr("Manage Accounts") },
-            { id: "accountTypes", label: qsTr("Account types & categories") },
-            { id: "databaseManagement", label: qsTr("Database Management") },
+            { id: "manageCategories", label: qsTr("Categories & Subcategories") },
+            { id: "accountTypes", label: qsTr("Account types & categories") }
+        ] },
+        { id: "admin", label: qsTr("Settings"), icon: "settings", views: [
+            // The language and the theme of the app.
+            { id: "settings", label: qsTr("Settings") },
             // The update check and the versions of the channel (#117).
             { id: "updates", label: qsTr("Updates") },
-            // The language and the theme of the app.
-            { id: "settings", label: qsTr("Settings") }
+            { id: "databaseManagement", label: qsTr("Database Management") }
         ] }
     ]
 
@@ -222,6 +225,10 @@ ApplicationWindow {
         context: Qt.ApplicationShortcut
         onActivated: palette.open()
     }
+
+    // "+ … account" of Cash Flow, Savings and Investments: the form of Manage
+    // Accounts, with the kind of the section.
+    AccountFormDialog { id: quickAccountDialog }
 
     CommandPalette {
         id: palette
@@ -363,8 +370,12 @@ ApplicationWindow {
         currentIndex: root.stackIndex
 
         OverviewPage                  {}
-        CashFlowPage                  { onTransactionsRequested: root.openView("accountTransactions") }
-        SavingsPage                   {}
+        CashFlowPage {
+            onTransactionsRequested: root.openView("accountTransactions")
+            onCategoriesRequested: root.openView("manageCategories")
+            onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
+        }
+        SavingsPage                   { onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind) }
         InvestmentsPage               {}
         ProjectsPage                  {}
         DatabaseManagementPage        { prodDatabasePath: root.prodDatabasePath }
@@ -524,6 +535,8 @@ ApplicationWindow {
         visible: active
         sourceComponent: InvestmentOverviewPage {
             onPortfolioRequested: root.openView("investments")
+            onAssetCategoriesRequested: root.openView("accountTypes")
+            onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
         }
     }
     Loader {

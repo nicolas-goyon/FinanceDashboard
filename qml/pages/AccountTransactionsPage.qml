@@ -110,7 +110,7 @@ Item {
 
             Text {
                 visible: AccountController.accounts.length === 0
-                text: qsTr("No accounts yet — add one from Account Management → Manage Accounts.")
+                text: qsTr("No accounts yet — add one from Accounts → Manage Accounts.")
                 font.pixelSize: 15
                 color: Theme.red
             }
