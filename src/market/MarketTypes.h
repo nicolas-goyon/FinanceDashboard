@@ -1,6 +1,8 @@
 #ifndef FINANCEDASHBOARD_MARKET_MARKETTYPES_H
 #define FINANCEDASHBOARD_MARKET_MARKETTYPES_H
 
+#include "models/Investment.h"
+
 #include <QDate>
 #include <QString>
 #include <QVector>
@@ -92,6 +94,13 @@ struct History {
     QString interval;                   // "1d", "1wk" or "1mo": the time between two points
     QVector<qint64> times;              // the date of each point, in ms since 1970 (UTC)
     QVector<double> closes;             // the close of each point; same size as `times`
+};
+
+// The daily prices of an asset, or the rates of a currency, oldest first.
+struct DayPrices {
+    QString symbol;
+    QString currency;
+    QVector<Data::DatedPrice> prices;
 };
 
 // The price of an asset on a date, or the rate of a currency.

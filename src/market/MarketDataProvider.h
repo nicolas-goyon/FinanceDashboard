@@ -58,6 +58,9 @@ public:
     // The price of an asset on a date, or on the last day before it that has
     // one (some days at most). The answer is dayPriceReady().
     virtual int requestDayPrice(const QString& symbol, const QDate& date) = 0;
+    // The daily prices from `from` to `to`, and the last one before `from`
+    // when that day has none. The answer is dayPricesReady().
+    virtual int requestDayPrices(const QString& symbol, const QDate& from, const QDate& to) = 0;
     // The code of an exchange rate, for requestDayPrice(): the units of
     // `currency` for 1 EUR.
     [[nodiscard]] virtual QString rateSymbol(const QString& currency) const = 0;
@@ -75,6 +78,7 @@ signals:
     void quotesReady(int requestId, const QVector<Market::Quote>& quotes, int total, const QString& error);
     void historyReady(int requestId, const Market::History& history, const QString& error);
     void dayPriceReady(int requestId, const Market::DayPrice& price, const QString& error);
+    void dayPricesReady(int requestId, const Market::DayPrices& prices, const QString& error);
 };
 
 // The source of the app. Created at the first call, with the application as

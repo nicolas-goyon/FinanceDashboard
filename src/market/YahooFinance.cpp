@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QJsonValue>
+#include <QMap>
 #include <QRegularExpression>
 #include <QTime>
 #include <QTimeZone>
@@ -422,14 +423,19 @@ QUrl chartUrl(const QString& symbol, Market::Range range)
 
 QUrl dayChartUrl(const QString& symbol, const QDate& date)
 {
+    return daysChartUrl(symbol, date, date);
+}
+
+QUrl daysChartUrl(const QString& symbol, const QDate& from, const QDate& to)
+{
     const auto seconds = [](const QDate& day) {
         return QString::number(QDateTime(day, QTime(0, 0), QTimeZone::UTC).toSecsSinceEpoch());
     };
     QUrlQuery query;
-    query.addQueryItem(QStringLiteral("period1"), seconds(date.addDays(-kDayPriceSpan)));
+    query.addQueryItem(QStringLiteral("period1"), seconds(from.addDays(-kDayPriceSpan)));
     // Two days after: the day of a market can end after the day in UTC.
-    // parseDayPrice() leaves out the prices after `date`.
-    query.addQueryItem(QStringLiteral("period2"), seconds(date.addDays(2)));
+    // parseDayPrices() leaves out the prices after `to`.
+    query.addQueryItem(QStringLiteral("period2"), seconds(to.addDays(2)));
     query.addQueryItem(QStringLiteral("interval"), QStringLiteral("1d"));
     QUrl url(kApiHost);
     url.setPath(QStringLiteral("/v8/finance/chart/") + sourceSymbol(symbol));
@@ -756,7 +762,7 @@ bool parseChart(const QByteArray& json, Market::History& history, QString& error
     return true;
 }
 
-bool parseDayPrice(const QByteArray& json, const QDate& date, Market::DayPrice& price, QString& error)
+bool parseDayPrices(const QByteArray& json, const QDate& to, Market::DayPrices& prices, QString& error)
 {
     Market::History history;
     if (!parseChart(json, history, error)) {
@@ -770,30 +776,44 @@ bool parseDayPrice(const QByteArray& json, const QDate& date, Market::DayPrice& 
         return QDateTime::fromSecsSinceEpoch(seconds + offset, QTimeZone::UTC).date();
     };
 
-    price = Market::DayPrice{};
-    price.symbol = history.symbol;
-    price.currency = history.currency;
+    QMap<QDate, double> byDay;
     for (qsizetype i = 0; i < history.times.size(); ++i) {
         const QDate day = dayOf(history.times.at(i) / kMsPerSecond);
-        if (day <= date && (!price.date.isValid() || day >= price.date)) {
-            price.date = day;
-            price.price = withoutNoise(history.closes.at(i));
+        if (day <= to) {
+            byDay.insert(day, withoutNoise(history.closes.at(i)));
         }
     }
-    // The close of today can be missing (null) while the market is open.
+    // The close of today can be missing (null) while the market is open. The
+    // price of the moment is not a price of the days asked when it is old.
     const double now = numberOf(meta, QStringLiteral("regularMarketPrice"));
     const qint64 nowTime = meta.value(QStringLiteral("regularMarketTime")).toInteger();
     if (Market::hasValue(now) && nowTime > 0) {
         const QDate day = dayOf(nowTime);
-        if (day <= date && day >= date.addDays(-kDayPriceSpan) && (!price.date.isValid() || day >= price.date)) {
-            price.date = day;
-            price.price = withoutNoise(now);
+        if (day <= to && day >= to.addDays(-kDayPriceSpan)) {
+            byDay.insert(day, withoutNoise(now));
         }
     }
-    if (!price.date.isValid()) {
+    if (byDay.isEmpty()) {
         error = QStringLiteral("no price on or before the date");
         return false;
     }
+    prices = Market::DayPrices{};
+    prices.symbol = history.symbol;
+    prices.currency = history.currency;
+    for (auto it = byDay.cbegin(); it != byDay.cend(); ++it) {
+        prices.prices.append({it.key(), it.value()});
+    }
+    return true;
+}
+
+bool parseDayPrice(const QByteArray& json, const QDate& date, Market::DayPrice& price, QString& error)
+{
+    Market::DayPrices prices;
+    if (!parseDayPrices(json, date, prices, error)) {
+        return false;
+    }
+    const Data::DatedPrice& last = prices.prices.last();
+    price = Market::DayPrice{prices.symbol, prices.currency, last.price, last.date};
     return true;
 }
 
