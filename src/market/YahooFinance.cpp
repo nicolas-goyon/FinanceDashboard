@@ -287,6 +287,12 @@ QString parisSymbol(const QString& text)
     return kCode.match(code).hasMatch() ? code + QStringLiteral(".PA") : QString();
 }
 
+bool isIsin(const QString& text)
+{
+    static const QRegularExpression kIsin(QStringLiteral("^[A-Z]{2}[A-Z0-9]{9}[0-9]$"));
+    return kIsin.match(text.trimmed().toUpper()).hasMatch();
+}
+
 QUrl screenerUrl(const QString& screenerId, int start, int count)
 {
     QUrlQuery query;
@@ -496,6 +502,21 @@ void takeNames(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& nam
         if (it != named.cend()) {
             quote.name = it->name;
             quote.exchange = it->exchange;
+        }
+    }
+}
+
+void addSameName(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& found)
+{
+    if (quotes.isEmpty()) {
+        return;
+    }
+    const QString name = quotes.first().name;
+    for (const Market::Quote& quote : found) {
+        const bool known = std::any_of(quotes.cbegin(), quotes.cend(),
+                                       [&quote](const Market::Quote& other) { return other.symbol == quote.symbol; });
+        if (!known && quote.name == name) {
+            quotes.append(quote);
         }
     }
 }

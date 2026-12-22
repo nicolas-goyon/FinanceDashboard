@@ -74,6 +74,9 @@ private:
     // of a search, then addPricesThenEmit(). A failure still gives `quotes`.
     void addParisThenEmit(int requestId, const QVector<Market::Quote>& quotes, const QString& parisSymbol);
 
+    // The other markets of the asset of an ISIN, then addPricesThenEmit(). A
+    // failure still gives `quotes`.
+    void addMarketsThenEmit(int requestId, const QVector<Market::Quote>& quotes);
     // The full names of the rows of a lookup (a search of the same text), then
     // quotesReady(). A failure still gives `quotes`.
     void addNamesThenEmit(int requestId, const QVector<Market::Quote>& quotes, const QString& text);

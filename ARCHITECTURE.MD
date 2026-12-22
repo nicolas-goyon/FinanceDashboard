@@ -483,6 +483,8 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   does not give Air Liquide. For a short code with no market, the app also searches the code of
   Paris (`AI.PA`) and puts it first (`YahooFinance::parisSymbol()`). The app changes the code of a
   broker into the code of Yahoo: "AM-FP" becomes `AM.PA` (`YahooFinance::searchText()`).
+- For an ISIN, Yahoo often gives only one market. The app then searches the name of this asset
+  and adds the rows with the same name: the other markets (`YahooFinance::addSameName()`).
 - A search of one kind (`requestSearchOf()`, the link dialog) uses the lookup of Yahoo. It gives
   25 rows of this kind with their prices, but it cuts the names. A normal search of the same text
   then gives the full names of the first rows.

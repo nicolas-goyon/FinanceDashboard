@@ -82,6 +82,12 @@ struct KnownSymbol {
 // search can leave it out (other markets have the same code). Empty when
 // `text` is not a code with no market.
 [[nodiscard]] QString parisSymbol(const QString& text);
+// True for an ISIN ("IE00BKWQ0P07"). The search gives only one or two markets
+// for an ISIN: a search of the name gives the others.
+[[nodiscard]] bool isIsin(const QString& text);
+// Adds to `quotes` the quotes of `found` that have the same name as the first
+// one: the same asset on other markets.
+void addSameName(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& found);
 // Puts the quote `symbol` of `found` first in `quotes`. No change when `found`
 // does not have it.
 void putFirst(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& found, const QString& symbol);

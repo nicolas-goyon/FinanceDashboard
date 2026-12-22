@@ -147,6 +147,20 @@ private slots:
             result.symbol = QString::fromUtf8(symbol);
             return result;
         };
+        QVERIFY(YahooFinance::isIsin(QStringLiteral(" ie00bkwq0p07 ")));
+        QVERIFY(!YahooFinance::isIsin(QStringLiteral("ORA.PA")));
+        QVERIFY(!YahooFinance::isIsin(QStringLiteral("DASSAULT AVI")));
+        // The other markets of an asset: the same name, each code once.
+        const auto named = [&quote](const char* symbol, const char* name) {
+            Market::Quote result = quote(symbol);
+            result.name = QString::fromUtf8(name);
+            return result;
+        };
+        QVector<Market::Quote> markets{named("STUX.SW", "Utilities")};
+        YahooFinance::addSameName(markets, {named("STU.PA", "Utilities"), named("STUX.SW", "Utilities"), named("X", "Other")});
+        QCOMPARE(markets.size(), 2);
+        QCOMPARE(markets.at(1).symbol, QStringLiteral("STU.PA"));
+
         const QString paris = QStringLiteral("ORA.PA");
         QVector<Market::Quote> quotes{quote("ORA"), quote("ORA.PA")};
         YahooFinance::putFirst(quotes, {quote("X"), quote("ORA.PA")}, paris);

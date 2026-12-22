@@ -126,7 +126,7 @@ int YahooFinanceProvider::requestSearch(const QString& text)
 {
     const int id = ++m_lastId;
     const QString paris = YahooFinance::parisSymbol(text);
-    get(YahooFinance::searchUrl(YahooFinance::searchText(text), kSearchCount), [this, id, paris](const QByteArray& body, const QString& error) {
+    get(YahooFinance::searchUrl(YahooFinance::searchText(text), kSearchCount), [this, id, paris, isin = YahooFinance::isIsin(text)](const QByteArray& body, const QString& error) {
         if (!error.isEmpty()) {
             emit quotesReady(id, {}, 0, error);
             return;
@@ -138,9 +138,27 @@ int YahooFinanceProvider::requestSearch(const QString& text)
             emit quotesReady(id, {}, 0, tr("The answer of Yahoo Finance cannot be read."));
             return;
         }
+        if (isin && !quotes.isEmpty()) {
+            addMarketsThenEmit(id, quotes);
+            return;
+        }
         addParisThenEmit(id, quotes, paris);
     });
     return id;
+}
+
+void YahooFinanceProvider::addMarketsThenEmit(int requestId, const QVector<Market::Quote>& quotes)
+{
+    get(YahooFinance::searchUrl(quotes.first().name, kSearchCount),
+        [this, requestId, quotes](const QByteArray& body, const QString& error) {
+            QVector<Market::Quote> all = quotes;
+            QVector<Market::Quote> found;
+            QString parseError;
+            if (error.isEmpty() && YahooFinance::parseSearch(body, found, parseError)) {
+                YahooFinance::addSameName(all, found);
+            }
+            addPricesThenEmit(requestId, all, static_cast<int>(all.size()), true);
+        });
 }
 
 void YahooFinanceProvider::addParisThenEmit(int requestId, const QVector<Market::Quote>& quotes,
@@ -164,6 +182,10 @@ void YahooFinanceProvider::addParisThenEmit(int requestId, const QVector<Market:
 
 int YahooFinanceProvider::requestSearchOf(const QString& text, Market::AssetClass assetClass)
 {
+    // An ISIN is one asset, so its kind does not matter.
+    if (YahooFinance::isIsin(text)) {
+        return requestSearch(text);
+    }
     const int id = ++m_lastId;
     const QString searched = YahooFinance::searchText(text);
     const QString paris = assetClass == Market::AssetClass::Crypto ? QString() : YahooFinance::parisSymbol(text);
