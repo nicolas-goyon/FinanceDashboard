@@ -90,6 +90,7 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                         }
                         TapHandler {
+                            gesturePolicy: TapHandler.ReleaseWithinBounds
                             enabled: (header.modelData.sortKey || "") !== ""
                             onTapped: root.headerClicked(header.modelData.sortKey)
                         }
@@ -143,6 +144,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                     }
                     TapHandler {
+                        gesturePolicy: TapHandler.ReleaseWithinBounds
                         enabled: root.clickable
                         onTapped: root.rowClicked(line.index, line.modelData)
                     }

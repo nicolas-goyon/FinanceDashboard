@@ -221,7 +221,7 @@ FormDialog {
                     }
                 }
                 HoverHandler { id: resultHover }
-                TapHandler { onTapped: links.choose(resultRow.index) }
+                TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: links.choose(resultRow.index) }
             }
         }
     }

@@ -51,7 +51,7 @@ Flickable {
                     color: tab.current ? Theme.textOnAccent : Theme.subtext0
                 }
                 HoverHandler { id: tabHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: root.viewSelected(tab.modelData.id) }
+                TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.viewSelected(tab.modelData.id) }
             }
         }
     }

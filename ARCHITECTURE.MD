@@ -139,6 +139,16 @@ of an import (`SnapshotImportController`, `QtConcurrent::run`, #52):
    page then gives the text of a focused NAME field to `setRowName()`. This is necessary because
    the new rows replace the field.
 
+### Buttons and dialogs
+
+A button of a component (`PillButton`, `GhostButton`, a chip, a tab…) takes its click with a
+`TapHandler` that has `gesturePolicy: TapHandler.ReleaseWithinBounds`. This policy takes the
+press for the button alone. With the default policy, a click on a button of a dialog also went
+to a `TapHandler` of the page under the dialog (Cancel over a line opened the page of the line).
+`tests/qml/tst_modalclicks.qml` checks the clicks, the hover and the wheel over a dialog. A
+`TapHandler` of a page (a click on a whole row) keeps the default policy: a button in the row
+then takes its own click, and the row does not open.
+
 ### Drop-down lists
 
 Every drop-down list is a `SelectBox` (`qml/components/SelectBox.qml`), not a plain `ComboBox`:

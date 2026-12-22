@@ -218,6 +218,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   to a second line and their values get a smaller font (Overview, Investments, Savings,
   Projects), the table of investment assets scrolls sideways, and on Manage Accounts the badges
   of an account and the "Add checkpoint" button stay in the card.
+- A click on a button of a dialog (Cancel, Save, a chip, a date) no longer reaches the page
+  under the dialog. Before, Cancel over a line of the investments closed the dialog and opened
+  the page of the line. The buttons of the app now take the click for themselves
+  (TapHandler.ReleaseWithinBounds), and a QML test checks the clicks, the hover and the wheel
+  over a dialog.
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.

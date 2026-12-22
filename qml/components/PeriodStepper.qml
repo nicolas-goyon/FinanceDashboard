@@ -50,6 +50,7 @@ Rectangle {
             cursorShape: arrow.active ? Qt.PointingHandCursor : Qt.ArrowCursor
         }
         TapHandler {
+            gesturePolicy: TapHandler.ReleaseWithinBounds
             enabled: arrow.active
             onTapped: arrow.clicked()
         }
