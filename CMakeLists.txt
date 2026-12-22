@@ -374,6 +374,7 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/InvestmentsPage.qml
         qml/pages/InvestmentOverviewPage.qml
         qml/pages/InvestmentHistoryPage.qml
+        qml/pages/InvestmentUpdatePage.qml
         qml/pages/InvestmentAssetPage.qml
         qml/pages/InvestmentPerformancePage.qml
         qml/pages/InvestmentAllocationPage.qml

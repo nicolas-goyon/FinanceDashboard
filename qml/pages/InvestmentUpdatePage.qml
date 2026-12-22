@@ -489,7 +489,7 @@ Item {
                                     { label: qsTr("Typed by hand"),
                                       value: qsTr("%1 of %2").arg(page.summary.count).arg(prices.manualRows.length) },
                                     { label: qsTr("Date of the prices"), value: dateField.text }
-                                ]
+                                ].filter(function (row, i) { return i !== 0 || prices.onlineRows.length > 0 })
                                 delegate: ColumnLayout {
                                     id: summaryRow
                                     required property var modelData

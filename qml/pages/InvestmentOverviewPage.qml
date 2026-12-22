@@ -11,11 +11,11 @@ import FinanceDashboard
 // each account against the money invested, where the gain comes from, the
 // composition (a click on a box shows what is in it), the performance of each
 // month and one row an account. The operations and the prices are entered on
-// the Portfolio tab: "Update the values" opens it.
+// My positions and Update tabs: "Update the values" opens the Update tab.
 Item {
     id: page
 
-    signal portfolioRequested()
+    signal updateRequested()
     // The asset categories (Accounts → Account types & categories), and a new
     // account of the kind "investment".
     signal assetCategoriesRequested()
@@ -256,7 +256,7 @@ Item {
                     text: qsTr("Update the values")
                     variant: "primary"
                     fontSize: 14
-                    onClicked: page.portfolioRequested()
+                    onClicked: page.updateRequested()
                 }
                 PillButton {
                     objectName: "assetCategories"
