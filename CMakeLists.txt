@@ -240,6 +240,7 @@ qt_add_qml_module(FinanceDashboard
     SOURCES
         # PROJECT.md pages (mock data — UI pass)
         # One subfolder per page/domain under src/controllers/ (see ARCHITECTURE.MD § Directory map).
+        src/controllers/common/KpiHelp.h
         src/controllers/common/NetWorthScope.h
         src/controllers/common/NetWorthScope.cpp
         src/controllers/overview/NetWorthController.h
@@ -319,6 +320,8 @@ qt_add_qml_module(FinanceDashboard
         qml/Main.qml
         qml/StartupErrorWindow.qml
         qml/components/KpiCard.qml
+        qml/components/InfoTip.qml
+        qml/components/InfoLabel.qml
         qml/components/ChartCard.qml
         qml/components/ChartTheme.qml
         qml/components/DonutChart.qml

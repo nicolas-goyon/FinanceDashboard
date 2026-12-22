@@ -1,6 +1,7 @@
 #include "NetWorthController.h"
 
 #include "calc/NetWorthCalc.h"
+#include "controllers/common/KpiHelp.h"
 #include "controllers/common/NetWorthScope.h"
 #include "utils/Formatter.h"
 #include "utils/Money.h"
@@ -18,6 +19,8 @@
 
 #include <algorithm>
 #include <array>
+
+using KpiHelp::explained;
 
 namespace {
 
@@ -170,15 +173,23 @@ void NetWorthController::reload()
             : QStringLiteral("—");
 
     m_kpis = {
-        kpi(tr("Total Net Worth"), Fmt::money(Money::fromCents(netToday)),
+        explained(kpi(tr("Total Net Worth"), Fmt::money(Money::fromCents(netToday)),
             tr("%1 account(s)").arg(scope.size())),
-        kpi(tr("This Month"), changeText(monthChange, total(last - 1)),
+                  tr("What the accounts of your net worth are worth today, all together."),
+                  tr("the balances of the current and savings accounts, plus the value of the investments.")),
+        explained(kpi(tr("This Month"), changeText(monthChange, total(last - 1)),
             tr("since %1").arg(Fmt::dateOrDash(ends.at(last - 1))), monthChange >= 0 ? kGreen : kRed),
-        kpi(tr("Over 12 Months"), changeText(yearChange, yearAgo),
+                  tr("How much your net worth changed since the end of last month."),
+                  tr("net worth today − net worth at the end of last month. In %: this change ÷ the net worth at the end of last month.")),
+        explained(kpi(tr("Over 12 Months"), changeText(yearChange, yearAgo),
             tr("since %1").arg(Fmt::dateOrDash(today.addYears(-1))), yearChange >= 0 ? kGreen : kRed),
-        kpi(tr("Savings Rate"), savingsRate,
+                  tr("How much your net worth changed in one year. An account whose data starts during the year counts in full."),
+                  tr("net worth today − net worth one year ago. In %: this change ÷ the net worth one year ago.")),
+        explained(kpi(tr("Savings Rate"), savingsRate,
             tr("saved %1 this month").arg(Fmt::money(Money::fromCents(month.savingsCents()))),
             month.savingsCents() >= 0 ? kGreen : kRed),
+                  tr("The part of the income of this month that you did not spend. It moves until the end of the month."),
+                  tr("(income − spending) ÷ income of the month, without the internal transfers.")),
     };
 
     // ── Allocation today (only the groups with a positive value) ────────────

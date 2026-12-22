@@ -1,7 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Small stat card: LABEL / value / optional sub-line.
+// Small stat card: LABEL / value / optional sub-line. With `info` and `method`,
+// an "i" next to the label explains the figure (InfoTip).
 // Nothing goes past its edge (v0.3.3): the label and the sub-line wrap, and
 // the value gets a smaller font (down to 14 px) when the card is narrow.
 Rectangle {
@@ -11,6 +12,8 @@ Rectangle {
     property string value: ""
     property string sub: ""
     property color valueColor: Theme.text
+    property string info: ""
+    property string method: ""
 
     // Same shape as ChartCard: a panel in dark, a rule in light.
     color: Theme.flatCards ? "transparent" : Theme.base
@@ -33,9 +36,12 @@ Rectangle {
         anchors.rightMargin: Theme.flatCards ? 0 : 16
         spacing: 2
 
-        Text {
+        InfoLabel {
+            objectName: "kpiLabel"
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
+            info: root.info
+            method: root.method
             text: root.label.toUpperCase()
             font.pixelSize: 12
             font.bold: true

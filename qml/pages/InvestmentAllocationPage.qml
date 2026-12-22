@@ -121,9 +121,15 @@ Item {
                         { title: analysis.groupBy === "category" ? qsTr("Category") : qsTr("Asset"), role: "name", width: 0, bold: true },
                         { title: analysis.groupBy === "category" ? qsTr("Assets") : qsTr("Category"), role: "detail", width: 130, muted: true },
                         { title: qsTr("Value"), role: "valueText", width: 120, align: "right" },
-                        { title: qsTr("Share"), role: "shareText", width: 70, align: "right", bold: true },
-                        { title: qsTr("Cost"), role: "costText", width: 120, align: "right", muted: true },
-                        { title: qsTr("Unrealized"), role: "gainText", width: 120, align: "right", toneRole: "tone" },
+                        { title: qsTr("Share"), role: "shareText", width: 70, align: "right", bold: true,
+                          info: qsTr("The weight of the line in the total."),
+                          method: qsTr("value of the line ÷ value of all the lines.") },
+                        { title: qsTr("Cost"), role: "costText", width: 120, align: "right", muted: true,
+                          info: qsTr("What the units that you still hold cost you, with the buying fees."),
+                          method: qsTr("units held × average cost of a unit.") },
+                        { title: qsTr("Unrealized"), role: "gainText", width: 120, align: "right", toneRole: "tone",
+                          info: qsTr("What you would gain or lose if you sold the line at the last known price."),
+                          method: qsTr("value − cost. In %: gain ÷ cost.") },
                         { title: qsTr("%"), role: "gainPctText", width: 80, align: "right", toneRole: "tone" }
                     ]
                 }

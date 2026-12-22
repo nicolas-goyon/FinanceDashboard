@@ -1,6 +1,7 @@
 #include "SavingsAccountController.h"
 
 #include "calc/SavingsCalc.h"
+#include "controllers/common/KpiHelp.h"
 #include "controllers/investments/InvestmentsController.h"
 #include "db/Database.h"
 #include "utils/Formatter.h"
@@ -16,6 +17,8 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+
+using KpiHelp::explained;
 
 namespace {
 
@@ -192,22 +195,30 @@ void SavingsAccountController::computeKpis()
     const qint64 interest = SavingsCalc::interestCents(m_history.rows, yearStart, today);
     const qint64 added = value - atYearStart - interest;
 
-    m_kpis.append(kpi(tr("Balance"), money(value),
+    m_kpis.append(explained(kpi(tr("Balance"), money(value),
                       m_lastValuationText.isEmpty() ? tr("from the operations")
                                                     : tr("last valuation: %1").arg(m_lastValuationText),
-                      0));
-    m_kpis.append(kpi(tr("Added This Year"), money(added, true), tr("change since 1 January, without the interest"),
-                      toneOf(added)));
-    m_kpis.append(kpi(tr("Interest This Year"), money(interest),
+                      0),
+                  tr("What the account holds today."),
+                  tr("the last valuation, plus the operations after it. With no valuation: the balance before the first operation, plus every operation.")));
+    m_kpis.append(explained(kpi(tr("Added This Year"), money(added, true), tr("change since 1 January, without the interest"),
+                      toneOf(added)),
+                  tr("How much the account grew this year without the interest. The opening balance of an account that starts this year and the gap between a valuation and your operations count here too."),
+                  tr("balance today − balance on 1 January − interest of the year.")));
+    m_kpis.append(explained(kpi(tr("Interest This Year"), money(interest),
                       tr("%1 last year").arg(money(SavingsCalc::interestCents(
                           m_history.rows, yearStart.addYears(-1), yearStart.addDays(-1)))),
-                      toneOf(interest)));
+                      toneOf(interest)),
+                  tr("The interest that the account received this year."),
+                  tr("the sum of the credits since 1 January whose category, name or description says \"interest\".")));
     const qint64 ceiling = SavingsCalc::ceilingCents(m_account.type);
     if (ceiling > 0) {
         const qint64 room = std::max<qint64>(0, ceiling - value);
         const double pct = std::max(0.0, static_cast<double>(value) / static_cast<double>(ceiling) * kPercent);
-        m_kpis.append(kpi(tr("Room Under the Ceiling"), money(room),
-                          tr("%1 % of %2").arg(QLocale().toString(std::floor(pct), 'f', 0), money(ceiling)), 0));
+        m_kpis.append(explained(kpi(tr("Room Under the Ceiling"), money(room),
+                          tr("%1 % of %2").arg(QLocale().toString(std::floor(pct), 'f', 0), money(ceiling)), 0),
+                  tr("What you can still put in this regulated account before its legal ceiling."),
+                  tr("ceiling − balance, never below 0. In %: balance ÷ ceiling.")));
     }
 }
 
