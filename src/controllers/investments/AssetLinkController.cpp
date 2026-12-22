@@ -38,13 +38,26 @@ void AssetLinkController::reset()
     emit changed();
 }
 
-void AssetLinkController::search(const QString& text)
+QVariantList AssetLinkController::kinds() const
+{
+    using Market::AssetClass;
+    QVariantList result{QVariantMap{{"value", QString()}, {"label", tr("All")}}};
+    for (const AssetClass kind : {AssetClass::Etf, AssetClass::Stock, AssetClass::Fund, AssetClass::Crypto}) {
+        result.append(QVariantMap{{"value", Market::assetClassKey(kind)}, {"label", MarketFormat::assetClassLabel(kind)}});
+    }
+    return result;
+}
+
+void AssetLinkController::search(const QString& text, const QString& kind)
 {
     if (text.trimmed().isEmpty()) {
         return;
     }
     reset();
-    m_searchId = Market::provider().requestSearch(text.trimmed());
+    Market::AssetClass assetClass{};
+    m_searchId = Market::assetClassFromKey(kind, assetClass)
+        ? Market::provider().requestSearchOf(text.trimmed(), assetClass)
+        : Market::provider().requestSearch(text.trimmed());
     emit changed();
 }
 
@@ -219,6 +232,10 @@ void AssetLinkController::onHistory(int requestId, const Market::History& histor
         m_error = tr("The source gives no currency for this asset, so it cannot be linked.");
     }
     if (m_error.isEmpty()) {
+        // The name of a search can be cut.
+        if (!history.name.isEmpty()) {
+            m_chosen.insert(QStringLiteral("name"), history.name);
+        }
         m_chosen.insert(QStringLiteral("currency"), history.currency);
         m_chosen.insert(QStringLiteral("priceText"), MarketFormat::price(history.price, history.currency));
         m_ready = true;

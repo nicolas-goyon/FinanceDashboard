@@ -459,7 +459,7 @@ when it closes.
   `Data::MarketLink`). An empty code is no link. The link changes neither the name, the category
   nor the operations of the asset.
   - "Link" on the row of an asset opens `AssetLinkDialog.qml` (`AssetLinkController`). The
-    user searches and picks a result. The controller leaves the indices out: they have no unit to
+    user searches every kind of asset or one kind, and picks a result. The controller leaves the indices out: they have no unit to
     hold. A search gives no currency, so the controller reads the price history of the picked
     asset for its currency. It saves no link without a currency.
   - "Fill in the online prices" in "Update the values" writes the prices of the linked assets
@@ -492,8 +492,8 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   return it from `Market::provider()`. Each request returns an id. The answer comes later in a
   signal with the same id, also from the cache. A controller ignores the answers of the
   requests of other pages.
-- `YahooFinance` (`src/market/YahooFinance.h`) has the addresses and the parsers of the four
-  answers (search, predefined screener, spark, chart), with no network. An exchange rate is the
+- `YahooFinance` (`src/market/YahooFinance.h`) has the addresses and the parsers of the five
+  answers (search, lookup, predefined screener, spark, chart), with no network. An exchange rate is the
   chart of a pair, such as `EURUSD=X`. `tests/market_test.cpp`
   checks them with saved answers (`tests/data/market/`). A field that the source does not give
   is NaN (`Market::kNoValue`), and the page shows "—".
@@ -501,6 +501,15 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   more pages on request), and three lists of the app (European ETFs, large European stocks,
   world indices) in `YahooFinance::knownSymbols()`, whose prices come from spark. The codes and
   the names of these lists come from Yahoo on 2026-12-16.
+- A search of Yahoo gives seven results at most, and often puts the US markets first. Thus "AI"
+  does not give Air Liquide. For a short code with no market, the app also searches the code of
+  Paris (`AI.PA`) and puts it first (`YahooFinance::parisSymbol()`). The app changes the code of a
+  broker into the code of Yahoo: "AM-FP" becomes `AM.PA` (`YahooFinance::searchText()`).
+- For an ISIN, Yahoo often gives only one market. The app then searches the name of this asset
+  and adds the rows with the same name: the other markets (`YahooFinance::addSameName()`).
+- A search of one kind (`requestSearchOf()`, the link dialog) uses the lookup of Yahoo. It gives
+  25 rows of this kind with their prices, but it cuts the names. A normal search of the same text
+  then gives the full names of the first rows.
 - The filters and the order apply to the rows already read, with no new call. A row that has
   no value for a number filter does not pass that filter.
 - The watchlist (the "Followed" list, the star on an asset) is in QSettings
@@ -715,7 +724,7 @@ The QML engine has no network access:
 
 The market data (`YahooFinanceProvider`):
 
-- `GET` requests to `query1.finance.yahoo.com` only (search, screener, spark, chart). A redirect
+- `GET` requests to `query1.finance.yahoo.com` only (search, lookup, screener, spark, chart). A redirect
   must stay on the same host (`SameOriginRedirectPolicy`).
 - The app sends nothing before the user opens the Investments page or "Explore the markets".
   The Investments page reads the euro rate each time it opens (asked by the maintainer on

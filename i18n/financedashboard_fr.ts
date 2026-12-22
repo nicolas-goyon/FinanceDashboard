@@ -1054,6 +1054,10 @@
     <context>
         <name>AssetLinkController</name>
         <message>
+            <source>All</source>
+            <translation>Tous</translation>
+        </message>
+        <message>
             <source>Choose a valid date, today or before, to read the online prices.</source>
             <translation>Choisissez une date valide, aujourd'hui ou avant, pour lire les prix en ligne.</translation>
         </message>
@@ -1103,10 +1107,6 @@
         <message>
             <source>No asset found. Try a shorter name, the code or the ISIN.</source>
             <translation>Aucun actif trouvé. Essayez un nom plus court, le code ou l'ISIN.</translation>
-        </message>
-        <message>
-            <source>Last price of %1: %2</source>
-            <translation>Dernier prix de %1 : %2</translation>
         </message>
         <message>
             <source>Its price is in %1. "Update the values" converts it to %2 with the exchange rate of the date that you choose.</source>

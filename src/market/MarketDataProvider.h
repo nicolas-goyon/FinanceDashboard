@@ -45,6 +45,8 @@ public:
     virtual int requestList(const QString& listId, int start) = 0;
     // The assets whose name or code matches `text`.
     virtual int requestSearch(const QString& text) = 0;
+    // The same for one kind of asset. The answer can have more rows.
+    virtual int requestSearchOf(const QString& text, AssetClass assetClass) = 0;
     // The price history of an asset.
     virtual int requestHistory(const QString& symbol, Range range) = 0;
     // The last prices of assets that the app knows (the watchlist): the

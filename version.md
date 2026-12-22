@@ -73,28 +73,30 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Investments → Explore the markets: stocks, ETFs, funds, indices and cryptocurrencies of Yahoo
   Finance. Lists by kind (European ETFs, large European stocks, world indices, and the Yahoo
   lists: most active, day gainers and losers, top funds, all cryptocurrencies…), a search on
-  every market, the assets that you follow (★, kept in the settings of the computer), filters
-  on the rows read (name or code, market, currency, change of the day, price range, market
-  capitalization and P/E for stocks, fees and assets for ETFs and funds) and an order by
-  column. The page of an asset: its price history for 1 month to the maximum, as a price or as
-  a change in %, the change over the range, the highest and lowest close, the largest fall, the
-  volatility, the 52-week range and the table of the prices. Each list, kind, search and asset
-  has a button that opens its page on Yahoo Finance. The app calls query1.finance.yahoo.com
-  only while the page is used, with no cookie and no data of the user (ARCHITECTURE.MD §
-  Network rule, § Market data); the answers stay 10 minutes in memory. New src/market/
-  (YahooFinance, MarketDataProvider, YahooFinanceProvider, MarketStats, Watchlist) and
-  market_test.
+  every market (a short code such as ORA gives the asset of Paris first, a broker code such as
+  AM-FP finds AM.PA, and an ISIN gives the other markets of the asset too), the assets that you
+  follow (★, kept in the settings of the computer), filters on the rows read (name or code,
+  market, currency, change of the day, price range, market capitalization and P/E for stocks,
+  fees and assets for ETFs and funds) and an order by column. The page of an asset: its price
+  history for 1 month to the maximum, as a price or as a change in %, the change over the
+  range, the highest and lowest close, the largest fall, the volatility, the 52-week range and
+  the table of the prices. Each list, kind, search and asset has a button that opens its page
+  on Yahoo Finance. The app calls query1.finance.yahoo.com only while the page is used, with no
+  cookie and no data of the user (ARCHITECTURE.MD § Network rule, § Market data); the answers
+  stay 10 minutes in memory. New src/market/ (YahooFinance, MarketDataProvider,
+  YahooFinanceProvider, MarketStats, Watchlist) and market_test.
 - Link an asset of an investment account to an online asset (Investments page → **Link**):
-  search it by name, code or ISIN on Yahoo Finance, pick a result, check its last price and its
-  currency, then link. The code of the linked asset shows under the name of yours. The same
-  window changes or removes the link and opens the page of the asset on Yahoo Finance. "Update
-  the values" then has the button "Fill in the online prices", which writes the price of each
-  linked asset on the chosen date in its field: check them, then save. A price in another
-  currency is converted to the currency of the account with the exchange rate of the same date,
-  and the form shows the original price and the rate. The link changes nothing else on the
-  asset, and Yahoo gets only the text of the search and the codes (schema step 14, columns
-  market_symbol, market_name and market_currency of investment_assets; AssetLinkController,
-  AssetLinkDialog, CurrencyConversion, asset_link_test).
+  search it by name, code or ISIN on Yahoo Finance, choose the kind of asset (ETF, stock, fund
+  or crypto, up to 25 results), pick a result, check its last price and its currency, then
+  link. The code of the linked asset shows under the name of yours. The same window changes or
+  removes the link and opens the page of the asset on Yahoo Finance. "Update the values" then
+  has the button "Fill in the online prices", which writes the price of each linked asset on
+  the chosen date in its field: check them, then save. A price in another currency is converted
+  to the currency of the account with the exchange rate of the same date, and the form shows
+  the original price and the rate. The link changes nothing else on the asset, and Yahoo gets
+  only the text of the search and the codes (schema step 14, columns market_symbol, market_name
+  and market_currency of investment_assets; AssetLinkController, AssetLinkDialog,
+  CurrencyConversion, asset_link_test).
 - The Investments page shows the euro rate in dollars, with its date and a link to its page on
   Yahoo Finance. The app reads it each time the page opens (EuroRateController).
 - The Overview tab of Investments, the first page of the section (Orbite redesign): the KPIs of

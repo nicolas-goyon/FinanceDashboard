@@ -39,6 +39,13 @@ FormDialog {
         return currency.length > 0 && currency !== root.investments.currencyCode
     }
 
+    // The kind of asset to search, a value of AssetLinkController.kinds.
+    property string kind: ""
+
+    function search() {
+        links.search(searchField.text, root.kind)
+    }
+
     AssetLinkController { id: links }
 
     // ── The link of today ─────────────────────────────────────────────────────
@@ -94,18 +101,30 @@ FormDialog {
             id: searchField
             Layout.fillWidth: true
             placeholderText: qsTr("e.g. MSCI World, CW8, LU1681043599")
-            onAccepted: links.search(text)
+            onAccepted: root.search()
         }
         PillButton {
             text: qsTr("Search")
             variant: "neutral"
             enabled: searchField.text.trim().length > 0 && !links.searching
-            onClicked: links.search(searchField.text)
+            onClicked: root.search()
+        }
+    }
+    ChipGroup {
+        Layout.fillWidth: true
+        model: links.kinds
+        current: root.kind
+        onPicked: (value) => {
+            // A new kind searches again only after a first search.
+            const again = links.searched || links.searching
+            root.kind = value
+            if (again)
+                root.search()
         }
     }
 
     Text {
-        visible: links.searching || links.checking
+        visible: links.searching
         text: qsTr("Reading %1…").arg(links.sourceName)
         font.pixelSize: 13
         color: Theme.overlay0
@@ -119,7 +138,20 @@ FormDialog {
         color: Theme.overlay0
     }
 
+    // The search failed.
+    Text {
+        visible: links.error.length > 0 && links.results.length === 0
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        textFormat: Text.PlainText
+        text: links.error
+        font.pixelSize: 13
+        color: Theme.red
+    }
+
     // ── The results: a click chooses one ─────────────────────────────────────
+    // The list can be long, so the chosen row shows what the choice gives: its
+    // price with the currency, the conversion, or why it cannot be linked.
     ColumnLayout {
         visible: links.results.length > 0
         Layout.fillWidth: true
@@ -133,12 +165,13 @@ FormDialog {
                 readonly property bool current: links.chosen.symbol === modelData.symbol
                 objectName: "assetLinkResult" + index
                 Layout.fillWidth: true
-                implicitHeight: 44
+                implicitHeight: Math.max(44, resultContent.implicitHeight + 10)
                 radius: 4
                 color: resultRow.current ? Theme.selectedBg : (resultHover.hovered ? Theme.surfaceHover : "transparent")
                 border.color: resultRow.current ? Theme.blue : "transparent"
 
                 RowLayout {
+                    id: resultContent
                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                     spacing: 10
                     ColumnLayout {
@@ -161,9 +194,27 @@ FormDialog {
                             font.pixelSize: 12
                             color: Theme.overlay0
                         }
+                        Text {
+                            visible: resultRow.current && text.length > 0
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            textFormat: Text.PlainText
+                            text: {
+                                if (links.checking)
+                                    return qsTr("Reading %1…").arg(links.sourceName)
+                                if (links.error.length > 0)
+                                    return links.error
+                                if (links.ready && root.otherCurrency(links.chosen.currency))
+                                    return qsTr("Its price is in %1. \"Update the values\" converts it to %2 with the exchange rate of the "
+                                        + "date that you choose.").arg(links.chosen.currency).arg(root.investments.currencyCode)
+                                return ""
+                            }
+                            font.pixelSize: 12
+                            color: links.error.length > 0 ? Theme.red : Theme.subtext0
+                        }
                     }
                     Text {
-                        text: resultRow.modelData.priceText
+                        text: resultRow.current && links.ready ? links.chosen.priceText : resultRow.modelData.priceText
                         font.pixelSize: 14
                         color: Theme.text
                     }
@@ -172,37 +223,6 @@ FormDialog {
                 TapHandler { onTapped: links.choose(resultRow.index) }
             }
         }
-    }
-
-    // ── The chosen asset ─────────────────────────────────────────────────────
-    Text {
-        visible: links.ready
-        Layout.fillWidth: true
-        wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
-        text: links.ready ? qsTr("Last price of %1: %2").arg(links.chosen.symbol).arg(links.chosen.priceText) : ""
-        font.pixelSize: 14
-        color: Theme.text
-    }
-    Text {
-        visible: links.ready && root.otherCurrency(links.chosen.currency)
-        Layout.fillWidth: true
-        wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
-        text: links.ready ? qsTr("Its price is in %1. \"Update the values\" converts it to %2 with the exchange rate of the "
-            + "date that you choose.")
-            .arg(links.chosen.currency).arg(root.investments.currencyCode) : ""
-        font.pixelSize: 13
-        color: Theme.subtext0
-    }
-    Text {
-        visible: links.error.length > 0
-        Layout.fillWidth: true
-        wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
-        text: links.error
-        font.pixelSize: 13
-        color: Theme.red
     }
 
     onSaveClicked: {

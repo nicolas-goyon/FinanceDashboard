@@ -125,7 +125,8 @@ int YahooFinanceProvider::requestList(const QString& listId, int start)
 int YahooFinanceProvider::requestSearch(const QString& text)
 {
     const int id = ++m_lastId;
-    get(YahooFinance::searchUrl(text, kSearchCount), [this, id](const QByteArray& body, const QString& error) {
+    const QString paris = YahooFinance::parisSymbol(text);
+    get(YahooFinance::searchUrl(YahooFinance::searchText(text), kSearchCount), [this, id, paris, isin = YahooFinance::isIsin(text)](const QByteArray& body, const QString& error) {
         if (!error.isEmpty()) {
             emit quotesReady(id, {}, 0, error);
             return;
@@ -137,10 +138,104 @@ int YahooFinanceProvider::requestSearch(const QString& text)
             emit quotesReady(id, {}, 0, tr("The answer of Yahoo Finance cannot be read."));
             return;
         }
-        const int total = static_cast<int>(quotes.size());
-        addPricesThenEmit(id, quotes, total, true);
+        if (isin && !quotes.isEmpty()) {
+            addMarketsThenEmit(id, quotes);
+            return;
+        }
+        addParisThenEmit(id, quotes, paris);
     });
     return id;
+}
+
+void YahooFinanceProvider::addMarketsThenEmit(int requestId, const QVector<Market::Quote>& quotes)
+{
+    get(YahooFinance::searchUrl(quotes.first().name, kSearchCount),
+        [this, requestId, quotes](const QByteArray& body, const QString& error) {
+            QVector<Market::Quote> all = quotes;
+            QVector<Market::Quote> found;
+            QString parseError;
+            if (error.isEmpty() && YahooFinance::parseSearch(body, found, parseError)) {
+                YahooFinance::addSameName(all, found);
+            }
+            addPricesThenEmit(requestId, all, static_cast<int>(all.size()), true);
+        });
+}
+
+void YahooFinanceProvider::addParisThenEmit(int requestId, const QVector<Market::Quote>& quotes,
+                                            const QString& parisSymbol)
+{
+    if (parisSymbol.isEmpty()) {
+        addPricesThenEmit(requestId, quotes, static_cast<int>(quotes.size()), true);
+        return;
+    }
+    get(YahooFinance::searchUrl(parisSymbol, kSearchCount),
+        [this, requestId, quotes, parisSymbol](const QByteArray& body, const QString& error) {
+            QVector<Market::Quote> all = quotes;
+            QVector<Market::Quote> found;
+            QString parseError;
+            if (error.isEmpty() && YahooFinance::parseSearch(body, found, parseError)) {
+                YahooFinance::putFirst(all, found, parisSymbol);
+            }
+            addPricesThenEmit(requestId, all, static_cast<int>(all.size()), true);
+        });
+}
+
+int YahooFinanceProvider::requestSearchOf(const QString& text, Market::AssetClass assetClass)
+{
+    // An ISIN is one asset, so its kind does not matter.
+    if (YahooFinance::isIsin(text)) {
+        return requestSearch(text);
+    }
+    const int id = ++m_lastId;
+    const QString searched = YahooFinance::searchText(text);
+    const QString paris = assetClass == Market::AssetClass::Crypto ? QString() : YahooFinance::parisSymbol(text);
+    get(YahooFinance::lookupUrl(searched, assetClass, kLookupCount),
+        [this, id, searched, paris, assetClass](const QByteArray& body, const QString& error) {
+            if (!error.isEmpty()) {
+                emit quotesReady(id, {}, 0, error);
+                return;
+            }
+            QVector<Market::Quote> quotes;
+            QString parseError;
+            if (!YahooFinance::parseLookup(body, quotes, parseError)) {
+                qWarning().noquote() << "[YahooFinance] lookup:" << parseError;
+                emit quotesReady(id, {}, 0, tr("The answer of Yahoo Finance cannot be read."));
+                return;
+            }
+            if (paris.isEmpty()) {
+                addNamesThenEmit(id, quotes, searched);
+                return;
+            }
+            get(YahooFinance::lookupUrl(paris, assetClass, kLookupCount),
+                [this, id, quotes, searched, paris](const QByteArray& parisBody, const QString& parisError) {
+                    QVector<Market::Quote> all = quotes;
+                    QVector<Market::Quote> found;
+                    QString ignored;
+                    if (parisError.isEmpty() && YahooFinance::parseLookup(parisBody, found, ignored)) {
+                        YahooFinance::putFirst(all, found, paris);
+                    }
+                    addNamesThenEmit(id, all, searched);
+                });
+        });
+    return id;
+}
+
+void YahooFinanceProvider::addNamesThenEmit(int requestId, const QVector<Market::Quote>& quotes, const QString& text)
+{
+    if (quotes.isEmpty()) {
+        emit quotesReady(requestId, quotes, 0, QString());
+        return;
+    }
+    get(YahooFinance::searchUrl(text, kSearchCount),
+        [this, requestId, quotes](const QByteArray& body, const QString& error) {
+            QVector<Market::Quote> all = quotes;
+            QVector<Market::Quote> named;
+            QString ignored;
+            if (error.isEmpty() && YahooFinance::parseSearch(body, named, ignored)) {
+                YahooFinance::takeNames(all, named);
+            }
+            emit quotesReady(requestId, all, static_cast<int>(all.size()), QString());
+        });
 }
 
 int YahooFinanceProvider::requestHistory(const QString& symbol, Market::Range range)

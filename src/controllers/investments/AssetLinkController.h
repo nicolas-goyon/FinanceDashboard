@@ -20,7 +20,8 @@
 // qml/components/AssetLinkDialog.qml, and the online prices of the "Update
 // the values" form of qml/pages/InvestmentsPage.qml.
 //
-//   - search(): the assets of the source whose name or code matches a text.
+//   - search(): the assets of the source whose name or code matches a text,
+//     of every kind or of one kind (`kinds`).
 //     The indices are left out: they have no unit to hold.
 //   - choose(): one result. The source gives no currency with a search, so
 //     the price history of the asset is read for its currency and its price.
@@ -37,6 +38,8 @@ class AssetLinkController : public QObject
     QML_ELEMENT
 
     Q_PROPERTY(QString sourceName READ sourceName CONSTANT)
+    // The kinds that search() takes: [{ value, label }], "" for every kind.
+    Q_PROPERTY(QVariantList kinds READ kinds CONSTANT)
     // A search is running.
     Q_PROPERTY(bool searching READ searching NOTIFY changed)
     // The last search has its answer (an empty `results` is then "no asset").
@@ -60,6 +63,7 @@ public:
     explicit AssetLinkController(QObject* parent = nullptr);
 
     [[nodiscard]] QString sourceName() const;
+    [[nodiscard]] QVariantList kinds() const;
     [[nodiscard]] bool searching() const { return m_searchId != 0; }
     [[nodiscard]] bool searched() const { return m_searched; }
     [[nodiscard]] QVariantList results() const { return m_results; }
@@ -72,7 +76,8 @@ public:
     // Forgets the search, the choice and the prices asked; a late answer is
     // ignored.
     Q_INVOKABLE void reset();
-    Q_INVOKABLE void search(const QString& text);
+    // `kind`: the value of a row of `kinds`.
+    Q_INVOKABLE void search(const QString& text, const QString& kind);
     Q_INVOKABLE void choose(int resultIndex);
     // `assetId`: the database id of the asset (the `id` of a row of
     // InvestmentsController.assets).

@@ -1,14 +1,18 @@
 #include "market/YahooFinance.h"
 
 #include <QDateTime>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QJsonValue>
+#include <QRegularExpression>
 #include <QTime>
 #include <QTimeZone>
 #include <QUrlQuery>
+
+#include <algorithm>
 
 namespace YahooFinance {
 
@@ -61,6 +65,50 @@ QUrl apiUrl(const QString& path, const QUrlQuery& query)
     QUrl url(kApiHost + path);
     url.setQuery(query);
     return url;
+}
+
+// Yahoo gives the prices as 32-bit numbers: 184.84 comes as 184.8399963. Such a
+// number has 7 correct digits.
+double withoutNoise(double price)
+{
+    constexpr int kDigits = 7;
+    return QString::number(price, 'g', kDigits).toDouble();
+}
+
+// The "type" of a lookup.
+QString lookupType(Market::AssetClass assetClass)
+{
+    using Market::AssetClass;
+    switch (assetClass) {
+    case AssetClass::Stock: return QStringLiteral("equity");
+    case AssetClass::Etf: return QStringLiteral("etf");
+    case AssetClass::Fund: return QStringLiteral("mutualfund");
+    case AssetClass::Index: return QStringLiteral("index");
+    case AssetClass::Crypto: return QStringLiteral("cryptocurrency");
+    case AssetClass::Other: break;
+    }
+    return QStringLiteral("all");
+}
+
+// The name of a market for its code: a lookup gives only the code. An unknown
+// code stays.
+QString exchangeName(const QString& code)
+{
+    static const QHash<QString, QString> kNames = {
+        {QStringLiteral("PAR"), QStringLiteral("Paris")},     {QStringLiteral("AMS"), QStringLiteral("Amsterdam")},
+        {QStringLiteral("BRU"), QStringLiteral("Brussels")},  {QStringLiteral("LIS"), QStringLiteral("Lisbon")},
+        {QStringLiteral("GER"), QStringLiteral("XETRA")},     {QStringLiteral("FRA"), QStringLiteral("Frankfurt")},
+        {QStringLiteral("MUN"), QStringLiteral("Munich")},    {QStringLiteral("HAM"), QStringLiteral("Hamburg")},
+        {QStringLiteral("DUS"), QStringLiteral("Dusseldorf")}, {QStringLiteral("HAN"), QStringLiteral("Hanover")},
+        {QStringLiteral("STU"), QStringLiteral("Stuttgart")}, {QStringLiteral("BER"), QStringLiteral("Berlin")},
+        {QStringLiteral("LSE"), QStringLiteral("London")},    {QStringLiteral("MIL"), QStringLiteral("Milan")},
+        {QStringLiteral("EBS"), QStringLiteral("Swiss")},     {QStringLiteral("MCE"), QStringLiteral("Madrid")},
+        {QStringLiteral("VIE"), QStringLiteral("Vienna")},    {QStringLiteral("NYQ"), QStringLiteral("NYSE")},
+        {QStringLiteral("PCX"), QStringLiteral("NYSEArca")},  {QStringLiteral("NMS"), QStringLiteral("NASDAQ")},
+        {QStringLiteral("NGM"), QStringLiteral("NASDAQ")},    {QStringLiteral("NCM"), QStringLiteral("NASDAQ")},
+        {QStringLiteral("PNK"), QStringLiteral("OTC Markets")},
+    };
+    return kNames.value(code, code);
 }
 
 KnownSymbol known(const char* symbol, const char* name, const char* currency, const char* exchange)
@@ -199,6 +247,52 @@ QUrl searchUrl(const QString& text, int count)
     return apiUrl(QStringLiteral("/v1/finance/search"), query);
 }
 
+QUrl lookupUrl(const QString& text, Market::AssetClass assetClass, int count)
+{
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("query"), text.trimmed());
+    query.addQueryItem(QStringLiteral("type"), lookupType(assetClass));
+    query.addQueryItem(QStringLiteral("start"), QStringLiteral("0"));
+    query.addQueryItem(QStringLiteral("count"), QString::number(count));
+    // Plain numbers, not { raw, fmt }.
+    query.addQueryItem(QStringLiteral("formatted"), QStringLiteral("false"));
+    query.addQueryItem(QStringLiteral("fetchPricingData"), QStringLiteral("true"));
+    return apiUrl(QStringLiteral("/v1/finance/lookup"), query);
+}
+
+QString searchText(const QString& text)
+{
+    // The two letters of a market in the codes of the brokers and of the data
+    // terminals, and the end of the codes of Yahoo for this market.
+    static const QHash<QString, QString> kSuffixes = {
+        {QStringLiteral("FP"), QStringLiteral(".PA")}, {QStringLiteral("NA"), QStringLiteral(".AS")},
+        {QStringLiteral("BB"), QStringLiteral(".BR")}, {QStringLiteral("GY"), QStringLiteral(".DE")},
+        {QStringLiteral("GR"), QStringLiteral(".DE")}, {QStringLiteral("IM"), QStringLiteral(".MI")},
+        {QStringLiteral("SM"), QStringLiteral(".MC")}, {QStringLiteral("PL"), QStringLiteral(".LS")},
+        {QStringLiteral("SW"), QStringLiteral(".SW")}, {QStringLiteral("SE"), QStringLiteral(".SW")},
+        {QStringLiteral("LN"), QStringLiteral(".L")},  {QStringLiteral("US"), QString()},
+    };
+    static const QRegularExpression kCode(QStringLiteral("^([A-Z0-9]{1,6})[-:]([A-Z]{2})$"));
+    const QRegularExpressionMatch match = kCode.match(text.trimmed().toUpper());
+    if (!match.hasMatch() || !kSuffixes.contains(match.captured(2))) {
+        return text.trimmed();
+    }
+    return match.captured(1) + kSuffixes.value(match.captured(2));
+}
+
+QString parisSymbol(const QString& text)
+{
+    static const QRegularExpression kCode(QStringLiteral("^[A-Z0-9]{1,5}$"));
+    const QString code = text.trimmed().toUpper();
+    return kCode.match(code).hasMatch() ? code + QStringLiteral(".PA") : QString();
+}
+
+bool isIsin(const QString& text)
+{
+    static const QRegularExpression kIsin(QStringLiteral("^[A-Z]{2}[A-Z0-9]{9}[0-9]$"));
+    return kIsin.match(text.trimmed().toUpper()).hasMatch();
+}
+
 QUrl screenerUrl(const QString& screenerId, int start, int count)
 {
     QUrlQuery query;
@@ -305,7 +399,7 @@ QUrl searchPageUrl(const QString& text)
     QUrl url(kSiteHost);
     url.setPath(QStringLiteral("/lookup/"));
     QUrlQuery query;
-    query.addQueryItem(QStringLiteral("s"), text.trimmed());
+    query.addQueryItem(QStringLiteral("s"), searchText(text));
     url.setQuery(query);
     return url;
 }
@@ -362,6 +456,81 @@ bool parseSearch(const QByteArray& json, QVector<Market::Quote>& quotes, QString
         quotes.append(quote);
     }
     return true;
+}
+
+bool parseLookup(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error)
+{
+    QJsonObject root;
+    if (!readObject(json, root, error)) {
+        return false;
+    }
+    const QJsonObject finance = root.value(QStringLiteral("finance")).toObject();
+    const QJsonArray results = finance.value(QStringLiteral("result")).toArray();
+    if (results.isEmpty()) {
+        const QJsonObject apiError = finance.value(QStringLiteral("error")).toObject();
+        error = apiError.isEmpty() ? QStringLiteral("no result")
+                                   : textOf(apiError, QStringLiteral("description"));
+        return false;
+    }
+    quotes.clear();
+    const QJsonArray items = results.first().toObject().value(QStringLiteral("documents")).toArray();
+    for (const QJsonValue& item : items) {
+        const QJsonObject object = item.toObject();
+        Market::Quote quote;
+        quote.symbol = textOf(object, QStringLiteral("symbol"));
+        if (quote.symbol.isEmpty()) {
+            continue;
+        }
+        quote.name = textOf(object, QStringLiteral("shortName")).simplified();
+        if (quote.name.isEmpty()) {
+            quote.name = quote.symbol;
+        }
+        quote.assetClass = assetClassFromQuoteType(textOf(object, QStringLiteral("quoteType")));
+        quote.exchange = exchangeName(textOf(object, QStringLiteral("exchange")));
+        quote.price = numberOf(object, QStringLiteral("regularMarketPrice"));
+        quote.changePercent = numberOf(object, QStringLiteral("regularMarketPercentChange"));
+        quotes.append(quote);
+    }
+    return true;
+}
+
+void takeNames(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& named)
+{
+    for (Market::Quote& quote : quotes) {
+        const auto it = std::find_if(named.cbegin(), named.cend(),
+                                     [&quote](const Market::Quote& other) { return other.symbol == quote.symbol; });
+        if (it != named.cend()) {
+            quote.name = it->name;
+            quote.exchange = it->exchange;
+        }
+    }
+}
+
+void addSameName(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& found)
+{
+    if (quotes.isEmpty()) {
+        return;
+    }
+    const QString name = quotes.first().name;
+    for (const Market::Quote& quote : found) {
+        const bool known = std::any_of(quotes.cbegin(), quotes.cend(),
+                                       [&quote](const Market::Quote& other) { return other.symbol == quote.symbol; });
+        if (!known && quote.name == name) {
+            quotes.append(quote);
+        }
+    }
+}
+
+void putFirst(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& found, const QString& symbol)
+{
+    const auto isSymbol = [&symbol](const Market::Quote& quote) { return quote.symbol == symbol; };
+    const auto it = std::find_if(found.cbegin(), found.cend(), isSymbol);
+    if (it == found.cend()) {
+        return;
+    }
+    const Market::Quote quote = *it;
+    quotes.removeIf(isSymbol);
+    quotes.prepend(quote);
 }
 
 bool parseScreener(const QByteArray& json, QVector<Market::Quote>& quotes, int& total, QString& error)
@@ -523,7 +692,7 @@ bool parseDayPrice(const QByteArray& json, const QDate& date, Market::DayPrice& 
         const QDate day = dayOf(history.times.at(i) / kMsPerSecond);
         if (day <= date && (!price.date.isValid() || day >= price.date)) {
             price.date = day;
-            price.price = history.closes.at(i);
+            price.price = withoutNoise(history.closes.at(i));
         }
     }
     // The close of today can be missing (null) while the market is open.
@@ -533,7 +702,7 @@ bool parseDayPrice(const QByteArray& json, const QDate& date, Market::DayPrice& 
         const QDate day = dayOf(nowTime);
         if (day <= date && day >= date.addDays(-kDayPriceSpan) && (!price.date.isValid() || day >= price.date)) {
             price.date = day;
-            price.price = now;
+            price.price = withoutNoise(now);
         }
     }
     if (!price.date.isValid()) {
