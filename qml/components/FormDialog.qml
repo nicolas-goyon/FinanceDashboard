@@ -34,6 +34,9 @@ Popup {
     property string saveText: qsTr("Save")
     // False turns the Save button off (the form says why).
     property bool saveEnabled: true
+    // False hides Cancel: a dialog that only shows a list has one Close button
+    // (set saveText to "Close" and close it on saveClicked).
+    property bool cancelVisible: true
     default property alias content: formColumn.data
 
     signal saveClicked()
@@ -111,7 +114,7 @@ Popup {
                 enabled: root.saveEnabled
                 onClicked: root.saveClicked()
             }
-            PillButton { text: qsTr("Cancel"); variant: "neutral"; onClicked: root.close() }
+            PillButton { visible: root.cancelVisible; text: qsTr("Cancel"); variant: "neutral"; onClicked: root.close() }
         }
     }
 }

@@ -35,6 +35,7 @@ PAGES = {
     "savingsAccount": "Livret A",
     "investmentOverview": "investmentOverview",
     "investmentHistory": "investmentHistory",
+    "investmentUpdate": "investmentUpdate",
     "investments": "investments",
     "portfolioVsDeposits": "portfolioVsDeposits",
     "assetAllocation": "assetAllocation",

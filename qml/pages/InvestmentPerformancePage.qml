@@ -30,7 +30,7 @@ Item {
         var d = analysis.investedValues()
         var g = analysis.gainValues()
         for (var i = 0; i < t.length; i++) {
-            valueLine.append(t[i], v[i])
+            valueLine.append(t[i], ChartFill.areaValue(v[i]))
             investedLine.append(t[i], d[i])
             gainLine.append(t[i], g[i])
         }

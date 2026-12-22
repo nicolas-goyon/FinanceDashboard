@@ -459,13 +459,30 @@ when it closes.
   an asset or an account removes its operations.
 - The dividends are not operations: they arrive on another account as a transaction.
 - The page of a line (`InvestmentAssetPage.qml`, `AssetDetailController`) opens from the name
-  of a line on the Portfolio tab ("Details" in its menu too) and from the History tab. It shows
+  of a line on the My positions tab and from the History tab. It shows
   the value, the gains, the cost of a unit and the return a year of the line, its value against
   the money invested with its buys and sells (a `ScatterSeries` for each), its share of the
   account, of its category and of the portfolio (the investment accounts in its currency), the
-  change of its price, its operations and its last 30 prices. The changes (buy, sell, edit, link,
+  change of its price and its operations. A toggle sets the chart to the price of a unit and the
+  cost of a unit held (`unitPrices()`, `averageCosts()`, axis `priceMin` to `priceMax`). The
+  markers then show the price of each trade. The chart has a point on each trade date and on the
+  day before, so a marker is on the line. The last 30 prices open in a dialog ("Price history"). The changes (buy, sell, edit, link,
   rename, removal) go through `InvestmentsController`, set to the account of the line
   (`indexOfAccount()`, `indexOfAsset()`). The back arrow returns to the tab that opened it.
+- The My positions tab (`InvestmentsPage.qml`, `PositionsController`) lists the lines held in
+  every investment account, in groups (by account, by category, or none), with filters. In a
+  group by account, an account with lines of more than one category has a `subgroup` row for
+  each category, the biggest first. The weight
+  of a line is its share of the investment accounts in its currency. The 12-month line of a row is a
+  `Sparkline` (QtQuick.Shapes, not Qt Graphs: one chart a row would be heavy). Buy, Sell and
+  "＋ Line" go through `InvestmentsController`, set to the account of the line.
+- The Update tab (`InvestmentUpdatePage.qml`, `PriceUpdateController`) shows the linked lines and
+  their last online price (`OnlineHistoryController` reads and saves them), and the other lines with
+  two fields: the price of a unit and the value of the line. `preview()` gives the new value of the
+  portfolio, and `save()` writes one price a line on one date (`setAssetPrices()`). The tab shows
+  `dueCount` (typed prices older than 7 days) as a badge: `SectionTabs.badges` in `Main.qml`.
+- The euro in dollars is a one-line banner at the top of the Overview (`EuroHistoryController`,
+  7 days, 1 month or 3 months, with a `Sparkline`).
 - The History tab (`InvestmentHistoryPage.qml`) lists every operation of the account
   (`InvestmentsController::accountOperations()`). Its form changes one operation
   (`updateOperation()`, `Database::updateAssetOperation()`): a trade stays a trade, a price stays
@@ -884,6 +901,11 @@ reason.
 
 ### Known Qt Graphs behaviour
 
+- In Qt Graphs 6.10, an `AreaSeries` whose upper series has points at exactly 0 fills the wrong
+  shape: large triangles (seen after a line is sold out). A lower series or a negative axis
+  minimum does not help. Append each value of an area through `ChartFill.areaValue()`
+  (`qml/components/ChartFill.qml`): it puts 0.001 in place of 0. `tests/qml/tst_chartfill.qml`
+  checks a pixel under the line.
 - A `PieSeries` must set `selectable: true`. The default is `false`, and then Qt Graphs emits no
   `clicked` signal.
 - In Qt Graphs 6.10, the hit test of a click ignores `holeSize`. A click in the hole of a donut
@@ -930,6 +952,7 @@ reason.
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
 | Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `AssetOnlinePricesTable.h`, `src/controllers/investments/InvestmentsController.h`, `OnlineHistoryController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
+| My positions, Update tabs | `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
 | Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
