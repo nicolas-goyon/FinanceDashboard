@@ -155,6 +155,8 @@ set(FD_CORE_SOURCES
     src/db/tables/InvestmentAssetsTable.cpp
     src/db/tables/AssetCategoriesTable.h
     src/db/tables/AssetCategoriesTable.cpp
+    src/db/tables/AssetOnlinePricesTable.h
+    src/db/tables/AssetOnlinePricesTable.cpp
     src/db/tables/AssetOperationsTable.h
     src/db/tables/AssetOperationsTable.cpp
     src/db/tables/SqlPrepare.h
@@ -254,6 +256,8 @@ qt_add_qml_module(FinanceDashboard
         # The link of an asset to an asset of the market data source.
         src/controllers/investments/AssetLinkController.h
         src/controllers/investments/AssetLinkController.cpp
+        src/controllers/investments/OnlineHistoryController.h
+        src/controllers/investments/OnlineHistoryController.cpp
         # The EUR/USD rate of the Investments page.
         src/controllers/market/EuroRateController.h
         src/controllers/market/EuroRateController.cpp

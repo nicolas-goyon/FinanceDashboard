@@ -44,6 +44,7 @@ public:
     int requestHistory(const QString& symbol, Market::Range range) override;
     int requestPrices(const QVector<Market::Quote>& quotes) override;
     int requestDayPrice(const QString& symbol, const QDate& date) override;
+    int requestDayPrices(const QString& symbol, const QDate& from, const QDate& to) override;
     [[nodiscard]] QString rateSymbol(const QString& currency) const override;
 
     [[nodiscard]] QUrl assetPageUrl(const QString& symbol) const override;

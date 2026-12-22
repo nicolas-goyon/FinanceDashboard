@@ -17,8 +17,25 @@ Item {
 
     InvestmentsController {
         id: controller
-        onChanged: page.fill()
+        onChanged: {
+            page.fill()
+            // A new asset, link or operation can change the dates to read.
+            if (page.visible && !page.loadingHistory)
+                onlineHistory.refresh()
+        }
     }
+
+    // The online prices of the linked assets: the history of their value.
+    OnlineHistoryController {
+        id: onlineHistory
+        onUpdated: {
+            // Shows the new prices, and does not ask for them again.
+            page.loadingHistory = true
+            controller.reload()
+            page.loadingHistory = false
+        }
+    }
+    property bool loadingHistory: false
 
     // The asset whose operations are shown (-1: none).
     property int openAssetIndex: -1
@@ -164,6 +181,20 @@ Item {
                     id: rateLink
                     text: euroRate.sourceName + " ↗"
                     onClicked: euroRate.openPage()
+                }
+            }
+
+            // The linked assets with no online price, and why.
+            Repeater {
+                model: onlineHistory.warnings
+                delegate: Text {
+                    required property string modelData
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    textFormat: Text.PlainText
+                    text: "⚠ " + modelData
+                    font.pixelSize: 13
+                    color: Theme.yellow
                 }
             }
 
@@ -762,6 +793,8 @@ Item {
 
         property string message: ""
         property var rows: []
+        // The assets with online prices: they are not in `rows`.
+        property int onlineCount: 0
         // The text of the price field of each row (same order as rows).
         property var entered: []
         // What "Fill in the online prices" did.
@@ -807,6 +840,7 @@ Item {
             onlineMessage = ""
             priceLinks.reset()
             var r = controller.priceRows()
+            onlineCount = controller.onlinePriceCount()
             var e = []
             for (var i = 0; i < r.length; i++)
                 e.push(r[i].priceText)
@@ -823,6 +857,16 @@ Item {
                 + "Leave a price empty to keep the asset out of this update.")
             font.pixelSize: 13
             color: Theme.overlay0
+        }
+        // The assets that are not in the form.
+        Text {
+            visible: pricesDialog.onlineCount > 0
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: qsTr("%1 linked asset(s) follow the prices of %2: they need no update.").arg(pricesDialog.onlineCount)
+                .arg(onlineHistory.sourceName)
+            font.pixelSize: 13
+            color: Theme.subtext0
         }
         DateField { id: pricesDateRow; label: qsTr("Date"); labelWidth: 90 }
         Flow {

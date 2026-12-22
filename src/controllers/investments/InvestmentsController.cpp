@@ -203,8 +203,13 @@ void InvestmentsController::compute()
             {"marketCurrency", asset.market.currency},
             {"unitsText", number(InvestmentCalc::fromUnits(position.units), InvestmentCalc::kQuantityDecimals)},
             {"averageCostText", held ? number(position.averageCost(), kAverageCostDecimals, kMoneyDecimals) : QStringLiteral("—")},
+            // A converted price has 6 decimals that mean nothing: 107.31, not 107.313816.
             {"priceText", position.priceDate.isValid()
-                              ? number(position.unitPrice, InvestmentCalc::kPriceDecimals, kMoneyDecimals) : QStringLiteral("—")},
+                              ? number(position.unitPrice,
+                                       !asset.onlinePrices.isEmpty() && position.unitPrice >= 1 ? kMoneyDecimals
+                                                                                                : InvestmentCalc::kPriceDecimals,
+                                       kMoneyDecimals)
+                              : QStringLiteral("—")},
             {"priceDateText", Fmt::dateOrDash(position.priceDate)},
             {"valueText", money(position.valueCents)},
             {"gainText", held ? money(position.unrealizedCents(), true) : QStringLiteral("—")},
@@ -216,20 +221,24 @@ void InvestmentsController::compute()
         }
     }
 
-    // ── Value against money invested: one point a month ──────────────────────
+    // ── Value against money invested: one point a week ───────────────────────
     m_timestamps.clear();
     m_portfolioValues.clear();
     m_investedValues.clear();
     const QDate thisMonth(today.year(), today.month(), 1);
-    QDate firstMonth = thisMonth.addMonths(-(kPerfMonths - 1));
+    QDate firstDay = today.addMonths(-kPerfMonths);
     const QDate first = InvestmentCalc::firstDate(m_assets);
     if (first.isValid()) {
-        firstMonth = std::max(QDate(first.year(), first.month(), 1), thisMonth.addMonths(-(kMaxChartMonths - 1)));
-        firstMonth = std::min(firstMonth, thisMonth.addMonths(-1)); // two points at least
+        firstDay = std::clamp(first, today.addMonths(-kMaxChartMonths), today.addDays(-kChartStepDays)); // two points at least
+    }
+    // The first day, then each week that ends on the weekday of today.
+    QVector<QDate> days{firstDay};
+    for (QDate day = today.addDays(-(firstDay.daysTo(today) - 1) / kChartStepDays * kChartStepDays); day <= today;
+         day = day.addDays(kChartStepDays)) {
+        days.append(day);
     }
     m_valueMax = 0;
-    for (QDate month = firstMonth; month <= thisMonth; month = month.addMonths(1)) {
-        const QDate end = month == thisMonth ? today : month.addMonths(1).addDays(-1);
+    for (const QDate& end : std::as_const(days)) {
         const InvestmentCalc::Totals at = InvestmentCalc::totalsAt(m_assets, end);
         m_timestamps.append(static_cast<double>(end.startOfDay().toMSecsSinceEpoch()));
         m_portfolioValues.append(Money::fromCents(at.valueCents));
@@ -373,13 +382,22 @@ bool InvestmentsController::removeAsset(int assetIndex)
     return true;
 }
 
+int InvestmentsController::onlinePriceCount() const
+{
+    const QDate today = QDate::currentDate();
+    return static_cast<int>(std::count_if(m_assets.cbegin(), m_assets.cend(), [&today](const Data::InvestmentAsset& asset) {
+        return !asset.onlinePrices.isEmpty() && InvestmentCalc::positionAt(asset, today).units > 0;
+    }));
+}
+
 QVariantList InvestmentsController::priceRows() const
 {
     QVariantList rows;
     const QDate today = QDate::currentDate();
     for (int i = 0; i < m_assets.size(); ++i) {
         const InvestmentCalc::Position position = InvestmentCalc::positionAt(m_assets.at(i), today);
-        if (position.units <= 0) {
+        // An asset with online prices needs no price of the user.
+        if (position.units <= 0 || !m_assets.at(i).onlinePrices.isEmpty()) {
             continue;
         }
         rows.append(QVariantMap{
