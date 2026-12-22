@@ -35,6 +35,10 @@ public:
         searches.append(Market::assetClassKey(assetClass) + QLatin1Char(':') + text);
         return ++lastId;
     }
+    [[nodiscard]] Market::PriceUnit priceUnit(const QString& symbol) const override
+    {
+        return symbol == QLatin1String("GOLD/g") ? Market::PriceUnit::Gram : Market::PriceUnit::One;
+    }
     int requestHistory(const QString& symbol, Market::Range) override
     {
         histories.append(symbol);
@@ -256,13 +260,26 @@ void AssetLinkTest::lateAnswersAreIgnored()
 void AssetLinkTest::searchTakesOneKind()
 {
     AssetLinkController links;
-    QCOMPARE(links.kinds().size(), qsizetype(5));
+    QCOMPARE(links.kinds().size(), qsizetype(6));
     QCOMPARE(links.kinds().first().toMap().value(QStringLiteral("value")).toString(), QString());
     links.search(QStringLiteral(" euro value "), QStringLiteral("etf"));
     QVERIFY(links.searching());
     QCOMPARE(source().searches.last(), QStringLiteral("etf:euro value"));
     links.search(QStringLiteral("euro value"), QString());
     QCOMPARE(source().searches.last(), QStringLiteral("euro value"));
+
+    // The unit of a metal is in its row.
+    links.search(QStringLiteral("gold"), QStringLiteral("metal"));
+    QCOMPARE(source().searches.last(), QStringLiteral("metal:gold"));
+    emit source().quotesReady(source().lastId,
+                              {quote(QStringLiteral("GOLD/g"), Market::AssetClass::Metal, 115.0),
+                               quote(QStringLiteral("B"), Market::AssetClass::Etf, 1.0)}, 2, QString());
+    const auto unitOf = [&links](int row) {
+        return links.results().at(row).toMap().value(QStringLiteral("unitText")).toString();
+    };
+    QVERIFY(!unitOf(0).isEmpty());
+    QVERIFY(unitOf(1).isEmpty());
+    links.search(QStringLiteral("euro value"), QString());
 
     // The full name comes with the price history.
     emit source().quotesReady(source().lastId, {quote(QStringLiteral("A"), Market::AssetClass::Etf)}, 1, QString());

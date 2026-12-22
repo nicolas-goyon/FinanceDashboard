@@ -42,7 +42,8 @@ QVariantList AssetLinkController::kinds() const
 {
     using Market::AssetClass;
     QVariantList result{QVariantMap{{"value", QString()}, {"label", tr("All")}}};
-    for (const AssetClass kind : {AssetClass::Etf, AssetClass::Stock, AssetClass::Fund, AssetClass::Crypto}) {
+    for (const AssetClass kind : {AssetClass::Etf, AssetClass::Stock, AssetClass::Fund, AssetClass::Crypto,
+                                  AssetClass::Metal}) {
         result.append(QVariantMap{{"value", Market::assetClassKey(kind)}, {"label", MarketFormat::assetClassLabel(kind)}});
     }
     return result;
@@ -180,6 +181,10 @@ void AssetLinkController::finishPrices()
             continue;
         }
         QStringList detail{MarketFormat::price(day.price, day.currency)};
+        const QString unit = MarketFormat::priceUnit(Market::provider().priceUnit(it.key()));
+        if (!unit.isEmpty()) {
+            detail.first() += QLatin1Char(' ') + unit;
+        }
         for (const QString& currency : CurrencyConversion::ratesNeeded(day.currency, m_priceCurrency)) {
             detail.append(MarketFormat::euroRate(m_perEuro.value(currency), currency));
         }
@@ -215,6 +220,7 @@ void AssetLinkController::onQuotes(int requestId, const QVector<Market::Quote>& 
             {"name", quote.name},
             {"kindLabel", MarketFormat::assetClassLabel(quote.assetClass)},
             {"exchange", quote.exchange},
+            {"unitText", MarketFormat::priceUnit(Market::provider().priceUnit(quote.symbol))},
             {"priceText", MarketFormat::price(quote.price, quote.currency)},
         });
     }

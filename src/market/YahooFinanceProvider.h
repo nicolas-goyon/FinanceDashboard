@@ -2,6 +2,7 @@
 #define FINANCEDASHBOARD_MARKET_YAHOOFINANCEPROVIDER_H
 
 #include "market/MarketDataProvider.h"
+#include "market/YahooFinance.h"
 
 #include <QByteArray>
 #include <QDateTime>
@@ -39,6 +40,7 @@ public:
     int requestList(const QString& listId, int start) override;
     int requestSearch(const QString& text) override;
     int requestSearchOf(const QString& text, Market::AssetClass assetClass) override;
+    [[nodiscard]] Market::PriceUnit priceUnit(const QString& symbol) const override;
     int requestHistory(const QString& symbol, Market::Range range) override;
     int requestPrices(const QVector<Market::Quote>& quotes) override;
     int requestDayPrice(const QString& symbol, const QDate& date) override;
@@ -74,6 +76,9 @@ private:
     // of a search, then addPricesThenEmit(). A failure still gives `quotes`.
     void addParisThenEmit(int requestId, const QVector<Market::Quote>& quotes, const QString& parisSymbol);
 
+    // The rows of some metals, for one gram, with no price.
+    [[nodiscard]] static QVector<Market::Quote> metalQuotes(const QVector<YahooFinance::MetalSymbol>& metals);
+    [[nodiscard]] static QString metalName(YahooFinance::Metal metal);
     // The other markets of the asset of an ISIN, then addPricesThenEmit(). A
     // failure still gives `quotes`.
     void addMarketsThenEmit(int requestId, const QVector<Market::Quote>& quotes);

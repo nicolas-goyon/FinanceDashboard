@@ -19,6 +19,8 @@ namespace YahooFinance {
 namespace {
 
 const QString kApiHost = QStringLiteral("https://query1.finance.yahoo.com");
+// The end of the codes of the app for one gram of a metal (metals()).
+const QString kGramSuffix = QStringLiteral("/g");
 const QString kSiteHost = QStringLiteral("https://finance.yahoo.com");
 constexpr qint64 kMsPerSecond = 1000;
 
@@ -85,6 +87,7 @@ QString lookupType(Market::AssetClass assetClass)
     case AssetClass::Fund: return QStringLiteral("mutualfund");
     case AssetClass::Index: return QStringLiteral("index");
     case AssetClass::Crypto: return QStringLiteral("cryptocurrency");
+    case AssetClass::Metal:
     case AssetClass::Other: break;
     }
     return QStringLiteral("all");
@@ -235,6 +238,82 @@ QVector<KnownSymbol> knownSymbols(const QString& listId)
     return {};
 }
 
+// ── Metals ───────────────────────────────────────────────────────────────────
+
+const QVector<MetalSymbol>& metals()
+{
+    static const QStringList kGold{QStringLiteral("gold"), QStringLiteral("or"), QStringLiteral("xau")};
+    static const QVector<MetalSymbol> all = {
+        {Metal::Gold, QStringLiteral("PAXG-USD/g"), kGold},
+        {Metal::GoldFuture, QStringLiteral("GC=F/g"), kGold},
+        {Metal::Silver, QStringLiteral("SI=F/g"),
+         {QStringLiteral("silver"), QStringLiteral("argent"), QStringLiteral("xag")}},
+        {Metal::Platinum, QStringLiteral("PL=F/g"),
+         {QStringLiteral("platinum"), QStringLiteral("platine"), QStringLiteral("xpt")}},
+        {Metal::Palladium, QStringLiteral("PA=F/g"), {QStringLiteral("palladium"), QStringLiteral("xpd")}},
+    };
+    return all;
+}
+
+QVector<MetalSymbol> metalsOf(const QString& text)
+{
+    constexpr qsizetype kMaxWords = 2;
+    static const QRegularExpression kNoLetter(QStringLiteral("[^\\p{L}\\p{N}]+"));
+    const QStringList words = text.toLower().split(kNoLetter, Qt::SkipEmptyParts);
+    QVector<MetalSymbol> result;
+    if (words.size() > kMaxWords) {
+        return result;
+    }
+    for (const MetalSymbol& metal : metals()) {
+        if (std::any_of(words.cbegin(), words.cend(),
+                        [&metal](const QString& word) { return metal.words.contains(word); })) {
+            result.append(metal);
+        }
+    }
+    return result;
+}
+
+Market::PriceUnit priceUnit(const QString& symbol)
+{
+    // The codes of Yahoo for one ounce of a metal.
+    static const QStringList kOunces{
+        QStringLiteral("PAXG-USD"), QStringLiteral("XAUT-USD"), QStringLiteral("GC=F"), QStringLiteral("MGC=F"),
+        QStringLiteral("1OZ=F"), QStringLiteral("QO=F"), QStringLiteral("SI=F"), QStringLiteral("SIL=F"),
+        QStringLiteral("QI=F"), QStringLiteral("PL=F"), QStringLiteral("PA=F"),
+    };
+    if (symbol.endsWith(kGramSuffix)) {
+        return Market::PriceUnit::Gram;
+    }
+    return kOunces.contains(symbol) ? Market::PriceUnit::Ounce : Market::PriceUnit::One;
+}
+
+QString sourceSymbol(const QString& symbol)
+{
+    const QString code = symbol.trimmed();
+    return code.endsWith(kGramSuffix) ? code.chopped(kGramSuffix.size()) : code;
+}
+
+double unitPrice(double price, const QString& symbol)
+{
+    constexpr double kGramsPerOunce = 31.1034768; // the troy ounce
+    return priceUnit(symbol) == Market::PriceUnit::Gram ? price / kGramsPerOunce : price;
+}
+
+void toUnit(Market::History& history, const QString& symbol)
+{
+    if (priceUnit(symbol) != Market::PriceUnit::Gram) {
+        return;
+    }
+    history.symbol = symbol;
+    history.assetClass = Market::AssetClass::Metal;
+    for (double* price : {&history.price, &history.previousClose, &history.fiftyTwoWeekLow, &history.fiftyTwoWeekHigh}) {
+        *price = unitPrice(*price, symbol);
+    }
+    for (double& close : history.closes) {
+        close = unitPrice(close, symbol);
+    }
+}
+
 // ── Addresses ────────────────────────────────────────────────────────────────
 
 QUrl searchUrl(const QString& text, int count)
@@ -304,8 +383,13 @@ QUrl screenerUrl(const QString& screenerId, int start, int count)
 
 QUrl sparkUrl(const QStringList& symbols)
 {
+    QStringList codes;
+    for (const QString& symbol : symbols.mid(0, kMaxSparkSymbols)) {
+        codes.append(sourceSymbol(symbol));
+    }
+    codes.removeDuplicates();
     QUrlQuery query;
-    query.addQueryItem(QStringLiteral("symbols"), symbols.mid(0, kMaxSparkSymbols).join(QLatin1Char(',')));
+    query.addQueryItem(QStringLiteral("symbols"), codes.join(QLatin1Char(',')));
     query.addQueryItem(QStringLiteral("range"), QStringLiteral("5d"));
     query.addQueryItem(QStringLiteral("interval"), QStringLiteral("1d"));
     return apiUrl(QStringLiteral("/v8/finance/spark"), query);
@@ -331,7 +415,7 @@ QUrl chartUrl(const QString& symbol, Market::Range range)
     query.addQueryItem(QStringLiteral("interval"), intervalOf(range));
     QUrl url(kApiHost);
     // The code is one segment of the path: "^FCHI" → "%5EFCHI".
-    url.setPath(QStringLiteral("/v8/finance/chart/") + symbol.trimmed());
+    url.setPath(QStringLiteral("/v8/finance/chart/") + sourceSymbol(symbol));
     url.setQuery(query);
     return url;
 }
@@ -348,7 +432,7 @@ QUrl dayChartUrl(const QString& symbol, const QDate& date)
     query.addQueryItem(QStringLiteral("period2"), seconds(date.addDays(2)));
     query.addQueryItem(QStringLiteral("interval"), QStringLiteral("1d"));
     QUrl url(kApiHost);
-    url.setPath(QStringLiteral("/v8/finance/chart/") + symbol.trimmed());
+    url.setPath(QStringLiteral("/v8/finance/chart/") + sourceSymbol(symbol));
     url.setQuery(query);
     return url;
 }
@@ -361,14 +445,14 @@ QString rateSymbol(const QString& currency)
 QUrl quotePageUrl(const QString& symbol)
 {
     QUrl url(kSiteHost);
-    url.setPath(QStringLiteral("/quote/%1/").arg(symbol.trimmed()));
+    url.setPath(QStringLiteral("/quote/%1/").arg(sourceSymbol(symbol)));
     return url;
 }
 
 QUrl historyPageUrl(const QString& symbol)
 {
     QUrl url(kSiteHost);
-    url.setPath(QStringLiteral("/quote/%1/history/").arg(symbol.trimmed()));
+    url.setPath(QStringLiteral("/quote/%1/history/").arg(sourceSymbol(symbol)));
     return url;
 }
 
@@ -389,6 +473,7 @@ QUrl assetClassPageUrl(Market::AssetClass assetClass)
     case Market::AssetClass::Fund: return QUrl(kSiteHost + QStringLiteral("/markets/mutualfunds/top/"));
     case Market::AssetClass::Index: return QUrl(kSiteHost + QStringLiteral("/markets/world-indices/"));
     case Market::AssetClass::Crypto: return QUrl(kSiteHost + QStringLiteral("/markets/crypto/all/"));
+    case Market::AssetClass::Metal:
     case Market::AssetClass::Other: break;
     }
     return QUrl(kSiteHost + QStringLiteral("/markets/"));
@@ -592,7 +677,7 @@ bool parseSpark(const QByteArray& json, QVector<Market::Quote>& quotes, QString&
         return false;
     }
     for (Market::Quote& quote : quotes) {
-        const QJsonObject entry = root.value(quote.symbol).toObject();
+        const QJsonObject entry = root.value(sourceSymbol(quote.symbol)).toObject();
         if (entry.isEmpty()) {
             continue;
         }
@@ -607,7 +692,7 @@ bool parseSpark(const QByteArray& json, QVector<Market::Quote>& quotes, QString&
             }
         }
         const double fullDayPrice = numberOf(entry, QStringLiteral("fulldayPrice"));
-        quote.price = Market::hasValue(fullDayPrice) ? fullDayPrice : last;
+        quote.price = unitPrice(Market::hasValue(fullDayPrice) ? fullDayPrice : last, quote.symbol);
         const double fullDayChange = numberOf(entry, QStringLiteral("fulldayChangePercent"));
         if (Market::hasValue(fullDayChange)) {
             quote.changePercent = fullDayChange;

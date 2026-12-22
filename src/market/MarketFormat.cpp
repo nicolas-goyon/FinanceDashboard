@@ -25,6 +25,16 @@ QString MarketFormat::price(double value, const QString& currency)
     return currency.isEmpty() ? number : QStringLiteral("%1 %2").arg(number, currency);
 }
 
+QString MarketFormat::priceUnit(Market::PriceUnit unit)
+{
+    switch (unit) {
+    case Market::PriceUnit::Gram: return tr("for 1 gram");
+    case Market::PriceUnit::Ounce: return tr("for 1 ounce (31.1 g)");
+    case Market::PriceUnit::One: break;
+    }
+    return {};
+}
+
 QString MarketFormat::euroRate(double perEuro, const QString& currency)
 {
     return Market::hasValue(perEuro)
@@ -95,6 +105,7 @@ QString MarketFormat::assetClassLabel(Market::AssetClass assetClass)
     case Market::AssetClass::Fund: return tr("Fund");
     case Market::AssetClass::Index: return tr("Index");
     case Market::AssetClass::Crypto: return tr("Crypto");
+    case Market::AssetClass::Metal: return tr("Metal");
     case Market::AssetClass::Other: break;
     }
     return tr("Other");

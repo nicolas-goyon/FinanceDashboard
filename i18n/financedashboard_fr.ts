@@ -4224,6 +4224,18 @@ Les données de test d'avant la copie se trouvent dans :
     <context>
         <name>MarketFormat</name>
         <message>
+            <source>for 1 gram</source>
+            <translation>pour 1 gramme</translation>
+        </message>
+        <message>
+            <source>for 1 ounce (31.1 g)</source>
+            <translation>pour 1 once (31,1 g)</translation>
+        </message>
+        <message>
+            <source>Metal</source>
+            <translation>Métal</translation>
+        </message>
+        <message>
             <source>%1 T</source>
             <comment>trillions</comment>
             <translation>%1 Bn</translation>
@@ -5324,6 +5336,26 @@ Les données de test d'avant la copie se trouvent dans :
     </context>
     <context>
         <name>YahooFinanceProvider</name>
+        <message>
+            <source>Gold</source>
+            <translation>Or</translation>
+        </message>
+        <message>
+            <source>Gold (futures contract)</source>
+            <translation>Or (contrat à terme)</translation>
+        </message>
+        <message>
+            <source>Silver (futures contract)</source>
+            <translation>Argent (contrat à terme)</translation>
+        </message>
+        <message>
+            <source>Platinum (futures contract)</source>
+            <translation>Platine (contrat à terme)</translation>
+        </message>
+        <message>
+            <source>Palladium (futures contract)</source>
+            <translation>Palladium (contrat à terme)</translation>
+        </message>
         <message>
             <source>This list does not exist.</source>
             <translation>Cette liste n'existe pas.</translation>

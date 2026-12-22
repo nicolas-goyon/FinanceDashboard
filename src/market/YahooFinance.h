@@ -10,6 +10,8 @@
 #include <QUrl>
 #include <QVector>
 
+#include <cstdint>
+
 // ── YahooFinance — the addresses and the answers of Yahoo Finance ────────────
 //
 // The market explorer reads Yahoo Finance (decision of the maintainer,
@@ -70,6 +72,33 @@ struct KnownSymbol {
 [[nodiscard]] const ListDefinition* findList(const QString& id);
 // The codes of a list of the app (empty for a screener).
 [[nodiscard]] QVector<KnownSymbol> knownSymbols(const QString& listId);
+
+// ── Metals ───────────────────────────────────────────────────────────────────
+// Yahoo gives the metals for one troy ounce, but brokers sell them by the gram.
+// The app has its own codes for the price of one gram: the code of Yahoo with
+// "/g" at the end ("PAXG-USD/g"). The addresses take the code of Yahoo, and
+// the prices are divided by the grams of an ounce.
+//
+// Yahoo has no price of the metal itself for gold ("XAUEUR=X" does not exist):
+//   - PAXG-USD: a token for one ounce of gold, near the price of the metal.
+//   - GC=F, SI=F, PL=F, PA=F: futures, a little above the price of the metal.
+enum class Metal : std::uint8_t { Gold, GoldFuture, Silver, Platinum, Palladium };
+struct MetalSymbol {
+    Metal metal;
+    QString symbol;    // "PAXG-USD/g"
+    QStringList words; // the searches that find it, in small letters
+};
+[[nodiscard]] const QVector<MetalSymbol>& metals();
+// The metals that a search names ("Gold", "Or", "XAU", "silver bar"): a text of
+// two words at most, so that "gold miners etf" stays a search of ETFs.
+[[nodiscard]] QVector<MetalSymbol> metalsOf(const QString& text);
+[[nodiscard]] Market::PriceUnit priceUnit(const QString& symbol);
+// The code of Yahoo for a code of the app: "PAXG-USD" for "PAXG-USD/g".
+[[nodiscard]] QString sourceSymbol(const QString& symbol);
+// `price` of Yahoo for the unit of `symbol`.
+[[nodiscard]] double unitPrice(double price, const QString& symbol);
+// The same for each price of a history.
+void toUnit(Market::History& history, const QString& symbol);
 
 // ── Addresses ────────────────────────────────────────────────────────────────
 [[nodiscard]] QUrl searchUrl(const QString& text, int count);

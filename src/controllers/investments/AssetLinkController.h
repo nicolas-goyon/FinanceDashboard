@@ -44,7 +44,8 @@ class AssetLinkController : public QObject
     Q_PROPERTY(bool searching READ searching NOTIFY changed)
     // The last search has its answer (an empty `results` is then "no asset").
     Q_PROPERTY(bool searched READ searched NOTIFY changed)
-    // [{ symbol, name, kindLabel, exchange, priceText }]
+    // [{ symbol, name, kindLabel, exchange, unitText, priceText }]. `unitText`:
+    // the weight of metal that the price is for ("for 1 gram"), else empty.
     Q_PROPERTY(QVariantList results READ results NOTIFY changed)
     // The result that the user chose: { symbol, name, exchange, currency,
     // priceText }, empty before choose(). `currency` and `priceText` are empty

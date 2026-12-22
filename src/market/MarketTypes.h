@@ -36,14 +36,19 @@ enum class AssetClass : std::uint8_t {
     Fund,   // a mutual fund (MUTUALFUND)
     Index,  // a stock market index (INDEX): no unit to buy, a reference
     Crypto, // a cryptocurrency (CRYPTOCURRENCY)
+    Metal,  // a precious metal, with a price for one gram
     Other,  // anything else (futures, currencies…)
 };
 
-// "stock", "etf", "fund", "index", "crypto", "other": the text of a class in
+// "stock", "etf", "fund", "index", "crypto", "metal", "other": the text of a class in
 // QML and in the watchlist.
 [[nodiscard]] QString assetClassKey(AssetClass assetClass);
 // False when `key` is not one of the texts above.
 [[nodiscard]] bool assetClassFromKey(const QString& key, AssetClass& assetClass);
+
+// What one price buys: a unit of the asset (a share, a coin), or a weight of
+// metal. A price for one ounce must not go on an asset held in grams.
+enum class PriceUnit : std::uint8_t { One, Gram, Ounce };
 
 // One asset in a list or in the results of a search.
 struct Quote {
