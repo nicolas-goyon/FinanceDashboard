@@ -251,6 +251,9 @@ qt_add_qml_module(FinanceDashboard
         # The three pages of the Investments sub-menu (read only).
         src/controllers/investments/InvestmentAnalysisController.h
         src/controllers/investments/InvestmentAnalysisController.cpp
+        # The link of an asset to an asset of the market data source.
+        src/controllers/investments/AssetLinkController.h
+        src/controllers/investments/AssetLinkController.cpp
         # Investments → Explore the markets: the list and one asset. The
         # data comes from src/market/ (Yahoo Finance, ARCHITECTURE.MD
         # § Network rule).
@@ -325,6 +328,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/FormDialog.qml
         qml/components/ConfirmDialog.qml
         qml/components/AssetHistoryImportDialog.qml
+        qml/components/AssetLinkDialog.qml
         qml/components/EmptyState.qml
         qml/components/ChipGroup.qml
         qml/components/KpiGrid.qml

@@ -162,6 +162,7 @@ void InvestmentsController::compute()
     const Fmt::Currency currency = m_currentIndex >= 0 ? Fmt::currencyFromCode(m_accountCurrencies.at(m_currentIndex))
                                                        : Fmt::currency();
     m_currencySymbol = Fmt::currencySymbol(currency);
+    m_currencyCode = currency == Fmt::Currency::USD ? QStringLiteral("USD") : QStringLiteral("EUR");
     const auto money = [currency](qint64 cents, bool plus = false) {
         return Fmt::money(Money::fromCents(cents), currency, plus);
     };
@@ -197,6 +198,9 @@ void InvestmentsController::compute()
             {"id", asset.id},
             {"name", asset.name},
             {"category", asset.category},
+            {"marketSymbol", asset.market.symbol},
+            {"marketName", asset.market.name},
+            {"marketCurrency", asset.market.currency},
             {"unitsText", number(InvestmentCalc::fromUnits(position.units), InvestmentCalc::kQuantityDecimals)},
             {"averageCostText", held ? number(position.averageCost(), kAverageCostDecimals, kMoneyDecimals) : QStringLiteral("—")},
             {"priceText", position.priceDate.isValid()
@@ -383,6 +387,8 @@ QVariantList InvestmentsController::priceRows() const
             {"name", m_assets.at(i).name},
             {"unitsText", number(InvestmentCalc::fromUnits(position.units), InvestmentCalc::kQuantityDecimals)},
             {"priceText", position.priceDate.isValid() ? number(position.unitPrice, InvestmentCalc::kPriceDecimals) : QString()},
+            {"marketSymbol", m_assets.at(i).market.symbol},
+            {"marketCurrency", m_assets.at(i).market.currency},
         });
     }
     return rows;
@@ -411,6 +417,11 @@ QString InvestmentsController::priceForValue(int assetIndex, const QString& valu
         return {};
     }
     return number(InvestmentCalc::roundPrice(amount / InvestmentCalc::fromUnits(units)), InvestmentCalc::kPriceDecimals);
+}
+
+QString InvestmentsController::priceFieldText(double price) const
+{
+    return std::isfinite(price) ? number(InvestmentCalc::roundPrice(price), InvestmentCalc::kPriceDecimals) : QString();
 }
 
 bool InvestmentsController::setPrices(const QString& dateIso, const QVariantList& prices)

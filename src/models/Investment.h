@@ -14,7 +14,8 @@
 // (db/tables/InvestmentAssetsTable.h, db/tables/AssetOperationsTable.h).
 // `id` is the SQLite row id (-1 for a row that is not saved yet).
 //
-// The name of an asset is free text for now. The value of an asset comes from
+// The name of an asset is free text. An asset can have a link to an asset of
+// the market data source (MarketLink). The value of an asset comes from
 // the operations that the user enters: the buys and the sells give the number
 // of units, and the price updates give the value of a unit. The calculations
 // are in calc/InvestmentCalc.h.
@@ -57,6 +58,16 @@ struct AssetOperation {
     double fees = 0;      // in the currency of the account, to the cent
 };
 
+// The asset of the market data source (market/MarketDataProvider.h) that an
+// asset is linked to. An empty `symbol`: no link.
+struct MarketLink {
+    QString symbol;   // the code of the source, e.g. "CW8.PA"
+    QString name;     // its name on the source
+    QString currency; // the currency of its price, as the source writes it ("EUR", "GBp")
+
+    [[nodiscard]] bool isSet() const { return !symbol.isEmpty(); }
+};
+
 struct InvestmentAsset {
     int     id = -1;
     int     accountId = -1;
@@ -64,6 +75,7 @@ struct InvestmentAsset {
     // The name of its category (asset_categories), or empty. Stored as text,
     // as the type of an account: a rename changes the assets too.
     QString category;
+    MarketLink market;
     QVector<AssetOperation> operations; // oldest first
 };
 

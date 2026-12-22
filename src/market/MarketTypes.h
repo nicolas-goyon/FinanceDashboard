@@ -13,8 +13,8 @@
 //
 // The data of the market explorer (Investments → Explore the markets): the
 // quotes of a list or of a search, and the price history of one asset. The
-// provider (market/MarketDataProvider.h) fills them. Nothing here comes from
-// or goes to the database of the user.
+// provider (market/MarketDataProvider.h) fills them. The database of the user
+// keeps only the link of an investment asset (Data::MarketLink).
 //
 // A number that the provider does not give is NaN (Market::kNoValue): the
 // controllers show "—" for it, and a filter on it leaves the row out.

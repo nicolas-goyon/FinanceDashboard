@@ -1063,6 +1063,64 @@
         </message>
     </context>
     <context>
+        <name>AssetLinkController</name>
+        <message>
+            <source>The source gives no currency for this asset, so it cannot be linked.</source>
+            <translation>La source ne donne pas la devise de cet actif, il ne peut donc pas être lié.</translation>
+        </message>
+    </context>
+    <context>
+        <name>AssetLinkDialog</name>
+        <message>
+            <source>Link "%1" to an online asset</source>
+            <translation>Lier « %1 » à un actif en ligne</translation>
+        </message>
+        <message>
+            <source>Link</source>
+            <translation>Lier</translation>
+        </message>
+        <message>
+            <source>Linked to %1 (%2, %3)</source>
+            <translation>Lié à %1 (%2, %3)</translation>
+        </message>
+        <message>
+            <source>Open on %1 ↗</source>
+            <translation>Ouvrir sur %1 ↗</translation>
+        </message>
+        <message>
+            <source>Remove the link</source>
+            <translation>Retirer le lien</translation>
+        </message>
+        <message>
+            <source>Search the asset by its name, its code or its ISIN. "Update the values" can then fill in its online price. Your units, your amounts and your operations stay on this computer: %1 gets only the text of the search and the code of the asset.</source>
+            <translation>Cherchez l'actif par son nom, son code ou son ISIN. « Mettre à jour les valeurs » peut ensuite remplir son prix en ligne. Vos parts, vos montants et vos opérations restent sur cet ordinateur : %1 ne reçoit que le texte de la recherche et le code de l'actif.</translation>
+        </message>
+        <message>
+            <source>e.g. MSCI World, CW8, LU1681043599</source>
+            <translation>ex. MSCI World, CW8, LU1681043599</translation>
+        </message>
+        <message>
+            <source>Search</source>
+            <translation>Chercher</translation>
+        </message>
+        <message>
+            <source>Reading %1…</source>
+            <translation>Lecture de %1…</translation>
+        </message>
+        <message>
+            <source>No asset found. Try a shorter name, the code or the ISIN.</source>
+            <translation>Aucun actif trouvé. Essayez un nom plus court, le code ou l'ISIN.</translation>
+        </message>
+        <message>
+            <source>Last price of %1: %2</source>
+            <translation>Dernier prix de %1 : %2</translation>
+        </message>
+        <message>
+            <source>Its price is in %1 and this account is in %2. The app converts nothing: you can link the asset, but its online price will not be filled in. Another market may have it in %2.</source>
+            <translation>Son prix est en %1 et ce compte est en %2. L'application ne convertit rien : vous pouvez lier l'actif, mais son prix en ligne ne sera pas rempli. Un autre marché le propose peut-être en %2.</translation>
+        </message>
+    </context>
+    <context>
         <name>CashFlowCalc</name>
         <message>
             <source>Uncategorized</source>
@@ -1568,6 +1626,10 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
         <message>
             <source>The date of the checkpoint is not valid.</source>
             <translation>La date du point de solde n'est pas valide.</translation>
+        </message>
+        <message>
+            <source>Could not change the online link of the asset.</source>
+            <translation>Impossible de changer le lien en ligne de l'actif.</translation>
         </message>
         <message>
             <source>Could not add the category.</source>
@@ -3378,6 +3440,10 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Supprimer</translation>
         </message>
         <message>
+            <source>Link</source>
+            <translation>Lier</translation>
+        </message>
+        <message>
             <source>%1 × %2</source>
             <translation>%1 × %2</translation>
         </message>
@@ -3466,8 +3532,28 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Parts détenues aujourd'hui : %1</translation>
         </message>
         <message>
+            <source>%1 online price(s) filled in. Check them, then save.</source>
+            <translation>%1 prix en ligne rempli(s). Vérifiez-les, puis enregistrez.</translation>
+        </message>
+        <message>
+            <source>No price received for: %1.</source>
+            <translation>Aucun prix reçu pour : %1.</translation>
+        </message>
+        <message>
             <source>Enter the price of one unit, or the value of the line: the other field follows. Leave a price empty to keep the asset out of this update.</source>
             <translation>Saisissez le cours d'une part, ou la valeur de la ligne : l'autre champ suit. Laissez un cours vide pour garder l'actif hors de cette mise à jour.</translation>
+        </message>
+        <message>
+            <source>Reading %1…</source>
+            <translation>Lecture de %1…</translation>
+        </message>
+        <message>
+            <source>Fill in the online prices</source>
+            <translation>Remplir avec les prix en ligne</translation>
+        </message>
+        <message>
+            <source>Online price in another currency, to enter yourself: %1.</source>
+            <translation>Prix en ligne dans une autre devise, à saisir vous-même : %1.</translation>
         </message>
         <message>
             <source>Value of the line</source>
@@ -4148,8 +4234,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Charger 100 de plus</translation>
         </message>
         <message>
-            <source>Data from %1, delayed and for information only. The app sends %1 the texts that you search and the codes of the assets that you open, never your accounts or your assets. Click a row to see the asset.</source>
-            <translation>Données de %1, différées et données à titre indicatif. L'application envoie à %1 les textes que vous cherchez et les codes des actifs que vous ouvrez, jamais vos comptes ni vos actifs. Cliquez sur une ligne pour voir l'actif.</translation>
+            <source>Data from %1, delayed and for information only. The app sends %1 the texts that you search and the codes of the assets that you open or that you link to yours, never your units or your amounts. Click a row to see the asset.</source>
+            <translation>Données de %1, différées et données à titre indicatif. L'application envoie à %1 les textes que vous cherchez et les codes des actifs que vous ouvrez ou que vous liez aux vôtres, jamais vos parts ni vos montants. Cliquez sur une ligne pour voir l'actif.</translation>
         </message>
     </context>
     <context>

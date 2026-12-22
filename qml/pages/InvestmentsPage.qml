@@ -305,9 +305,12 @@ Item {
                                                     elide: Text.ElideRight
                                                 }
                                                 Text {
-                                                    visible: assetRow.modelData.category.length > 0
+                                                    visible: text.length > 0
                                                     Layout.fillWidth: true
-                                                    text: assetRow.modelData.category
+                                                    textFormat: Text.PlainText
+                                                    // The code of the online asset, when it has a link.
+                                                    text: [assetRow.modelData.category, assetRow.modelData.marketSymbol]
+                                                        .filter(function (part) { return part.length > 0 }).join("  ·  ")
                                                     font.pixelSize: 12
                                                     color: Theme.overlay0
                                                     elide: Text.ElideRight
@@ -389,6 +392,10 @@ Item {
                                                     text: qsTr("Edit")
                                                     onClicked: renameDialog.openFor(assetRow.index, assetRow.modelData.name,
                                                                                     assetRow.modelData.category)
+                                                }
+                                                GhostButton {
+                                                    text: qsTr("Link")
+                                                    onClicked: assetLinkDialog.openFor(assetRow.modelData)
                                                 }
                                                 GhostButton {
                                                     text: page.openAssetIndex === assetRow.index ? qsTr("Hide") : qsTr("Operations")
@@ -714,9 +721,55 @@ Item {
         property var rows: []
         // The text of the price field of each row (same order as rows).
         property var entered: []
+        // What "Fill in the online prices" did.
+        property string onlineMessage: ""
+
+        // The codes of the linked assets whose online price is in the currency
+        // of the account (the app converts nothing).
+        readonly property var onlineSymbols: rows.filter(function (row) {
+            return row.marketSymbol.length > 0 && row.marketCurrency === controller.currencyCode
+        }).map(function (row) { return row.marketSymbol })
+        // The names of the linked assets that have their price in another currency.
+        readonly property var otherCurrencyNames: rows.filter(function (row) {
+            return row.marketSymbol.length > 0 && row.marketCurrency !== controller.currencyCode
+        }).map(function (row) { return row.name })
+
+        // The online prices, in the fields: the user saves them.
+        function fillOnline(prices) {
+            var filled = 0
+            var missing = []
+            var updated = []
+            for (var i = 0; i < rows.length; i++) {
+                // A price that the user already typed stays.
+                var row = Object.assign({}, rows[i])
+                row.priceText = entered[i]
+                updated.push(row)
+                if (onlineSymbols.indexOf(rows[i].marketSymbol) === -1)
+                    continue
+                var price = prices[rows[i].marketSymbol]
+                if (price === undefined) {
+                    missing.push(rows[i].name)
+                    continue
+                }
+                row.priceText = controller.priceFieldText(price)
+                filled++
+            }
+            // New rows: the fields take their text again.
+            entered = updated.map(function (r) { return r.priceText })
+            rows = updated
+            // They are the prices of now, not of another date.
+            if (filled > 0)
+                pricesDateRow.text = controller.todayIso()
+            var parts = [qsTr("%1 online price(s) filled in. Check them, then save.").arg(filled)]
+            if (missing.length > 0)
+                parts.push(qsTr("No price received for: %1.").arg(missing.join(", ")))
+            onlineMessage = parts.join(" ")
+        }
 
         function openNew() {
             message = ""
+            onlineMessage = ""
+            priceLinks.reset()
             var r = controller.priceRows()
             var e = []
             for (var i = 0; i < r.length; i++)
@@ -736,6 +789,40 @@ Item {
             color: Theme.overlay0
         }
         DateField { id: pricesDateRow; label: qsTr("Date"); labelWidth: 90 }
+        Flow {
+            visible: pricesDialog.onlineSymbols.length > 0
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            spacing: 10
+            PillButton {
+                text: priceLinks.fetching ? qsTr("Reading %1…").arg(priceLinks.sourceName) : qsTr("Fill in the online prices")
+                variant: "neutral"
+                fontSize: 14
+                enabled: !priceLinks.fetching
+                onClicked: {
+                    pricesDialog.onlineMessage = ""
+                    priceLinks.fetchPrices(pricesDialog.onlineSymbols)
+                }
+            }
+        }
+        Text {
+            visible: pricesDialog.onlineMessage.length > 0
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
+            text: pricesDialog.onlineMessage
+            font.pixelSize: 13
+            color: Theme.subtext0
+        }
+        Text {
+            visible: pricesDialog.otherCurrencyNames.length > 0
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
+            text: qsTr("Online price in another currency, to enter yourself: %1.").arg(pricesDialog.otherCurrencyNames.join(", "))
+            font.pixelSize: 13
+            color: Theme.overlay0
+        }
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
@@ -797,6 +884,22 @@ Item {
             else
                 message = controller.error
         }
+    }
+
+    // The online prices of the form above (AssetLinkController.fetchPrices).
+    AssetLinkController {
+        id: priceLinks
+        // An answer after the form closed changes nothing.
+        onPricesReady: (prices) => {
+            if (pricesDialog.opened)
+                pricesDialog.fillOnline(prices)
+        }
+    }
+
+    // ── Link an asset to an asset of the market data source ──────────────────
+    AssetLinkDialog {
+        id: assetLinkDialog
+        investments: controller
     }
 
     // ── Edit an asset: its name and its category ─────────────────────────────

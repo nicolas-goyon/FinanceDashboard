@@ -268,6 +268,40 @@ set_tests_properties(market_test PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
+# asset_link_test
+#   The online link of an investment asset: AssetLinkController (search,
+#   choice, link, removal, online prices) with a source of the test in place
+#   of Yahoo Finance (the test defines Market::provider()), the database, and
+#   the rows of InvestmentsController. No network.
+
+qt_add_executable(asset_link_test
+    asset_link_test.cpp
+    ${FD_CORE_SOURCES}
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetLinkController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetLinkController.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/MarketDataProvider.h
+    ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.h
+    ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/MarketFormat.h
+    ${CMAKE_SOURCE_DIR}/src/market/MarketFormat.cpp
+)
+target_include_directories(asset_link_test PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments
+)
+# Qt6::Qml for the QML_ELEMENT macros in the controller headers; Qt6::Gui for
+# QDesktopServices.
+target_link_libraries(asset_link_test PRIVATE Qt6::Core Qt6::Gui Qt6::Sql Qt6::Qml Qt6::Test)
+set_target_properties(asset_link_test PROPERTIES WIN32_EXECUTABLE OFF)
+
+add_test(NAME asset_link_test COMMAND asset_link_test)
+set_tests_properties(asset_link_test PROPERTIES
+    TIMEOUT 120
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)
+
 # qml_test
 #   The QML tests of tests/qml (Qt Quick Test): TableScrollView lets a vertical
 #   wheel over a wide table scroll the page; AddOptionComboBox and
@@ -319,7 +353,7 @@ set_tests_properties(qml_test PROPERTIES
 
 # Every test target, so that CI and a local build need one target name:
 #   cmake --build build --target fd_tests
-add_custom_target(fd_tests DEPENDS predictor_selftest import_save_test db_migration_test db_write_test db_copy_test update_test calc_test market_test qml_test)
+add_custom_target(fd_tests DEPENDS predictor_selftest import_save_test db_migration_test db_write_test db_copy_test update_test calc_test market_test asset_link_test qml_test)
 
 # translations_test
 #   Every text of the app has a French translation: lupdate reads the sources
