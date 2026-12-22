@@ -126,6 +126,7 @@ private slots:
     void valueBetweenTwoValuations();
     void savingsPlusGainsIsTheChangeOfTheNetWorth();
     void savingsCeilingsAndInterest();
+    void savingsBalancesFollowTheValuations();
     void accountGroupsInEnglishAndFrench();
     void accountKindDecidesTheGroup();
 };
@@ -735,6 +736,49 @@ void CalcTest::savingsCeilingsAndInterest()
     Data::Transaction other = row(3, 1, QDate(2026, 12, 31), 0.0, 10.0);
     other.name = QStringLiteral("DISINTERESTED");
     QVERIFY(!SavingsCalc::isInterest(other));
+}
+
+void CalcTest::savingsBalancesFollowTheValuations()
+{
+    // 1 000 € before the first row; a valuation on 31 January, a row on that
+    // same day, and rows after it.
+    NetWorthCalc::AccountHistory livret;
+    livret.rows = {row(1, 1, QDate(2026, 1, 10), 0.0, 200.0), row(2, 1, QDate(2026, 1, 31), 0.0, 100.0),
+                   row(3, 1, QDate(2026, 2, 5), 50.0, 0.0), row(4, 1, QDate(2026, 2, 5), 0.0, 10.0)};
+    livret.rows[0].balanceAfter = 1200.0;
+    QCOMPARE(NetWorthCalc::openingCents(livret.rows), qint64(100000));
+
+    QHash<int, qint64> balances = SavingsCalc::balancesAfter(livret);
+    QCOMPARE(balances.value(1), qint64(120000));
+    QCOMPARE(balances.value(4), qint64(126000));
+
+    Data::AccountBalanceCheckpoint january;
+    january.id = 7;
+    january.date = QDate(2026, 1, 31);
+    january.balance = 1310.0; // 10 € more than the rows: the interest
+    livret.checkpoints = {january};
+    balances = SavingsCalc::balancesAfter(livret);
+    QCOMPARE(balances.value(2), qint64(130000)); // before the end of the day
+    QCOMPARE(balances.value(3), qint64(126000)); // from the valuation
+    QCOMPARE(balances.value(4), NetWorthCalc::valueCentsAt(livret, QDate(2026, 2, 5)));
+    QCOMPARE(SavingsCalc::expectedCents(livret, january).value_or(-1), qint64(130000));
+
+    // The points: a step on each day with data, up to the last day.
+    const QVector<SavingsCalc::BalancePoint> points =
+        SavingsCalc::balancePoints(livret, QDate(), QDate(2026, 3, 1));
+    QCOMPARE(points.first().date, QDate(2026, 1, 10));
+    QCOMPARE(points.at(1).date, QDate(2026, 1, 30));
+    QCOMPARE(points.at(1).cents, qint64(120000));
+    QCOMPARE(points.at(2).cents, qint64(131000));
+    QCOMPARE(points.last().date, QDate(2026, 3, 1));
+    QCOMPARE(points.last().cents, qint64(127000));
+    // A later start: the balance of that day first.
+    QCOMPARE(SavingsCalc::balancePoints(livret, QDate(2026, 2, 1), QDate(2026, 3, 1)).first().cents, qint64(131000));
+
+    // A valuation with nothing before it has no gap to show.
+    livret.rows.clear();
+    QVERIFY(!SavingsCalc::expectedCents(livret, january).has_value());
+    QVERIFY(SavingsCalc::balancePoints({}, QDate(), QDate(2026, 3, 1)).isEmpty());
 }
 
 void CalcTest::accountGroupsInEnglishAndFrench()

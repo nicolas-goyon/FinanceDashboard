@@ -9,6 +9,7 @@
 #include "utils/AccountHashing.h"
 #include "utils/Money.h"
 #include "calc/InvestmentCalc.h"
+#include "calc/NetWorthCalc.h"
 
 #include <QCoreApplication>
 #include <QDate>
@@ -25,6 +26,7 @@
 #include <QSqlQuery>
 #include <QSqlError>
 #include <QString>
+#include <QUuid>
 #include <QVector>
 #include <QDebug>
 #include <QtLogging>
@@ -1945,6 +1947,91 @@ bool Database::updateTransaction(const Data::Transaction& tx)
     return m_transactionsTable.updateById(tx);
 }
 
+QString Database::manualRowError(const Data::Transaction& tx)
+{
+    if (!Data::bookingDate(tx).isValid()) {
+        return QCoreApplication::translate("Database", "The date of the operation is not valid.");
+    }
+    if (!Money::isValid(tx.debit) || !Money::isValid(tx.credit)) {
+        return QCoreApplication::translate("Database", kInvalidAmount);
+    }
+    if (Money::toCents(tx.debit) == 0 && Money::toCents(tx.credit) == 0) {
+        return QCoreApplication::translate("Database", "The amount of the operation is 0.");
+    }
+    return {};
+}
+
+bool Database::keepOpening(int accountId, qint64 openingCents)
+{
+    const QVector<Data::Transaction> rows = m_transactionsTable.allForAccount(accountId);
+    const Data::Transaction* first = NetWorthCalc::firstBooked(rows);
+    if (first == nullptr || NetWorthCalc::openingCents(rows) == openingCents) {
+        return true;
+    }
+    return m_transactionsTable.setBalanceAfter(
+        first->id, Money::fromCents(openingCents + Money::toCents(first->credit) - Money::toCents(first->debit)));
+}
+
+int Database::addTransaction(int accountId, const Data::Transaction& tx)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
+    m_lastError = manualRowError(tx);
+    if (!m_lastError.isEmpty()) { return -1; }
+    if (accountKindOf(accountId) == Data::AccountKind::Investment) {
+        m_lastError = QCoreApplication::translate("Database", "An investment account has no transactions.");
+        return -1;
+    }
+    const qint64 opening = NetWorthCalc::openingCents(m_transactionsTable.allForAccount(accountId));
+    Data::Transaction row = tx;
+    row.sourceTemplate.clear();
+    row.fingerprint = QStringLiteral("manual-") + QUuid::createUuid().toString(QUuid::WithoutBraces);
+    row.balanceAfter = 0.0;
+    int newId = -1;
+    const bool done = inTransaction(QStringLiteral("addTransaction"), [&]() {
+        if (!m_transactionsTable.insertBatch(accountId, {row})) {
+            return false;
+        }
+        for (const Data::Transaction& saved : m_transactionsTable.allForAccount(accountId)) {
+            newId = std::max(newId, saved.id);
+        }
+        return newId >= 0 && (!Data::isInternalTransfer(tx) || m_transactionsTable.setTransferId(newId, newId))
+            && keepOpening(accountId, opening);
+    });
+    return done ? newId : -1;
+}
+
+bool Database::changeTransaction(const Data::Transaction& tx)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    m_lastError = manualRowError(tx);
+    if (!m_lastError.isEmpty()) { return false; }
+    const std::optional<Data::Transaction> before = m_transactionsTable.byId(tx.id);
+    if (!before) {
+        m_lastError = QCoreApplication::translate("Database", "The transaction does not exist.");
+        return false;
+    }
+    const qint64 opening = NetWorthCalc::openingCents(m_transactionsTable.allForAccount(before->accountId));
+    return inTransaction(QStringLiteral("changeTransaction"), [&]() {
+        return m_transactionsTable.updateById(tx) && keepOpening(before->accountId, opening);
+    });
+}
+
+bool Database::removeTransaction(int transactionId)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const std::optional<Data::Transaction> before = m_transactionsTable.byId(transactionId);
+    if (!before) {
+        m_lastError = QCoreApplication::translate("Database", "The transaction does not exist.");
+        return false;
+    }
+    const qint64 opening = NetWorthCalc::openingCents(m_transactionsTable.allForAccount(before->accountId));
+    return inTransaction(QStringLiteral("removeTransaction"), [&]() {
+        return m_transactionsTable.removeById(transactionId)
+            && (!Data::isInternalTransfer(*before) || m_transactionsTable.reopenTransfer(before->transferId))
+            && keepOpening(before->accountId, opening);
+    });
+}
+
 bool Database::clearTransactionsForAccount(int accountId)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
@@ -2076,6 +2163,18 @@ int Database::addBalanceCheckpoint(int accountId, const QDate& date, double bala
     if (!date.isValid()) { m_lastError = QCoreApplication::translate("Database", "The date of the checkpoint is not valid."); return -1; }
     if (!Money::isValid(balance)) { m_lastError = QCoreApplication::translate("Database", kInvalidAmount); return -1; }
     return m_balanceCheckpointsTable.insert(accountId, date, balance, note);
+}
+
+bool Database::updateBalanceCheckpoint(int checkpointId, const QDate& date, double balance, const QString& note)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    if (!date.isValid()) { m_lastError = QCoreApplication::translate("Database", "The date of the checkpoint is not valid."); return false; }
+    if (!Money::isValid(balance)) { m_lastError = QCoreApplication::translate("Database", kInvalidAmount); return false; }
+    if (!m_balanceCheckpointsTable.update(checkpointId, date, balance, note)) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the valuation.");
+        return false;
+    }
+    return true;
 }
 
 bool Database::removeBalanceCheckpoint(int checkpointId)

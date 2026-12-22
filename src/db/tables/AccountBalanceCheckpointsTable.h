@@ -40,6 +40,8 @@ public:
 
     // Returns the new row id, or -1 on failure.
     int  insert(int accountId, const QDate& date, double balance, const QString& note);
+    // False when no row has this id.
+    bool update(int checkpointId, const QDate& date, double balance, const QString& note);
     bool remove(int checkpointId);
     // Cascade helper for Database::removeAccount().
     bool removeForAccount(int accountId);

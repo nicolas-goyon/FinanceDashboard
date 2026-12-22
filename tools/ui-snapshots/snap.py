@@ -30,6 +30,9 @@ PAGES = {
     "accountDetails": "accountDetails",
     "cashflow": "cashflow",
     "savings": "savings",
+    # The tab of a savings account: its id has the id of the account, so its
+    # name (seed.py).
+    "savingsAccount": "Livret A",
     "investmentOverview": "investmentOverview",
     "investmentHistory": "investmentHistory",
     "investments": "investments",
