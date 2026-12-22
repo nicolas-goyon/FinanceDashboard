@@ -241,7 +241,7 @@ Item {
             spacing: 16
 
             PageHeader {
-                showBack: true
+                // No back arrow: the tabs under the top bar lead to the other pages of the section.
                 title: qsTr("Import Transactions")
                 onBackClicked: page.closeRequested()
 

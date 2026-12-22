@@ -16,6 +16,10 @@ import QtQuick.Layouts
 // the title, in a Flow that wraps its items. Before, the buttons went past
 // the right edge of the window. A trailing item is in a Flow, not a layout:
 // give it `width`, not `Layout.preferredWidth`.
+//
+// The Flow stays visible, also with no visible item. A hidden Flow hides its
+// children too, so `trailingWidth` stays 0 and the buttons never come back
+// when they become visible after the page loads.
 GridLayout {
     id: root
     Layout.fillWidth: true
@@ -54,7 +58,7 @@ GridLayout {
         Rectangle {
             visible: root.showBack
             Layout.alignment: Qt.AlignTop
-            Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: Theme.radiusControl
+            width: 26; height: 26; radius: 4
             color: backHover.hovered ? Theme.surfaceHover : "transparent"
             Text {
                 anchors.centerIn: parent
@@ -71,8 +75,9 @@ GridLayout {
             Layout.fillWidth: true
             text: root.title
             wrapMode: Text.WordWrap
-            font.pixelSize: 24
-            font.weight: Font.DemiBold
+            font.pixelSize: 26
+            font.bold: true
+            font.family: Theme.displayFamily
             color: Theme.text
         }
 
@@ -87,11 +92,6 @@ GridLayout {
     Flow {
         id: trailingRow
         objectName: "pageHeaderTrailing"
-        // Always visible. It was hidden when no item was visible, but the
-        // items of a hidden Flow read as not visible too: on a page that
-        // shows its buttons once its data is loaded (Investments: "Update the
-        // values", "Buy / Sell"…), the buttons never came back. Empty, it
-        // has no height and no width.
         Layout.alignment: root.stacked ? Qt.AlignLeft : (Qt.AlignRight | Qt.AlignVCenter)
         Layout.fillWidth: root.stacked
         Layout.minimumWidth: 0

@@ -131,7 +131,7 @@ RowLayout {
             showMonth(p ? p.year : today.getFullYear(), p ? p.month : today.getMonth())
         }
 
-        background: Rectangle { color: Theme.elevatedBg; border.color: Theme.surface0; radius: Theme.radiusCard }
+        background: Rectangle { color: Theme.elevatedBg; border.color: Theme.surface0; radius: Theme.radiusDialog }
 
         contentItem: ColumnLayout {
             spacing: 8

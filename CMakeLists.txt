@@ -251,6 +251,9 @@ qt_add_qml_module(FinanceDashboard
         # The three pages of the Investments sub-menu (read only).
         src/controllers/investments/InvestmentAnalysisController.h
         src/controllers/investments/InvestmentAnalysisController.cpp
+        # The link of an asset to an asset of the market data source.
+        src/controllers/investments/AssetLinkController.h
+        src/controllers/investments/AssetLinkController.cpp
         # Investments → Explore the markets: the list and one asset. The
         # data comes from src/market/ (Yahoo Finance, ARCHITECTURE.MD
         # § Network rule).
@@ -304,8 +307,11 @@ qt_add_qml_module(FinanceDashboard
         qml/components/HoverPoint.qml
         qml/components/HoverBar.qml
         qml/components/MoneyFlow.qml
-        qml/components/Sidebar.qml
-        qml/components/SidebarCategory.qml
+        qml/components/Icon.qml
+        qml/components/Dock.qml
+        qml/components/SectionTabs.qml
+        qml/components/TopBar.qml
+        qml/components/CommandPalette.qml
         qml/components/ColorComboBox.qml
         qml/components/AddOptionPopup.qml
         qml/components/AddOptionComboBox.qml
@@ -330,6 +336,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/FormDialog.qml
         qml/components/ConfirmDialog.qml
         qml/components/AssetHistoryImportDialog.qml
+        qml/components/AssetLinkDialog.qml
         qml/components/EmptyState.qml
         qml/components/ChipGroup.qml
         qml/components/KpiGrid.qml
@@ -347,8 +354,6 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/MarketExplorerPage.qml
         qml/pages/MarketAssetView.qml
         qml/pages/ProjectsPage.qml
-        qml/pages/TransactionsManagementPage.qml
-        qml/pages/AccountManagementLandingPage.qml
         qml/pages/DatabaseManagementPage.qml
         qml/pages/UpdatesPage.qml
         qml/pages/ImportSnapshotPage.qml
@@ -442,6 +447,17 @@ set_source_files_properties("packaging/icons/${FD_APP_FILE_ID}-256.png"
 qt_add_resources(FinanceDashboard "app_icon"
     PREFIX "/"
     FILES "packaging/icons/${FD_APP_FILE_ID}-256.png"
+)
+# The serif font of the light theme (Caladea, SIL Open Font License 1.1, see
+# assets/fonts/caladea/OFL.txt, which travels with it in the resources).
+# Fonts.serif (src/controllers/ui/Fonts.h) loads it.
+qt_add_resources(FinanceDashboard "fonts"
+    PREFIX "/fonts"
+    BASE "assets/fonts"
+    FILES
+        "assets/fonts/caladea/Caladea-Regular.ttf"
+        "assets/fonts/caladea/Caladea-Bold.ttf"
+        "assets/fonts/caladea/OFL.txt"
 )
 if(WIN32)
     # The icon resource of the .exe: Explorer, the shortcuts of the setup and

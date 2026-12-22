@@ -19,7 +19,8 @@ class QNetworkReply;
 // GET requests to query1.finance.yahoo.com only, with no cookie, no token
 // and no data of the user. Yahoo sees the internet address of the computer,
 // the texts that the user searches and the codes of the assets that the user
-// opens. Nothing is sent before the user opens the explorer.
+// opens or links to an investment asset. Nothing is sent before the user opens
+// the explorer, or clicks in the link dialog or on "Fill in the online prices".
 //
 // A cache in memory keeps each answer for kCacheSeconds: a return to a list
 // or to an asset does not call Yahoo again. The cache is lost when the app

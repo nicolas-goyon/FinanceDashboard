@@ -88,6 +88,33 @@ void NetWorthController::reload()
     }
     const auto total = [&values](qsizetype p) { return values.at(p)[0] + values.at(p)[1] + values.at(p)[2]; };
 
+    // ── One card for each account, day-to-day first, then savings, then
+    // investments ─────────────────────────────────────────────────────────────
+    m_accountCards.clear();
+    for (const NetWorthScope::Group group :
+         {NetWorthScope::Group::DayToDay, NetWorthScope::Group::Savings, NetWorthScope::Group::Investments}) {
+        for (const NetWorthScope::ScopeAccount& account : scope) {
+            if (account.group != group) {
+                continue;
+            }
+            QVariantList points;
+            for (qsizetype p = 1; p < ends.size(); ++p) {
+                points.append(Money::fromCents(NetWorthCalc::valueCentsAt(account.history, ends.at(p))));
+            }
+            const qint64 now = NetWorthCalc::valueCentsAt(account.history, ends.last());
+            const qint64 change = now - NetWorthCalc::valueCentsAt(account.history, ends.at(ends.size() - 2));
+            m_accountCards.append(QVariantMap{
+                {"name", account.account.name},
+                {"type", account.account.type},
+                {"group", static_cast<int>(group)},
+                {"balanceText", Fmt::money(Money::fromCents(now))},
+                {"changeText", tr("%1 this month").arg(Fmt::money(Money::fromCents(change), true))},
+                {"changeColor", change >= 0 ? kGreen : kRed},
+                {"points", points},
+            });
+        }
+    }
+
     m_timestamps.clear();
     m_dayToDayBound.clear();
     m_savingsBound.clear();
@@ -162,7 +189,8 @@ void NetWorthController::reload()
         const qint64 value = values.at(last).at(g);
         if (value > 0) {
             m_allocation.append(QVariantMap{
-                {"label", names.at(g)}, {"value", Money::fromCents(value)}, {"color", colors.at(g)}});
+                {"label", names.at(g)}, {"value", Money::fromCents(value)}, {"color", colors.at(g)},
+                {"group", static_cast<int>(g)}});
         }
     }
     buildYearSummary(scope, today);

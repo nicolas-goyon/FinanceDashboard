@@ -65,7 +65,8 @@ Landing page — "how am I doing overall?"
 
 One investment account at a time (PEA, CTO…), chosen at the top of the page.
 
-- Assets: each asset has a free name (a link to a market identifier, for automatic prices, comes later). The first buy creates it.
+- Assets: each asset has a free name. The first buy creates it.
+- **Link**: links an asset to the matching asset of Yahoo Finance. The update form can then fill in its online price.
 - **Buy / sell**: date, units with up to 8 decimals, unit price, fees.
 - **Update the values**: one date, and one price for each asset held.
 - In the update form, the user types the unit price or the value of the line. The other field follows.
@@ -76,7 +77,7 @@ One investment account at a time (PEA, CTO…), chosen at the top of the page.
 - Bar: monthly performance % (the change of the value without the new money of the month)
 - KPIs: current value, money invested, gain / loss (€ and % of the money invested), unrealized gain
 - Dividends are not entered here: they arrive on another account as a transaction.
-- Later: allocation by asset class, automatic prices from the internet.
+- Later: allocation by asset class, online prices with no click.
 
 ### 5. Projects (mid/long-term goals)
 

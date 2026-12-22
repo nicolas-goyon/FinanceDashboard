@@ -438,17 +438,6 @@
         </message>
     </context>
     <context>
-        <name>AccountManagementLandingPage</name>
-        <message>
-            <source>Account Management</source>
-            <translation>Gestion des comptes</translation>
-        </message>
-        <message>
-            <source>Use the sidebar actions to manage accounts: "Manage Accounts" to add/edit/remove accounts, choose your net worth, and view an account's transactions, or "Account types &amp; categories" to edit the type/category lists accounts are classified by. Expand this category in the sidebar (the arrow) to see both.</source>
-            <translation>Utilisez les actions de la barre latérale pour gérer les comptes : « Gérer les comptes » pour ajouter, modifier ou supprimer des comptes, choisir votre patrimoine et voir les opérations d'un compte, ou « Types et catégories de compte » pour modifier les listes qui classent les comptes. Dépliez cette catégorie dans la barre latérale (la flèche) pour voir les deux.</translation>
-        </message>
-    </context>
-    <context>
         <name>AccountTransactionsPage</name>
         <message>
             <source>Transactions — %1</source>
@@ -1063,6 +1052,64 @@
         </message>
     </context>
     <context>
+        <name>AssetLinkController</name>
+        <message>
+            <source>The source gives no currency for this asset, so it cannot be linked.</source>
+            <translation>La source ne donne pas la devise de cet actif, il ne peut donc pas être lié.</translation>
+        </message>
+    </context>
+    <context>
+        <name>AssetLinkDialog</name>
+        <message>
+            <source>Link "%1" to an online asset</source>
+            <translation>Lier « %1 » à un actif en ligne</translation>
+        </message>
+        <message>
+            <source>Link</source>
+            <translation>Lier</translation>
+        </message>
+        <message>
+            <source>Linked to %1 (%2, %3)</source>
+            <translation>Lié à %1 (%2, %3)</translation>
+        </message>
+        <message>
+            <source>Open on %1 ↗</source>
+            <translation>Ouvrir sur %1 ↗</translation>
+        </message>
+        <message>
+            <source>Remove the link</source>
+            <translation>Retirer le lien</translation>
+        </message>
+        <message>
+            <source>Search the asset by its name, its code or its ISIN. "Update the values" can then fill in its online price. Your units, your amounts and your operations stay on this computer: %1 gets only the text of the search and the code of the asset.</source>
+            <translation>Cherchez l'actif par son nom, son code ou son ISIN. « Mettre à jour les valeurs » peut ensuite remplir son prix en ligne. Vos parts, vos montants et vos opérations restent sur cet ordinateur : %1 ne reçoit que le texte de la recherche et le code de l'actif.</translation>
+        </message>
+        <message>
+            <source>e.g. MSCI World, CW8, LU1681043599</source>
+            <translation>ex. MSCI World, CW8, LU1681043599</translation>
+        </message>
+        <message>
+            <source>Search</source>
+            <translation>Chercher</translation>
+        </message>
+        <message>
+            <source>Reading %1…</source>
+            <translation>Lecture de %1…</translation>
+        </message>
+        <message>
+            <source>No asset found. Try a shorter name, the code or the ISIN.</source>
+            <translation>Aucun actif trouvé. Essayez un nom plus court, le code ou l'ISIN.</translation>
+        </message>
+        <message>
+            <source>Last price of %1: %2</source>
+            <translation>Dernier prix de %1 : %2</translation>
+        </message>
+        <message>
+            <source>Its price is in %1 and this account is in %2. The app converts nothing: you can link the asset, but its online price will not be filled in. Another market may have it in %2.</source>
+            <translation>Son prix est en %1 et ce compte est en %2. L'application ne convertit rien : vous pouvez lier l'actif, mais son prix en ligne ne sera pas rempli. Un autre marché le propose peut-être en %2.</translation>
+        </message>
+    </context>
+    <context>
         <name>CashFlowCalc</name>
         <message>
             <source>Uncategorized</source>
@@ -1349,6 +1396,13 @@
         </message>
     </context>
     <context>
+        <name>CommandPalette</name>
+        <message>
+            <source>Open a page…</source>
+            <translation>Ouvrir une page…</translation>
+        </message>
+    </context>
+    <context>
         <name>ConfirmDialog</name>
         <message>
             <source>Delete</source>
@@ -1568,6 +1622,10 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
         <message>
             <source>The date of the checkpoint is not valid.</source>
             <translation>La date du point de solde n'est pas valide.</translation>
+        </message>
+        <message>
+            <source>Could not change the online link of the asset.</source>
+            <translation>Impossible de changer le lien en ligne de l'actif.</translation>
         </message>
         <message>
             <source>Could not add the category.</source>
@@ -2404,6 +2462,13 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Other</source>
             <translation>Autre</translation>
+        </message>
+    </context>
+    <context>
+        <name>Dock</name>
+        <message>
+            <source>Import a statement</source>
+            <translation>Importer un relevé</translation>
         </message>
     </context>
     <context>
@@ -3378,6 +3443,10 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Supprimer</translation>
         </message>
         <message>
+            <source>Link</source>
+            <translation>Lier</translation>
+        </message>
+        <message>
             <source>%1 × %2</source>
             <translation>%1 × %2</translation>
         </message>
@@ -3466,8 +3535,28 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Parts détenues aujourd'hui : %1</translation>
         </message>
         <message>
+            <source>%1 online price(s) filled in. Check them, then save.</source>
+            <translation>%1 prix en ligne rempli(s). Vérifiez-les, puis enregistrez.</translation>
+        </message>
+        <message>
+            <source>No price received for: %1.</source>
+            <translation>Aucun prix reçu pour : %1.</translation>
+        </message>
+        <message>
             <source>Enter the price of one unit, or the value of the line: the other field follows. Leave a price empty to keep the asset out of this update.</source>
             <translation>Saisissez le cours d'une part, ou la valeur de la ligne : l'autre champ suit. Laissez un cours vide pour garder l'actif hors de cette mise à jour.</translation>
+        </message>
+        <message>
+            <source>Reading %1…</source>
+            <translation>Lecture de %1…</translation>
+        </message>
+        <message>
+            <source>Fill in the online prices</source>
+            <translation>Remplir avec les prix en ligne</translation>
+        </message>
+        <message>
+            <source>Online price in another currency, to enter yourself: %1.</source>
+            <translation>Prix en ligne dans une autre devise, à saisir vous-même : %1.</translation>
         </message>
         <message>
             <source>Value of the line</source>
@@ -3536,22 +3625,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Vue d'ensemble</translation>
         </message>
         <message>
-            <source>Net Worth Trend</source>
-            <translation>Évolution du patrimoine</translation>
-        </message>
-        <message>
-            <source>Allocation Breakdown</source>
-            <translation>Répartition des actifs</translation>
-        </message>
-        <message>
-            <source>Monthly Net Change</source>
-            <translation>Variation mensuelle nette</translation>
-        </message>
-        <message>
-            <source>KPI Summary</source>
-            <translation>Synthèse des indicateurs</translation>
-        </message>
-        <message>
             <source>Account Details</source>
             <translation>Détail des comptes</translation>
         </message>
@@ -3560,40 +3633,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Flux de trésorerie</translation>
         </message>
         <message>
-            <source>Income vs Expenses</source>
-            <translation>Revenus et dépenses</translation>
-        </message>
-        <message>
-            <source>Spending by Category</source>
-            <translation>Dépenses par catégorie</translation>
-        </message>
-        <message>
-            <source>Category Trends</source>
-            <translation>Tendances par catégorie</translation>
-        </message>
-        <message>
-            <source>Biggest Expenses</source>
-            <translation>Plus grosses dépenses</translation>
-        </message>
-        <message>
             <source>Savings</source>
             <translation>Épargne</translation>
-        </message>
-        <message>
-            <source>Balance History</source>
-            <translation>Historique des soldes</translation>
-        </message>
-        <message>
-            <source>Livret Ceilings &amp; Goals</source>
-            <translation>Plafonds et objectifs</translation>
-        </message>
-        <message>
-            <source>Interest Earned</source>
-            <translation>Intérêts perçus</translation>
-        </message>
-        <message>
-            <source>Blended Yield</source>
-            <translation>Rendement moyen</translation>
         </message>
         <message>
             <source>Investments</source>
@@ -3616,18 +3657,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Projets</translation>
         </message>
         <message>
-            <source>Project Overview</source>
-            <translation>Vue d'ensemble des projets</translation>
-        </message>
-        <message>
-            <source>Loan Simulator</source>
-            <translation>Simulateur de prêt</translation>
-        </message>
-        <message>
-            <source>Save vs Borrow Comparison</source>
-            <translation>Épargner ou emprunter</translation>
-        </message>
-        <message>
             <source>Transactions</source>
             <translation>Opérations</translation>
         </message>
@@ -3646,14 +3675,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Internal Transfers</source>
             <translation>Virements internes</translation>
-        </message>
-        <message>
-            <source>Account Management</source>
-            <translation>Comptes</translation>
-        </message>
-        <message>
-            <source>ADMIN</source>
-            <translation>ADMINISTRATION</translation>
         </message>
         <message>
             <source>Manage Accounts</source>
@@ -3710,6 +3731,18 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Explore the markets</source>
             <translation>Explorer les marchés</translation>
+        </message>
+        <message>
+            <source>Admin</source>
+            <translation>Admin</translation>
+        </message>
+        <message>
+            <source>Home</source>
+            <translation>Accueil</translation>
+        </message>
+        <message>
+            <source>Portfolio</source>
+            <translation>Portefeuille</translation>
         </message>
     </context>
     <context>
@@ -4148,8 +4181,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Charger 100 de plus</translation>
         </message>
         <message>
-            <source>Data from %1, delayed and for information only. The app sends %1 the texts that you search and the codes of the assets that you open, never your accounts or your assets. Click a row to see the asset.</source>
-            <translation>Données de %1, différées et données à titre indicatif. L'application envoie à %1 les textes que vous cherchez et les codes des actifs que vous ouvrez, jamais vos comptes ni vos actifs. Cliquez sur une ligne pour voir l'actif.</translation>
+            <source>Data from %1, delayed and for information only. The app sends %1 the texts that you search and the codes of the assets that you open or that you link to yours, never your units or your amounts. Click a row to see the asset.</source>
+            <translation>Données de %1, différées et données à titre indicatif. L'application envoie à %1 les textes que vous cherchez et les codes des actifs que vous ouvrez ou que vous liez aux vôtres, jamais vos parts ni vos montants. Cliquez sur une ligne pour voir l'actif.</translation>
         </message>
     </context>
     <context>
@@ -4275,6 +4308,10 @@ Les données de test d'avant la copie se trouvent dans :
             <source>Uncategorized</source>
             <translation>Sans catégorie</translation>
         </message>
+        <message>
+            <source>%1 this month</source>
+            <translation>%1 ce mois-ci</translation>
+        </message>
     </context>
     <context>
         <name>NewOptionDialog</name>
@@ -4298,18 +4335,6 @@ Les données de test d'avant la copie se trouvent dans :
     <context>
         <name>OverviewPage</name>
         <message>
-            <source>Overview — Net Worth</source>
-            <translation>Vue d'ensemble — Patrimoine</translation>
-        </message>
-        <message>
-            <source>No account is in your net worth yet. Add accounts in Account Management → Manage Accounts, and import their statements.</source>
-            <translation>Aucun compte n'est encore dans votre patrimoine. Ajoutez des comptes dans Gestion des comptes → Gérer les comptes, puis importez leurs relevés.</translation>
-        </message>
-        <message>
-            <source>Net worth over time — day-to-day, savings, investments (€) — hover the dots for values</source>
-            <translation>Patrimoine dans le temps — courant, épargne, investissements (€) — survolez les points pour voir les valeurs</translation>
-        </message>
-        <message>
             <source>Day-to-day</source>
             <translation>Courant</translation>
         </message>
@@ -4322,16 +4347,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Investissements</translation>
         </message>
         <message>
-            <source>Current allocation — click a slice for details</source>
-            <translation>Répartition actuelle — cliquez sur une part pour voir le détail</translation>
-        </message>
-        <message>
             <source>Change of the net worth each month (€)</source>
             <translation>Variation du patrimoine chaque mois (€)</translation>
-        </message>
-        <message>
-            <source>This year against the last years</source>
-            <translation>Cette année par rapport aux années précédentes</translation>
         </message>
         <message>
             <source>Savings = income − spending of the accounts of your net worth, without the internal transfers. Savings + gains, losses and other changes = change of the net worth. The other changes are the valuations of the investments, interest that is not in a transaction, a corrected balance, and the opening balance of an account whose first statement is in the year.</source>
@@ -4364,6 +4381,22 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Change</source>
             <translation>Variation</translation>
+        </message>
+        <message>
+            <source>Allocation</source>
+            <translation>Répartition</translation>
+        </message>
+        <message>
+            <source>Net worth over time</source>
+            <translation>Évolution du patrimoine</translation>
+        </message>
+        <message>
+            <source>No account is in your net worth yet. Add accounts in Admin → Manage Accounts, and import their statements.</source>
+            <translation>Aucun compte n&apos;est encore dans votre patrimoine. Ajoutez des comptes dans Admin → Gérer les comptes, et importez leurs relevés.</translation>
+        </message>
+        <message>
+            <source>Year by year</source>
+            <translation>Année par année</translation>
         </message>
     </context>
     <context>
@@ -4931,14 +4964,10 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
-        <name>TransactionsManagementPage</name>
+        <name>TopBar</name>
         <message>
-            <source>Transactions</source>
-            <translation>Opérations</translation>
-        </message>
-        <message>
-            <source>Use the sidebar actions to work with transactions: "Import Transactions" to bring in a bank statement file, "Categories &amp; Subcategories" to edit the category list used to classify them, or "View &amp; Edit Transactions" to see and fix the saved transaction table for any account. Expand this category in the sidebar (the arrow) to see all three.</source>
-            <translation>Utilisez les actions de la barre latérale pour travailler sur les opérations : « Importer des opérations » pour charger un fichier de relevé bancaire, « Catégories et sous-catégories » pour modifier la liste des catégories qui les classent, ou « Voir et modifier les opérations » pour consulter et corriger les opérations enregistrées de chaque compte. Dépliez cette catégorie dans la barre latérale (la flèche) pour voir les trois.</translation>
+            <source>Search a page…</source>
+            <translation>Rechercher une page…</translation>
         </message>
     </context>
     <context>

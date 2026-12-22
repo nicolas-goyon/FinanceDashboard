@@ -100,7 +100,7 @@ Item {
             spacing: 14
 
             PageHeader {
-                showBack: true
+                // No back arrow: the tabs under the top bar lead to the other pages of the section.
                 title: qsTr("Explore the markets")
                 onBackClicked: page.closeRequested()
 
@@ -203,7 +203,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: filtersFlow.implicitHeight + 24
                 color: Theme.base
-                radius: Theme.radiusCard
+                radius: Theme.cardRadius
                 border.color: Theme.surface0
 
                 Flow {
@@ -417,7 +417,7 @@ Item {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: qsTr("Data from %1, delayed and for information only. The app sends %1 the texts that you search "
-                    + "and the codes of the assets that you open, never your accounts or your assets. "
+                    + "and the codes of the assets that you open or that you link to yours, never your units or your amounts. "
                     + "Click a row to see the asset.").arg(explorer.sourceName)
                 font.pixelSize: 12
                 color: Theme.overlay0

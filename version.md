@@ -84,6 +84,16 @@ builds, source archives). Then CI opens a pull request that merges the release b
   Network rule, § Market data); the answers stay 10 minutes in memory. New src/market/
   (YahooFinance, MarketDataProvider, YahooFinanceProvider, MarketStats, Watchlist) and
   market_test.
+- Link an asset of an investment account to an online asset (Investments page → **Link**):
+  search it by name, code or ISIN on Yahoo Finance, pick a result, check its last price and its
+  currency, then link. The code of the linked asset shows under the name of yours. The same
+  window changes or removes the link and opens the page of the asset on Yahoo Finance. "Update
+  the values" then has the button "Fill in the online prices", which writes the last price of
+  each linked asset in its field: check them, then save. A price in another currency than the
+  account is not filled in (no conversion). The link changes nothing else on the asset, and
+  Yahoo gets only the text of the search and the codes (schema step 14, columns market_symbol,
+  market_name and market_currency of investment_assets; AssetLinkController, AssetLinkDialog,
+  asset_link_test).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
@@ -108,16 +118,28 @@ builds, source archives). Then CI opens a pull request that merges the release b
   a slice or a legend row shows its name, value and share in the centre. The 2-level pies of
   Account details get the gaps too. A long chart title is cut with an ellipsis instead of going
   past its card.
-- A redesign of the look, in the style of a finance app: a graphite dark theme and a white
-  light theme with an indigo accent (the green and the red stay for gains and losses), cards
-  with a larger radius and more room, a short card title with a muted sub-title, KPI cards with
-  a large value, rounded buttons. The drop-down lists (new component SelectBox), the text
-  fields, the check boxes and the scroll bars take the colours of the theme: before, the lists
-  were grey in the dark and in the light theme. The dialogs have a large radius, a veil on the
-  window behind them and a short fade-in. The sidebar shows the current page as a rounded pill
-  and has a small logo. The charts show short amounts on their value axis (12 k, 1,2 M),
-  rounded bars, and a soft fill under the value line of the investment charts. The actions of
-  an investment asset are in a ⋯ menu at the end of its row.
+- A new look and a new navigation ("Orbite", first part of the redesign): a dock at the bottom
+  of the window opens the sections (Home, Cash Flow, Savings, Investments, Projects,
+  Transactions, Admin), and its "+" button imports a statement; the tabs under the top bar open
+  the other pages of the section; **Ctrl+K** (or the search field of the top bar) opens any
+  page by its name; a button of the top bar switches between dark and light. The sidebar, its
+  actions that opened no page and the two landing pages (Transactions, Account Management) are
+  gone. New palettes: dark "Orbite" (night blue-black, lavender accent, rounded panels) and
+  light "Carnet" (paper, black ink buttons, serif numbers and titles in Caladea, a font that
+  the app now carries (SIL Open Font License 1.1, assets/fonts/caladea), a thin ink rule above
+  each section instead of a card). New components Dock, SectionTabs, TopBar, CommandPalette,
+  Icon; Fonts.serif.
+- The Overview in the Orbite layout: the net worth in big with its change this month and over
+  12 months, the savings rate, the net worth chart by group of accounts (each group in its own
+  colour), a card for each account of the net worth (balance, change this month and a small
+  line of its last 12 months: NetWorthController.accountCards), then the allocation, the change
+  of each month and the years side by side.
+- The drop-down lists (new component SelectBox), the text fields, the check boxes, the scroll
+  bars and the menus take the colours of the theme: before, the lists stayed dark grey in the
+  light theme too (Investments account list, asset dialogs…). The dialogs put a veil on the
+  window behind them and fade in. The actions of an investment asset are in a ⋯ menu at the end
+  of its row. The charts show short amounts on their value axis (12 k, 1,2 M), rounded bars,
+  and a soft fill under the value line of the investment charts.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
@@ -130,12 +152,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Settings: the Language and Theme lists show their value again (they showed an empty field):
   the box takes its index once its list is there.
 - The pages follow a narrow window instead of being cut at the right edge: the buttons of a
-  page header go under the title (Investments, Account types and categories, Transactions), the
-  KPI cards go to a second line and their values get a smaller font (Overview, Investments,
-  Savings, Projects), the table of investment assets scrolls sideways, and on Manage Accounts
-  the badges of an account and the "Add checkpoint" button stay in the card. The buttons of a
-  page header that show once the data is loaded (Investments: Update the values, Buy / Sell,
-  New asset, Import the history) did not show at all: they show again.
+  page header go under the title (Investments, Account types and categories, Transactions), and
+  a button that is hidden when the page opens shows when it becomes visible, the KPI cards go
+  to a second line and their values get a smaller font (Overview, Investments, Savings,
+  Projects), the table of investment assets scrolls sideways, and on Manage Accounts the badges
+  of an account and the "Add checkpoint" button stay in the card.
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.
@@ -144,10 +165,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - ARCHITECTURE.MD: § Market data, the Yahoo Finance calls in § Network rule, the Investments
   sub-pages in § Investment assets, src/market/ and the new components in the directory map.
   README.md: the new pages, § Market data, market_test.
-- ARCHITECTURE.MD: SelectBox for every drop-down list (§ Drop-down lists), the sizes of Theme,
-  the window palette, the veil of the dialogs and RowActionsMenu (§ Theme rule), the
-  always-visible trailing Flow of PageHeader (§ Overflow rule), MoneyAxisLabel, the fill under
-  a value line and the sub-title of ChartCard (§ Chart style).
+- ARCHITECTURE.MD (navigation, Theme rule, Overflow rule), README (the dock, Ctrl+K) and
+  tools/ui-snapshots (snap.py opens each page with Ctrl+K, seed.py gives each account its kind)
+  follow the new navigation.
+- ARCHITECTURE.MD: SelectBox for every drop-down list (§ Drop-down lists), the sizes of the
+  controls, the window palette, the veil of the dialogs and RowActionsMenu (§ Theme rule),
+  MoneyAxisLabel and the fill under a value line (§ Chart style).
 
 ---
 

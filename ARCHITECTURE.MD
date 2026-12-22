@@ -28,18 +28,22 @@ database").
 ## Directory map
 
 ```
-qml/Main.qml          The window, the list of sidebar categories and the navigation (currentViewId).
+qml/Main.qml          The window (top bar, tabs, page, dock), the sections and their pages, and the
+                      navigation (currentViewId).
 qml/pages/            One file for each page. Display only.
 qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`), dark and light. See
                       § Theme rule.
-qml/components/Sidebar.qml  The sidebar (264 px): one category open at a time (the category of the
-                      current view), and a scroll bar in a small window. SidebarCategory.qml is one
-                      entry; a long label wraps to two lines instead of being cut.
+qml/components/Dock.qml  The navigation (Orbite, v0.3.3): a floating bar at the bottom, one entry
+                      for each section and "+" (import a statement). Icons only when the labels do
+                      not fit. SectionTabs.qml: the pages of the current section, as pills under
+                      the top bar. TopBar.qml: the name of the app, the search (Ctrl+K) and
+                      dark ↔ light. CommandPalette.qml: Ctrl+K, open a page by its name (or id).
+                      Icon.qml: the line icons, drawn from SVG paths (QtQuick.Shapes).
 qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
                       import review ("＋ New account…" in the target account list) use it.
 qml/components/SelectBox.qml  The drop-down list of the app: a ComboBox in the colours of Theme (see
-                      § Drop-down lists). Chevron.qml is its arrow (and the arrow of the sidebar).
+                      § Drop-down lists). Chevron.qml is its arrow.
 qml/components/RowActionsMenu.qml  The "⋯" button at the end of a table row: the actions of the row in a
                       menu. MenuAction.qml is one entry of the menu.
 qml/components/MoneyAxisLabel.qml  The label of a ValueAxis of amounts: "12 k", "1,2 M".
@@ -59,6 +63,8 @@ qml/components/DataTable.qml  A read-only table of rows (a list of maps) in a Ta
 qml/components/ChipGroup.qml  A row of chips, one of them chosen (a period, a kind of asset, a
                       filter with a few values). KpiGrid.qml is a grid of KpiCard. InputField.qml
                       is the TextField of FormRow without its label.
+qml/components/AssetLinkDialog.qml  Links an investment asset to an online asset (see
+                      § Investment assets).
 src/controllers/      One subfolder for each domain. One controller class for each page.
 src/controllers/ui/   QML singletons with no page: Fonts (the fixed-pitch font), Language and Appearance
                       (the language and the theme of the Settings page).
@@ -74,17 +80,20 @@ src/market/           The market data of "Explore the markets" (see § Market da
                       Finance with no network (YahooFinance), the source interface
                       (MarketDataProvider) and its network implementation (YahooFinanceProvider),
                       the watchlist (QSettings). market_test checks the parts with no network.
+                      asset_link_test checks the link of an investment asset with a test source.
 src/startup/          Start-up checks (StartupChecks) and the QML network block (LocalOnlyNetwork).
 src/utils/            Money, AccountHashing and other helpers.
 tests/                The CTest suites. tests/CMakeLists.txt has one comment for each test.
 tests/qml/            The QML tests (Qt Quick Test, run by qml_test). A test imports the components
                       with `import FinanceDashboard`: a copy of qml/components with Theme as a
                       singleton (tests/CMakeLists.txt), with no C++ type of the app.
+assets/fonts/          The fonts that the app carries in its resources (Caladea, the serif of the light
+                      theme), each with its licence.
 i18n/                 The translations (financedashboard_fr.ts). See § Text and language rule.
 tools/                version.py, release_flow.py, Docker wrappers, requirement checks, analyzers.
 tools/ui-snapshots/   Screenshots of every page at several window sizes, on Xvfb (run.sh, snap.py,
-                      seed.py). snap.py clicks the sidebar at fixed points: change BASE_Y and
-                      ACTION_COUNT there when the sidebar changes.
+                      seed.py). snap.py opens each page with the command palette (Ctrl+K, the
+                      id of the page, Enter): add a new page to PAGES there.
 launcher/             The start-up launcher (Windows exe, Linux script): FinanceDashboard[.exe] at the
                       root of every package. It checks app/requirements.txt, then starts
                       app/FinanceDashboardApp[.exe].
@@ -118,10 +127,10 @@ of an import (`SnapshotImportController`, `QtConcurrent::run`, #52):
 
 ### Drop-down lists
 
-Every drop-down list is a `SelectBox` (`qml/components/SelectBox.qml`, v0.3.3 redesign), not a
-plain `ComboBox`: a plain ComboBox of the Basic style kept its grey look in the dark and in the
-light theme. `SelectBox` draws its box, its arrow, its rows and its popup (`AddOptionPopup`) with
-the colours of Theme. Its rows show `textAt(index)`, so every kind of model works.
+Every drop-down list is a `SelectBox` (`qml/components/SelectBox.qml`), not a plain `ComboBox`:
+a plain ComboBox of the Basic style kept its grey look in the dark and in the light theme.
+`SelectBox` draws its box, its arrow, its rows and its popup (`AddOptionPopup`) with the colours
+of Theme. Its rows show `textAt(index)`, so every kind of model works.
 
 A list of things that are simple to make (a name, and sometimes a colour) has a last row
 "＋ New…" (#237): use `AddOptionComboBox`, or `ColorComboBox` with `addText`.
@@ -153,10 +162,12 @@ A list of things that are simple to make (a name, and sometimes a colour) has a 
 5. Add the controller files to `SOURCES` and the page to `QML_FILES` of `qt_add_qml_module` in
    `CMakeLists.txt`.
 6. Add the page to the navigation in `qml/Main.qml`:
-   - For a sidebar category page, add `{ id, label, actions }` to `categories`. Add the page to
-     the `StackLayout` at the same position.
-   - For a page that an action opens, add its id to `overlayViewIds`. Add a `Loader` and a
-     `Component`, as the other overlay pages do.
+   - Add `{ id, label }` to the `views` of its section in `sections` (a tab of that section,
+     and an entry of Ctrl+K). A new section also gets an `icon` (a name of `Icon.qml`) and an
+     entry in the dock.
+   - A page that stays loaded: add its id to `stackViewIds` and the page to the `StackLayout`
+     at the same position. A page loaded when it is shown: add its id to `overlayViewIds`,
+     and a `Loader` and a `Component`, as the other overlay pages do.
 7. Add a changelog entry (`python tools/version.py add <Section> "<text>"`).
 
 ## Data rule
@@ -384,8 +395,7 @@ when it closes.
   The user manages the list on the "Account types & categories" page. The defaults are ETF,
   Stocks, Crypto and Metals (`Data::defaultAssetCategories()`, context
   `DefaultAssetCategories`), written once with their own record
-  (`Database::Defaults::AssetCategories`), so that a database of before gets them too. A later link to
-  a market identifier (automatic prices) is a new column, not a new model.
+  (`Database::Defaults::AssetCategories`), so that a database of before gets them too.
 - The table `asset_operations` (`AssetOperationsTable`) has the operations of each asset: `buy`,
   `sell` and `price` (the value of one unit on a date). `Data::InvestmentAsset` holds its
   operations, as `Data::Account` holds its tags.
@@ -429,8 +439,19 @@ when it closes.
   each month, the unrealized gain of each line today, and the performance of each month
   (`performancePercent()`). A month with no money at work has no performance: the figures of
   the period (cumulative, average, best and worst month) leave it out.
-- The assets of an account have no link to the market explorer (below): their name is free
-  text, and their prices come from the user.
+- An asset can have a link to an asset of the market data source (below): the columns
+  `market_symbol`, `market_name` and `market_currency` of `investment_assets` (schema step 14,
+  `Data::MarketLink`). An empty code is no link. The link changes neither the name, the category
+  nor the operations of the asset.
+  - "Link" on the row of an asset opens `AssetLinkDialog.qml` (`AssetLinkController`). The
+    user searches and picks a result. The controller leaves the indices out: they have no unit to
+    hold. A search gives no currency, so the controller reads the price history of the picked
+    asset for its currency. It saves no link without a currency.
+  - "Fill in the online prices" in "Update the values" writes the last prices of the linked
+    assets in the fields, and the date of today. The app saves nothing before the user clicks
+    Save, so an online price becomes a normal `price` operation.
+  - The app converts no currency. It fills in a price only when its currency is the currency of
+    the account. The comparison is exact: "GBp" (pence) is not "GBP".
 
 ### Market data
 
@@ -536,8 +557,16 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   gives `Appearance.dark`. With `system`, it follows `QStyleHints::colorScheme()` while the app
   runs, and is dark when the computer does not say.
 - `Theme.qml` has two palettes, dark when `Theme.dark` is true and light when it is false
-  (since v0.3.3, Catppuccin Mocha and Latte before). Three planes are clearly apart: the
-  sidebar (`sidebarBg`), the window (`crust`) and the cards (`base`). Dialogs and tooltips use
+  (since v0.3.3, Catppuccin Mocha and Latte before). Dark is "Orbite" (night blue-black,
+  lavender accent with dark ink on it, rounded panels). Light is "Carnet" (paper, black ink
+  buttons, a blue for links and lines, a yellow highlight, no card panel but a thin ink rule
+  above each section: `flatCards`, `cardRadius`, `sectionRule`). ChartCard and KpiCard follow
+  it. The big numbers and the titles take `Theme.displayFamily`: Caladea in light (`Fonts.serif`,
+  given by Main.qml to `Theme.serifFamily`), the app font in dark. The app carries Caladea
+  (SIL Open Font License 1.1) in its resources: `assets/fonts/caladea/`, with its `OFL.txt`.
+  The three groups of accounts have their own colours (`groupDayToDay`, `groupSavings`,
+  `groupInvestments`). The planes: the dock (`sidebarBg`), the window (`crust`) and the cards
+  (`base`). Dialogs and tooltips use
   `elevatedBg`, input fields use `inputBg`. Every text colour has 4.5:1 or more on these
   backgrounds, and `surface1` (strong border) has 3:1 on a card. `tst_theme.qml` checks it.
 - Theme.qml keeps the names of the Catppuccin days (`crust`, `mantle`, `surface0`,
@@ -562,11 +591,10 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   again itself when the theme changes.
 - A colour that must contrast with the theme (text on a swatch, ColorComboBox) picks it with
   `Theme.dark`: `Theme.crust` is the dark colour in the dark theme only.
-- The look (v0.3.3 redesign, "finance app"): a graphite dark theme and a white light theme, an
-  indigo accent that is not the green or the red of a gain or a loss, cards with a large radius
-  and a thin border. Theme.qml has the sizes too: `radiusControl` (8 px: buttons, fields,
-  lists), `radiusCard` (12 px), `radiusDialog` (16 px), `controlHeight` (36 px). Use them, not
-  a number.
+
+- The controls have their own sizes in Theme.qml: `radiusControl` (buttons, fields, lists,
+  menus), `radiusDialog` (dialogs, the calendar of a date) and `controlHeight` (36 px). Use them,
+  not a number.
 - Main.qml gives the Theme colours to the `palette` of the window. So the Qt Quick Controls of
   the Basic style that the app does not draw itself (text fields, check boxes, scroll bars,
   tooltips) follow the theme, in the window and in its popups.
@@ -592,10 +620,10 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
   as all its buttons on one line. `layoutDirection: Qt.RightToLeft` keeps the buttons at the
   right edge (list them from right to left).
 - `PageHeader` puts its trailing items (buttons, lists) in a `Flow`. When the title and the
-  items do not fit on one line, the items go under the title. The `Flow` is always visible: the
-  items of a hidden item read as not visible, so a `Flow` that was hidden while its items were
-  hidden (data not loaded yet) never came back. Give a trailing item `width`,
+  items do not fit on one line, the items go under the title. Give a trailing item `width`,
   not `Layout.preferredWidth`: a `Flow` does not read the `Layout` properties.
+  The `Flow` stays visible, also when no item is visible: a hidden parent hides its
+  children, so a button that becomes visible later does not show.
 - A row of KPI cards is a `GridLayout` whose `columns` follow the width (200 px or more for
   each card). `KpiCard` wraps its label and its sub-line, and the value gets a smaller font,
   down to 14 px.
@@ -604,19 +632,20 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
   so a narrow window scrolls the table sideways.
 - A text that can hold a path or a file name (the message of a dialog, the database notice)
   uses `wrapMode: Text.Wrap`. `Text.WordWrap` cannot break a word with no space.
-- A label of the sidebar wraps (`wrapMode: Text.WordWrap`, two lines at most, then "…" and a
-  tool tip with the full text). Keep the labels of the sidebar short: the page title can be
-  longer (`i18n`, context `Main`).
+- The dock shows its icons only (the label as a tool tip) when its labels do not fit in the
+  window. The tabs of a section scroll sideways when they do not fit. Keep the labels of the
+  dock and of the tabs short: the page title can be longer (`i18n`, context `Main`). No page
+  goes under the dock: the pages end above its strip.
 - A strip for a scroll bar that changes the width of wrapped text makes a binding loop
   (width → height → scroll bar → width): keep the strip always (`scrollBar.implicitWidth`).
-- `tst_dialogs.qml` and `tst_sidebar.qml` check it.
+- `tst_dialogs.qml` and `tst_dock.qml` check it.
 
 ## Network rule
 
 The app makes two kinds of network calls: the update check and download, in
-`src/controllers/updates/` (#117), and the market data of "Explore the markets", in
-`src/market/YahooFinanceProvider.cpp` (decision of the maintainer of 2026-12-16, see the end of
-this part).
+`src/controllers/updates/` (#117), and the market data of "Explore the markets" and of the
+linked investment assets, in `src/market/YahooFinanceProvider.cpp` (decision of the maintainer of
+2026-12-16, see the end of this part).
 
 1. The update check of `UpdateController`. It reads the list of releases of the project
    (`GET api.github.com/repos/.../releases`). It runs at each start, unless the user stopped it,
@@ -659,11 +688,13 @@ The market data (`YahooFinanceProvider`):
 
 - `GET` requests to `query1.finance.yahoo.com` only (search, screener, spark, chart). A redirect
   must stay on the same host (`SameOriginRedirectPolicy`).
-- The app sends nothing before the user opens "Explore the markets". The page of an asset reads its
-  history when the user opens it.
-- They send no token, no cookie and no data of the user: no account, no asset of the user, no
-  amount. Yahoo sees the internet address of the computer, the texts that the user searches and
-  the codes of the assets of the lists and of the assets that the user opens.
+- The app sends nothing before the user opens "Explore the markets", or clicks in the link
+  dialog of an asset or on "Fill in the online prices" (Investments page). The page of an asset
+  reads its history when the user opens it.
+- They send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
+  address of the computer, the texts that the user searches, the codes of the assets of the
+  lists and of the assets that the user opens or links. The search field of the link dialog
+  starts with the name of the asset: the user sends it, or another text, with "Search".
 - They send `Accept-Language: en` and a `User-Agent` that starts with `Mozilla/5.0` (Yahoo
   refuses some calls without it) and names the app and its version.
 - A call fails after 20 seconds with no data, or when the answer is larger than 8 MB.
@@ -696,12 +727,10 @@ The charts are light: the data is what you see first.
 - A line is 2 px wide, a second line (a reference: money invested, target) 1.5 px. The main
   line of an investment chart (the value) is 2.5 px, with a soft fill under it: an `AreaSeries`
   with `upperSeries` on the line, `color: Theme.blueArea` and `borderWidth: 0`, declared before
-  the lines (v0.3.3 redesign).
+  the lines.
 - A `ValueAxis` of amounts gives its labels as short amounts: `labelFormat: "%.0f"` and
   `labelDelegate: Component { MoneyAxisLabel {} }` ("12 k", "1,2 M", in the locale of the app).
 - `HoverBar` draws rounded bars (radius 4 px, at most half the width of the bar).
-- `ChartCard` shows the part of its `title` before " — " as the title, and the rest as a muted
-  sub-title (or `subtitle`). So a hint ("click a slice") or a unit does not make the title long.
   `HoverPoint` shows its dot only under the cursor. Set `markerVisible: true` where a series can
   have one point (Qt Graphs draws no line for one point).
 - Monthly gains and losses are one `BarSet` of signed values with `HoverBar { colorBySign: true
@@ -766,7 +795,7 @@ reason.
 
 | Topic | Where |
 |---|---|
-| Navigation (`currentViewId`, sidebar, overlay pages) | `qml/Main.qml` (comments at the top), `qml/components/Sidebar.qml` |
+| Navigation (`currentViewId`, dock, tabs, Ctrl+K, overlay pages) | `qml/Main.qml` (comments at the top), `qml/components/Dock.qml`, `SectionTabs.qml`, `CommandPalette.qml` |
 | Statement import, review and report | `src/controllers/dataentry/SnapshotImportController.h`, `qml/pages/ImportSnapshotPage.qml`, `src/import/` |
 | Category prediction | `src/predict/CategoryPredictor.h`, `src/predict/LabelNormalizer.h` |
 | Categories, accounts, account types | `src/controllers/dataentry/CategoryController.h`, `AccountController.h` |

@@ -2,8 +2,8 @@ import QtQuick
 import QtTest
 import FinanceDashboard
 
-// Theme (Settings → Theme): two palettes, dark (the default) and light, both
-// new in v0.3.3 (redesigned later in v0.3.3). Theme.adapt() shows a Catppuccin Mocha colour of the data
+// Theme (Settings → Theme): two palettes, dark (the default, Orbite) and
+// light (Carnet), both new in v0.3.3. Theme.adapt() shows a Catppuccin Mocha colour of the data
 // (categories, KPI values from C++) as its twin of the current palette, and
 // leaves any other colour as it is.
 TestCase {
@@ -25,15 +25,15 @@ TestCase {
 
     function test_dark_is_the_default() {
         compare(Theme.dark, true)
-        compare(String(Theme.text), "#eceff4")
-        compare(String(Theme.base), "#171b23")
+        compare(String(Theme.text), "#f3f2f7")
+        compare(String(Theme.base), "#15161d")
     }
 
     function test_light_palette() {
         Theme.dark = false
-        compare(String(Theme.text), "#0e1420")
-        compare(String(Theme.base), "#ffffff")
-        compare(String(Theme.green), "#0b7f49")
+        compare(String(Theme.text), "#1f1d1a")
+        compare(String(Theme.base), "#fffefb")
+        compare(String(Theme.green), "#1e7f55")
     }
 
     // The complaint of v0.3.2: the planes and the borders were hard to tell
@@ -62,10 +62,21 @@ TestCase {
 
     function test_adapt_in_light() {
         Theme.dark = false
-        compare(Theme.adapt("#a6e3a1"), "#0b7f49") // Mocha green → light green
-        compare(Theme.adapt("#CDD6F4"), "#0e1420") // case does not matter
+        compare(Theme.adapt("#a6e3a1"), "#1e7f55") // Mocha green → light green
+        compare(Theme.adapt("#CDD6F4"), "#1f1d1a") // case does not matter
         compare(Theme.adapt("#123456"), "#123456") // a colour of the user
         compare(Theme.adapt(""), "")
+    }
+
+    // The light theme has no card panel (a rule above each section), the
+    // dark theme has rounded panels; the three groups have their own colours.
+    function test_card_shapes_and_groups() {
+        compare(Theme.flatCards, false)
+        verify(Theme.cardRadius > 0)
+        Theme.dark = false
+        compare(Theme.flatCards, true)
+        compare(Theme.cardRadius, 0)
+        verify(Theme.groupDayToDay !== Theme.groupSavings && Theme.groupSavings !== Theme.groupInvestments)
     }
 
     // Every twin of the light palette reads on a white card.

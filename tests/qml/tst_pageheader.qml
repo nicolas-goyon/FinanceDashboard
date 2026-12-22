@@ -23,6 +23,14 @@ Item {
             PillButton { text: "Buy / Sell"; variant: "neutral" }
             PillButton { text: "Update the values" }
         }
+        // Its button is hidden when the page loads, then shown (an account
+        // gets its first asset).
+        PageHeader {
+            id: lateHeader
+            property bool hasAssets: false
+            title: "Late buttons"
+            PillButton { objectName: "lateButton"; text: "Update the values"; visible: lateHeader.hasAssets }
+        }
         KpiCard {
             id: kpi
             Layout.preferredWidth: 150
@@ -56,6 +64,15 @@ Item {
                 tryVerify(() => rightEdge(trailing.children[i]) <= root.width + 0.5,
                           1000, "item " + i + " is past the right edge")
             root.width = 900
+        }
+
+        function test_buttonShownAfterLoadAppears() {
+            const button = findChild(lateHeader, "lateButton")
+            verify(!button.visible)
+            compare(lateHeader.trailingWidth, 0)
+            lateHeader.hasAssets = true
+            tryVerify(() => button.visible)
+            tryVerify(() => lateHeader.trailingWidth > 0)
         }
 
         function test_kpiValueStaysInsideItsCard() {

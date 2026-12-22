@@ -1,9 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Small stat card: label / value / optional sub-line.
-// v0.3.3 redesign: the label in sentence case and muted, a large semi-bold
-// value with tabular figures (the digits line up), more room.
+// Small stat card: LABEL / value / optional sub-line.
 // Nothing goes past its edge (v0.3.3): the label and the sub-line wrap, and
 // the value gets a smaller font (down to 14 px) when the card is narrow.
 Rectangle {
@@ -14,24 +12,34 @@ Rectangle {
     property string sub: ""
     property color valueColor: Theme.text
 
-    color: Theme.base
+    // Same shape as ChartCard: a panel in dark, a rule in light.
+    color: Theme.flatCards ? "transparent" : Theme.base
+    border.width: Theme.flatCards ? 0 : 1
     border.color: Theme.surface0
-    radius: Theme.radiusCard
-    implicitHeight: col.implicitHeight + 30
+    radius: Theme.cardRadius
+
+    Rectangle {
+        visible: Theme.flatCards
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        height: 1
+        color: Theme.surface0
+    }
+    implicitHeight: col.implicitHeight + 24
 
     ColumnLayout {
         id: col
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 15 }
-        anchors.leftMargin: 18
-        anchors.rightMargin: 18
-        spacing: 4
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+        anchors.leftMargin: Theme.flatCards ? 0 : 16
+        anchors.rightMargin: Theme.flatCards ? 0 : 16
+        spacing: 2
 
         Text {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: root.label
-            font.pixelSize: 13
-            font.weight: Font.Medium
+            text: root.label.toUpperCase()
+            font.pixelSize: 12
+            font.bold: true
+            font.letterSpacing: 0.6
             color: Theme.overlay0
         }
         Text {
@@ -42,8 +50,8 @@ Rectangle {
             minimumPixelSize: 14
             elide: Text.ElideRight
             font.pixelSize: 24
-            font.weight: Font.DemiBold
-            font.features: { "tnum": 1 }
+            font.bold: true
+            font.family: Theme.displayFamily
             // Colours from C++ are Mocha: their Latte twin in light mode.
             color: Theme.adapt(root.valueColor)
         }
@@ -52,7 +60,7 @@ Rectangle {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             text: root.sub
-            font.pixelSize: 12
+            font.pixelSize: 13
             color: Theme.overlay0
         }
     }
