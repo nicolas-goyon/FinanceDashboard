@@ -170,6 +170,56 @@ private slots:
         QCOMPARE(quotes.size(), 2);
     }
 
+    void metals()
+    {
+        const auto found = [](const char* text) {
+            QStringList symbols;
+            for (const YahooFinance::MetalSymbol& metal : YahooFinance::metalsOf(QString::fromUtf8(text))) {
+                symbols.append(metal.symbol);
+            }
+            return symbols;
+        };
+        const QString gold = QStringLiteral("PAXG-USD/g");
+        const QStringList both{gold, QStringLiteral("GC=F/g")};
+        for (const char* text : {"Gold", " Or ", "xau", "XAU/EUR", "Or physique"}) {
+            QCOMPARE(found(text), both);
+        }
+        QCOMPARE(found("Argent"), QStringList{QStringLiteral("SI=F/g")});
+        for (const char* text : {"", "Orange", "gold miners etf", "Goldman Sachs", "ORA"}) {
+            QVERIFY(found(text).isEmpty());
+        }
+
+        QCOMPARE(YahooFinance::priceUnit(gold), Market::PriceUnit::Gram);
+        QCOMPARE(YahooFinance::priceUnit(QStringLiteral("GC=F")), Market::PriceUnit::Ounce);
+        QCOMPARE(YahooFinance::priceUnit(QStringLiteral("CW8.PA")), Market::PriceUnit::One);
+
+        // The addresses take the code of Yahoo.
+        QVERIFY(YahooFinance::chartUrl(gold, Market::Range::Month1).path().endsWith(QStringLiteral("/chart/PAXG-USD")));
+        QVERIFY(YahooFinance::dayChartUrl(gold, QDate(2026, 12, 11)).path().endsWith(QStringLiteral("/chart/PAXG-USD")));
+        QCOMPARE(YahooFinance::quotePageUrl(gold).path(), QStringLiteral("/quote/PAXG-USD/"));
+        QCOMPARE(QUrlQuery(YahooFinance::sparkUrl({gold, QStringLiteral("PAXG-USD")})).queryItemValue(QStringLiteral("symbols")),
+                 QStringLiteral("PAXG-USD"));
+
+        // One gram, and one ounce for the code of Yahoo.
+        QVector<Market::Quote> quotes(2);
+        quotes[0].symbol = gold;
+        quotes[1].symbol = QStringLiteral("PAXG-USD");
+        QString error;
+        QVERIFY(YahooFinance::parseSpark(R"({"PAXG-USD":{"close":[3110.34768]}})", quotes, error));
+        QCOMPARE(quotes.at(0).price, 100.0);
+        QCOMPARE(quotes.at(1).price, 3110.34768);
+
+        Market::History history;
+        history.price = 3110.34768;
+        history.closes = {3110.34768, 6220.69536};
+        YahooFinance::toUnit(history, QStringLiteral("PAXG-USD"));
+        QCOMPARE(history.price, 3110.34768);
+        YahooFinance::toUnit(history, gold);
+        QCOMPARE(history.price, 100.0);
+        QCOMPARE(history.closes, (QVector<double>{100.0, 200.0}));
+        QCOMPARE(history.symbol, gold);
+    }
+
     void lookup()
     {
         const QUrl url = YahooFinance::lookupUrl(QStringLiteral(" cw8 "), Market::AssetClass::Etf, 25);

@@ -7,12 +7,13 @@ namespace Market {
 
 namespace {
 
-constexpr std::array<std::pair<AssetClass, const char*>, 6> kAssetClassKeys{{
+constexpr std::array<std::pair<AssetClass, const char*>, 7> kAssetClassKeys{{
     {AssetClass::Stock, "stock"},
     {AssetClass::Etf, "etf"},
     {AssetClass::Fund, "fund"},
     {AssetClass::Index, "index"},
     {AssetClass::Crypto, "crypto"},
+    {AssetClass::Metal, "metal"},
     {AssetClass::Other, "other"},
 }};
 

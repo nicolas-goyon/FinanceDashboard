@@ -47,6 +47,8 @@ public:
     virtual int requestSearch(const QString& text) = 0;
     // The same for one kind of asset. The answer can have more rows.
     virtual int requestSearchOf(const QString& text, AssetClass assetClass) = 0;
+    // What one price of the asset `symbol` buys.
+    [[nodiscard]] virtual PriceUnit priceUnit(const QString& symbol) const = 0;
     // The price history of an asset.
     virtual int requestHistory(const QString& symbol, Range range) = 0;
     // The last prices of assets that the app knows (the watchlist): the
