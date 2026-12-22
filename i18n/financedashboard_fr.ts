@@ -4799,6 +4799,17 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
+        <name>PeriodStepper</name>
+        <message>
+            <source>Next</source>
+            <translation>Suivant</translation>
+        </message>
+        <message>
+            <source>Previous</source>
+            <translation>Précédent</translation>
+        </message>
+    </context>
+    <context>
         <name>ProjectsController</name>
         <message>
             <source>Reached</source>

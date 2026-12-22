@@ -109,42 +109,13 @@ Item {
                 spacing: 10
 
                 // ‹ month ›
-                Rectangle {
-                    width: monthRow.implicitWidth + 12
-                    height: 36
-                    radius: 18
-                    color: "transparent"
-                    border.color: Theme.surface0
-                    Row {
-                        id: monthRow
-                        anchors.centerIn: parent
-                        spacing: 4
-                        GhostButton {
-                            objectName: "previousMonth"
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "‹"
-                            fontSize: 17
-                            enabled: controller.selectedMonth > 0
-                            onClicked: controller.selectedMonth = controller.selectedMonth - 1
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.max(implicitWidth, 90)
-                            horizontalAlignment: Text.AlignHCenter
-                            text: page.selectedMonthLabel
-                            font.pixelSize: 15
-                            font.bold: true
-                            color: Theme.text
-                        }
-                        GhostButton {
-                            objectName: "nextMonth"
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "›"
-                            fontSize: 17
-                            enabled: controller.selectedMonth < controller.monthLabels.length - 1
-                            onClicked: controller.selectedMonth = controller.selectedMonth + 1
-                        }
-                    }
+                PeriodStepper {
+                    objectName: "monthStepper"
+                    text: page.selectedMonthLabel
+                    canGoBack: controller.selectedMonth > 0
+                    canGoForward: controller.selectedMonth < controller.monthLabels.length - 1
+                    onPreviousClicked: controller.selectedMonth = controller.selectedMonth - 1
+                    onNextClicked: controller.selectedMonth = controller.selectedMonth + 1
                 }
                 Rectangle {
                     width: transfersNote.implicitWidth + 24

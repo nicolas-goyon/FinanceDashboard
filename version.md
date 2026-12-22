@@ -179,6 +179,8 @@ builds, source archives). Then CI opens a pull request that merges the release b
   account types and asset categories) and Settings (the language, the updates, the database).
   Cash Flow, Savings and the Investments Overview get a button that adds an account of their
   kind, and Cash Flow and the Investments Overview get a button to their categories.
+- The month picker of Cash Flow is one pill with round arrows, without the square boxes around
+  them. A faint arrow cannot move (new PeriodStepper component, tst_periodstepper).
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

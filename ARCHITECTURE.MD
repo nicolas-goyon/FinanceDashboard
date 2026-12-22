@@ -66,6 +66,9 @@ qml/components/TableRow.qml  The background of a line of a table: odd lines on T
                       (`striped: false` for a table with rules), and under the cursor
                       Theme.rowHover with an accent bar on the left edge. Every table of the
                       pages uses it for its lines.
+qml/components/PeriodStepper.qml  "‹ period ›" in one pill, with round arrows that have no box
+                      (the month of Cash Flow). An arrow that cannot move is faint and sends
+                      nothing.
 qml/components/ChipGroup.qml  A row of chips, one of them chosen (a period, a kind of asset, a
                       filter with a few values). KpiGrid.qml is a grid of KpiCard. InputField.qml
                       is the TextField of FormRow without its label.
