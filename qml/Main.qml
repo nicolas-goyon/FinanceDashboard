@@ -125,7 +125,7 @@ ApplicationWindow {
         "importTransactions", "manageCategories",
         "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers",
         // The pages of the Investments sub-menu, and the market explorer.
-        "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
+        "investmentOverview", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
     ]
     readonly property bool isOverlayView: root.overlayViewIds.indexOf(root.currentViewId) !== -1
 
@@ -145,6 +145,7 @@ ApplicationWindow {
             { id: "savings", label: qsTr("Savings") }
         ] },
         { id: "investments", label: qsTr("Investments"), icon: "invest", views: [
+            { id: "investmentOverview", label: qsTr("Overview") },
             { id: "investments", label: qsTr("Portfolio") },
             { id: "portfolioVsDeposits", label: qsTr("Portfolio vs Deposits (P&L)") },
             { id: "assetAllocation", label: qsTr("Asset Allocation") },
@@ -514,6 +515,17 @@ ApplicationWindow {
     //    Deposits, Asset Allocation, Monthly Performance (read only,
     //    InvestmentAnalysisController). Lazily loaded/unloaded via
     //    Loader.active. ──────────────────────────────────────────────────────
+    Loader {
+        anchors {
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
+        }
+        active: root.currentViewId === "investmentOverview"
+        visible: active
+        sourceComponent: InvestmentOverviewPage {
+            onPortfolioRequested: root.openView("investments")
+        }
+    }
     Loader {
         anchors {
             top: pageTop.bottom; bottom: dockStrip.top

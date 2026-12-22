@@ -94,6 +94,25 @@ struct Totals {
 // new money of the period). 0 when there was no money at work.
 [[nodiscard]] double performancePercent(qint64 startValueCents, qint64 endValueCents, qint64 netInvestedCents);
 
+// Money put in an investment (> 0: a buy with its fees) or taken out (< 0:
+// what a sell gave) on a date.
+struct CashFlow {
+    QDate  date;
+    qint64 cents = 0;
+};
+
+// The money put in and taken out by the buys and the sells of the assets, by
+// date (the price updates are not money).
+[[nodiscard]] QVector<CashFlow> cashFlows(const QVector<Data::InvestmentAsset>& assets);
+
+// The money-weighted return of a year (as XIRR), in percent: the rate r at
+// which each flow, from its date to `endDate`, grows to `endValueCents` in
+// all. NaN when there is no flow, when the first flow is less than
+// kMinAnnualizedDays before `endDate` (a rate of a year from a few weeks says
+// nothing), or when no rate between -99 % and +1000 % fits.
+inline constexpr int kMinAnnualizedDays = 90;
+[[nodiscard]] double annualizedReturnPercent(const QVector<CashFlow>& flows, const QDate& endDate, qint64 endValueCents);
+
 } // namespace InvestmentCalc
 
 #endif // FINANCEDASHBOARD_CALC_INVESTMENTCALC_H

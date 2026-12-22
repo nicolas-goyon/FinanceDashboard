@@ -436,6 +436,15 @@ when it closes.
   page gives the numbers as the user types them. `InvestmentsController::parseNumber()` reads
   "," and "." as the decimal separator and ignores the spaces. The numbers that it shows in a
   field have no group separator.
+- The Overview tab of Investments (`InvestmentOverviewPage.qml`, `InvestmentOverviewController`)
+  is the first page of the section, read only. Its scope is all the investment accounts (one
+  currency) or one account, and its period is for the chart and the gain of the period. The
+  chart stacks one area an account (3 at most: the last one then holds the other accounts) under
+  the money invested. The composition is a treemap that the page computes from `holdings`: a
+  click on a box shows the next level (account, category, line), and the path above it goes
+  back. The return a year is `annualizedReturnPercent()`: the money-weighted rate (as XIRR) of
+  the buys and the sells (`cashFlows()`) and the value of today, found by bisection. It needs
+  90 days of history.
 - The sub-menu of Investments opens three read-only pages: "Portfolio vs Deposits", "Asset
   Allocation" and "Monthly Performance" (overlays of `Main.qml`). Each page has its own
   `InvestmentAnalysisController`, with the same filters (`InvestmentFilterBar.qml`): the account,
@@ -828,6 +837,7 @@ reason.
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
 | Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `src/controllers/investments/InvestmentsController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
+| Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |

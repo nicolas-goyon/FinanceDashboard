@@ -97,6 +97,13 @@ builds, source archives). Then CI opens a pull request that merges the release b
   AssetLinkDialog, CurrencyConversion, asset_link_test).
 - The Investments page shows the euro rate in dollars, with its date and a link to its page on
   Yahoo Finance. The app reads it each time the page opens (EuroRateController).
+- The Overview tab of Investments, the first page of the section (Orbite redesign): the KPIs of
+  the portfolio (value, money invested, total gain, performance of the period without the new
+  money, return a year from the dates of the buys and sells); the value of each account stacked
+  against the money invested; where the gain comes from, line by line; the composition as boxes
+  that open on a click (account › category › line, or category › line); the performance of each
+  month for the portfolio and each account; and one row an account. "Update the values" opens
+  the Portfolio tab.
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

@@ -106,6 +106,8 @@ private slots:
     void rollingAverageStartsAtTheThirdMonth();
     void cashFlowLeavesTheTransfersOut();
     void monthlyPerformanceLeavesTheDepositOut();
+    void annualizedReturnOfOneBuyIsItsYearlyGrowth();
+    void annualizedReturnNeedsEnoughTime();
     void unitsAreExactWithFractions();
     void averageCostStaysAfterASell();
     void priceUpdateWinsOverTheTradeOfTheSameDay();
@@ -329,6 +331,40 @@ void CalcTest::monthlyPerformanceLeavesTheDepositOut()
     QVERIFY2(qAbs(loss - (-650.0 / 10850.0 * 100.0)) < 1e-9, qPrintable(QString::number(loss)));
     // No money at work: 0, not a division by 0.
     QCOMPARE(InvestmentCalc::performancePercent(0, 0, 0), 0.0);
+}
+
+void CalcTest::annualizedReturnOfOneBuyIsItsYearlyGrowth()
+{
+    // 1 000 € on 1 Jan 2025, worth 1 210 € two years later: 10 % a year.
+    const QDate end(2027, 1, 1);
+    const double rate = InvestmentCalc::annualizedReturnPercent({{QDate(2025, 1, 1), 100000}}, end, 121000);
+    QVERIFY2(qAbs(rate - 10.0) < 0.05, qPrintable(QString::number(rate)));
+    // A second buy of 1 000 € one year later: at 10 % a year the whole would be
+    // worth 1 210 + 1 100 = 2 310 €. At 2 200 € the rate is lower.
+    const double lower = InvestmentCalc::annualizedReturnPercent(
+        {{QDate(2025, 1, 1), 100000}, {QDate(2026, 1, 1), 100000}}, end, 220000);
+    QVERIFY(lower > 0 && lower < 10.0);
+    // A sell gives money back: 1 000 € in, 600 € out after a year, 550 € left
+    // a year later. At 10 % a year: 1 000 × 1.21 = 600 × 1.1 + 550.
+    const double withSell = InvestmentCalc::annualizedReturnPercent(
+        {{QDate(2025, 1, 1), 100000}, {QDate(2026, 1, 1), -60000}}, end, 55000);
+    QVERIFY2(qAbs(withSell - 10.0) < 0.1, qPrintable(QString::number(withSell)));
+    // The flows of the buys and the sells, with their fees; not the prices.
+    Data::InvestmentAsset asset;
+    asset.operations = {op(1, QDate(2025, 1, 1), Data::AssetOperationKind::Buy, 10, 100, 1),
+                        op(2, QDate(2025, 6, 1), Data::AssetOperationKind::Price, 0, 110),
+                        op(3, QDate(2026, 1, 1), Data::AssetOperationKind::Sell, 4, 120, 2)};
+    const QVector<InvestmentCalc::CashFlow> flows = InvestmentCalc::cashFlows({asset});
+    QCOMPARE(flows.size(), 2);
+    QCOMPARE(flows.at(0).cents, 100100);
+    QCOMPARE(flows.at(1).cents, -47800);
+}
+
+void CalcTest::annualizedReturnNeedsEnoughTime()
+{
+    const QDate end(2027, 1, 1);
+    QVERIFY(std::isnan(InvestmentCalc::annualizedReturnPercent({}, end, 0)));
+    QVERIFY(std::isnan(InvestmentCalc::annualizedReturnPercent({{end.addDays(-30), 100000}}, end, 105000)));
 }
 
 void CalcTest::unitsAreExactWithFractions()

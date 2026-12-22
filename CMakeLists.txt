@@ -251,6 +251,8 @@ qt_add_qml_module(FinanceDashboard
         # The three pages of the Investments sub-menu (read only).
         src/controllers/investments/InvestmentAnalysisController.h
         src/controllers/investments/InvestmentAnalysisController.cpp
+        src/controllers/investments/InvestmentOverviewController.h
+        src/controllers/investments/InvestmentOverviewController.cpp
         # The link of an asset to an asset of the market data source.
         src/controllers/investments/AssetLinkController.h
         src/controllers/investments/AssetLinkController.cpp
@@ -354,6 +356,7 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/CashFlowPage.qml
         qml/pages/SavingsPage.qml
         qml/pages/InvestmentsPage.qml
+        qml/pages/InvestmentOverviewPage.qml
         qml/pages/InvestmentPerformancePage.qml
         qml/pages/InvestmentAllocationPage.qml
         qml/pages/InvestmentMonthlyPage.qml

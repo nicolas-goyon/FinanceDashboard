@@ -3195,6 +3195,188 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
+        <name>InvestmentOverviewController</name>
+        <message>
+            <source>%1 of gain, new money left out</source>
+            <translation>%1 de gain, sans l&apos;argent ajouté</translation>
+        </message>
+        <message>
+            <source>%1 · %2 realized</source>
+            <translation>%1 · %2 réalisés</translation>
+        </message>
+        <message>
+            <source>All accounts</source>
+            <translation>Tous les comptes</translation>
+        </message>
+        <message>
+            <source>Money invested</source>
+            <translation>Argent investi</translation>
+        </message>
+        <message>
+            <source>No category</source>
+            <translation>Sans catégorie</translation>
+        </message>
+        <message>
+            <source>Other accounts</source>
+            <translation>Autres comptes</translation>
+        </message>
+        <message>
+            <source>Performance of the period</source>
+            <translation>Performance de la période</translation>
+        </message>
+        <message>
+            <source>Portfolio</source>
+            <translation>Portefeuille</translation>
+        </message>
+        <message>
+            <source>Portfolio value</source>
+            <translation>Valeur du portefeuille</translation>
+        </message>
+        <message>
+            <source>Return a year</source>
+            <translation>Rendement annualisé</translation>
+        </message>
+        <message>
+            <source>Total gain</source>
+            <translation>Gain total</translation>
+        </message>
+        <message>
+            <source>accounts: %1 · lines held: %2</source>
+            <translation>comptes : %1 · lignes détenues : %2</translation>
+        </message>
+        <message>
+            <source>buys and fees, minus sells</source>
+            <translation>achats et frais, moins les ventes</translation>
+        </message>
+        <message>
+            <source>from the dates of your buys and sells</source>
+            <translation>selon les dates de vos achats et ventes</translation>
+        </message>
+        <message>
+            <source>needs 3 months of history</source>
+            <translation>demande 3 mois d&apos;historique</translation>
+        </message>
+    </context>
+    <context>
+        <name>InvestmentOverviewPage</name>
+        <message>
+            <source>1 Y</source>
+            <translation>1 an</translation>
+        </message>
+        <message>
+            <source>12 M</source>
+            <translation>12 mois</translation>
+        </message>
+        <message>
+            <source>2 Y</source>
+            <translation>2 ans</translation>
+        </message>
+        <message>
+            <source>5 Y</source>
+            <translation>5 ans</translation>
+        </message>
+        <message>
+            <source>6 M</source>
+            <translation>6 mois</translation>
+        </message>
+        <message>
+            <source>Account</source>
+            <translation>Compte</translation>
+        </message>
+        <message>
+            <source>Account › category › line</source>
+            <translation>Compte › catégorie › ligne</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Tout</translation>
+        </message>
+        <message>
+            <source>By account</source>
+            <translation>Par compte</translation>
+        </message>
+        <message>
+            <source>Category › line</source>
+            <translation>Catégorie › ligne</translation>
+        </message>
+        <message>
+            <source>Click a box to see what is in it</source>
+            <translation>Cliquez une case pour voir son contenu</translation>
+        </message>
+        <message>
+            <source>Composition of the portfolio</source>
+            <translation>Composition du portefeuille</translation>
+        </message>
+        <message>
+            <source>Gain</source>
+            <translation>Gain</translation>
+        </message>
+        <message>
+            <source>Gains not sold yet. Already made by selling: %1</source>
+            <translation>Gains pas encore vendus. Déjà réalisés en vendant : %1</translation>
+        </message>
+        <message>
+            <source>Money invested</source>
+            <translation>Argent investi</translation>
+        </message>
+        <message>
+            <source>No asset held. Add the assets of the account on the Portfolio tab.</source>
+            <translation>Aucun actif détenu. Ajoutez les actifs du compte dans l&apos;onglet Portefeuille.</translation>
+        </message>
+        <message>
+            <source>No investment account yet. Give an account the kind &quot;Investment&quot; in Admin → Manage Accounts.</source>
+            <translation>Aucun compte d&apos;investissement. Donnez à un compte la nature « Investissement » dans Admin → Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>Performance of each month, new money left out</source>
+            <translation>Performance de chaque mois, sans l&apos;argent ajouté</translation>
+        </message>
+        <message>
+            <source>Portfolio</source>
+            <translation>Portefeuille</translation>
+        </message>
+        <message>
+            <source>Prices of %1</source>
+            <translation>Cours du %1</translation>
+        </message>
+        <message>
+            <source>Prices of %1 · older than a week: %2</source>
+            <translation>Cours du %1 · plus vieux qu&apos;une semaine : %2</translation>
+        </message>
+        <message>
+            <source>Share</source>
+            <translation>Part</translation>
+        </message>
+        <message>
+            <source>The whole portfolio</source>
+            <translation>Tout le portefeuille</translation>
+        </message>
+        <message>
+            <source>Total</source>
+            <translation>Total</translation>
+        </message>
+        <message>
+            <source>Update the values</source>
+            <translation>Mettre à jour les valeurs</translation>
+        </message>
+        <message>
+            <source>Value</source>
+            <translation>Valeur</translation>
+        </message>
+        <message>
+            <source>Value and money invested (%1)</source>
+            <translation>Valeur et argent investi (%1)</translation>
+        </message>
+        <message>
+            <source>Value of each account and money invested (%1)</source>
+            <translation>Valeur de chaque compte et argent investi (%1)</translation>
+        </message>
+        <message>
+            <source>Where the gain comes from</source>
+            <translation>D&apos;où vient le gain</translation>
+        </message>
+    </context>
+    <context>
         <name>InvestmentPerformancePage</name>
         <message>
             <source>Portfolio vs Deposits</source>

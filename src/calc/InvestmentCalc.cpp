@@ -186,4 +186,66 @@ double performancePercent(qint64 startValueCents, qint64 endValueCents, qint64 n
     return static_cast<double>(gain) / static_cast<double>(atWork) * kPercent;
 }
 
+QVector<CashFlow> cashFlows(const QVector<Data::InvestmentAsset>& assets)
+{
+    QVector<CashFlow> flows;
+    for (const Data::InvestmentAsset& asset : assets) {
+        for (const Data::AssetOperation& op : asset.operations) {
+            if (op.kind == Data::AssetOperationKind::Buy) {
+                flows.append(CashFlow{op.date, amountCents(toUnits(op.quantity), op.unitPrice) + Money::toCents(op.fees)});
+            } else if (op.kind == Data::AssetOperationKind::Sell) {
+                flows.append(CashFlow{op.date, -(amountCents(toUnits(op.quantity), op.unitPrice) - Money::toCents(op.fees))});
+            }
+        }
+    }
+    std::sort(flows.begin(), flows.end(), [](const CashFlow& a, const CashFlow& b) { return a.date < b.date; });
+    return flows;
+}
+
+double annualizedReturnPercent(const QVector<CashFlow>& flows, const QDate& endDate, qint64 endValueCents)
+{
+    constexpr double kDaysPerYear = 365.0;
+    constexpr double kLowRate = -0.99;
+    constexpr double kHighRate = 10.0;
+    constexpr int kSteps = 200;
+    if (flows.isEmpty() || !endDate.isValid()) {
+        return std::nan("");
+    }
+    QDate first = flows.first().date;
+    for (const CashFlow& flow : flows) {
+        first = std::min(first, flow.date);
+    }
+    if (first.daysTo(endDate) < kMinAnnualizedDays) {
+        return std::nan("");
+    }
+    // What the flows are worth at endDate with the rate r, less the value: it
+    // grows with r when the money put in is more than the money taken out.
+    const auto gap = [&](double rate) {
+        double sum = 0;
+        for (const CashFlow& flow : flows) {
+            const double years = static_cast<double>(flow.date.daysTo(endDate)) / kDaysPerYear;
+            sum += static_cast<double>(flow.cents) * std::pow(1.0 + rate, years);
+        }
+        return sum - static_cast<double>(endValueCents);
+    };
+    double low = kLowRate;
+    double high = kHighRate;
+    double gapLow = gap(low);
+    const double gapHigh = gap(high);
+    if (!std::isfinite(gapLow) || !std::isfinite(gapHigh) || (gapLow > 0) == (gapHigh > 0)) {
+        return std::nan("");
+    }
+    for (int i = 0; i < kSteps; ++i) {
+        const double middle = (low + high) / 2;
+        const double gapMiddle = gap(middle);
+        if ((gapMiddle > 0) == (gapLow > 0)) {
+            low = middle;
+            gapLow = gapMiddle;
+        } else {
+            high = middle;
+        }
+    }
+    return (low + high) / 2 * kPercent;
+}
+
 } // namespace InvestmentCalc

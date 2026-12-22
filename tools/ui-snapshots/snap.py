@@ -30,6 +30,7 @@ PAGES = {
     "accountDetails": "accountDetails",
     "cashflow": "cashflow",
     "savings": "savings",
+    "investmentOverview": "investmentOverview",
     "investments": "investments",
     "portfolioVsDeposits": "portfolioVsDeposits",
     "assetAllocation": "assetAllocation",
