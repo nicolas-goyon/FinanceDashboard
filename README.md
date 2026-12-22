@@ -23,6 +23,13 @@ when you click **Install** (see "Updates" below). It connects to Yahoo Finance o
 The app is in English and in French: choose the language on the **Settings** page ("System
 language" follows the language of your computer). The same page has the theme: dark (the
 default), light, or "System theme", which follows the setting of your computer.
+The button at the top right switches between dark and light at once.
+
+The pages are in sections: the dock at the bottom of the window opens a section (Home, Cash
+Flow, Savings, Investments, Projects, Transactions, Admin), its "+" button imports a statement,
+and the tabs under the top bar open the other pages of the section. **Ctrl+K** (or the search
+field at the top) opens any page by its name. The light theme shows the big numbers and the titles in Caladea, a
+font that the app carries (SIL Open Font License 1.1, `assets/fonts/caladea/OFL.txt`).
 
 For what the app is trying to do product-wise, see `PROJECT.md`. For how it's built, see
 `ARCHITECTURE.MD`. For how it's tested, packaged and released, see `CI-CD.md`. For the current
@@ -87,8 +94,8 @@ converts no currency: it does not fill in a price in another currency than the a
 ### Updates
 
 At each start, the app asks GitHub for the list of releases (one call to `api.github.com`, without
-a token). When a newer version exists, a banner tells it. The **Updates** page (ADMIN part of the
-sidebar) shows the version of the app, the versions of its channel with their notes and release
+a token). When a newer version exists, a banner tells it. The **Updates** page (in **Admin**,
+the last entry of the dock) shows the version of the app, the versions of its channel with their notes and release
 pages, and a "Check now" button. GitHub sees the internet address of your computer and the version
 of the app; the app sends nothing else (no cookie, no token, and English as the language, not the
 language of your computer). The app loads nothing else from the network or from another computer,
@@ -245,7 +252,7 @@ the units, costs and values of the investment assets, the money format and the w
 price history, with no network), `asset_link_test` (the online link of an investment asset, with a
 test source instead of Yahoo Finance) and `qml_test` (the QML components, with Qt Quick
 Test: a wheel over a wide table scrolls the page, the "＋ New…" row of a drop-down list and its
-dialog, the calendar of a date field, the sidebar and its long labels, the dialogs in a small
+dialog, the calendar of a date field, the dock and the tabs of a section, the dialogs in a small
 window, the contrast of the two palettes) and `translations_test` (every text has a French
 translation).
 `cmake --build build --target fd_tests` builds only the tests. The release tools have their own

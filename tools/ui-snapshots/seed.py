@@ -20,11 +20,14 @@ cats = {"Income":("#a6e3a1",["Salary","Bonus"]),"Housing":("#b4befe",["Rent","Ch
 for n,(col,subs) in cats.items():
     c.execute("insert or ignore into categories(name,color) values(?,?)",(n,col)); cid=c.lastrowid
     for s in subs: c.execute("insert or ignore into subcategories(category_id,name,color) values(?,?,?)",(cid,s,col))
-accts=[("Compte courant Banque Populaire principal","CCP","Day-to-day"),("Livret A","Livret A","Savings"),
- ("LDDS","LDDS","Urgent savings"),("PEA Boursorama","PEA","Investments"),("Assurance Vie Linxea Spirit 2","Assurance Vie","Investments")]
+# The kind of each account (accounts.kind) puts it in its group of the net
+# worth: day-to-day, savings or investments.
+accts=[("Compte courant Banque Populaire principal","CCP","Day-to-day","current"),("Livret A","Livret A","Savings","savings"),
+ ("LDDS","LDDS","Urgent savings","savings"),("PEA Boursorama","PEA","Investments","investment"),
+ ("Assurance Vie Linxea Spirit 2","Assurance Vie","Investments","investment")]
 ids={}
-for n,t,cat in accts:
-    c.execute("insert into accounts(name,type,category) values(?,?,?)",(n,t,cat)); ids[n]=c.lastrowid
+for n,t,cat,kind in accts:
+    c.execute("insert into accounts(name,type,category,kind) values(?,?,?,?)",(n,t,cat,kind)); ids[n]=c.lastrowid
 ccp=ids[accts[0][0]]; bal=2500.0
 d=dt.date(2025,12,1); fp=0
 spend=[("CARTE X1234 CARREFOUR MARKET PARIS 11 ROQUETTE","Groceries","Supermarket",(20,140)),

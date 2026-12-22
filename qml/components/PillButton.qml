@@ -29,8 +29,9 @@ Rectangle {
     signal clicked()
 
     implicitWidth: label.implicitWidth + root.horizontalPadding * 2
-    implicitHeight: 30
-    radius: 4
+    implicitHeight: 32
+    // A real pill (Orbite): round ends at any height.
+    radius: height / 2
     opacity: root.enabled ? 1.0 : 0.5
 
     color: {

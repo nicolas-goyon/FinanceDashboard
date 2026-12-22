@@ -75,8 +75,9 @@ GridLayout {
             Layout.fillWidth: true
             text: root.title
             wrapMode: Text.WordWrap
-            font.pixelSize: 23
+            font.pixelSize: 26
             font.bold: true
+            font.family: Theme.displayFamily
             color: Theme.text
         }
 

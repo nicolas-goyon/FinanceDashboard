@@ -20,7 +20,9 @@ import FinanceDashboard
 // "Transactions" button (emits viewTransactionsRequested(accountIndex),
 // Main.qml sets accountIndex to that specific row). closeRequested() returns
 // to whichever one you came from — Main.qml tracks that in
-// accountTransactionsReturnViewId, not this page.
+// accountTransactionsReturnViewId, not this page. The back arrow shows only
+// when the page was opened from Manage Accounts (`showBackButton`): from the
+// Transactions tabs, the tabs lead to the other pages.
 //
 // CATEGORY/SUBCATEGORY show the category's/subcategory's own color (via
 // CategoryController.categoryColor()/subcategoryColor()) as a small badge,
@@ -37,6 +39,8 @@ import FinanceDashboard
 
 Item {
     id: page
+
+    property bool showBackButton: false
 
     signal closeRequested()
 
@@ -82,7 +86,7 @@ Item {
             spacing: 16
 
             PageHeader {
-                showBack: true
+                showBack: page.showBackButton
                 title: page.account !== null ? qsTr("Transactions — %1").arg(page.account.name) : qsTr("Transactions")
                 onBackClicked: page.closeRequested()
 

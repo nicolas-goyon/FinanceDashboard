@@ -305,9 +305,9 @@ set_tests_properties(asset_link_test PROPERTIES
 # qml_test
 #   The QML tests of tests/qml (Qt Quick Test): TableScrollView lets a vertical
 #   wheel over a wide table scroll the page; AddOptionComboBox and
-#   ColorComboBox have a last row "＋ New…" (#237); Sidebar keeps one category
-#   open at a time and shows a scroll bar in a small window (#241), and a long
-#   label wraps instead of being cut; DateField opens its calendar on the month
+#   ColorComboBox have a last row "＋ New…" (#237); the Dock shows its icons
+#   only when its labels do not fit, and SectionTabs opens the clicked page
+#   (Orbite, v0.3.3); DateField opens its calendar on the month
 #   of the field, writes the clicked day and keeps the calendar inside the
 #   window; FormDialog and ConfirmDialog stay inside a small window; the two
 #   palettes of Theme have enough contrast; PageHeader puts its buttons under

@@ -4,32 +4,24 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// ── App shell ─────────────────────────────────────────────────────────────────
-// Replaces the Qt Widgets MainWindow. Colours: components/Theme.qml
-// (Catppuccin Mocha, or Latte when the Settings page chose the light theme).
+// ── App shell (Orbite, v0.3.3) ──────────────────────────────────────────────
+// Colours and shapes: components/Theme.qml (dark Orbite, or light Carnet when
+// the Settings page or the top bar chose the light theme).
 //
-// Layout: left sidebar (collapsible category list) instead of a top TabBar.
-// Each of the 9 categories mirrors a PROJECT.md page, a Transactions/
-// Account/Database Management split page or the Updates page (#117) 1:1. Clicking a category label selects its page;
-// clicking the small arrow expands/collapses its action list without changing
-// the page.
+// Layout, from top to bottom:
+//   TopBar        the name of the app, the search (Ctrl+K), dark ↔ light
+//   update banner when a newer version exists (#117)
+//   SectionTabs   the pages of the current section, as pills (hidden when the
+//                 section has one page)
+//   the page
+//   Dock          one entry for each section, and "+" (import a statement)
 //
 // ── Navigation model — single source of truth ───────────────────────────────
 // `root.currentViewId` is the ONLY piece of state that says "what's on
-// screen". Every category and every wired action has a matching id in the
-// `categories` array below; both the StackLayout's current page and every
-// overlay's active flag are derived from this one property, and so is the
-// sidebar highlight (SidebarCategory.current / currentActionId, computed by
-// `Sidebar.categoryHolds()`). Earlier this app tracked navigation as
-// `currentIndex` (StackLayout position) PLUS five independent
-// `showXxxOverlay` booleans that every entry point had to clear by hand —
-// clicking a sidebar *action* (e.g. "Manage Accounts") only ever flipped an
-// overlay flag and never touched `currentIndex`, so the sidebar kept
-// highlighting whatever category was selected *before*, not the one whose
-// action you were actually looking at. Collapsing all of that into one
-// `currentViewId` string removes the class of bug entirely: there is now
-// exactly one thing to set from any navigation entry point, and the sidebar
-// reads the same value used to pick the visible page.
+// screen". Every page has an id in `sections` below. The StackLayout page,
+// the active overlay, the current dock entry and the current tab are all
+// derived from this one property: set it from any entry point (dock, tab,
+// Ctrl+K, a button inside a page) and everything else follows.
 ApplicationWindow {
     id: root
     visible: true
@@ -48,25 +40,31 @@ ApplicationWindow {
         property: "dark"
         value: Appearance.dark
     }
+    // The serif family of the system, for the numbers and titles of the
+    // light theme (Theme.displayFamily).
+    Binding {
+        target: Theme
+        property: "serifFamily"
+        value: Fonts.serif
+    }
 
     property string currentViewId: "overview"
 
     // Which account (index into AccountController.accounts) the
     // AccountTransactionsPage overlay should show — set right before
     // currentViewId becomes "accountTransactions" (see the accountsPage
-    // Loader's onViewTransactionsRequested below, and the sidebar
+    // Loader's onViewTransactionsRequested below, and openView()
     // onActionTriggered handler). -1 lets the page itself fall back to the
     // first account (see AccountTransactionsPage.qml's own default), which is
-    // what happens when it's reached directly from the sidebar rather than
+    // what happens when it's reached directly from the tabs rather than
     // via a specific account's "Transactions" button.
     property int accountTransactionsIndex: -1
 
-    // Where the back arrow on AccountTransactionsPage returns to — it has two
-    // entry points since the 2026-07-18 restructure: the sidebar's own
-    // "View & Edit Transactions" action (back → "transactionsManagement",
-    // its category landing page) and Manage Accounts' per-row "Transactions"
-    // button (back → "manageAccounts", unchanged from before the restructure).
-    property string accountTransactionsReturnViewId: "transactionsManagement"
+    // Where the back arrow on AccountTransactionsPage returns to:
+    // "manageAccounts" when the page was opened from the "Transactions" button
+    // of an account there; empty (no back arrow) when it was opened from the
+    // Transactions tabs, the dock or Ctrl+K (openView()).
+    property string accountTransactionsReturnViewId: ""
 
     // Set by main.cpp when this start upgraded the database
     // (Database::upgradeReport(): versions, backup copy, duplicates removed).
@@ -90,7 +88,7 @@ ApplicationWindow {
         UpdateController.startupCheck()
     }
 
-    // Overlay views: full-content pages reached from a sidebar action (or,
+    // Overlay views: full-content pages reached from a tab (or,
     // for "accountTransactions", from a button inside another overlay) that
     // replace the StackLayout rather than living in it — see the Loaders
     // below.
@@ -102,164 +100,104 @@ ApplicationWindow {
     ]
     readonly property bool isOverlayView: root.overlayViewIds.indexOf(root.currentViewId) !== -1
 
-    // One entry per StackLayout page, in the same order as its children
-    // below — `stackIndex` looks a category up positionally, same
-    // "array-order = child-order" contract the previous currentIndex model
-    // used, just keyed by id instead of a bare int so callers never juggle
-    // magic numbers.
-    readonly property var categories: [
-        {
-            id: "overview", label: qsTr("Overview"),
-            actions: [
-                { id: "netWorthTrend", label: qsTr("Net Worth Trend") },
-                { id: "allocationBreakdown", label: qsTr("Allocation Breakdown") },
-                { id: "monthlyNetChange", label: qsTr("Monthly Net Change") },
-                { id: "kpiSummary", label: qsTr("KPI Summary") },
-                // Moved here from Account Management (2026-07-18) — this is a
-                // day-to-day "look at my data" view (per-account balance
-                // history/current balance), not an admin/CRUD operation like
-                // its former siblings ("Manage Accounts", "Account types &
-                // categories"), so it belongs with the other analysis pages
-                // rather than the account-admin category.
-                { id: "accountDetails", label: qsTr("Account Details") }
-            ]
-        },
-        {
-            id: "cashflow", label: qsTr("Cash Flow"),
-            actions: [
-                { id: "incomeVsExpenses", label: qsTr("Income vs Expenses") },
-                { id: "spendingByCategory", label: qsTr("Spending by Category") },
-                { id: "categoryTrends", label: qsTr("Category Trends") },
-                { id: "biggestExpenses", label: qsTr("Biggest Expenses") }
-            ]
-        },
-        {
-            id: "savings", label: qsTr("Savings"),
-            actions: [
-                { id: "balanceHistory", label: qsTr("Balance History") },
-                { id: "livretCeilingsGoals", label: qsTr("Livret Ceilings & Goals") },
-                { id: "interestEarned", label: qsTr("Interest Earned") },
-                { id: "blendedYield", label: qsTr("Blended Yield") }
-            ]
-        },
-        {
-            id: "investments", label: qsTr("Investments"),
-            actions: [
-                { id: "portfolioVsDeposits", label: qsTr("Portfolio vs Deposits (P&L)") },
-                { id: "assetAllocation", label: qsTr("Asset Allocation") },
-                { id: "monthlyPerformance", label: qsTr("Monthly Performance") },
-                // The stocks, ETFs, funds, indices and crypto of Yahoo Finance
-                // (MarketExplorerPage.qml).
-                { id: "exploreMarkets", label: qsTr("Explore the markets") }
-            ]
-        },
-        {
-            id: "projects", label: qsTr("Projects"),
-            actions: [
-                { id: "projectOverview", label: qsTr("Project Overview") },
-                { id: "loanSimulator", label: qsTr("Loan Simulator") },
-                { id: "saveVsBorrowComparison", label: qsTr("Save vs Borrow Comparison") }
-            ]
-        },
-        {
-            // Renamed from "Transactions Management" (2026-07-18) — the old
-            // name implied it manages saved transactions, but its actions are
-            // actually import + categorization + (now) the transaction table
-            // itself. Id kept as "transactionsManagement" — only the label
-            // changed, same "label ≠ id/class name" precedent as
-            // SnapshotImportController backing "Import Transactions".
-            id: "transactionsManagement", label: qsTr("Transactions"),
-            actions: [
-                { id: "importTransactions", label: qsTr("Import Transactions") },
-                { id: "manageCategories", label: qsTr("Categories & Subcategories") },
-                // Moved here from Account Management (2026-07-18, product
-                // feedback) — viewing/editing the saved transaction table is
-                // a transaction-domain action, not account-admin, so it now
-                // lives alongside Import Transactions / Categories &
-                // Subcategories as a real sidebar action instead of being
-                // reachable only via a button inside Manage Accounts. Still
-                // also reachable that way (Manage Accounts → "Transactions"
-                // button) — see the dual return-view handling in the
-                // accountTransactions Loader/Component below.
-                { id: "accountTransactions", label: qsTr("View & Edit Transactions") },
-                // #207: the moves between two accounts of the net worth.
-                { id: "internalTransfers", label: qsTr("Internal Transfers") }
-            ]
-        },
-        {
-            // "ADMIN" divider (rendered by the sidebar Repeater below) starts
-            // here — Account Management and Database Management are
-            // destructive/CRUD operations on the app's own data model, not
-            // day-to-day analysis or data entry, per product feedback
-            // (2026-07-18).
-            id: "accountManagement", label: qsTr("Account Management"),
-            sectionLabel: qsTr("ADMIN"),
-            actions: [
-                { id: "manageAccounts", label: qsTr("Manage Accounts") },
-                { id: "accountTypes", label: qsTr("Account types & categories") }
-            ]
-        },
-        {
-            id: "databaseManagement", label: qsTr("Database Management"),
-            actions: []
-        },
-        {
+    // The sections of the dock, and the pages of each section (its tabs).
+    // The first page of a section opens when its dock entry is clicked. The
+    // id of a page is the id of a StackLayout page (`stackViewIds`) or of an
+    // overlay (`overlayViewIds`).
+    readonly property var sections: [
+        { id: "overview", label: qsTr("Home"), icon: "home", views: [
+            { id: "overview", label: qsTr("Overview") },
+            { id: "accountDetails", label: qsTr("Account Details") }
+        ] },
+        { id: "cashflow", label: qsTr("Cash Flow"), icon: "flow", views: [
+            { id: "cashflow", label: qsTr("Cash Flow") }
+        ] },
+        { id: "savings", label: qsTr("Savings"), icon: "savings", views: [
+            { id: "savings", label: qsTr("Savings") }
+        ] },
+        { id: "investments", label: qsTr("Investments"), icon: "invest", views: [
+            { id: "investments", label: qsTr("Portfolio") },
+            { id: "portfolioVsDeposits", label: qsTr("Portfolio vs Deposits (P&L)") },
+            { id: "assetAllocation", label: qsTr("Asset Allocation") },
+            { id: "monthlyPerformance", label: qsTr("Monthly Performance") },
+            { id: "exploreMarkets", label: qsTr("Explore the markets") }
+        ] },
+        { id: "projects", label: qsTr("Projects"), icon: "projects", views: [
+            { id: "projects", label: qsTr("Projects") }
+        ] },
+        { id: "transactions", label: qsTr("Transactions"), icon: "list", views: [
+            { id: "accountTransactions", label: qsTr("View & Edit Transactions") },
+            { id: "importTransactions", label: qsTr("Import Transactions") },
+            { id: "manageCategories", label: qsTr("Categories & Subcategories") },
+            // #207: the moves between two accounts of the net worth.
+            { id: "internalTransfers", label: qsTr("Internal Transfers") }
+        ] },
+        { id: "admin", label: qsTr("Admin"), icon: "settings", views: [
+            { id: "manageAccounts", label: qsTr("Manage Accounts") },
+            { id: "accountTypes", label: qsTr("Account types & categories") },
+            { id: "databaseManagement", label: qsTr("Database Management") },
             // The update check and the versions of the channel (#117).
-            id: "updates", label: qsTr("Updates"),
-            actions: []
-        },
-        {
-            // The language of the app, and the other preferences of this
-            // computer.
-            id: "settings", label: qsTr("Settings"),
-            actions: []
-        }
+            { id: "updates", label: qsTr("Updates") },
+            // The language and the theme of the app.
+            { id: "settings", label: qsTr("Settings") }
+        ] }
     ]
 
-    // Position of the category whose id === currentViewId, for
-    // StackLayout.currentIndex. Falls back to 0 (Overview) when currentViewId
-    // is an overlay id — harmless since the StackLayout is hidden behind the
-    // overlay in that case anyway (see `isOverlayView` above).
-    readonly property int stackIndex: {
-        for (var i = 0; i < root.categories.length; ++i)
-            if (root.categories[i].id === root.currentViewId)
-                return i
-        return 0
+    // The pages of the StackLayout, in the order of its children below.
+    readonly property var stackViewIds: [
+        "overview", "cashflow", "savings", "investments", "projects",
+        "databaseManagement", "updates", "settings"
+    ]
+    readonly property int stackIndex: Math.max(0, root.stackViewIds.indexOf(root.currentViewId))
+
+    // The section that holds the page on screen.
+    readonly property var currentSection: {
+        for (const section of root.sections)
+            for (const view of section.views)
+                if (view.id === root.currentViewId)
+                    return section
+        return root.sections[0]
     }
 
-    // ── Sidebar ───────────────────────────────────────────────────────────────
-    // One category open at a time, and a scroll bar in a small window: see
-    // components/Sidebar.qml (#241).
-    Sidebar {
-        id: sidebar
-        anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
-        // 264 px (240 before v0.3.3): with the labels on two lines at most,
-        // no entry of the sidebar is cut.
-        width: 264
-        categories: root.categories
-        currentViewId: root.currentViewId
-        onCategorySelected: (categoryId) => root.currentViewId = categoryId
-        onActionTriggered: (actionId) => {
-            // Only the actions with a page change the view. The other
-            // actions of the first 5 categories do nothing yet. To add
-            // one: add its page and its id here and in `categories`.
-            if (root.overlayViewIds.indexOf(actionId) !== -1) {
-                if (actionId === "accountTransactions") {
-                    // Opened from the sidebar, not from the "Transactions"
-                    // button of an account: the page takes its default
-                    // account, and "back" returns to Transactions.
-                    root.accountTransactionsIndex = -1
-                    root.accountTransactionsReturnViewId = "transactionsManagement"
-                }
-                root.currentViewId = actionId
-            }
+    // Every page, for the command palette (Ctrl+K).
+    readonly property var paletteEntries: {
+        let list = []
+        for (const section of root.sections)
+            for (const view of section.views)
+                list.push({ id: view.id, label: view.label, section: section.label })
+        return list
+    }
+
+    // Opens a page. "View & Edit Transactions" opened from the tabs, the dock
+    // or Ctrl+K takes its default account and shows no back arrow.
+    function openView(viewId) {
+        if (viewId === "accountTransactions") {
+            root.accountTransactionsIndex = -1
+            root.accountTransactionsReturnViewId = ""
         }
+        root.currentViewId = viewId
     }
 
-    Rectangle {
-        id: sidebarDivider
-        anchors { top: parent.top; bottom: parent.bottom; left: sidebar.right }
-        width: 1; color: Theme.surface0
+    // ── Top bar ───────────────────────────────────────────────────────────────
+    TopBar {
+        id: topBar
+        anchors { top: parent.top; left: parent.left; right: parent.right }
+        appName: Application.displayName
+        onSearchClicked: palette.open()
+        onThemeToggled: Appearance.theme = Theme.dark ? "light" : "dark"
+    }
+
+    Shortcut {
+        sequence: "Ctrl+K"
+        context: Qt.ApplicationShortcut
+        onActivated: palette.open()
+    }
+
+    CommandPalette {
+        id: palette
+        parent: Overlay.overlay
+        entries: root.paletteEntries
+        onViewChosen: (viewId) => root.openView(viewId)
     }
 
     // ── Update banner (#117) ─────────────────────────────────────────────────
@@ -272,7 +210,7 @@ ApplicationWindow {
     // 2026-10-20).
     Rectangle {
         id: updateBanner
-        anchors { top: parent.top; left: sidebarDivider.right; right: parent.right }
+        anchors { top: topBar.bottom; left: parent.left; right: parent.right }
         height: UpdateController.bannerVisible && root.currentViewId !== "updates" ? 40 : 0
         visible: height > 0
         color: UpdateController.installState === "failed" ? Theme.dangerBannerBg : Theme.selectedBg
@@ -339,11 +277,57 @@ ApplicationWindow {
         }
     }
 
+    // ── Tabs of the section ──────────────────────────────────────────────────
+    SectionTabs {
+        id: sectionTabs
+        anchors {
+            top: updateBanner.bottom; left: parent.left; right: parent.right
+            topMargin: visible ? 12 : 0; leftMargin: 20; rightMargin: 20
+        }
+        height: visible ? implicitHeight : 0
+        visible: root.currentSection.views.length > 1
+        views: root.currentSection.views
+        currentViewId: root.currentViewId
+        onViewSelected: (viewId) => root.openView(viewId)
+    }
+
+    // The top of the pages: below the tabs, or below the banner.
+    Item {
+        id: pageTop
+        anchors { top: sectionTabs.bottom; left: parent.left; right: parent.right }
+        height: sectionTabs.visible ? 4 : 0
+    }
+
+    // ── Dock ─────────────────────────────────────────────────────────────────
+    // The bottom strip keeps the dock off the pages: no page goes under it.
+    Rectangle {
+        id: dockStrip
+        anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
+        height: dock.implicitHeight + 20
+        color: Theme.crust
+
+        Dock {
+            id: dock
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 6 }
+            width: implicitWidth
+            height: implicitHeight
+            availableWidth: root.width - 24
+            sections: root.sections
+            currentSectionId: root.currentSection.id
+            onSectionSelected: (sectionId) => {
+                for (const section of root.sections)
+                    if (section.id === sectionId)
+                        root.openView(section.views[0].id)
+            }
+            onAddClicked: root.openView("importTransactions")
+        }
+    }
+
     // ── Page content ─────────────────────────────────────────────────────────
     StackLayout {
         anchors {
-            top: updateBanner.bottom; bottom: parent.bottom
-            left: sidebarDivider.right; right: parent.right
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
         }
         visible: !root.isOverlayView
         currentIndex: root.stackIndex
@@ -353,23 +337,20 @@ ApplicationWindow {
         SavingsPage                   {}
         InvestmentsPage               {}
         ProjectsPage                  {}
-        TransactionsManagementPage    {}
-        AccountManagementLandingPage  {}
         DatabaseManagementPage        { prodDatabasePath: root.prodDatabasePath }
         UpdatesPage                   {}
         SettingsPage                  {}
     }
 
-    // ── Overlay — Import Transactions (see SidebarCategory.actionTriggered
-    //    handling above). Loaded the first time it is shown, then kept: the
+    // ── Overlay — Import Transactions (a tab of `sections`). Loaded the first time it is shown, then kept: the
     //    review of a statement survives a visit to another page, for example
     //    to add a missing category (#64). "Done" on the report resets it. ────
     Loader {
         id: importPageLoader
         property bool kept: false
         anchors {
-            top: updateBanner.bottom; bottom: parent.bottom
-            left: sidebarDivider.right; right: parent.right
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
         }
         active: kept || root.currentViewId === "importTransactions"
         visible: root.currentViewId === "importTransactions"
@@ -388,16 +369,16 @@ ApplicationWindow {
     Component {
         id: importPageComponent
         ImportSnapshotPage {
-            onCloseRequested: root.currentViewId = "transactionsManagement"
+            // "Done" on the report: the saved transactions.
+            onCloseRequested: root.openView("accountTransactions")
         }
     }
 
-    // ── Overlay — Manage Categories (see SidebarCategory.actionTriggered
-    //    handling above). Lazily loaded/unloaded via Loader.active. ──────────
+    // ── Overlay — Manage Categories (a tab of `sections`). Lazily loaded/unloaded via Loader.active. ──────────
     Loader {
         anchors {
-            top: updateBanner.bottom; bottom: parent.bottom
-            left: sidebarDivider.right; right: parent.right
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
         }
         active: root.currentViewId === "manageCategories"
         visible: active
@@ -407,16 +388,15 @@ ApplicationWindow {
     Component {
         id: categoriesPageComponent
         CategoriesManagePage {
-            onCloseRequested: root.currentViewId = "transactionsManagement"
+            onCloseRequested: root.openView("accountTransactions")
         }
     }
 
-    // ── Overlay — Manage Accounts (see SidebarCategory.actionTriggered
-    //    handling above). Lazily loaded/unloaded via Loader.active. ──────────
+    // ── Overlay — Manage Accounts (a tab of `sections`). Lazily loaded/unloaded via Loader.active. ──────────
     Loader {
         anchors {
-            top: updateBanner.bottom; bottom: parent.bottom
-            left: sidebarDivider.right; right: parent.right
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
         }
         active: root.currentViewId === "manageAccounts"
         visible: active
@@ -426,7 +406,7 @@ ApplicationWindow {
     Component {
         id: accountsPageComponent
         AccountsManagePage {
-            onCloseRequested: root.currentViewId = "accountManagement"
+            onCloseRequested: root.currentViewId = "overview"
             // "Transactions" on an account row routes to a full page, not a
             // modal (product decision) — remember which account and that back should
             // return here, then switch views.
@@ -439,14 +419,14 @@ ApplicationWindow {
     }
 
     // ── Overlay — View & Edit Transactions (Transactions category's own
-    //    sidebar action *and* reachable from Manage Accounts' per-row
-    //    "Transactions" button — see the sidebar's onActionTriggered handler
+    //    tab *and* reachable from Manage Accounts' per-row
+    //    "Transactions" button — see openView()
     //    and accountsPageComponent's onViewTransactionsRequested above).
     //    Lazily loaded/unloaded via Loader.active. ───────────────────────────
     Loader {
         anchors {
-            top: updateBanner.bottom; bottom: parent.bottom
-            left: sidebarDivider.right; right: parent.right
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
         }
         active: root.currentViewId === "accountTransactions"
         visible: active
@@ -459,6 +439,7 @@ ApplicationWindow {
             accountIndex: root.accountTransactionsIndex
             // Back arrow's target depends on how this page was reached — see
             // accountTransactionsReturnViewId's own doc comment above.
+            showBackButton: root.accountTransactionsReturnViewId.length > 0
             onCloseRequested: root.currentViewId = root.accountTransactionsReturnViewId
         }
     }
@@ -467,8 +448,8 @@ ApplicationWindow {
     //    Loader.active. ──────────────────────────────────────────────────────
     Loader {
         anchors {
-            top: updateBanner.bottom; bottom: parent.bottom
-            left: sidebarDivider.right; right: parent.right
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
         }
         active: root.currentViewId === "internalTransfers"
         visible: active
@@ -478,16 +459,15 @@ ApplicationWindow {
     Component {
         id: internalTransfersPageComponent
         InternalTransfersPage {
-            onCloseRequested: root.currentViewId = "transactionsManagement"
+            onCloseRequested: root.openView("accountTransactions")
         }
     }
 
-    // ── Overlay — Account Types & Categories (see SidebarCategory.actionTriggered
-    //    handling above). Lazily loaded/unloaded via Loader.active. ──────────
+    // ── Overlay — Account Types & Categories (a tab of `sections`). Lazily loaded/unloaded via Loader.active. ──────────
     Loader {
         anchors {
-            top: updateBanner.bottom; bottom: parent.bottom
-            left: sidebarDivider.right; right: parent.right
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
         }
         active: root.currentViewId === "accountTypes"
         visible: active
@@ -497,7 +477,7 @@ ApplicationWindow {
     Component {
         id: accountTypesPageComponent
         AccountTypesCategoriesPage {
-            onCloseRequested: root.currentViewId = "accountManagement"
+            onCloseRequested: root.currentViewId = "manageAccounts"
         }
     }
 
@@ -507,8 +487,8 @@ ApplicationWindow {
     //    Loader.active. ──────────────────────────────────────────────────────
     Loader {
         anchors {
-            top: updateBanner.bottom; bottom: parent.bottom
-            left: sidebarDivider.right; right: parent.right
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
         }
         active: root.currentViewId === "portfolioVsDeposits"
         visible: active
@@ -518,8 +498,8 @@ ApplicationWindow {
     }
     Loader {
         anchors {
-            top: updateBanner.bottom; bottom: parent.bottom
-            left: sidebarDivider.right; right: parent.right
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
         }
         active: root.currentViewId === "assetAllocation"
         visible: active
@@ -529,8 +509,8 @@ ApplicationWindow {
     }
     Loader {
         anchors {
-            top: updateBanner.bottom; bottom: parent.bottom
-            left: sidebarDivider.right; right: parent.right
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
         }
         active: root.currentViewId === "monthlyPerformance"
         visible: active
@@ -547,8 +527,8 @@ ApplicationWindow {
         id: marketsLoader
         property bool kept: false
         anchors {
-            top: updateBanner.bottom; bottom: parent.bottom
-            left: sidebarDivider.right; right: parent.right
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
         }
         active: kept || root.currentViewId === "exploreMarkets"
         visible: root.currentViewId === "exploreMarkets"
@@ -565,17 +545,16 @@ ApplicationWindow {
         }
     }
 
-    // ── Overlay — Account Details (see SidebarCategory.actionTriggered
-    //    handling above). Lazily loaded/unloaded via Loader.active. Own
-    //    sidebar action under Overview (not Account Management — this is a
+    // ── Overlay — Account Details (a tab of `sections`). Lazily loaded/unloaded via Loader.active. Own
+    //    tab under Home (not Account Management — this is a
     //    read-only analysis view, not an admin/CRUD page).
     //    Backing QML type/file is still AccountHistoryPage.qml — same
-    //    "sidebar label renamed, class name unchanged" precedent as
+    //    "label renamed, class name unchanged" precedent as
     //    SnapshotImportController backing "Import Transactions". ──────────
     Loader {
         anchors {
-            top: updateBanner.bottom; bottom: parent.bottom
-            left: sidebarDivider.right; right: parent.right
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
         }
         active: root.currentViewId === "accountDetails"
         visible: active
