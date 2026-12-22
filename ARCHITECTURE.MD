@@ -58,6 +58,8 @@ qml/components/DataTable.qml  A read-only table of rows (a list of maps) in a Ta
 qml/components/ChipGroup.qml  A row of chips, one of them chosen (a period, a kind of asset, a
                       filter with a few values). KpiGrid.qml is a grid of KpiCard. InputField.qml
                       is the TextField of FormRow without its label.
+qml/components/AssetLinkDialog.qml  Links an investment asset to an online asset (see
+                      § Investment assets).
 src/controllers/      One subfolder for each domain. One controller class for each page.
 src/controllers/ui/   QML singletons with no page: Fonts (the fixed-pitch font), Language and Appearance
                       (the language and the theme of the Settings page).
@@ -73,6 +75,7 @@ src/market/           The market data of "Explore the markets" (see § Market da
                       Finance with no network (YahooFinance), the source interface
                       (MarketDataProvider) and its network implementation (YahooFinanceProvider),
                       the watchlist (QSettings). market_test checks the parts with no network.
+                      asset_link_test checks the link of an investment asset with a test source.
 src/startup/          Start-up checks (StartupChecks) and the QML network block (LocalOnlyNetwork).
 src/utils/            Money, AccountHashing and other helpers.
 tests/                The CTest suites. tests/CMakeLists.txt has one comment for each test.
@@ -382,8 +385,7 @@ when it closes.
   The user manages the list on the "Account types & categories" page. The defaults are ETF,
   Stocks, Crypto and Metals (`Data::defaultAssetCategories()`, context
   `DefaultAssetCategories`), written once with their own record
-  (`Database::Defaults::AssetCategories`), so that a database of before gets them too. A later link to
-  a market identifier (automatic prices) is a new column, not a new model.
+  (`Database::Defaults::AssetCategories`), so that a database of before gets them too.
 - The table `asset_operations` (`AssetOperationsTable`) has the operations of each asset: `buy`,
   `sell` and `price` (the value of one unit on a date). `Data::InvestmentAsset` holds its
   operations, as `Data::Account` holds its tags.
@@ -427,8 +429,19 @@ when it closes.
   each month, the unrealized gain of each line today, and the performance of each month
   (`performancePercent()`). A month with no money at work has no performance: the figures of
   the period (cumulative, average, best and worst month) leave it out.
-- The assets of an account have no link to the market explorer (below): their name is free
-  text, and their prices come from the user.
+- An asset can have a link to an asset of the market data source (below): the columns
+  `market_symbol`, `market_name` and `market_currency` of `investment_assets` (schema step 14,
+  `Data::MarketLink`). An empty code is no link. The link changes neither the name, the category
+  nor the operations of the asset.
+  - "Link" on the row of an asset opens `AssetLinkDialog.qml` (`AssetLinkController`). The
+    user searches and picks a result. The controller leaves the indices out: they have no unit to
+    hold. A search gives no currency, so the controller reads the price history of the picked
+    asset for its currency. It saves no link without a currency.
+  - "Fill in the online prices" in "Update the values" writes the last prices of the linked
+    assets in the fields, and the date of today. The app saves nothing before the user clicks
+    Save, so an online price becomes a normal `price` operation.
+  - The app converts no currency. It fills in a price only when its currency is the currency of
+    the account. The comparison is exact: "GBp" (pence) is not "GBP".
 
 ### Market data
 
@@ -588,6 +601,8 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
 - `PageHeader` puts its trailing items (buttons, lists) in a `Flow`. When the title and the
   items do not fit on one line, the items go under the title. Give a trailing item `width`,
   not `Layout.preferredWidth`: a `Flow` does not read the `Layout` properties.
+  The `Flow` stays visible, also when no item is visible: a hidden parent hides its
+  children, so a button that becomes visible later does not show.
 - A row of KPI cards is a `GridLayout` whose `columns` follow the width (200 px or more for
   each card). `KpiCard` wraps its label and its sub-line, and the value gets a smaller font,
   down to 14 px.
@@ -607,9 +622,9 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
 ## Network rule
 
 The app makes two kinds of network calls: the update check and download, in
-`src/controllers/updates/` (#117), and the market data of "Explore the markets", in
-`src/market/YahooFinanceProvider.cpp` (decision of the maintainer of 2026-12-16, see the end of
-this part).
+`src/controllers/updates/` (#117), and the market data of "Explore the markets" and of the
+linked investment assets, in `src/market/YahooFinanceProvider.cpp` (decision of the maintainer of
+2026-12-16, see the end of this part).
 
 1. The update check of `UpdateController`. It reads the list of releases of the project
    (`GET api.github.com/repos/.../releases`). It runs at each start, unless the user stopped it,
@@ -652,11 +667,13 @@ The market data (`YahooFinanceProvider`):
 
 - `GET` requests to `query1.finance.yahoo.com` only (search, screener, spark, chart). A redirect
   must stay on the same host (`SameOriginRedirectPolicy`).
-- The app sends nothing before the user opens "Explore the markets". The page of an asset reads its
-  history when the user opens it.
-- They send no token, no cookie and no data of the user: no account, no asset of the user, no
-  amount. Yahoo sees the internet address of the computer, the texts that the user searches and
-  the codes of the assets of the lists and of the assets that the user opens.
+- The app sends nothing before the user opens "Explore the markets", or clicks in the link
+  dialog of an asset or on "Fill in the online prices" (Investments page). The page of an asset
+  reads its history when the user opens it.
+- They send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
+  address of the computer, the texts that the user searches, the codes of the assets of the
+  lists and of the assets that the user opens or links. The search field of the link dialog
+  starts with the name of the asset: the user sends it, or another text, with "Search".
 - They send `Accept-Language: en` and a `User-Agent` that starts with `Mozilla/5.0` (Yahoo
   refuses some calls without it) and names the app and its version.
 - A call fails after 20 seconds with no data, or when the answer is larger than 8 MB.

@@ -84,6 +84,16 @@ builds, source archives). Then CI opens a pull request that merges the release b
   Network rule, § Market data); the answers stay 10 minutes in memory. New src/market/
   (YahooFinance, MarketDataProvider, YahooFinanceProvider, MarketStats, Watchlist) and
   market_test.
+- Link an asset of an investment account to an online asset (Investments page → **Link**):
+  search it by name, code or ISIN on Yahoo Finance, pick a result, check its last price and its
+  currency, then link. The code of the linked asset shows under the name of yours. The same
+  window changes or removes the link and opens the page of the asset on Yahoo Finance. "Update
+  the values" then has the button "Fill in the online prices", which writes the last price of
+  each linked asset in its field: check them, then save. A price in another currency than the
+  account is not filled in (no conversion). The link changes nothing else on the asset, and
+  Yahoo gets only the text of the search and the codes (schema step 14, columns market_symbol,
+  market_name and market_currency of investment_assets; AssetLinkController, AssetLinkDialog,
+  asset_link_test).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
@@ -136,10 +146,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Settings: the Language and Theme lists show their value again (they showed an empty field):
   the box takes its index once its list is there.
 - The pages follow a narrow window instead of being cut at the right edge: the buttons of a
-  page header go under the title (Investments, Account types and categories, Transactions), the
-  KPI cards go to a second line and their values get a smaller font (Overview, Investments,
-  Savings, Projects), the table of investment assets scrolls sideways, and on Manage Accounts
-  the badges of an account and the "Add checkpoint" button stay in the card.
+  page header go under the title (Investments, Account types and categories, Transactions), and
+  a button that is hidden when the page opens shows when it becomes visible, the KPI cards go
+  to a second line and their values get a smaller font (Overview, Investments, Savings,
+  Projects), the table of investment assets scrolls sideways, and on Manage Accounts the badges
+  of an account and the "Add checkpoint" button stay in the card.
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.

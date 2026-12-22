@@ -10,14 +10,15 @@ invested, the allocation and the performance of each month on their own pages, w
 (account, category, period). **Explore the markets** browses stocks, ETFs, funds, indices and
 crypto from Yahoo Finance: lists, search on every market, filters, the price history of each
 asset, a list of the assets that you follow, and a link to the page of each asset on Yahoo
-Finance. Each account has a
+Finance. **Link** links one of your assets to its page on Yahoo Finance, and "Update the
+values" can then fill in its last price. Each account has a
 kind (current account, investment or savings) that decides how the app handles it. Its type
 (CCP, PEA…) and its category are free labels. All data stays local in a SQLite file, with no
 bank connectivity.
 The app connects to GitHub: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below). It connects to Yahoo Finance only when you open
-**Explore the markets** (see "Market data" below).
+**Explore the markets**, link an asset or ask for the online prices (see "Market data" below).
 
 The app is in English and in French: choose the language on the **Settings** page ("System
 language" follows the language of your computer). The same page has the theme: dark (the
@@ -77,12 +78,18 @@ was.
 **Investments → Explore the markets** reads Yahoo Finance (`query1.finance.yahoo.com`), with no
 account and no key, only while you use the page: the lists, your searches, and the history of
 the assets that you open. Yahoo sees the internet address of your computer, the texts that you
-search and the codes of the assets. The app sends no cookie and nothing of your accounts or of
-your assets. The data comes with a delay and is for information only, in the currency of each asset. The
-answers stay in memory for 10 minutes, and the app writes nothing to your database. The settings of
+search and the codes of the assets. The app sends no cookie, and nothing of your accounts, your
+units or your amounts. The data comes with a delay and is for information only, in the currency of each asset. The
+answers stay in memory for 10 minutes, and the explorer writes nothing to your database. The settings of
 the computer keep the assets that you follow (★). Yahoo's API is not official: if
 it changes, the page shows an error and the rest of the app works as usual. Each list and each
 asset has a button that opens its page on Yahoo Finance in your browser.
+
+**Link**, on the row of an asset of the Investments page, links it to an asset of Yahoo
+Finance. Search its name, its code or its ISIN, click a result, then click **Link** again. After that, **Update
+the values** has the button **Fill in the online prices**: it writes the last price of each linked
+asset in its field, and you save the form. Yahoo then gets the codes of the linked assets. The app
+converts no currency: it does not fill in a price in another currency than the account.
 
 ### Updates
 
@@ -93,7 +100,7 @@ pages, and a "Check now" button. GitHub sees the internet address of your comput
 of the app; the app sends nothing else (no cookie, no token, and English as the language, not the
 language of your computer). The app loads nothing else from the network or from another computer,
 except the download that **Install** starts (from github.com and its file server) and the market
-data of **Explore the markets** (see "Market data" above). It removes the
+data of **Explore the markets** and of your linked assets (see "Market data" above). It removes the
 images from the notes of a version before it shows them. To turn the check off, clear "Check for a
 new version when the app starts" on that page. Without a network, when GitHub does not answer
 within 20 seconds, or when GitHub refuses the call (60 calls an hour for each internet address),
@@ -242,7 +249,8 @@ the installation, with a local test server instead of GitHub, and the QML engine
 file from the network) and `calc_test` (the calculations behind the texts and charts of the pages,
 the units, costs and values of the investment assets, the money format and the whole cents of
 `Money`), `market_test` (the addresses and the saved answers of Yahoo Finance, and the figures of a
-price history, with no network) and `qml_test` (the QML components, with Qt Quick
+price history, with no network), `asset_link_test` (the online link of an investment asset, with a
+test source instead of Yahoo Finance) and `qml_test` (the QML components, with Qt Quick
 Test: a wheel over a wide table scrolls the page, the "＋ New…" row of a drop-down list and its
 dialog, the calendar of a date field, the dock and the tabs of a section, the dialogs in a small
 window, the contrast of the two palettes) and `translations_test` (every text has a French

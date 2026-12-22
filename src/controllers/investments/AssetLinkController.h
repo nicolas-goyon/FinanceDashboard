@@ -1,0 +1,102 @@
+#ifndef FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_ASSETLINKCONTROLLER_H
+#define FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_ASSETLINKCONTROLLER_H
+
+#include "market/MarketTypes.h"
+
+#include <QObject>
+#include <QString>
+#include <QStringList>
+#include <QVariantList>
+#include <QVariantMap>
+#include <QVector>
+#include <QtQml/qqml.h>
+
+// ── AssetLinkController ───────────────────────────────────────────────────────
+//
+// The link between an asset of an investment account and an asset of the
+// market data source (Market::provider(), Yahoo Finance). It backs
+// qml/components/AssetLinkDialog.qml, and the online prices of the "Update
+// the values" form of qml/pages/InvestmentsPage.qml.
+//
+//   - search(): the assets of the source whose name or code matches a text.
+//     The indices are left out: they have no unit to hold.
+//   - choose(): one result. The source gives no currency with a search, so
+//     the price history of the asset is read for its currency and its price.
+//   - link() / unlink(): writes the link in the database.
+//   - fetchPrices(): the last prices of linked assets, for the form. Nothing
+//     is saved: the user saves the form.
+//
+// The network is called only by search(), choose() and fetchPrices(), each
+// one after a click.
+class AssetLinkController : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+
+    Q_PROPERTY(QString sourceName READ sourceName CONSTANT)
+    // A search is running.
+    Q_PROPERTY(bool searching READ searching NOTIFY changed)
+    // The last search has its answer (an empty `results` is then "no asset").
+    Q_PROPERTY(bool searched READ searched NOTIFY changed)
+    // [{ symbol, name, kindLabel, exchange, priceText }]
+    Q_PROPERTY(QVariantList results READ results NOTIFY changed)
+    // The result that the user chose: { symbol, name, exchange, currency,
+    // priceText }, empty before choose(). `currency` and `priceText` are empty
+    // until the source answers.
+    Q_PROPERTY(QVariantMap chosen READ chosen NOTIFY changed)
+    // The chosen asset has its currency: link() can save it.
+    Q_PROPERTY(bool ready READ ready NOTIFY changed)
+    // The currency of the chosen asset is being read.
+    Q_PROPERTY(bool checking READ checking NOTIFY changed)
+    // The message of the last call or write that failed.
+    Q_PROPERTY(QString error READ error NOTIFY changed)
+    // fetchPrices() is running.
+    Q_PROPERTY(bool fetching READ fetching NOTIFY changed)
+
+public:
+    explicit AssetLinkController(QObject* parent = nullptr);
+
+    [[nodiscard]] QString sourceName() const;
+    [[nodiscard]] bool searching() const { return m_searchId != 0; }
+    [[nodiscard]] bool searched() const { return m_searched; }
+    [[nodiscard]] QVariantList results() const { return m_results; }
+    [[nodiscard]] QVariantMap chosen() const { return m_chosen; }
+    [[nodiscard]] bool ready() const { return m_ready; }
+    [[nodiscard]] bool checking() const { return m_checkId != 0; }
+    [[nodiscard]] QString error() const { return m_error; }
+    [[nodiscard]] bool fetching() const { return m_pricesId != 0; }
+
+    // Forgets the search, the choice and the prices asked; a late answer is
+    // ignored.
+    Q_INVOKABLE void reset();
+    Q_INVOKABLE void search(const QString& text);
+    Q_INVOKABLE void choose(int resultIndex);
+    // `assetId`: the database id of the asset (the `id` of a row of
+    // InvestmentsController.assets).
+    Q_INVOKABLE bool link(int assetId);
+    Q_INVOKABLE bool unlink(int assetId);
+    // `symbols`: the codes of the linked assets. The answer is pricesReady().
+    Q_INVOKABLE void fetchPrices(const QStringList& symbols);
+    // The page of an asset on the source, in the browser of the user.
+    Q_INVOKABLE void openAssetPage(const QString& symbol) const;
+
+signals:
+    void changed();
+    // `prices`: the code → the last price. A code with no price is not there.
+    void pricesReady(const QVariantMap& prices);
+
+private:
+    void onQuotes(int requestId, const QVector<Market::Quote>& quotes, int total, const QString& error);
+    void onHistory(int requestId, const Market::History& history, const QString& error);
+
+    int m_searchId = 0;
+    int m_checkId = 0;
+    int m_pricesId = 0;
+    bool m_searched = false;
+    bool m_ready = false;
+    QVariantList m_results;
+    QVariantMap m_chosen;
+    QString m_error;
+};
+
+#endif // FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_ASSETLINKCONTROLLER_H
