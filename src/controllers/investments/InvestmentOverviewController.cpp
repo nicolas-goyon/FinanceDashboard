@@ -105,10 +105,21 @@ void InvestmentOverviewController::setAccountIndex(int index)
 void InvestmentOverviewController::setMonths(int months)
 {
     months = std::clamp(months, 0, kAllMonthsCap);
-    if (months == m_months) {
+    if (months == m_months && m_days == 0) {
         return;
     }
     m_months = months;
+    m_days = 0;
+    compute();
+}
+
+void InvestmentOverviewController::setDays(int days)
+{
+    days = std::clamp(days, 0, kMaxDays);
+    if (days == m_days) {
+        return;
+    }
+    m_days = days;
     compute();
 }
 
@@ -178,12 +189,28 @@ void InvestmentOverviewController::compute()
         firstMonth = std::max(firstMonth, thisMonth.addMonths(-kAllMonthsCap));
     }
     firstMonth = std::min(firstMonth, thisMonth.addMonths(-1)); // two points at least
+    // The first day of the chart and of the gain of the period.
+    QDate start = firstMonth;
+    if (m_days > 0) {
+        start = today.addDays(-m_days);
+    } else if (m_months == 0) {
+        const QDate first = InvestmentCalc::firstDate(assets);
+        if (first.isValid() && first > start) {
+            start = first;
+        }
+    }
 
     // ── KPIs ─────────────────────────────────────────────────────────────────
     const InvestmentCalc::Totals now = InvestmentCalc::totalsAt(assets, today);
-    const InvestmentCalc::Totals before = InvestmentCalc::totalsAt(assets, firstMonth.addDays(-1));
+    const InvestmentCalc::Totals before = InvestmentCalc::totalsAt(assets, start.addDays(-1));
     double periodPct = 0;
-    monthlyPerformance(assets, firstMonth, today, periodPct);
+    if (m_days > 0) {
+        // A short period: one step, without the new money of the period.
+        periodPct = InvestmentCalc::performancePercent(before.valueCents, now.valueCents,
+                                                       now.investedCents - before.investedCents);
+    } else {
+        monthlyPerformance(assets, firstMonth, today, periodPct);
+    }
     const qint64 periodGain = now.gainCents() - before.gainCents();
     const double yearly = InvestmentCalc::annualizedReturnPercent(InvestmentCalc::cashFlows(assets), today, now.valueCents);
     int held = 0;
@@ -227,8 +254,12 @@ void InvestmentOverviewController::compute()
     m_layers.clear();
     QVector<QVariantList> uppers(accounts.size());
     m_valueMax = 0;
-    for (QDate month = firstMonth; month <= thisMonth; month = month.addMonths(1)) {
-        const QDate end = monthEnd(month, today);
+    m_valueMin = 0;
+    double lowest = -1;
+    // One point a day; a long period takes one point every `step` days.
+    const qint64 span = std::max<qint64>(1, start.daysTo(today));
+    const int step = static_cast<int>((span + kMaxPoints - 1) / kMaxPoints);
+    for (QDate end = start; end <= today; end = (end < today && end.addDays(step) > today) ? today : end.addDays(step)) {
         m_timestamps.append(static_cast<double>(end.startOfDay().toMSecsSinceEpoch()));
         double sum = 0;
         qint64 invested = 0;
@@ -240,6 +271,8 @@ void InvestmentOverviewController::compute()
         }
         m_investedValues.append(Money::fromCents(invested));
         m_valueMax = qMax(m_valueMax, qMax(sum, Money::fromCents(invested)));
+        const double low = std::min(uppers.isEmpty() ? sum : uppers.first().last().toDouble(), Money::fromCents(invested));
+        lowest = lowest < 0 ? low : std::min(lowest, low);
     }
     // kMaxLayers layers at most: the last one holds the other accounts.
     for (int k = 0; k < accounts.size(); ++k) {
@@ -249,7 +282,14 @@ void InvestmentOverviewController::compute()
                                         {"upper", other ? uppers.last() : uppers.at(k)}});
         }
     }
-    m_valueMax = m_valueMax > 0 ? m_valueMax * kValueAxisHeadroom : 1.0;
+    if (m_days > 0 && lowest > 0 && m_valueMax > lowest) {
+        // A short period: the axis from a little under the lowest value.
+        const double margin = (m_valueMax - lowest) * 0.5 + m_valueMax * 0.005;
+        m_valueMin = std::max(0.0, lowest - margin);
+        m_valueMax += margin;
+    } else {
+        m_valueMax = m_valueMax > 0 ? m_valueMax * kValueAxisHeadroom : 1.0;
+    }
     m_minTimeMs = m_timestamps.isEmpty() ? 0 : m_timestamps.first().toDouble();
     m_maxTimeMs = m_timestamps.isEmpty() ? 1 : m_timestamps.last().toDouble();
 

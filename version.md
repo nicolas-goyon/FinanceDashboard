@@ -112,8 +112,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   against the money invested; where the gain comes from, line by line; the composition as boxes
   that open on a click (account › category › line, or category › line); the performance of each
   month for the portfolio and each account; and one row an account. "Update the values" opens
-  the Portfolio tab. The page reads the online prices of the linked assets when it opens
-  (OnlineHistoryController).
+  the Portfolio tab. The chart has one point a day (one every few days past three years: a day
+  with no price keeps the last price), and the period goes from 1 week, 1 month and 3 months
+  (the value axis then starts near the lowest value) to all. The page reads the online prices
+  of the linked assets when it opens (OnlineHistoryController).
 - Investments → History: every buy, sell and price update of an investment account, newest
   first, with filters (kind of operation, asset). Each row has Edit (date, buy or sell, units,
   unit price, fees, with the same checks as a new operation) and Remove. A price typed by hand

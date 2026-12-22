@@ -33,12 +33,17 @@ Item {
     property string groupBy: "account"
     property var path: []
 
+    // A period of 3 months or less: the axis shows the days.
+    readonly property bool shortPeriod: controller.days > 0
+
     // The period of the euro chart: a number of days, or "page" (the period of
     // the page). Default: the last week.
     property string euroPeriod: "7"
     readonly property int euroDays: {
         if (page.euroPeriod !== "page")
             return parseInt(page.euroPeriod)
+        if (controller.days > 0)
+            return Math.max(7, controller.days)
         if (controller.months > 0)
             return Math.round(controller.months * 30.44)
         // All: since the first point of the portfolio.
@@ -215,15 +220,25 @@ Item {
                 }
                 ChipGroup {
                     objectName: "periodChips"
+                    // "d…": a number of days; "m…": a number of months (m0: all).
                     model: [
-                        { value: 6, label: qsTr("6 M") },
-                        { value: 12, label: qsTr("1 Y") },
-                        { value: 24, label: qsTr("2 Y") },
-                        { value: 60, label: qsTr("5 Y") },
-                        { value: 0, label: qsTr("All") }
+                        { value: "d7", label: qsTr("1 W") },
+                        { value: "d30", label: qsTr("1 M") },
+                        { value: "d91", label: qsTr("3 M") },
+                        { value: "m6", label: qsTr("6 M") },
+                        { value: "m12", label: qsTr("1 Y") },
+                        { value: "m24", label: qsTr("2 Y") },
+                        { value: "m60", label: qsTr("5 Y") },
+                        { value: "m0", label: qsTr("All") }
                     ]
-                    current: controller.months
-                    onPicked: (value) => controller.months = value
+                    current: controller.days > 0 ? "d" + controller.days : "m" + controller.months
+                    onPicked: (value) => {
+                        const n = parseInt(value.substring(1))
+                        if (value[0] === "d")
+                            controller.days = n
+                        else
+                            controller.months = n
+                    }
                 }
                 Text {
                     height: 36
@@ -277,6 +292,211 @@ Item {
                 Layout.fillWidth: true
                 maxColumns: 5
                 kpis: controller.kpis
+            }
+
+            // ── Chart, and where the gain comes from ─────────────────────────
+            GridLayout {
+                id: topRow
+                Layout.fillWidth: true
+                columns: width > 1000 ? 2 : 1
+                columnSpacing: 20
+                rowSpacing: 20
+
+                ChartCard {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 3
+                    Layout.fillHeight: true
+                    implicitHeight: 360
+                    title: controller.layers.length > 1
+                        ? qsTr("Value of each account and money invested (%1)").arg(controller.currencySymbol)
+                        : qsTr("Value and money invested (%1)").arg(controller.currencySymbol)
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 6
+
+                        Row {
+                            spacing: 14
+                            Repeater {
+                                model: controller.layers
+                                delegate: Row {
+                                    id: legendItem
+                                    required property var modelData
+                                    required property int index
+                                    spacing: 6
+                                    Rectangle {
+                                        width: 10; height: 10; radius: 2
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: page.layerColors[legendItem.index]
+                                    }
+                                    Text { text: legendItem.modelData.name; font.pixelSize: 12; color: Theme.overlay0 }
+                                }
+                            }
+                            Row {
+                                spacing: 6
+                                Rectangle { width: 14; height: 2; anchors.verticalCenter: parent.verticalCenter; color: Theme.overlay0 }
+                                Text { text: qsTr("Money invested"); font.pixelSize: 12; color: Theme.overlay0 }
+                            }
+                        }
+
+                        GraphsView {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            theme: ChartTheme {}
+
+                            axisX: DateTimeAxis {
+                                gridVisible: false
+                                subGridVisible: false
+                                min: new Date(controller.minTimeMs)
+                                max: new Date(controller.maxTimeMs)
+                                labelFormat: "yyyy-MM-dd"
+                                labelDelegate: Component { DateAxisLabel { displayFormat: page.shortPeriod ? "d MMM" : "MMM yy" } }
+                            }
+                            axisY: ValueAxis {
+                                subGridVisible: false
+                                lineVisible: false
+                                min: controller.valueMin
+                                max: controller.valueMax
+                                labelFormat: "%.0f"
+                                labelDelegate: Component { MoneyAxisLabel {} }
+                            }
+
+                            // Each layer sits on the one under it.
+                            AreaSeries {
+                                visible: controller.layers.length > 0
+                                color: page.layerAreas[0]
+                                borderWidth: 0
+                                upperSeries: layer0
+                            }
+                            AreaSeries {
+                                visible: controller.layers.length > 1
+                                color: page.layerAreas[1]
+                                borderWidth: 0
+                                upperSeries: layer1
+                                lowerSeries: layer0
+                            }
+                            AreaSeries {
+                                visible: controller.layers.length > 2
+                                color: page.layerAreas[2]
+                                borderWidth: 0
+                                upperSeries: layer2
+                                lowerSeries: layer1
+                            }
+                            LineSeries {
+                                id: layer0
+                                visible: controller.layers.length > 0
+                                color: page.layerColors[0]
+                                width: 2
+                                pointDelegate: Component {
+                                    HoverPoint {
+                                        seriesName: controller.layers.length > 0 ? controller.layers[0].name : ""
+                                        suffix: " " + controller.currencySymbol
+                                        dateFormat: "d MMM yyyy"
+                                    }
+                                }
+                            }
+                            LineSeries {
+                                id: layer1
+                                visible: controller.layers.length > 1
+                                color: page.layerColors[1]
+                                width: 2
+                                pointDelegate: Component {
+                                    HoverPoint {
+                                        seriesName: qsTr("Total")
+                                        suffix: " " + controller.currencySymbol
+                                        dateFormat: "d MMM yyyy"
+                                    }
+                                }
+                            }
+                            LineSeries {
+                                id: layer2
+                                visible: controller.layers.length > 2
+                                color: page.layerColors[2]
+                                width: 2
+                                pointDelegate: Component {
+                                    HoverPoint {
+                                        seriesName: qsTr("Total")
+                                        suffix: " " + controller.currencySymbol
+                                        dateFormat: "d MMM yyyy"
+                                    }
+                                }
+                            }
+                            LineSeries {
+                                id: investedLine
+                                color: Theme.overlay0
+                                width: 1.5
+                                pointDelegate: Component {
+                                    HoverPoint { seriesName: qsTr("Money invested"); suffix: " " + controller.currencySymbol; dateFormat: "d MMM yyyy" }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                ChartCard {
+                    objectName: "contributions"
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 2
+                    Layout.fillHeight: true
+                    implicitHeight: Math.max(360, contributionList.implicitHeight + 70)
+                    title: qsTr("Where the gain comes from")
+
+                    ColumnLayout {
+                        id: contributionList
+                        anchors { left: parent.left; right: parent.right; top: parent.top }
+                        spacing: 0
+
+                        Repeater {
+                            model: controller.contributions
+                            delegate: TableRow {
+                                id: contribution
+                                required property var modelData
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 32
+                                striped: false
+
+                                RowLayout {
+                                    anchors { fill: parent; leftMargin: 8; rightMargin: 4 }
+                                    spacing: 10
+                                    Text {
+                                        Layout.preferredWidth: 170
+                                        text: contribution.modelData.name
+                                        elide: Text.ElideRight
+                                        font.pixelSize: 13
+                                        color: Theme.text
+                                    }
+                                    Item {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 10
+                                        Rectangle {
+                                            height: parent.height
+                                            radius: 2
+                                            width: controller.contributionMax > 0
+                                                ? Math.max(2, parent.width * Math.abs(contribution.modelData.gain) / controller.contributionMax) : 0
+                                            color: contribution.modelData.tone < 0 ? Theme.red : Theme.green
+                                            opacity: 0.8
+                                        }
+                                    }
+                                    Text {
+                                        Layout.preferredWidth: 90
+                                        horizontalAlignment: Text.AlignRight
+                                        text: contribution.modelData.gainText
+                                        font.pixelSize: 13
+                                        font.bold: true
+                                        color: contribution.modelData.tone < 0 ? Theme.red : Theme.green
+                                    }
+                                }
+                            }
+                        }
+                        Text {
+                            Layout.topMargin: 8
+                            visible: controller.contributions.length > 0
+                            text: qsTr("Gains not sold yet. Already made by selling: %1").arg(controller.realizedText)
+                            font.pixelSize: 12
+                            color: Theme.overlay0
+                        }
+                    }
+                }
             }
 
             // ── The euro in dollars: a small chart, with its own period ──────
@@ -380,208 +600,6 @@ Item {
                                     dateFormat: "d MMM yyyy"
                                 }
                             }
-                        }
-                    }
-                }
-            }
-
-            // ── Chart, and where the gain comes from ─────────────────────────
-            GridLayout {
-                id: topRow
-                Layout.fillWidth: true
-                columns: width > 1000 ? 2 : 1
-                columnSpacing: 20
-                rowSpacing: 20
-
-                ChartCard {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 3
-                    Layout.fillHeight: true
-                    implicitHeight: 360
-                    title: controller.layers.length > 1
-                        ? qsTr("Value of each account and money invested (%1)").arg(controller.currencySymbol)
-                        : qsTr("Value and money invested (%1)").arg(controller.currencySymbol)
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: 6
-
-                        Row {
-                            spacing: 14
-                            Repeater {
-                                model: controller.layers
-                                delegate: Row {
-                                    id: legendItem
-                                    required property var modelData
-                                    required property int index
-                                    spacing: 6
-                                    Rectangle {
-                                        width: 10; height: 10; radius: 2
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        color: page.layerColors[legendItem.index]
-                                    }
-                                    Text { text: legendItem.modelData.name; font.pixelSize: 12; color: Theme.overlay0 }
-                                }
-                            }
-                            Row {
-                                spacing: 6
-                                Rectangle { width: 14; height: 2; anchors.verticalCenter: parent.verticalCenter; color: Theme.overlay0 }
-                                Text { text: qsTr("Money invested"); font.pixelSize: 12; color: Theme.overlay0 }
-                            }
-                        }
-
-                        GraphsView {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            theme: ChartTheme {}
-
-                            axisX: DateTimeAxis {
-                                gridVisible: false
-                                subGridVisible: false
-                                min: new Date(controller.minTimeMs)
-                                max: new Date(controller.maxTimeMs)
-                                labelFormat: "yyyy-MM-dd"
-                                labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
-                            }
-                            axisY: ValueAxis {
-                                subGridVisible: false
-                                lineVisible: false
-                                min: 0
-                                max: controller.valueMax
-                                labelFormat: "%.0f"
-                                labelDelegate: Component { MoneyAxisLabel {} }
-                            }
-
-                            // Each layer sits on the one under it.
-                            AreaSeries {
-                                visible: controller.layers.length > 0
-                                color: page.layerAreas[0]
-                                borderWidth: 0
-                                upperSeries: layer0
-                            }
-                            AreaSeries {
-                                visible: controller.layers.length > 1
-                                color: page.layerAreas[1]
-                                borderWidth: 0
-                                upperSeries: layer1
-                                lowerSeries: layer0
-                            }
-                            AreaSeries {
-                                visible: controller.layers.length > 2
-                                color: page.layerAreas[2]
-                                borderWidth: 0
-                                upperSeries: layer2
-                                lowerSeries: layer1
-                            }
-                            LineSeries {
-                                id: layer0
-                                visible: controller.layers.length > 0
-                                color: page.layerColors[0]
-                                width: 2
-                                pointDelegate: Component {
-                                    HoverPoint {
-                                        seriesName: controller.layers.length > 0 ? controller.layers[0].name : ""
-                                        suffix: " " + controller.currencySymbol
-                                    }
-                                }
-                            }
-                            LineSeries {
-                                id: layer1
-                                visible: controller.layers.length > 1
-                                color: page.layerColors[1]
-                                width: 2
-                                pointDelegate: Component {
-                                    HoverPoint {
-                                        seriesName: qsTr("Total")
-                                        suffix: " " + controller.currencySymbol
-                                    }
-                                }
-                            }
-                            LineSeries {
-                                id: layer2
-                                visible: controller.layers.length > 2
-                                color: page.layerColors[2]
-                                width: 2
-                                pointDelegate: Component {
-                                    HoverPoint {
-                                        seriesName: qsTr("Total")
-                                        suffix: " " + controller.currencySymbol
-                                    }
-                                }
-                            }
-                            LineSeries {
-                                id: investedLine
-                                color: Theme.overlay0
-                                width: 1.5
-                                pointDelegate: Component {
-                                    HoverPoint { seriesName: qsTr("Money invested"); suffix: " " + controller.currencySymbol }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                ChartCard {
-                    objectName: "contributions"
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 2
-                    Layout.fillHeight: true
-                    implicitHeight: Math.max(360, contributionList.implicitHeight + 70)
-                    title: qsTr("Where the gain comes from")
-
-                    ColumnLayout {
-                        id: contributionList
-                        anchors { left: parent.left; right: parent.right; top: parent.top }
-                        spacing: 0
-
-                        Repeater {
-                            model: controller.contributions
-                            delegate: TableRow {
-                                id: contribution
-                                required property var modelData
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 32
-                                striped: false
-
-                                RowLayout {
-                                    anchors { fill: parent; leftMargin: 8; rightMargin: 4 }
-                                    spacing: 10
-                                    Text {
-                                        Layout.preferredWidth: 170
-                                        text: contribution.modelData.name
-                                        elide: Text.ElideRight
-                                        font.pixelSize: 13
-                                        color: Theme.text
-                                    }
-                                    Item {
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 10
-                                        Rectangle {
-                                            height: parent.height
-                                            radius: 2
-                                            width: controller.contributionMax > 0
-                                                ? Math.max(2, parent.width * Math.abs(contribution.modelData.gain) / controller.contributionMax) : 0
-                                            color: contribution.modelData.tone < 0 ? Theme.red : Theme.green
-                                            opacity: 0.8
-                                        }
-                                    }
-                                    Text {
-                                        Layout.preferredWidth: 90
-                                        horizontalAlignment: Text.AlignRight
-                                        text: contribution.modelData.gainText
-                                        font.pixelSize: 13
-                                        font.bold: true
-                                        color: contribution.modelData.tone < 0 ? Theme.red : Theme.green
-                                    }
-                                }
-                            }
-                        }
-                        Text {
-                            Layout.topMargin: 8
-                            visible: controller.contributions.length > 0
-                            text: qsTr("Gains not sold yet. Already made by selling: %1").arg(controller.realizedText)
-                            font.pixelSize: 12
-                            color: Theme.overlay0
                         }
                     }
                 }

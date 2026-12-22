@@ -3899,6 +3899,18 @@ Les données de test d'avant la copie se trouvent dans :
             <source>low – high: %1</source>
             <translation>plus bas – plus haut : %1</translation>
         </message>
+        <message>
+            <source>1 M</source>
+            <translation>1 mois</translation>
+        </message>
+        <message>
+            <source>1 W</source>
+            <translation>1 sem.</translation>
+        </message>
+        <message>
+            <source>3 M</source>
+            <translation>3 mois</translation>
+        </message>
     </context>
     <context>
         <name>InvestmentPerformancePage</name>

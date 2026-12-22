@@ -460,6 +460,10 @@ when it closes.
 - The Overview tab of Investments (`InvestmentOverviewPage.qml`, `InvestmentOverviewController`)
   is the first page of the section, read only. Its scope is all the investment accounts (one
   currency) or one account, and its period is for the chart and the gain of the period. The
+  period is 1 week, 1 month or 3 months (`days`), or 6 months to all (`months`). The chart has
+  one point a day, up to `kMaxPoints` points (about three years). A longer period takes one point
+  every few days. A day with no price keeps the last price before it (`positionAt()`). A short
+  period starts the value axis near its lowest value (`valueMin`). The
   chart stacks one area an account (3 at most: the last one then holds the other accounts) under
   the money invested. The composition is a treemap that the page computes from `holdings`: a
   click on a box shows the next level (account, category, line), and the path above it goes

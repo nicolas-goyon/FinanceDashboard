@@ -17,8 +17,11 @@
 // are entered on the Portfolio tab (InvestmentsController).
 //
 // The scope: all the investment accounts (when they have one currency), or
-// one of them. The period in months (0: since the first operation) is for
-// the chart and the gain of the period. The figures come from InvestmentCalc.
+// one of them. The period (`days`, or `months` when `days` is 0; months 0:
+// since the first operation) is for the chart and the gain of the period. The
+// chart has one point a day (kMaxPoints at most: a longer period takes one
+// point every few days). A day with no price keeps the last price before it.
+// The figures come from InvestmentCalc.
 class InvestmentOverviewController : public QObject
 {
     Q_OBJECT
@@ -29,6 +32,8 @@ class InvestmentOverviewController : public QObject
     Q_PROPERTY(QStringList accountNames READ accountNames NOTIFY changed)
     Q_PROPERTY(int accountIndex READ accountIndex WRITE setAccountIndex NOTIFY changed)
     Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
+    // A short period in days (1 week, 1 month, 3 months); 0: `months` counts.
+    Q_PROPERTY(int days READ days WRITE setDays NOTIFY changed)
     Q_PROPERTY(bool hasAssets READ hasAssets NOTIFY changed)
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
 
@@ -46,6 +51,9 @@ class InvestmentOverviewController : public QObject
     // this layer and the layers under it), one value a point of timestamps().
     Q_PROPERTY(QVariantList layers READ layers NOTIFY changed)
     Q_PROPERTY(double valueMax READ valueMax NOTIFY changed)
+    // 0, but a short period (`days`) starts the axis near its lowest value,
+    // so that the change of a few days shows.
+    Q_PROPERTY(double valueMin READ valueMin NOTIFY changed)
     Q_PROPERTY(double minTimeMs READ minTimeMs NOTIFY changed)
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
 
@@ -82,6 +90,8 @@ public:
     void setAccountIndex(int index);
     [[nodiscard]] int months() const { return m_months; }
     void setMonths(int months);
+    [[nodiscard]] int days() const { return m_days; }
+    void setDays(int days);
     [[nodiscard]] bool hasAssets() const;
     [[nodiscard]] QString currencySymbol() const { return m_currencySymbol; }
     [[nodiscard]] QVariantList kpis() const { return m_kpis; }
@@ -89,6 +99,7 @@ public:
     [[nodiscard]] int stalePrices() const { return m_stalePrices; }
     [[nodiscard]] QVariantList layers() const { return m_layers; }
     [[nodiscard]] double valueMax() const { return m_valueMax; }
+    [[nodiscard]] double valueMin() const { return m_valueMin; }
     [[nodiscard]] double minTimeMs() const { return m_minTimeMs; }
     [[nodiscard]] double maxTimeMs() const { return m_maxTimeMs; }
     [[nodiscard]] QVariantList contributions() const { return m_contributions; }
@@ -114,6 +125,9 @@ signals:
 private:
     static constexpr int kAllMonthsCap = 240;
     static constexpr int kDefaultMonths = 12;
+    static constexpr int kMaxDays = 366;
+    // The points of the chart: one a day up to about three years.
+    static constexpr int kMaxPoints = 1100;
 
     struct Account {
         int id = -1;
@@ -130,6 +144,7 @@ private:
     bool m_hasAll = false;
     int m_accountIndex = 0;
     int m_months = kDefaultMonths;
+    int m_days = 0;
     QString m_currency;
     QString m_currencySymbol;
 
@@ -141,6 +156,7 @@ private:
     QVariantList m_timestamps;
     QVariantList m_investedValues;
     double m_valueMax = 1;
+    double m_valueMin = 0;
     double m_minTimeMs = 0;
     double m_maxTimeMs = 0;
     QVariantList m_contributions;
