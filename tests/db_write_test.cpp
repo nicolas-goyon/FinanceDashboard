@@ -31,6 +31,8 @@
 #include "import/AssetHistoryImport.h"
 #include "controllers/investments/InvestmentsController.h"
 #include "controllers/investments/AssetDetailController.h"
+#include "controllers/investments/PositionsController.h"
+#include "controllers/investments/PriceUpdateController.h"
 #include "calc/NetWorthCalc.h"
 #include "db/Database.h"
 #include "models/DefaultAccounts.h"
@@ -157,6 +159,8 @@ private slots:
     void investmentAssetsAreSavedAndChecked();
     void investmentsPageWorksOnTheAssets();
     void assetPageShowsOneLine();
+    void positionsAreGroupedAndFiltered();
+    void pricesAreUpdatedOnTheUpdateTab();
     void historyTabChangesAnOperation();
     void assetHistoryTextIsParsed();
     void assetHistoryIsImported();
@@ -1614,5 +1618,138 @@ void DbWriteTest::assetCategoriesAreSeededRenamedAndRemoved()
     QCOMPARE(controller.assetCategories().size(), 4);
 }
 
+// Investments > My positions: the lines held in every account, by account,
+// by category or in one list, with the filters (PositionsController).
+void DbWriteTest::positionsAreGroupedAndFiltered()
+{
+    Database& db = Database::instance();
+    const int pea = db.addAccount(QStringLiteral("PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    const int cto = db.addAccount(QStringLiteral("CTO"), QStringLiteral("CTO"), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    QVERIFY(pea >= 0 && cto >= 0);
+    const QDate today = QDate::currentDate();
+    // PEA: World 6 × 150 = 900 (cost 600), Bond 3 × 100 = 300. CTO: Gold 6 × 100 = 600.
+    const int world = db.addInvestmentAsset(pea, QStringLiteral("ETF MSCI World"),
+                                            {0, 0, today.addMonths(-6), Data::AssetOperationKind::Buy, 6, 100.0, 0},
+                                            QStringLiteral("ETF"));
+    QVERIFY(world >= 0);
+    QVERIFY(db.setAssetPrices(today.addDays(-1), {{world, 150.0}}));
+    QVERIFY(db.addInvestmentAsset(pea, QStringLiteral("Bond"), {0, 0, today.addMonths(-3), Data::AssetOperationKind::Buy, 3, 100.0, 0}) >= 0);
+    const int gold = db.addInvestmentAsset(cto, QStringLiteral("Gold"),
+                                           {0, 0, today.addMonths(-3), Data::AssetOperationKind::Buy, 6, 100.0, 0},
+                                           QStringLiteral("Metals"));
+    QVERIFY(gold >= 0);
+    // A line sold out: not a position.
+    const int sold = db.addInvestmentAsset(cto, QStringLiteral("Sold"), {0, 0, today.addMonths(-3), Data::AssetOperationKind::Buy, 1, 10.0, 0});
+    QVERIFY(db.addAssetTrade({0, sold, today.addMonths(-1), Data::AssetOperationKind::Sell, 1, 12.0, 0}) >= 0);
+
+    PositionsController positions;
+    QVERIFY(positions.hasAccounts());
+    QVERIFY(positions.hasLines());
+    QCOMPARE(positions.totalText(), Fmt::money(1800.0, Fmt::Currency::EUR));
+    QCOMPARE(positions.accountOptions().size(), qsizetype(3)); // All, PEA, CTO
+    QCOMPARE(positions.categoryOptions().size(), qsizetype(4)); // All, ETF, Metals, No category
+
+    // By account: PEA (2 lines, biggest first), then CTO (1 line).
+    QVariantList rows = positions.rows();
+    QCOMPARE(rows.size(), qsizetype(5));
+    QVariantMap group = rows.at(0).toMap();
+    QCOMPARE(group.value(QStringLiteral("type")).toString(), QStringLiteral("group"));
+    QCOMPARE(group.value(QStringLiteral("label")).toString(), QStringLiteral("PEA"));
+    QCOMPARE(group.value(QStringLiteral("valueText")).toString(), Fmt::money(1200.0, Fmt::Currency::EUR));
+    QVariantMap line = rows.at(1).toMap();
+    QCOMPARE(line.value(QStringLiteral("assetId")).toInt(), world);
+    QCOMPARE(line.value(QStringLiteral("initials")).toString(), QStringLiteral("MW"));
+    QCOMPARE(line.value(QStringLiteral("weight")).toDouble(), 0.5); // 900 of 1800
+    QCOMPARE(line.value(QStringLiteral("tone")).toInt(), 1);
+    QVERIFY(!line.value(QStringLiteral("online")).toBool());
+    QCOMPARE(rows.at(3).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("CTO"));
+
+    // The filters.
+    positions.setAccountId(cto);
+    QCOMPARE(positions.rows().size(), qsizetype(2));
+    QCOMPARE(positions.totalText(), Fmt::money(600.0, Fmt::Currency::EUR));
+    positions.setAccountId(-1);
+    positions.setCategory(QStringLiteral("ETF"));
+    QCOMPARE(positions.rows().size(), qsizetype(2));
+    positions.setCategory(QString());
+    positions.setSearch(QStringLiteral("bon"));
+    QCOMPARE(positions.rows().size(), qsizetype(2));
+    QCOMPARE(positions.rows().at(1).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Bond"));
+    positions.setSearch(QString());
+
+    // By category, and one list.
+    positions.setGroupBy(QStringLiteral("category"));
+    QCOMPARE(positions.rows().size(), qsizetype(6)); // ETF, Metals, No category: 3 groups
+    positions.setGroupBy(QStringLiteral("none"));
+    QCOMPARE(positions.rows().size(), qsizetype(3));
+    QCOMPARE(positions.rows().first().toMap().value(QStringLiteral("assetId")).toInt(), world);
+
+    QCOMPARE(PositionsController::initialsOf(QStringLiteral("TotalEnergies")), QStringLiteral("TE"));
+    QCOMPARE(PositionsController::initialsOf(QStringLiteral("Bitcoin")), QStringLiteral("B"));
+    QCOMPARE(PositionsController::initialsOf(QStringLiteral("ETF S&P 500")), QStringLiteral("SP"));
+}
+
+// Investments > Update: the linked lines, the lines to type, a save of the
+// prices on one date, and the last updates (PriceUpdateController).
+void DbWriteTest::pricesAreUpdatedOnTheUpdateTab()
+{
+    Database& db = Database::instance();
+    const int pea = db.addAccount(QStringLiteral("PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    QVERIFY(pea >= 0);
+    const QDate today = QDate::currentDate();
+    const int world = db.addInvestmentAsset(pea, QStringLiteral("World"),
+                                            {0, 0, today.addMonths(-6), Data::AssetOperationKind::Buy, 10, 100.0, 0});
+    const int gold = db.addInvestmentAsset(pea, QStringLiteral("Gold"),
+                                           {0, 0, today.addMonths(-6), Data::AssetOperationKind::Buy, 4, 50.0, 0});
+    QVERIFY(world >= 0 && gold >= 0);
+    QVERIFY(db.setAssetPrices(today.addDays(-20), {{gold, 60.0}}));
+    // World follows the online prices: 100 two days ago, then 102 today.
+    QVERIFY(db.setInvestmentAssetMarketLink(world, {QStringLiteral("CW8.PA"), QStringLiteral("Amundi"), QStringLiteral("EUR")}));
+    QVERIFY(db.setAssetOnlinePrices(world, QStringLiteral("CW8.PA"),
+                                    {{today.addDays(-2), 100.0}, {today, 102.0}}));
+
+    PriceUpdateController prices;
+    QVERIFY(prices.hasAccounts());
+    QCOMPARE(prices.onlineRows().size(), qsizetype(1));
+    const QVariantMap online = prices.onlineRows().first().toMap();
+    QCOMPARE(online.value(QStringLiteral("symbol")).toString(), QStringLiteral("CW8.PA"));
+    QVERIFY(online.value(QStringLiteral("upToDate")).toBool());
+    QCOMPARE(online.value(QStringLiteral("tone")).toInt(), 1);
+    QCOMPARE(prices.onlineUpToDate(), 1);
+
+    // Gold: a price of 20 days ago, so it is due.
+    QCOMPARE(prices.manualRows().size(), qsizetype(1));
+    QVERIFY(prices.manualRows().first().toMap().value(QStringLiteral("stale")).toBool());
+    QCOMPARE(prices.dueCount(), 1);
+
+    // The two fields of a row, and the change.
+    QCOMPARE(prices.valueFor(gold, QStringLiteral("66")), QLocale().toString(264.0, 'f', 2));
+    QCOMPARE(prices.priceFor(gold, QStringLiteral("264")), QLocale().toString(66.0, 'f', 2));
+    QCOMPARE(prices.changeFor(gold, QStringLiteral("66")).value(QStringLiteral("tone")).toInt(), 1);
+    QCOMPARE(prices.changeFor(gold, QStringLiteral("60")).value(QStringLiteral("text")).toString(), PriceUpdateController::tr("unchanged"));
+
+    // The preview: 1020 + 4 × 66 = 1284, 24 more than with the saved price.
+    const QVariantList entries{QVariantMap{{"assetId", gold}, {"price", QStringLiteral("66")}}};
+    const QVariantMap preview = prices.preview(entries);
+    QCOMPARE(preview.value(QStringLiteral("valueText")).toString(), Fmt::money(1284.0, Fmt::Currency::EUR));
+    QCOMPARE(preview.value(QStringLiteral("deltaText")).toString(), Fmt::money(24.0, Fmt::Currency::EUR, true));
+    QCOMPARE(preview.value(QStringLiteral("count")).toInt(), 1);
+
+    // Errors, then the save.
+    QVERIFY(!prices.save(today.toString(Qt::ISODate), {}));
+    QVERIFY(!prices.save(today.toString(Qt::ISODate),
+                         {QVariantMap{{"assetId", gold}, {"price", QStringLiteral("abc")}}}));
+    QVERIFY(prices.error().contains(QStringLiteral("Gold")));
+    QVERIFY2(prices.save(today.toString(Qt::ISODate), entries), qPrintable(prices.error()));
+    QCOMPARE(prices.dueCount(), 0);
+    QCOMPARE(prices.storedValueText(), Fmt::money(1284.0, Fmt::Currency::EUR));
+    QCOMPARE(prices.history().size(), qsizetype(2));
+    QCOMPARE(prices.history().first().toMap().value(QStringLiteral("ageText")).toString(), PriceUpdateController::tr("today"));
+}
+
 QTEST_GUILESS_MAIN(DbWriteTest)
 #include "db_write_test.moc"
+
