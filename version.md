@@ -123,18 +123,32 @@ builds, source archives). Then CI opens a pull request that merges the release b
   a change. "Import the history" moves here from the Portfolio tab (InvestmentHistoryPage,
   InvestmentsController::accountOperations() and updateOperation(),
   Database::updateAssetOperation()).
-- The Investments overview has a card "Euro in dollars": a small chart of the rate of each day
-  for one week (the default), one month, three months or the period of the page, with the last
-  rate, its change over the period, the lowest and highest rate, and a link to Yahoo Finance
-  (EuroHistoryController, asset_link_test).
-- The page of a line of an investment account: click its name on the Portfolio tab (or
-  "Details" in its menu) or on the History tab. It shows the value of the line, its unrealized
-  and realized gains, the cost of a unit, its return a year, its value against the money
-  invested over 6 months to the first buy with each buy and sell on the chart, its share of the
-  account, of its category and of the portfolio, the change of its price over 1 month to the
-  first buy, its operations (to change or remove), its last 30 prices (online or typed by hand)
-  and a summary. Buttons buy, sell, link, rename and remove the line (AssetDetailController,
-  InvestmentAssetPage, OperationEditDialog shared with the History tab).
+- The Investments overview shows the euro in dollars in a banner of one line at the top of the
+  page: the last rate, a small line of each day, the change over 7 days (the default), 1 month
+  or 3 months, the lowest and highest rate, and a link to Yahoo Finance (EuroHistoryController,
+  Sparkline, asset_link_test).
+- The page of a line of an investment account: click it on the My positions tab or its name on
+  the History tab. It shows the value of the line, its unrealized and realized gains, the cost
+  of a unit, its return a year, its value against the money invested over 6 months to the first
+  buy with each buy and sell on the chart, its share of the account, of its category and of the
+  portfolio, the change of its price over 1 month to the first buy, its operations (to change
+  or remove), its last 30 prices (online or typed by hand) and a summary. Buttons buy, sell,
+  link, rename and remove the line (AssetDetailController, InvestmentAssetPage,
+  OperationEditDialog shared with the History tab).
+- Investments → My positions (replaces the Portfolio tab): the lines held in every investment
+  account, in groups by account (or by category, or in one list), with a search and filters by
+  account and category. Each line shows its units, the cost of a unit, its last price (online
+  or typed, in orange after 7 days), its price over 12 months, its value, its share of the
+  portfolio and its unrealized gain. Under the cursor, a line shows Buy and Sell; a click opens
+  its page. "＋ Line", Buy and Sell ask for the account (PositionsController, Sparkline,
+  db_write_test).
+- Investments → Update (replaces the form "Update the values"): the linked lines with their
+  last online price, its change and whether it is the price of the last market day ("Read the
+  prices" reads them again), and the other lines with two fields, the price of a unit or the
+  value of the line. The new value of the portfolio and its change show before the save, and
+  Save writes the prices on one date. "Link online" links a line. The last updates typed by
+  hand are listed, and the tab shows the number of typed prices older than a week
+  (PriceUpdateController, db_write_test).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

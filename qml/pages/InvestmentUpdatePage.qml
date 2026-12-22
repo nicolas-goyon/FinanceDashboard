@@ -7,7 +7,7 @@ import FinanceDashboard
 
 // ── Investments → Update ─────────────────────────────────────────────────────
 // The prices of the lines held in every investment account (PriceUpdateController).
-//   - Online prices: the linked lines. "Get the prices" reads them from the
+//   - Online prices: the linked lines. "Read the prices" reads them from the
 //     market data source and saves them (OnlineHistoryController). Each row
 //     says its last price, its change since the price before it, and whether
 //     it is the price of the last market day.
@@ -163,7 +163,7 @@ Item {
                                 fontSize: 14
                                 enabled: !onlineHistory.running
                                 text: onlineHistory.running ? qsTr("Reading %1…").arg(onlineHistory.sourceName)
-                                                            : qsTr("Get the prices")
+                                                            : qsTr("Read the prices")
                                 onClicked: onlineHistory.refresh()
                             }
                         }
@@ -426,7 +426,7 @@ Item {
                             spacing: 6
                             Icon { anchors.verticalCenter: parent.verticalCenter; name: "link"; size: 13; color: Theme.overlay0 }
                             Text {
-                                text: qsTr("A line linked to an online price updates with \"Get the prices\".")
+                                text: qsTr("A line linked to an online price updates with \"Read the prices\".")
                                 font.pixelSize: 12
                                 color: Theme.overlay0
                             }
