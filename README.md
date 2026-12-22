@@ -107,7 +107,8 @@ work in the same way.
 
 **Link**, on the row of an asset of the Investments page, links it to an asset of Yahoo
 Finance. Search its name, its code or its ISIN, choose the kind (ETF, stock,
-fund, crypto, metal) for more results, click a result, then click **Link** again.
+fund, crypto, metal) for more results, click a result, then click **Link** again. The results show
+each price in the currency of your account, and the original price below the name.
 
 The value of a linked asset then follows its online price since your first buy, in the charts and in
 the net worth. The app reads these prices each time you open the **Investments** page. A price in

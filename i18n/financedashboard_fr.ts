@@ -6816,24 +6816,24 @@ Les données de test d'avant la copie se trouvent dans :
     <context>
         <name>YahooFinanceProvider</name>
         <message>
-            <source>Gold</source>
-            <translation>Or</translation>
+            <source>Gold (XAU)</source>
+            <translation>Or (XAU)</translation>
         </message>
         <message>
             <source>Gold (futures contract)</source>
             <translation>Or (contrat à terme)</translation>
         </message>
         <message>
-            <source>Silver (futures contract)</source>
-            <translation>Argent (contrat à terme)</translation>
+            <source>Silver (XAG, futures contract)</source>
+            <translation>Argent (XAG, contrat à terme)</translation>
         </message>
         <message>
-            <source>Platinum (futures contract)</source>
-            <translation>Platine (contrat à terme)</translation>
+            <source>Platinum (XPT, futures contract)</source>
+            <translation>Platine (XPT, contrat à terme)</translation>
         </message>
         <message>
-            <source>Palladium (futures contract)</source>
-            <translation>Palladium (contrat à terme)</translation>
+            <source>Palladium (XPD, futures contract)</source>
+            <translation>Palladium (XPD, contrat à terme)</translation>
         </message>
         <message>
             <source>This list does not exist.</source>

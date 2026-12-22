@@ -16,6 +16,7 @@
 #include "db/Database.h"
 #include "market/CurrencyConversion.h"
 #include "market/MarketDataProvider.h"
+#include "market/MarketFormat.h"
 #include "models/Account.h"
 #include "utils/Formatter.h"
 
@@ -153,6 +154,7 @@ private slots:
     void assetWithoutCurrencyIsNotLinked();
     void lateAnswersAreIgnored();
     void searchTakesOneKind();
+    void searchPricesAreConverted();
     void onlinePricesAreConverted();
     void currenciesAreConverted();
     void euroRateIsShown();
@@ -317,6 +319,53 @@ void AssetLinkTest::searchTakesOneKind()
     answer.name = QStringLiteral("The full name");
     emit source().historyReady(source().lastId, answer, QString());
     QCOMPARE(links.chosen().value(QStringLiteral("name")).toString(), answer.name);
+}
+
+void AssetLinkTest::searchPricesAreConverted()
+{
+    const QString eur = QStringLiteral("EUR");
+    const QString usd = QStringLiteral("USD");
+    source().days.clear();
+    AssetLinkController links;
+    const auto priced = [](const QString& symbol, double price, const QString& currency) {
+        Market::Quote result = quote(symbol, Market::AssetClass::Stock, price);
+        result.currency = currency;
+        return result;
+    };
+    const auto textOf = [&links](int row, const char* key) {
+        return links.results().at(row).toMap().value(QLatin1String(key)).toString();
+    };
+    links.search(QStringLiteral("x"), QString(), eur);
+    emit source().quotesReady(source().lastId,
+                              {priced(QStringLiteral("U"), 115.5, usd), priced(QStringLiteral("E"), 20.0, eur),
+                               priced(QStringLiteral("V"), 231.0, usd), quote(QStringLiteral("N"), Market::AssetClass::Etf)},
+                              4, QString());
+    // Before the rate: the price of the source. One rate for the two prices.
+    QCOMPARE(textOf(0, "priceText"), MarketFormat::price(115.5, usd));
+    QVERIFY(textOf(0, "sourcePriceText").isEmpty());
+    QCOMPARE(source().days.size(), qsizetype(1));
+    QVERIFY(source().answerDay(QStringLiteral("rate:USD"), 1.05, usd));
+    QCOMPARE(textOf(0, "priceText"), MarketFormat::price(110.0, eur));
+    QCOMPARE(textOf(0, "sourcePriceText"), MarketFormat::price(115.5, usd));
+    QCOMPARE(textOf(2, "priceText"), MarketFormat::price(220.0, eur));
+    QCOMPARE(textOf(1, "priceText"), MarketFormat::price(20.0, eur));
+    QVERIFY(textOf(1, "sourcePriceText").isEmpty());
+    QCOMPARE(textOf(3, "priceText"), QStringLiteral("—"));
+
+    // A result with no price: the choice gives it, and the rate is known.
+    links.choose(3);
+    emit source().historyReady(source().lastId, history(QStringLiteral("N"), usd), QString());
+    QVERIFY(links.ready());
+    QVERIFY(source().days.isEmpty());
+    QCOMPARE(links.chosen().value(QStringLiteral("priceText")).toString(), MarketFormat::price(673.99 / 1.05, eur));
+    QCOMPARE(links.chosen().value(QStringLiteral("sourcePriceText")).toString(), MarketFormat::price(673.99, usd));
+
+    // Another currency: its rate comes after the choice. No rate: the price of the source.
+    links.choose(3);
+    emit source().historyReady(source().lastId, history(QStringLiteral("N"), QStringLiteral("CHF")), QString());
+    QVERIFY(source().answerDay(QStringLiteral("rate:CHF"), Market::kNoValue, QString(), QStringLiteral("no rate")));
+    QVERIFY(links.ready() && links.error().isEmpty());
+    QCOMPARE(links.chosen().value(QStringLiteral("priceText")).toString(), MarketFormat::price(673.99, QStringLiteral("CHF")));
 }
 
 void AssetLinkTest::onlinePricesAreConverted()
