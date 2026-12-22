@@ -52,9 +52,9 @@ for m in range(13):
     c.execute("insert into transactions(account_id,confirmation_date,operation_date,name,debit,credit,balance_after,fingerprint) values(?,?,?,?,0,300,?,?)",(la,"%d-%02d-05"%(y,mo),"%d-%02d-05"%(y,mo),"VIR DEPUIS COMPTE COURANT",b,"fp%d"%fp))
 c.execute("insert into account_balance_checkpoints(account_id,date,balance) values(?,?,?)",(ids["LDDS"],"2026-01-01",8000))
 c.execute("insert into account_balance_checkpoints(account_id,date,balance) values(?,?,?)",(ids["LDDS"],"2026-12-01",8400))
-for acc,assets in [("PEA Boursorama",["Amundi MSCI World UCITS ETF Acc (CW8)","Air Liquide","TotalEnergies"]),("Assurance Vie Linxea Spirit 2",["Fonds euros Suravenir Rendement 2"])]:
-    for an in assets:
-        c.execute("insert into investment_assets(account_id,name) values(?,?)",(ids[acc],an)); aid=c.lastrowid
+for acc,assets in [("PEA Boursorama",[("Amundi MSCI World UCITS ETF Acc (CW8)","ETF"),("Air Liquide","Stocks"),("TotalEnergies","Stocks")]),("Assurance Vie Linxea Spirit 2",[("Fonds euros Suravenir Rendement 2","Euro fund")])]:
+    for an,acat in assets:
+        c.execute("insert into investment_assets(account_id,name,category) values(?,?,?)",(ids[acc],an,acat)); aid=c.lastrowid
         p=random.uniform(50,500)
         c.execute("insert into asset_operations(asset_id,date,kind,quantity,unit_price,fees) values(?,?,?,?,?,?)",(aid,"2026-01-10","buy",10,p,1.99))
         for mo in range(2,13):
