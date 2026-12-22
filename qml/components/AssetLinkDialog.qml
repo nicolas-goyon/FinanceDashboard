@@ -43,7 +43,7 @@ FormDialog {
     property string kind: ""
 
     function search() {
-        links.search(searchField.text, root.kind)
+        links.search(searchField.text, root.kind, root.investments.currencyCode)
     }
 
     AssetLinkController { id: links }
@@ -164,6 +164,8 @@ FormDialog {
                 required property var modelData
                 required property int index
                 readonly property bool current: links.chosen.symbol === modelData.symbol
+                // The prices: a normal search has none before the choice.
+                readonly property var prices: current && links.ready ? links.chosen : modelData
                 objectName: "assetLinkResult" + index
                 Layout.fillWidth: true
                 implicitHeight: Math.max(44, resultContent.implicitHeight + 10)
@@ -191,7 +193,7 @@ FormDialog {
                             elide: Text.ElideRight
                             textFormat: Text.PlainText
                             text: [resultRow.modelData.symbol, resultRow.modelData.kindLabel, resultRow.modelData.exchange,
-                                resultRow.modelData.unitText]
+                                resultRow.modelData.unitText, resultRow.prices.sourcePriceText]
                                 .filter(function (part) { return part.length > 0 }).join("  ·  ")
                             font.pixelSize: 12
                             color: Theme.overlay0
@@ -215,7 +217,7 @@ FormDialog {
                         }
                     }
                     Text {
-                        text: resultRow.current && links.ready ? links.chosen.priceText : resultRow.modelData.priceText
+                        text: resultRow.prices.priceText
                         font.pixelSize: 14
                         color: Theme.text
                     }

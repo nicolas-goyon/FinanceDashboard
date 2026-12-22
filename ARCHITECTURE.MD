@@ -607,6 +607,9 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
 - Yahoo has no price of gold itself. The app uses PAX Gold, a token for one ounce of gold, and
   also gives the futures. Silver, platinum and palladium have only the futures, whose price can
   be a little above the price of the metal.
+- The results of the link dialog show the price in the currency of the account, with the rate of
+  today. The price of the source is beside the unit, in its own currency. With no rate, the
+  dialog shows only the price of the source. The currency of each result comes from spark.
 - A price for one gram or one ounce shows its unit in the link dialog and in "Update the values".
 - A search of one kind (`requestSearchOf()`, the link dialog) uses the lookup of Yahoo. It gives
   25 rows of this kind with their prices, but it cuts the names. A normal search of the same text
