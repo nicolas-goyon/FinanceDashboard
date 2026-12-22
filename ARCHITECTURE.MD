@@ -507,6 +507,14 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   broker into the code of Yahoo: "AM-FP" becomes `AM.PA` (`YahooFinance::searchText()`).
 - For an ISIN, Yahoo often gives only one market. The app then searches the name of this asset
   and adds the rows with the same name: the other markets (`YahooFinance::addSameName()`).
+- Yahoo gives the metals for one troy ounce (31.1034768 g), but brokers sell them by the gram.
+  The app has its own codes for one gram, such as `PAXG-USD/g` (`YahooFinance::metals()`). The
+  addresses take the code of Yahoo, and the provider divides the prices. Thus the link, the
+  history and the conversion need no other change. "Gold", "Or" and "XAU" find these codes.
+- Yahoo has no price of gold itself. The app uses PAX Gold, a token for one ounce of gold, and
+  also gives the futures. Silver, platinum and palladium have only the futures, whose price can
+  be a little above the price of the metal.
+- A price for one gram or one ounce shows its unit in the link dialog and in "Update the values".
 - A search of one kind (`requestSearchOf()`, the link dialog) uses the lookup of Yahoo. It gives
   25 rows of this kind with their prices, but it cuts the names. A normal search of the same text
   then gives the full names of the first rows.

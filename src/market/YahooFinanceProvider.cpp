@@ -126,7 +126,8 @@ int YahooFinanceProvider::requestSearch(const QString& text)
 {
     const int id = ++m_lastId;
     const QString paris = YahooFinance::parisSymbol(text);
-    get(YahooFinance::searchUrl(YahooFinance::searchText(text), kSearchCount), [this, id, paris, isin = YahooFinance::isIsin(text)](const QByteArray& body, const QString& error) {
+    get(YahooFinance::searchUrl(YahooFinance::searchText(text), kSearchCount), [this, id, paris, isin = YahooFinance::isIsin(text),
+                                                                               metals = metalQuotes(YahooFinance::metalsOf(text))](const QByteArray& body, const QString& error) {
         if (!error.isEmpty()) {
             emit quotesReady(id, {}, 0, error);
             return;
@@ -142,9 +143,40 @@ int YahooFinanceProvider::requestSearch(const QString& text)
             addMarketsThenEmit(id, quotes);
             return;
         }
-        addParisThenEmit(id, quotes, paris);
+        addParisThenEmit(id, metals + quotes, paris);
     });
     return id;
+}
+
+Market::PriceUnit YahooFinanceProvider::priceUnit(const QString& symbol) const
+{
+    return YahooFinance::priceUnit(symbol);
+}
+
+QString YahooFinanceProvider::metalName(YahooFinance::Metal metal)
+{
+    switch (metal) {
+    case YahooFinance::Metal::Gold: return tr("Gold");
+    case YahooFinance::Metal::GoldFuture: return tr("Gold (futures contract)");
+    case YahooFinance::Metal::Silver: return tr("Silver (futures contract)");
+    case YahooFinance::Metal::Platinum: return tr("Platinum (futures contract)");
+    case YahooFinance::Metal::Palladium: return tr("Palladium (futures contract)");
+    }
+    return {};
+}
+
+QVector<Market::Quote> YahooFinanceProvider::metalQuotes(const QVector<YahooFinance::MetalSymbol>& metals)
+{
+    QVector<Market::Quote> quotes;
+    for (const YahooFinance::MetalSymbol& metal : metals) {
+        Market::Quote quote;
+        quote.symbol = metal.symbol;
+        quote.name = metalName(metal.metal);
+        quote.assetClass = Market::AssetClass::Metal;
+        quote.currency = QStringLiteral("USD");
+        quotes.append(quote);
+    }
+    return quotes;
 }
 
 void YahooFinanceProvider::addMarketsThenEmit(int requestId, const QVector<Market::Quote>& quotes)
@@ -182,6 +214,13 @@ void YahooFinanceProvider::addParisThenEmit(int requestId, const QVector<Market:
 
 int YahooFinanceProvider::requestSearchOf(const QString& text, Market::AssetClass assetClass)
 {
+    if (assetClass == Market::AssetClass::Metal) {
+        const int metalId = ++m_lastId;
+        const QVector<YahooFinance::MetalSymbol> named = YahooFinance::metalsOf(text);
+        const QVector<Market::Quote> quotes = metalQuotes(named.isEmpty() ? YahooFinance::metals() : named);
+        addPricesThenEmit(metalId, quotes, static_cast<int>(quotes.size()), true);
+        return metalId;
+    }
     // An ISIN is one asset, so its kind does not matter.
     if (YahooFinance::isIsin(text)) {
         return requestSearch(text);
@@ -241,7 +280,7 @@ void YahooFinanceProvider::addNamesThenEmit(int requestId, const QVector<Market:
 int YahooFinanceProvider::requestHistory(const QString& symbol, Market::Range range)
 {
     const int id = ++m_lastId;
-    get(YahooFinance::chartUrl(symbol, range), [this, id](const QByteArray& body, const QString& error) {
+    get(YahooFinance::chartUrl(symbol, range), [this, id, symbol](const QByteArray& body, const QString& error) {
         if (!error.isEmpty()) {
             emit historyReady(id, {}, error);
             return;
@@ -252,6 +291,12 @@ int YahooFinanceProvider::requestHistory(const QString& symbol, Market::Range ra
             qWarning().noquote() << "[YahooFinance] chart:" << parseError;
             emit historyReady(id, {}, tr("Yahoo Finance has no history for this asset."));
             return;
+        }
+        YahooFinance::toUnit(history, symbol);
+        for (const YahooFinance::MetalSymbol& metal : YahooFinance::metals()) {
+            if (metal.symbol == symbol) {
+                history.name = metalName(metal.metal);
+            }
         }
         emit historyReady(id, history, QString());
     });
@@ -284,6 +329,8 @@ int YahooFinanceProvider::requestDayPrice(const QString& symbol, const QDate& da
             emit dayPriceReady(id, {}, tr("Yahoo Finance has no price for %1 on this date.").arg(symbol));
             return;
         }
+        price.symbol = symbol;
+        price.price = YahooFinance::unitPrice(price.price, symbol);
         emit dayPriceReady(id, price, QString());
     });
     return id;

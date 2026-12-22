@@ -92,9 +92,13 @@ asset has a button that opens its page on Yahoo Finance in your browser.
 For an ISIN, the search also gives the other markets of the asset. It also accepts a name, a code of Yahoo (`ORA.PA`), a code with no market (`ORA`: the
 asset of Paris comes first) and the code of some brokers (`AM-FP` finds `AM.PA`).
 
+For gold, search "Gold", "Or" or "XAU", or choose the kind **Metal**: the app gives the price of one
+gram. Yahoo Finance gives one ounce (31.1 g), so the app divides it. Silver, platinum and palladium
+work in the same way.
+
 **Link**, on the row of an asset of the Investments page, links it to an asset of Yahoo
 Finance. Search its name, its code or its ISIN, choose the kind (ETF, stock,
-fund, crypto) for more results, click a result, then click **Link** again. After that, **Update
+fund, crypto, metal) for more results, click a result, then click **Link** again. After that, **Update
 the values** has the button **Fill in the online prices**: it writes the price of each linked
 asset on the date of the form in its field, and you save the form. A price in another currency is
 converted to the currency of the account with the exchange rate of the same date, and the form shows

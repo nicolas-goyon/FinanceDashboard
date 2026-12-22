@@ -189,7 +189,8 @@ FormDialog {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             textFormat: Text.PlainText
-                            text: [resultRow.modelData.symbol, resultRow.modelData.kindLabel, resultRow.modelData.exchange]
+                            text: [resultRow.modelData.symbol, resultRow.modelData.kindLabel, resultRow.modelData.exchange,
+                                resultRow.modelData.unitText]
                                 .filter(function (part) { return part.length > 0 }).join("  ·  ")
                             font.pixelSize: 12
                             color: Theme.overlay0

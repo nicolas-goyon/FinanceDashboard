@@ -19,6 +19,8 @@ public:
     // "673,99 EUR", "0,1234 USD" (more decimals under 1), "8 012,95" with no
     // currency.
     [[nodiscard]] static QString price(double value, const QString& currency);
+    // "for 1 gram", "for 1 ounce (31.1 g)"; empty for a unit of the asset.
+    [[nodiscard]] static QString priceUnit(Market::PriceUnit unit);
     // "1 EUR = 1,0842 USD".
     [[nodiscard]] static QString euroRate(double perEuro, const QString& currency);
     // "+1,4 %" / "-0,3 %".
@@ -31,7 +33,7 @@ public:
     [[nodiscard]] static QString ratio(double value);
     // 1, -1 or 0 by the sign; 0 for NaN.
     [[nodiscard]] static int tone(double value);
-    // "Stock", "ETF", "Fund", "Index", "Crypto", "Other".
+    // "Stock", "ETF", "Fund", "Index", "Crypto", "Metal", "Other".
     [[nodiscard]] static QString assetClassLabel(Market::AssetClass assetClass);
 };
 
