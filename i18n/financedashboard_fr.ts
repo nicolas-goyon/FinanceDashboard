@@ -1503,6 +1503,62 @@
             <source>online prices count</source>
             <translation>les cours en ligne comptent</translation>
         </message>
+        <message>
+            <source>Account: %1</source>
+            <translation>Compte : %1</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>Buy</source>
+            <translation>Achat</translation>
+        </message>
+        <message>
+            <source>New operation</source>
+            <translation>Nouvelle opération</translation>
+        </message>
+        <message>
+            <source>Price update</source>
+            <translation>Mise à jour du cours</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vente</translation>
+        </message>
+        <message>
+            <source>Units held today: %1</source>
+            <translation>Parts détenues aujourd&apos;hui : %1</translation>
+        </message>
+        <message>
+            <source>e.g. 12.3456</source>
+            <translation>ex. 12,3456</translation>
+        </message>
+        <message>
+            <source>e.g. 98.50</source>
+            <translation>ex. 98,50</translation>
+        </message>
+        <message>
+            <source>optional</source>
+            <translation>facultatif</translation>
+        </message>
+        <message>
+            <source>＋ Buy</source>
+            <translation>＋ Achat</translation>
+        </message>
+        <message>
+            <source>＋ Operation</source>
+            <translation>＋ Opération</translation>
+        </message>
+        <message>
+            <source>＋ Price</source>
+            <translation>＋ Cours</translation>
+        </message>
+        <message>
+            <source>＋ Sell</source>
+            <translation>＋ Vente</translation>
+        </message>
     </context>
     <context>
         <name>OnlineHistoryController</name>

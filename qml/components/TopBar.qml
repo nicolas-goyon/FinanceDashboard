@@ -82,7 +82,7 @@ Rectangle {
                 }
             }
             HoverHandler { id: searchHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.searchClicked() }
+            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.searchClicked() }
         }
 
         Item { Layout.fillWidth: true; Layout.minimumWidth: 0 }
@@ -96,7 +96,7 @@ Rectangle {
             color: themeHover.hovered ? Theme.surfaceHover : "transparent"
             Icon { anchors.centerIn: parent; name: Theme.dark ? "sun" : "moon"; size: 18; color: Theme.subtext0 }
             HoverHandler { id: themeHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.themeToggled() }
+            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.themeToggled() }
         }
     }
 }

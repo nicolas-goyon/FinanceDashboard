@@ -46,7 +46,7 @@ Flow {
             }
 
             HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.picked(chip.modelData[root.valueRole]) }
+            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.picked(chip.modelData[root.valueRole]) }
         }
     }
 }

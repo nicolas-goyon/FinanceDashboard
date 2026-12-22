@@ -97,6 +97,17 @@ Item {
         onlineHistory.refresh()
         euroHistory.refresh()
     }
+    // A new or changed account (the "＋ … account" buttons): read the data again,
+    // so that the new account shows at once.
+    Connections {
+        target: AccountController
+        function onAccountsChanged() {
+            if (page.visible) {
+                controller.reload()
+                page.fill()
+            }
+        }
+    }
     onVisibleChanged: {
         if (visible) {
             controller.reload()

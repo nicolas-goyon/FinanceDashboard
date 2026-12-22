@@ -84,6 +84,58 @@ FormDialog {
         return -1
     }
 
+    // The names that fit a kind when no account of this kind exists yet (the
+    // default lists, in English and in French).
+    readonly property var defaultTypes: ({
+        current: ["CCP"],
+        savings: ["Livret A", "LDDS", "LEP"],
+        investment: ["PEA", "CTO", "Assurance Vie"]
+    })
+    readonly property var defaultCategories: ({
+        current: ["Day-to-day", "Courant", "Quotidien"],
+        savings: ["Savings", "Épargne"],
+        investment: ["Investments", "Investissements"]
+    })
+
+    // The index in `items` of the name that the accounts of `kind` use most
+    // (`role`: "type" or "category"); else of the first of `defaults` that is
+    // in the list; else -1.
+    function suggestedIndex(items, kind, role, defaults) {
+        var counts = {}
+        var accounts = AccountController.accounts
+        for (var i = 0; i < accounts.length; ++i) {
+            var value = accounts[i][role]
+            if (accounts[i].kind === kind && value && value.length > 0)
+                counts[value] = (counts[value] || 0) + 1
+        }
+        var best = -1
+        var bestCount = 0
+        for (var name in counts) {
+            var index = indexOfName(items, name)
+            if (index >= 0 && counts[name] > bestCount) {
+                best = index
+                bestCount = counts[name]
+            }
+        }
+        if (best >= 0)
+            return best
+        for (var j = 0; j < defaults.length; ++j) {
+            var found = indexOfName(items, defaults[j])
+            if (found >= 0)
+                return found
+        }
+        return -1
+    }
+
+    // A new account: the type and the category that fit the kind (the user
+    // can change them). Called again when the user changes the kind.
+    function suggestFor(kind) {
+        accTypeBox.currentIndex = suggestedIndex(AccountController.accountTypes, kind, "type",
+                                                 defaultTypes[kind] || [])
+        accCategoryBox.currentIndex = suggestedIndex(AccountController.accountCategories, kind, "category",
+                                                     defaultCategories[kind] || [])
+    }
+
     // `name`: a name to start from (optional).
     // `kind`: the kind to show first ("current", "savings", "investment"), for
     // the "New account" buttons of Cash Flow, Savings and Investments.
@@ -94,9 +146,7 @@ FormDialog {
         keptCurrency = ""
         accNameRow.text = name !== undefined ? name : ""
         accKindBox.currentIndex = kind !== undefined ? kindIndex(kind) : 0
-        // -1 when there is no type, after "Reset Database" (#62).
-        accTypeBox.currentIndex = AccountController.accountTypes.length > 0 ? 0 : -1
-        accCategoryBox.currentIndex = -1
+        accountDialog.suggestFor(accountDialog.selectedKind)
         accCurrencyBox.currentIndex = 0
         accNotesRow.text = ""
         inNetWorthBox.checked = true
@@ -132,6 +182,11 @@ FormDialog {
             Layout.fillWidth: true
             model: accountDialog.kindOptions
             textRole: "label"
+            // A new account: the type and the category follow the kind.
+            onActivated: {
+                if (accountDialog.editIndex < 0)
+                    accountDialog.suggestFor(accountDialog.selectedKind)
+            }
         }
     }
     Text {
