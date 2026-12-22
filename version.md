@@ -231,6 +231,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   new account at once.
 - The month picker of Cash Flow is one pill with round arrows, without the square boxes around
   them. A faint arrow cannot move (new PeriodStepper component, tst_periodstepper).
+- The performance of each month (Investments → Monthly Performance) and the change of the net
+  worth of each month (Overview) are waterfall charts: each bar starts at the level of the
+  month before, green up and red down, and the last bar ends at the performance or the change
+  of the period. Before, every bar started at the bottom of the chart, so a loss looked like a
+  gain. On a long period only some month labels show, so they do not overlap. New component
+  WaterfallChart.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

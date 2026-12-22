@@ -3873,8 +3873,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Aucun actif pour ces filtres. Ajoutez les actifs du compte sur la page Investissements.</translation>
         </message>
         <message>
-            <source>Monthly performance %</source>
-            <translation>Performance mensuelle %</translation>
+            <source>Cumulative performance, month by month (%)</source>
+            <translation>Performance cumulée, mois par mois (%)</translation>
         </message>
         <message>
             <source>Performance</source>
@@ -5399,10 +5399,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>ÉCART</translation>
         </message>
         <message>
-            <source>Change</source>
-            <translation>Variation</translation>
-        </message>
-        <message>
             <source>Allocation</source>
             <translation>Répartition</translation>
         </message>
@@ -6852,6 +6848,13 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Yahoo Finance could not be reached. Check the internet connection.</source>
             <translation>Yahoo Finance est injoignable. Vérifiez la connexion à Internet.</translation>
+        </message>
+    </context>
+    <context>
+        <name>WaterfallChart</name>
+        <message>
+            <source>Since the start</source>
+            <translation>Depuis le début</translation>
         </message>
     </context>
 </TS>

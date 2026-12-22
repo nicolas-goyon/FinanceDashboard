@@ -20,8 +20,7 @@ namespace {
 
 constexpr double kPercent = 100.0;
 constexpr double kValueAxisHeadroom = 1.12; // 12% above the highest value
-constexpr double kAxisScale = 1.3;          // the gain and performance axes go 30% past the min and max
-constexpr double kPerfAxisPadding = 0.5;    // and 0.5 point more
+constexpr double kAxisScale = 1.3;          // the gain axis goes 30% past the min and max
 constexpr int kMonthsPerYear = 12;
 
 int toneOf(double value)
@@ -361,8 +360,6 @@ void InvestmentAnalysisController::computeMonthly(const QDate& firstMonth, const
     const QDate thisMonth(today.year(), today.month(), 1);
     const bool longPeriod = firstMonth.addMonths(kMonthsPerYear) <= thisMonth;
     const QLocale locale;
-    double perfMin = 0;
-    double perfMax = 0;
     double chained = 1.0;
     double sum = 0;
     int active = 0;
@@ -382,8 +379,6 @@ void InvestmentAnalysisController::computeMonthly(const QDate& firstMonth, const
         const QString longLabel = locale.toString(month, QStringLiteral("MMMM yyyy"));
         m_monthLabels.append(locale.toString(month, longPeriod ? QStringLiteral("MMM yy") : QStringLiteral("MMM")));
         m_monthlyPerformance.append(pct);
-        perfMax = qMax(perfMax, pct);
-        perfMin = qMin(perfMin, pct);
         periodGain += gain;
         // A month with no money at work has no performance: left out of the
         // figures of the period.
@@ -414,8 +409,6 @@ void InvestmentAnalysisController::computeMonthly(const QDate& firstMonth, const
             {"tone", atWork ? toneOf(pct) : 0},
         });
     }
-    m_perfMax = (perfMax * kAxisScale) + kPerfAxisPadding;
-    m_perfMin = (perfMin * kAxisScale) - kPerfAxisPadding;
 
     const double cumulative = (chained - 1.0) * kPercent;
     m_monthlyKpis = {

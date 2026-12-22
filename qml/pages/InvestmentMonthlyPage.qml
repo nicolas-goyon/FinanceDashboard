@@ -3,31 +3,20 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtGraphs
 import FinanceDashboard
 
 // ── Investments → Monthly Performance ───────────────────────────────────────
 // The performance of each month in %: the change of the value that is not
 // new money, against the money at work (InvestmentCalc::performancePercent),
 // for an account, a category of assets and a period
-// (InvestmentAnalysisController). One bar a month, green or red by its sign.
-// Read only.
+// (InvestmentAnalysisController). One floating bar a month (WaterfallChart): it
+// starts at the performance reached the month before. Read only.
 Item {
     id: page
 
     signal closeRequested()
 
-    InvestmentAnalysisController {
-        id: analysis
-        onChanged: page.fill()
-    }
-
-    function fill() {
-        perfAxis.categories = analysis.monthLabels
-        perfSet.values = analysis.monthlyPerformance
-    }
-
-    Component.onCompleted: page.fill()
+    InvestmentAnalysisController { id: analysis }
 
     ScrollView {
         anchors.fill: parent
@@ -83,31 +72,16 @@ Item {
                 visible: analysis.hasAssets
                 Layout.fillWidth: true
                 implicitHeight: 340
-                title: qsTr("Monthly performance %")
+                title: qsTr("Cumulative performance, month by month (%)")
 
-                GraphsView {
+                WaterfallChart {
                     anchors.fill: parent
-                    theme: ChartTheme {}
-
-                    axisY: ValueAxis {
-                        subGridVisible: false
-                        lineVisible: false
-                        min: analysis.perfMin
-                        max: analysis.perfMax
-                        labelFormat: "%.1f %%"
-                    }
-
-                    BarSeries {
-                        barDelegate: Component { HoverBar { suffix: " %"; decimals: 1; colorBySign: true } }
-
-                        // Filled by page.fill().
-                        axisX: BarCategoryAxis { id: perfAxis; gridVisible: false; subGridVisible: false }
-                        BarSet {
-                            id: perfSet
-                            label: qsTr("Performance")
-                            color: Theme.green
-                        }
-                    }
+                    labels: analysis.monthLabels
+                    values: analysis.monthlyPerformance
+                    compounded: true
+                    suffix: " %"
+                    decimals: 1
+                    axisLabelFormat: "%.0f %%"
                 }
             }
 

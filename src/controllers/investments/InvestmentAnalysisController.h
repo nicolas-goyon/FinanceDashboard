@@ -67,8 +67,6 @@ class InvestmentAnalysisController : public QObject
     Q_PROPERTY(QStringList monthLabels READ monthLabels NOTIFY changed)
     // The performance of each month, in %, oldest first (one bar a month).
     Q_PROPERTY(QVariantList monthlyPerformance READ monthlyPerformance NOTIFY changed)
-    Q_PROPERTY(double perfMin READ perfMin NOTIFY changed)
-    Q_PROPERTY(double perfMax READ perfMax NOTIFY changed)
     // Newest first: [{ monthText, startText, flowText, endText, gainText,
     //   perfText, tone }]
     Q_PROPERTY(QVariantList monthlyRows READ monthlyRows NOTIFY changed)
@@ -107,8 +105,6 @@ public:
 
     [[nodiscard]] QStringList monthLabels() const { return m_monthLabels; }
     [[nodiscard]] QVariantList monthlyPerformance() const { return m_monthlyPerformance; }
-    [[nodiscard]] double perfMin() const { return m_perfMin; }
-    [[nodiscard]] double perfMax() const { return m_perfMax; }
     [[nodiscard]] QVariantList monthlyRows() const { return m_monthlyRows; }
     [[nodiscard]] QVariantList monthlyKpis() const { return m_monthlyKpis; }
 
@@ -157,7 +153,6 @@ private:
     QVariantList m_allocationSlices, m_allocationRows, m_allocationKpis;
     QStringList m_monthLabels;
     QVariantList m_monthlyPerformance, m_monthlyRows, m_monthlyKpis;
-    double m_perfMin = -1, m_perfMax = 1;
 };
 
 #endif // FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_INVESTMENTANALYSISCONTROLLER_H

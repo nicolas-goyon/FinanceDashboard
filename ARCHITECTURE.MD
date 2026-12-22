@@ -32,7 +32,7 @@ qml/Main.qml          The window (top bar, tabs, page, dock), the sections and t
                       navigation (currentViewId). The section Accounts holds the accounts and the
                       lists that classify them. The section Settings holds the app settings.
 qml/pages/            One file for each page. Display only.
-qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, PillButton, FormDialog, HoverPoint, …).
+qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, WaterfallChart, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`), dark and light. See
                       § Theme rule.
 qml/components/Dock.qml  The navigation (Orbite, v0.3.3): a floating bar at the bottom, one entry
@@ -875,10 +875,13 @@ The charts are light: the data is what you see first.
 - `HoverBar` draws rounded bars (radius 4 px, at most half the width of the bar).
   `HoverPoint` shows its dot only under the cursor. Set `markerVisible: true` where a series can
   have one point (Qt Graphs draws no line for one point).
-- Monthly gains and losses are one `BarSet` of signed values with `HoverBar { colorBySign: true
-  }`: green above zero, red below. Two sets (gains, losses) put two bars side by side each month,
-  one of them empty. `BarSeries.BarsType.Stacked` does not work for this: Qt Graphs 6.10 stacks
-  the negative values on top of the positive ones.
+- Changes in a row (the performance or the change of the net worth of each month) are a
+  `WaterfallChart` (`qml/components/WaterfallChart.qml`): give it `labels` and `values`. Each
+  bar floats: it starts at the level that the bar before it reached. It is green up and red
+  down. With `compounded: true` the values are percentages that apply one after the other, so
+  the last level is the performance of the period (the KPI of the page). It computes its axis,
+  shows only the month labels that have room, and writes the value next to each bar when the
+  bars are wide enough.
 - A pie is a `DonutChart` (`qml/components/DonutChart.qml`): give it the slices with
   `setSlices([{ label, value, color }])` (without `color`, a colour of its palette). It shows a
   thin ring with a gap of the card colour between the slices, the total in the centre, and a
@@ -895,12 +898,21 @@ reason.
 | Series | Feedback |
 |---|---|
 | `LineSeries` | Hover tooltip through `pointDelegate` (`qml/components/HoverPoint.qml`). |
-| `BarSeries` | Hover tooltip through `barDelegate` (`qml/components/HoverBar.qml`). |
+| `BarSeries` | Hover tooltip through `barDelegate` (`qml/components/HoverBar.qml`, or the bar of `WaterfallChart.qml`). |
 | `AreaSeries` | It has no `pointDelegate`. Put a `LineSeries` on each layer border, with a `pointDelegate`. `HoverPoint.overrideValues` shows the value of the layer. |
 | `PieSeries` | Click (`clicked(slice)`). Qt Graphs has no hover signal for pies. `DonutChart` shows the clicked slice in the centre of the ring. |
 
 ### Known Qt Graphs behaviour
 
+- A `BarCategoryAxis` drops a category that it already has. The bars then go out of line with
+  their labels. Give it unique categories, and hide or change a label in its `labelDelegate`
+  (`WaterfallChart` gives the index of each bar).
+- Qt Graphs 6.10 draws each bar of a `BarSeries` from the bottom of the plot area, not from 0.
+  With values below 0 on the axis, a plain bar chart is wrong: a loss is a bar that goes up.
+  `WaterfallChart` uses it: the value of a bar is the top of its floating part, and the
+  delegate draws only that part. `tst_waterfallchart.qml` checks it, so run it when the version
+  of Qt changes. `BarSeries.BarsType.Stacked` does not help: it stacks the negative values on
+  top of the positive ones. `CustomSeries`, made for such charts, needs Qt 6.11.
 - In Qt Graphs 6.10, an `AreaSeries` whose upper series has points at exactly 0 fills the wrong
   shape: large triangles (seen after a line is sold out). A lower series or a negative axis
   minimum does not help. Append each value of an area through `ChartFill.areaValue()`
