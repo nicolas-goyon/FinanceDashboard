@@ -156,11 +156,11 @@ Market::PriceUnit YahooFinanceProvider::priceUnit(const QString& symbol) const
 QString YahooFinanceProvider::metalName(YahooFinance::Metal metal)
 {
     switch (metal) {
-    case YahooFinance::Metal::Gold: return tr("Gold");
+    case YahooFinance::Metal::Gold: return tr("Gold (XAU)");
     case YahooFinance::Metal::GoldFuture: return tr("Gold (futures contract)");
-    case YahooFinance::Metal::Silver: return tr("Silver (futures contract)");
-    case YahooFinance::Metal::Platinum: return tr("Platinum (futures contract)");
-    case YahooFinance::Metal::Palladium: return tr("Palladium (futures contract)");
+    case YahooFinance::Metal::Silver: return tr("Silver (XAG, futures contract)");
+    case YahooFinance::Metal::Platinum: return tr("Platinum (XPT, futures contract)");
+    case YahooFinance::Metal::Palladium: return tr("Palladium (XPD, futures contract)");
     }
     return {};
 }
@@ -273,7 +273,8 @@ void YahooFinanceProvider::addNamesThenEmit(int requestId, const QVector<Market:
             if (error.isEmpty() && YahooFinance::parseSearch(body, named, ignored)) {
                 YahooFinance::takeNames(all, named);
             }
-            emit quotesReady(requestId, all, static_cast<int>(all.size()), QString());
+            // The lookup gives no currency.
+            addPricesThenEmit(requestId, all, static_cast<int>(all.size()), true);
         });
 }
 

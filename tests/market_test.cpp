@@ -205,7 +205,8 @@ private slots:
         quotes[0].symbol = gold;
         quotes[1].symbol = QStringLiteral("PAXG-USD");
         QString error;
-        QVERIFY(YahooFinance::parseSpark(R"({"PAXG-USD":{"close":[3110.34768]}})", quotes, error));
+        QVERIFY(YahooFinance::parseSpark(R"({"spark":{"result":[{"symbol":"PAXG-USD","response":[{"meta":{"currency":"USD"},
+            "indicators":{"quote":[{"close":[3110.34768]}]}}]}]}})", quotes, error));
         QCOMPARE(quotes.at(0).price, 100.0);
         QCOMPARE(quotes.at(1).price, 3110.34768);
 
@@ -289,6 +290,7 @@ private slots:
         QVERIFY(YahooFinance::parseSpark(readData("spark_two.json"), quotes, error));
         QCOMPARE(quotes.at(0).price, 8012.95);
         QCOMPARE(quotes.at(0).changePercent, -1.367);
+        QCOMPARE(quotes.at(0).currency, QStringLiteral("EUR"));
         // No change of the day in the answer: from the last two closes.
         QCOMPARE(quotes.at(1).price, 693.0);
         QVERIFY(std::abs(quotes.at(1).changePercent - (-1.0)) < 1e-9);

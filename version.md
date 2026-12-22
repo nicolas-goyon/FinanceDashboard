@@ -88,22 +88,23 @@ builds, source archives). Then CI opens a pull request that merges the release b
   YahooFinanceProvider, MarketStats, Watchlist) and market_test.
 - Link an asset of an investment account to an online asset (Investments page → **Link**):
   search it by name, code or ISIN on Yahoo Finance, choose the kind of asset (ETF, stock, fund,
-  crypto or metal, up to 25 results), pick a result, check its last price and its currency,
-  then link. Gold, silver, platinum and palladium have a price for one gram, converted from the
-  ounce of Yahoo Finance. The code of the linked asset shows under the name of yours. The same
-  window changes or removes the link and opens the page of the asset on Yahoo Finance. The
-  value of a linked asset then follows its online price of each day since the first buy, in the
-  charts, the table, the analysis pages and the net worth: a price in another currency is
-  converted with the exchange rate of its day. The prices that you entered stay stored, and
-  count again when you remove the link. The app reads the prices each time the Investments page
-  opens and keeps them, so they also show offline. When a buy or a sell is far from the online
-  price of its day (a wrong link, a wrong date, a split), the page shows a warning and your own
-  prices count; "Update the values" then has the button "Fill in the online prices" for one
-  date. The chart of the value has one point a week instead of one a month. Yahoo gets only the
-  text of the search, the codes, the currencies and the dates (schema step 14, columns
-  market_symbol, market_name and market_currency of investment_assets; schema step 15, table
-  asset_online_prices; AssetLinkController, AssetLinkDialog, OnlineHistoryController,
-  CurrencyConversion, asset_link_test).
+  crypto or metal, up to 25 results), pick a result, check its last price (in the currency of
+  the account, with the original price under the name), then link. Gold, silver, platinum and
+  palladium have a price for one gram, converted from the ounce of Yahoo Finance. The code of
+  the linked asset shows under the name of yours. The same window changes or removes the link
+  and opens the page of the asset on Yahoo Finance. The value of a linked asset then follows
+  its online price of each day since the first buy, in the charts, the table, the analysis
+  pages and the net worth: a price in another currency is converted with the exchange rate of
+  its day. The prices that you entered stay stored, and count again when you remove the link.
+  The app reads the prices each time the Investments page opens and keeps them, so they also
+  show offline. When a buy or a sell is far from the online price of its day (a wrong link, a
+  wrong date, a split), the page shows a warning and your own prices count; "Update the values"
+  then has the button "Fill in the online prices" for one date. The chart of the value has one
+  point a week instead of one a month. Yahoo gets only the text of the search, the codes, the
+  currencies and the dates (schema step 14, columns market_symbol, market_name and
+  market_currency of investment_assets; schema step 15, table asset_online_prices;
+  AssetLinkController, AssetLinkDialog, OnlineHistoryController, CurrencyConversion,
+  asset_link_test).
 - The Investments page shows the euro rate in dollars, with its date and a link to its page on
   Yahoo Finance. The app reads it each time the page opens (EuroRateController).
 - The Overview tab of Investments, the first page of the section (Orbite redesign): the KPIs of
@@ -173,7 +174,13 @@ builds, source archives). Then CI opens a pull request that merges the release b
   account shows its balance, its income, expenses and internal transfers of the month, its
   spending by category and its operations. The operations have filters (month, income,
   expenses, no category) and a search by name or amount, and "All operations" shows every
-  account at once, savings too
+  account at once, savings too.
+- The forms of a buy, a sell, a price and a new line (Investments): a button next to the unit
+  price and the fees sets them in dollars (in euros for an account in dollars). The app reads
+  the exchange rate of the date of the operation, shows it under the fields, and saves the
+  amounts in the currency of the account. With no rate (no connection), the form does not save.
+  The total of the operation (units × price + fees, or − fees for a sell) shows next to the
+  title as you type (TradeAmountFields, TradeAmountController, FormDialog.headerText).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
@@ -239,7 +246,7 @@ builds, source archives). Then CI opens a pull request that merges the release b
   them. A faint arrow cannot move (new PeriodStepper component, tst_periodstepper).
 - The "Transactions" section leaves the dock: its pages are tabs of Cash Flow, with the
   categories (before in Accounts). With no operation yet, Cash Flow shows an "Import a
-  statement" button in place of a text that sends to another section
+  statement" button in place of a text that sends to another section.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
