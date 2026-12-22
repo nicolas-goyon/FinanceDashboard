@@ -1771,6 +1771,8 @@ void DbWriteTest::pricesAreUpdatedOnTheUpdateTab()
     QCOMPARE(prices.storedValueText(), Fmt::money(1284.0, Fmt::Currency::EUR));
     QCOMPARE(prices.history().size(), qsizetype(2));
     QCOMPARE(prices.history().first().toMap().value(QStringLiteral("ageText")).toString(), PriceUpdateController::tr("today"));
+}
+
 void DbWriteTest::savingsOperationsMoveTheBalance()
 {
     // The page of a savings account: an operation added, changed or removed
