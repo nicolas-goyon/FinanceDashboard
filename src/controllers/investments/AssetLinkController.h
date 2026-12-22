@@ -44,12 +44,17 @@ class AssetLinkController : public QObject
     Q_PROPERTY(bool searching READ searching NOTIFY changed)
     // The last search has its answer (an empty `results` is then "no asset").
     Q_PROPERTY(bool searched READ searched NOTIFY changed)
-    // [{ symbol, name, kindLabel, exchange, unitText, priceText }]. `unitText`:
-    // the weight of metal that the price is for ("for 1 gram"), else empty.
+    // [{ symbol, name, kindLabel, exchange, unitText, priceText,
+    // sourcePriceText }]. `unitText`: the weight of metal that the price is for
+    // ("for 1 gram"), else empty. `priceText`: in the currency given to
+    // search(), and `sourcePriceText` is then the price of the source in its
+    // own currency. With the same currency, or before the exchange rate
+    // arrives, `priceText` is the price of the source and `sourcePriceText` is
+    // empty.
     Q_PROPERTY(QVariantList results READ results NOTIFY changed)
     // The result that the user chose: { symbol, name, exchange, currency,
-    // priceText }, empty before choose(). `currency` and `priceText` are empty
-    // until the source answers.
+    // priceText, sourcePriceText }, empty before choose(). `currency` and the
+    // prices are empty until the source answers.
     Q_PROPERTY(QVariantMap chosen READ chosen NOTIFY changed)
     // The chosen asset has its currency: link() can save it.
     Q_PROPERTY(bool ready READ ready NOTIFY changed)
@@ -77,8 +82,9 @@ public:
     // Forgets the search, the choice and the prices asked; a late answer is
     // ignored.
     Q_INVOKABLE void reset();
-    // `kind`: the value of a row of `kinds`.
-    Q_INVOKABLE void search(const QString& text, const QString& kind);
+    // `kind`: the value of a row of `kinds`. `currency`: the one to show the
+    // prices in (the currency of the account), empty for the one of the source.
+    Q_INVOKABLE void search(const QString& text, const QString& kind, const QString& currency = QString());
     Q_INVOKABLE void choose(int resultIndex);
     // `assetId`: the database id of the asset (the `id` of a row of
     // InvestmentsController.assets).
@@ -105,6 +111,11 @@ private:
     // The rates that the prices need, then pricesReady().
     void requestRates();
     void finishPrices();
+    // Asks for the rates of today that convert the prices of the search.
+    void requestSearchRates(const QStringList& currencies);
+    // Writes `results` and the prices of `chosen` with the rates known.
+    void showSearchPrices();
+    void setPrice(QVariantMap& row, double price, const QString& currency) const;
     void onHistory(int requestId, const Market::History& history, const QString& error);
 
     int m_searchId = 0;
@@ -114,6 +125,13 @@ private:
     QVariantList m_results;
     QVariantMap m_chosen;
     QString m_error;
+
+    // The prices of the search, in the currency of the source, and the rates.
+    QVector<Market::Quote> m_quotes;
+    double m_chosenPrice = Market::kNoValue;
+    QString m_searchCurrency;
+    QHash<int, QString> m_searchRateRequests; // request id → currency
+    QHash<QString, double> m_searchPerEuro;
 
     // fetchPrices(): the requests that run (request id → code, or currency),
     // and their answers.

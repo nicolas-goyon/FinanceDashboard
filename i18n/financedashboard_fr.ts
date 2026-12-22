@@ -1285,6 +1285,22 @@
             <translation>Montant</translation>
         </message>
         <message>
+            <source>How much this line counts in your investments.</source>
+            <translation>Ce que pèse cette ligne dans vos investissements.</translation>
+        </message>
+        <message>
+            <source>value of the line ÷ value of the account, of the category or of the portfolio (your investment accounts in the same currency).</source>
+            <translation>valeur de la ligne ÷ valeur du compte, de la catégorie ou du portefeuille (vos comptes d'investissement dans la même devise).</translation>
+        </message>
+        <message>
+            <source>How much the price of a unit changed over each span, without your buys and sells.</source>
+            <translation>De combien le prix d'une part a changé sur chaque durée, sans tenir compte de vos achats et ventes.</translation>
+        </message>
+        <message>
+            <source>(price today − price at the start of the span) ÷ price at the start.</source>
+            <translation>(prix aujourd'hui − prix au début de la durée) ÷ prix au début.</translation>
+        </message>
+        <message>
             <source>Buy</source>
             <translation>Achat</translation>
         </message>
@@ -1311,10 +1327,6 @@
         <message>
             <source>Edit the line</source>
             <translation>Modifier la ligne</translation>
-        </message>
-        <message>
-            <source>Fees</source>
-            <translation>Frais</translation>
         </message>
         <message>
             <source>Import a history of operations</source>
@@ -1441,30 +1453,6 @@
             <translation>à la main</translation>
         </message>
         <message>
-            <source>How much this line counts in your investments.</source>
-            <translation>Ce que pèse cette ligne dans vos investissements.</translation>
-        </message>
-        <message>
-            <source>value of the line ÷ value of the account, of the category or of the portfolio (your investment accounts in the same currency).</source>
-            <translation>valeur de la ligne ÷ valeur du compte, de la catégorie ou du portefeuille (vos comptes d'investissement dans la même devise).</translation>
-        </message>
-        <message>
-            <source>How much the price of a unit changed over each span, without your buys and sells.</source>
-            <translation>De combien le prix d'une part a changé sur chaque durée, sans tenir compte de vos achats et ventes.</translation>
-        </message>
-        <message>
-            <source>(price today − price at the start of the span) ÷ price at the start.</source>
-            <translation>(prix aujourd'hui − prix au début de la durée) ÷ prix au début.</translation>
-        </message>
-        <message>
-            <source>e.g. 12.3456</source>
-            <translation>ex. 12,3456</translation>
-        </message>
-        <message>
-            <source>e.g. 98.50</source>
-            <translation>ex. 98,50</translation>
-        </message>
-        <message>
             <source>in %1</source>
             <translation>dans %1</translation>
         </message>
@@ -1487,10 +1475,6 @@
         <message>
             <source>online</source>
             <translation>en ligne</translation>
-        </message>
-        <message>
-            <source>optional</source>
-            <translation>facultatif</translation>
         </message>
         <message>
             <source>sell</source>
@@ -1523,6 +1507,10 @@
         <message>
             <source>Price of a unit and cost of a unit held (%1)</source>
             <translation>Cours de la part et prix de revient (%1)</translation>
+        </message>
+        <message>
+            <source>Total: %1</source>
+            <translation>Total : %1</translation>
         </message>
     </context>
     <context>
@@ -1644,18 +1632,6 @@
             <translation>Parts détenues aujourd&apos;hui : %1</translation>
         </message>
         <message>
-            <source>e.g. 12.3456</source>
-            <translation>ex. 12,3456</translation>
-        </message>
-        <message>
-            <source>e.g. 98.50</source>
-            <translation>ex. 98,50</translation>
-        </message>
-        <message>
-            <source>optional</source>
-            <translation>facultatif</translation>
-        </message>
-        <message>
             <source>＋ Buy</source>
             <translation>＋ Achat</translation>
         </message>
@@ -1674,6 +1650,10 @@
         <message>
             <source>No operation yet: add a line on the My positions tab, or import the history.</source>
             <translation>Aucune opération : ajoutez une ligne dans l&apos;onglet Mes positions, ou importez l&apos;historique.</translation>
+        </message>
+        <message>
+            <source>Total: %1</source>
+            <translation>Total : %1</translation>
         </message>
     </context>
     <context>
@@ -4727,8 +4707,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Actif</translation>
         </message>
         <message>
-            <source>Units</source>
-            <translation>Parts</translation>
+            <source>Add</source>
+            <translation>Ajouter</translation>
         </message>
         <message>
             <source>What a unit cost you on average. You gain when the price is above it.</source>
@@ -4755,10 +4735,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>valeur − prix de revient des parts détenues, frais d'achat compris. En % : gain ÷ ce prix de revient.</translation>
         </message>
         <message>
-            <source>Add</source>
-            <translation>Ajouter</translation>
-        </message>
-        <message>
             <source>A share, an ETF or a fund of this account, and the units that you bought. For an asset that you already have, enter the units held and their average cost.</source>
             <translation>Une action, un ETF ou un fonds de ce compte, et les parts que vous avez achetées. Pour un actif que vous avez déjà, saisissez les parts détenues et leur prix de revient unitaire (PRU).</translation>
         </message>
@@ -4769,30 +4745,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>e.g. ETF MSCI World</source>
             <translation>ex. ETF MSCI World</translation>
-        </message>
-        <message>
-            <source>Date</source>
-            <translation>Date</translation>
-        </message>
-        <message>
-            <source>e.g. 12.3456</source>
-            <translation>ex. 12,3456</translation>
-        </message>
-        <message>
-            <source>Unit price</source>
-            <translation>Prix unitaire</translation>
-        </message>
-        <message>
-            <source>e.g. 98.50</source>
-            <translation>ex. 98,50</translation>
-        </message>
-        <message>
-            <source>Fees</source>
-            <translation>Frais</translation>
-        </message>
-        <message>
-            <source>optional</source>
-            <translation>facultatif</translation>
         </message>
         <message>
             <source>Save</source>
@@ -4953,6 +4905,10 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>＋ Line</source>
             <translation>＋ Ligne</translation>
+        </message>
+        <message>
+            <source>Total: %1</source>
+            <translation>Total : %1</translation>
         </message>
     </context>
     <context>
@@ -7163,6 +7119,64 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
+        <name>TradeAmountController</name>
+        <message>
+            <source>%1 (%2)</source>
+            <translation>%1 (%2)</translation>
+        </message>
+        <message>
+            <source>1 %1 = %2 %3 · rate of %4</source>
+            <translation>1 %1 = %2 %3 · taux du %4</translation>
+        </message>
+        <message>
+            <source>No exchange rate for this date (no connection?). Type the amounts in %1, or try again later.</source>
+            <translation>Pas de taux de change pour cette date (pas de connexion ?). Saisissez les montants en %1, ou réessayez plus tard.</translation>
+        </message>
+        <message>
+            <source>Reading the rate of %1…</source>
+            <translation>Lecture du taux du %1…</translation>
+        </message>
+    </context>
+    <context>
+        <name>TradeAmountFields</name>
+        <message>
+            <source>Amounts in %1. Click for %2.</source>
+            <translation>Montants en %1. Cliquez pour passer en %2.</translation>
+        </message>
+        <message>
+            <source>Currency: %1</source>
+            <translation>Devise : %1</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Fees</source>
+            <translation>Frais</translation>
+        </message>
+        <message>
+            <source>Unit price</source>
+            <translation>Prix unitaire</translation>
+        </message>
+        <message>
+            <source>Units</source>
+            <translation>Parts</translation>
+        </message>
+        <message>
+            <source>e.g. 12.3456</source>
+            <translation>ex. 12,3456</translation>
+        </message>
+        <message>
+            <source>e.g. 98.50</source>
+            <translation>ex. 98,50</translation>
+        </message>
+        <message>
+            <source>optional</source>
+            <translation>facultatif</translation>
+        </message>
+    </context>
+    <context>
         <name>TransfersController</name>
         <message>
             <source>⚠  Could not save the transfer</source>
@@ -7481,24 +7495,24 @@ Les données de test d'avant la copie se trouvent dans :
     <context>
         <name>YahooFinanceProvider</name>
         <message>
-            <source>Gold</source>
-            <translation>Or</translation>
+            <source>Gold (XAU)</source>
+            <translation>Or (XAU)</translation>
         </message>
         <message>
             <source>Gold (futures contract)</source>
             <translation>Or (contrat à terme)</translation>
         </message>
         <message>
-            <source>Silver (futures contract)</source>
-            <translation>Argent (contrat à terme)</translation>
+            <source>Silver (XAG, futures contract)</source>
+            <translation>Argent (XAG, contrat à terme)</translation>
         </message>
         <message>
-            <source>Platinum (futures contract)</source>
-            <translation>Platine (contrat à terme)</translation>
+            <source>Platinum (XPT, futures contract)</source>
+            <translation>Platine (XPT, contrat à terme)</translation>
         </message>
         <message>
-            <source>Palladium (futures contract)</source>
-            <translation>Palladium (contrat à terme)</translation>
+            <source>Palladium (XPD, futures contract)</source>
+            <translation>Palladium (XPD, contrat à terme)</translation>
         </message>
         <message>
             <source>This list does not exist.</source>

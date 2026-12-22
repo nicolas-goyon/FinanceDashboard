@@ -492,6 +492,14 @@ when it closes.
   again (`OnlineHistoryController::refresh()`), because a new date can need earlier prices.
   "＋ Operation" adds a buy, a sell or a price. Its form starts with the asset and the kind of
   the filters (`addTrade()` or `setPrices()` with one price).
+- The forms of a buy, a sell, a price and a new line share `TradeAmountFields.qml` (date, units,
+  price, fees). A button next to the price and the fees sets their currency: the currency of the
+  account or one other (the dollar, or the euro for an account in dollars).
+  `TradeAmountController` then reads the rate of the date of the operation
+  (`requestDayPrice()` of the rate symbol) and converts the amounts. `price()` and `fees()` give
+  them in the currency of the account, so the database does not change. With no rate,
+  `canSave` is false and the dialog does not save. `totalText` goes to `FormDialog.headerText`,
+  at the right of the title.
 - "Import the history" (Investments → History, `AssetHistoryImportDialog`) adds many operations in one
   step from a CSV file (maintainer choice: a file in a simple format, no paste field). `AssetHistoryImport`
   (`src/import/`, Qt Core only) reads the text. Each line has a date, an asset, an operation
@@ -609,6 +617,9 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
 - Yahoo has no price of gold itself. The app uses PAX Gold, a token for one ounce of gold, and
   also gives the futures. Silver, platinum and palladium have only the futures, whose price can
   be a little above the price of the metal.
+- The results of the link dialog show the price in the currency of the account, with the rate of
+  today. The price of the source is beside the unit, in its own currency. With no rate, the
+  dialog shows only the price of the source. The currency of each result comes from spark.
 - A price for one gram or one ounce shows its unit in the link dialog and in "Update the values".
 - A search of one kind (`requestSearchOf()`, the link dialog) uses the lookup of Yahoo. It gives
   25 rows of this kind with their prices, but it cuts the names. A normal search of the same text
