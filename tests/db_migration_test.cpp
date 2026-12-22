@@ -36,6 +36,7 @@
 //   - step 11 adds the tables of the investment assets, and keeps the data.
 //   - step 13 adds asset_categories and investment_assets.category.
 //   - step 14 adds the online link of the investment assets, and keeps them.
+//   - step 15 adds the table of the online prices, and keeps the links.
 //   - step 12 gives each account its kind (accounts.kind), from its old names
 //     or its assets.
 
@@ -149,6 +150,7 @@ private slots:
     void version11AccountsGetTheirKind();
     void version12AssetCategoriesAreAdded();
     void version13AssetsHaveNoOnlineLink();
+    void version14OnlinePricesAreAdded();
 
 private:
     // Runs SQL on `path` through its own connection, then closes it.
@@ -1016,6 +1018,34 @@ void DbMigrationTest::version12AssetCategoriesAreAdded()
     QVERIFY(db.addAssetCategory(QStringLiteral("ETF")) > 0);
     QVERIFY(db.setInvestmentAssetCategory(assets.first().id, QStringLiteral("ETF")));
     QCOMPARE(db.loadInvestmentAssets(1).first().category, QStringLiteral("ETF"));
+}
+
+void DbMigrationTest::version14OnlinePricesAreAdded()
+{
+    // A file of schema version 14: no table asset_online_prices.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v14.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    db.close();
+    execOn(path, {
+        QStringLiteral("DROP TABLE asset_online_prices;"),
+        QStringLiteral("INSERT INTO accounts (id, name, type, category, currency, notes, kind)"
+                       " VALUES (1, 'PEA', 'PEA', '', 'EUR', '', 'investment');"),
+        QStringLiteral("INSERT INTO investment_assets (account_id, name, category, market_symbol, market_name, market_currency)"
+                       " VALUES (1, 'ETF World', 'ETF', 'CW8.PA', 'Amundi', 'EUR');"),
+        QStringLiteral("PRAGMA user_version = 14;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    const Data::InvestmentAsset asset = db.loadInvestmentAssets(1).first();
+    QCOMPARE(asset.market.symbol, QStringLiteral("CW8.PA"));
+    QVERIFY(asset.onlinePrices.isEmpty());
+    // The new table works at once.
+    const QVector<Data::DatedPrice> prices = {{QDate(2026, 5, 4), 600.5}, {QDate(2026, 5, 5), 601.0}};
+    QVERIFY2(db.setAssetOnlinePrices(asset.id, QStringLiteral("CW8.PA"), prices), qPrintable(db.lastError()));
+    QCOMPARE(db.loadInvestmentAssets(1).first().onlinePrices, prices);
 }
 
 void DbMigrationTest::version13AssetsHaveNoOnlineLink()

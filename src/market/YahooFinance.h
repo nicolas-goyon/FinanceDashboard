@@ -131,6 +131,8 @@ void putFirst(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& foun
 // for parseDayPrice().
 inline constexpr int kDayPriceSpan = 10;
 [[nodiscard]] QUrl dayChartUrl(const QString& symbol, const QDate& date);
+// The same for every day from `from` to `to`.
+[[nodiscard]] QUrl daysChartUrl(const QString& symbol, const QDate& from, const QDate& to);
 // "EURUSD=X": the units of a currency for 1 EUR.
 [[nodiscard]] QString rateSymbol(const QString& currency);
 
@@ -165,6 +167,8 @@ void takeNames(QVector<Market::Quote>& quotes, const QVector<Market::Quote>& nam
 // (meta.gmtoffset). The price of the moment (meta.regularMarketPrice) counts for
 // its own day. False when the answer has no such price.
 [[nodiscard]] bool parseDayPrice(const QByteArray& json, const QDate& date, Market::DayPrice& price, QString& error);
+// The daily prices up to `to`, for the unit of the code of Yahoo.
+[[nodiscard]] bool parseDayPrices(const QByteArray& json, const QDate& to, Market::DayPrices& prices, QString& error);
 
 } // namespace YahooFinance
 

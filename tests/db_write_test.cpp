@@ -1082,11 +1082,22 @@ void DbWriteTest::investmentAssetsAreSavedAndChecked()
     QCOMPARE(assets.first().operations.first().unitPrice, 102.0);
     QVERIFY(!db.setAssetPrices(QDate(2026, 3, 2), {{etf + 100, 1.0}})); // no such asset
 
+    // The online prices: replaced as a whole, for the code of the link only.
+    const QString code = QStringLiteral("CW8.PA");
+    QVERIFY(!db.setAssetOnlinePrices(etf, code, {{QDate(2026, 3, 1), 1.0}})); // no link
+    QVERIFY(db.setInvestmentAssetMarketLink(etf, {code, QStringLiteral("Amundi"), QStringLiteral("EUR")}));
+    QVERIFY(db.setAssetOnlinePrices(etf, code, {{QDate(2026, 3, 1), 1.0}, {QDate(2026, 3, 2), 2.0}}));
+    const QVector<Data::DatedPrice> online = {{QDate(2026, 3, 2), 3.0}};
+    QVERIFY2(db.setAssetOnlinePrices(etf, code, online), qPrintable(db.lastError()));
+    QVERIFY(!db.setAssetOnlinePrices(etf, code, {{QDate(2026, 3, 3), -1.0}}));
+    QCOMPARE(db.loadInvestmentAssets(pea).first().onlinePrices, online);
+
     // The account takes its assets with it.
     QVERIFY2(db.removeAccount(pea), qPrintable(db.lastError()));
     QSqlQuery query(db.sqlDatabase());
     QVERIFY(query.exec(QStringLiteral("SELECT (SELECT COUNT(*) FROM investment_assets)"
-                                      " + (SELECT COUNT(*) FROM asset_operations);")));
+                                      " + (SELECT COUNT(*) FROM asset_operations)"
+                                      " + (SELECT COUNT(*) FROM asset_online_prices);")));
     QVERIFY(query.next());
     QCOMPARE(query.value(0).toInt(), 0);
 }

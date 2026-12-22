@@ -3,11 +3,14 @@
 // The test defines Market::provider(): a source that answers when the test
 // says so. It checks the search (the indices are left out), the currency read
 // before a link, a late answer that is ignored, the link and its removal in
-// the database, the rows of the Investments page, and the online prices.
+// the database, the rows of the Investments page, the online prices,
+// and the history of the value of a linked asset.
 
 #include "AssetLinkController.h"
 #include "EuroRateController.h"
+#include "OnlineHistoryController.h"
 #include "InvestmentsController.h"
+#include "calc/InvestmentCalc.h"
 #include "db/Database.h"
 #include "market/CurrencyConversion.h"
 #include "market/MarketDataProvider.h"
@@ -50,6 +53,11 @@ public:
         days.append({++lastId, symbol, date});
         return lastId;
     }
+    int requestDayPrices(const QString& symbol, const QDate& from, const QDate&) override
+    {
+        ranges.append({++lastId, symbol, from});
+        return lastId;
+    }
     [[nodiscard]] QString rateSymbol(const QString& currency) const override { return QStringLiteral("rate:") + currency; }
     [[nodiscard]] QUrl assetPageUrl(const QString&) const override { return {}; }
     [[nodiscard]] QUrl historyPageUrl(const QString&) const override { return {}; }
@@ -70,12 +78,26 @@ public:
         return false;
     }
 
+    bool answerRange(const QString& symbol, const QVector<Data::DatedPrice>& prices, const QString& currency,
+                     const QString& error = {})
+    {
+        for (qsizetype i = 0; i < ranges.size(); ++i) {
+            if (ranges.at(i).symbol == symbol) {
+                const Day range = ranges.takeAt(i);
+                emit dayPricesReady(range.id, Market::DayPrices{symbol, currency, prices}, error);
+                return true;
+            }
+        }
+        return false;
+    }
+
     struct Day {
         int id = 0;
         QString symbol;
         QDate date;
     };
     QVector<Day> days;
+    QVector<Day> ranges; // requestDayPrices(): `date` is the first day
     int lastId = 0;
     QStringList searches;
     QStringList histories;
@@ -131,6 +153,8 @@ private slots:
     void onlinePricesAreConverted();
     void currenciesAreConverted();
     void euroRateIsShown();
+    void valueFollowsTheOnlineHistory();
+    void farPriceStopsTheOnlineHistory();
 
 private:
     QTemporaryDir m_dir;
@@ -396,6 +420,99 @@ void AssetLinkTest::euroRateIsShown()
     QVERIFY(source().answerDay(symbol, Market::kNoValue, QString(), QStringLiteral("no network")));
     QVERIFY(rate.failed());
     QCOMPARE(rate.rateText(), before);
+}
+
+void AssetLinkTest::valueFollowsTheOnlineHistory()
+{
+    Database& db = Database::instance();
+    const QDate today = QDate::currentDate();
+    const QDate buy = today.addDays(-100);
+    const QString usd = QStringLiteral("USD");
+    // 2 units at 100 €, then a price that the user typed.
+    const int asset = db.addInvestmentAsset(m_account, QStringLiteral("World"),
+                                            {0, 0, buy, Data::AssetOperationKind::Buy, 2, 100.0, 0});
+    QVERIFY2(asset >= 0, qPrintable(db.lastError()));
+    QVERIFY(db.setAssetPrices(today.addDays(-50), {{asset, 500.0}}));
+    QVERIFY(db.setInvestmentAssetMarketLink(asset, {QStringLiteral("URTH"), QStringLiteral("World"), usd}));
+    const auto stored = [&db, this]() { return db.loadInvestmentAssets(m_account).first(); };
+
+    OnlineHistoryController history;
+    QSignalSpy updated(&history, &OnlineHistoryController::updated);
+    const QVector<Data::DatedPrice> prices = {
+        {buy.addDays(-1), 108.0}, {buy, 110.0}, {today.addDays(-60), 121.0}, {today, 132.0}};
+    // No rate on the day -60: the last rate before it.
+    const QVector<Data::DatedPrice> rates = {{buy.addDays(-2), 1.0}, {buy, 1.1}, {today.addDays(-1), 1.2}};
+    const auto answer = [&]() {
+        history.refresh();
+        QVERIFY(history.running());
+        QCOMPARE(source().ranges.size(), qsizetype(1));
+        QCOMPARE(source().ranges.first().date, buy);
+        QVERIFY(source().answerRange(QStringLiteral("URTH"), prices, usd));
+        QVERIFY(source().answerRange(QStringLiteral("rate:USD"), rates, usd));
+        QVERIFY(!history.running());
+    };
+    answer();
+    QVERIFY(!QTest::currentTestFailed());
+    QCOMPARE(updated.size(), qsizetype(1));
+    QVERIFY(history.warnings().isEmpty());
+    const QVector<Data::DatedPrice> converted = {
+        {buy.addDays(-1), 108.0}, {buy, 100.0}, {today.addDays(-60), 110.0}, {today, 110.0}};
+    QCOMPARE(stored().onlinePrices, converted);
+    // The price typed by the user does not count, but it is still there.
+    QCOMPARE(InvestmentCalc::positionAt(stored(), today.addDays(-40)).valueCents, qint64(22000));
+    QCOMPARE(stored().operations.size(), qsizetype(2));
+
+    // The chart: one point a week, from the first buy to today.
+    const InvestmentsController page;
+    QCOMPARE(page.portfolioValues().size(), qsizetype(16));
+    QCOMPARE(page.portfolioValues().first().toDouble(), 200.0);
+    QCOMPARE(page.portfolioValues().last().toDouble(), 220.0);
+    QVERIFY(page.priceRows().isEmpty());
+    QCOMPARE(page.onlinePriceCount(), 1);
+
+    // The same prices again: nothing changes.
+    answer();
+    QVERIFY(!QTest::currentTestFailed());
+    QCOMPARE(updated.size(), qsizetype(1));
+
+    // No answer, or no rate: the saved prices stay.
+    history.refresh();
+    QVERIFY(source().answerRange(QStringLiteral("URTH"), {}, QString(), QStringLiteral("offline")));
+    QCOMPARE(history.warnings(), QStringList{QStringLiteral("World: offline")});
+    history.refresh();
+    QVERIFY(source().answerRange(QStringLiteral("URTH"), prices, usd));
+    QVERIFY(source().answerRange(QStringLiteral("rate:USD"), {}, QString(), QStringLiteral("offline")));
+    QCOMPARE(history.warnings().size(), qsizetype(1));
+    QCOMPARE(stored().onlinePrices, converted);
+
+    // The link is removed while the source answers: the prices of the user count again.
+    history.refresh();
+    QVERIFY(db.setInvestmentAssetMarketLink(asset, {}));
+    QVERIFY(source().answerRange(QStringLiteral("URTH"), {{buy, 100.0}}, QStringLiteral("EUR")));
+    QVERIFY(stored().onlinePrices.isEmpty());
+    QCOMPARE(InvestmentCalc::positionAt(stored(), today).valueCents, qint64(100000));
+    history.refresh();
+    QVERIFY(!history.running());
+    QVERIFY(history.warnings().isEmpty());
+}
+
+void AssetLinkTest::farPriceStopsTheOnlineHistory()
+{
+    Database& db = Database::instance();
+    const QDate buy = QDate::currentDate().addDays(-30);
+    // Bought at 1000 € before a split in 10: the source gives 100 €.
+    const int asset = db.addInvestmentAsset(m_account, QStringLiteral("Split"),
+                                            {0, 0, buy, Data::AssetOperationKind::Buy, 1, 1000.0, 0});
+    QVERIFY2(asset >= 0, qPrintable(db.lastError()));
+    QVERIFY(db.setInvestmentAssetMarketLink(asset, {QStringLiteral("SPL"), QStringLiteral("Split"), QStringLiteral("EUR")}));
+    OnlineHistoryController history;
+    QSignalSpy updated(&history, &OnlineHistoryController::updated);
+    history.refresh();
+    QVERIFY(source().answerRange(QStringLiteral("SPL"), {{buy, 100.0}}, QStringLiteral("EUR")));
+    QCOMPARE(history.warnings().size(), qsizetype(1));
+    QVERIFY(updated.isEmpty());
+    QVERIFY(db.loadInvestmentAssets(m_account).first().onlinePrices.isEmpty());
+    QCOMPARE(InvestmentsController().priceRows().size(), qsizetype(1));
 }
 
 QTEST_GUILESS_MAIN(AssetLinkTest)

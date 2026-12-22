@@ -82,7 +82,7 @@ public:
     [[nodiscard]] double maxTimeMs() const { return m_maxTimeMs; }
     [[nodiscard]] QString error() const { return m_error; }
 
-    // Value against money invested (two LineSeries), one point a month.
+    // Value against money invested (two LineSeries), one point a week.
     Q_INVOKABLE [[nodiscard]] QVariantList timestamps() const { return m_timestamps; }
     Q_INVOKABLE [[nodiscard]] QVariantList portfolioValues() const { return m_portfolioValues; }
     Q_INVOKABLE [[nodiscard]] QVariantList investedValues() const { return m_investedValues; }
@@ -104,10 +104,11 @@ public:
     Q_INVOKABLE bool setAssetCategory(int assetIndex, const QString& category);
     Q_INVOKABLE bool removeAsset(int assetIndex);
 
-    // The price update form: one row for each asset that has units,
-    // [{ assetIndex, name, unitsText, priceText, marketSymbol }]
+    // The price update form: one row for each asset that has units and no online
+    // prices (onlinePriceCount() gives the number of the others), [{ assetIndex, name, unitsText, priceText, marketSymbol }]
     // (the latest price; the code of the online link, or empty).
     Q_INVOKABLE [[nodiscard]] QVariantList priceRows() const;
+    Q_INVOKABLE [[nodiscard]] int onlinePriceCount() const;
     // The other field of a row of the form: the value of the line for a unit
     // price, or the unit price for a value of the line. Empty when the text
     // is not a number.
@@ -153,6 +154,7 @@ signals:
 private:
     static constexpr int kPerfMonths = 12;
     static constexpr int kMaxChartMonths = 24;
+    static constexpr int kChartStepDays = 7;
 
     void setError(const QString& message);
     // Rebuilds every figure from m_assets.

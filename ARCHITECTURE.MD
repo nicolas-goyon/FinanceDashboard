@@ -458,12 +458,27 @@ when it closes.
   `market_symbol`, `market_name` and `market_currency` of `investment_assets` (schema step 14,
   `Data::MarketLink`). An empty code is no link. The link changes neither the name, the category
   nor the operations of the asset.
+  - The value of a linked asset follows the online price of each day (asked by the maintainer on
+    2026-12-22). `OnlineHistoryController` reads the daily prices of the linked assets of every
+    account, from their first operation to today. It converts each price with the last exchange
+    rate on or before its day. It does this when the Investments page opens, and after a change
+    of the assets.
+  - The table `asset_online_prices` (`AssetOnlinePricesTable`, schema step 15) keeps these prices.
+    Each reading replaces all the prices of the asset, because a split changes the past prices. A
+    failure keeps the saved prices. A new link or no link removes them.
+  - `InvestmentCalc::positionAt()` uses the online price first. The price of an operation counts
+    only before the first online price, or after the last one. The app never deletes the prices
+    that the user entered: they count again when the user removes the link.
+  - A buy or a sell can be far from the online price of its day (`InvestmentCalc::farFromOnline()`,
+    more than 1.4 times). The link, the date or the units before a split are then wrong. The app
+    uses no online price for this asset, and the page shows a warning.
   - "Link" on the row of an asset opens `AssetLinkDialog.qml` (`AssetLinkController`). The
     user searches every kind of asset or one kind, and picks a result. The controller leaves the indices out: they have no unit to
     hold. A search gives no currency, so the controller reads the price history of the picked
     asset for its currency. It saves no link without a currency.
   - "Fill in the online prices" in "Update the values" writes the prices of the linked assets
-    in the fields, for the date of the form. The app saves nothing before the user clicks Save,
+    in the fields, for the date of the form. The form has only the assets with no saved online
+    price. The app saves nothing before the user clicks Save,
     so an online price becomes a normal `price` operation.
   - The price of a date is the last price on that date, or before it when the market was closed
     (at most 10 days, `YahooFinance::kDayPriceSpan`). For today, it is the price of the moment.
@@ -736,9 +751,8 @@ The market data (`YahooFinanceProvider`):
   must stay on the same host (`SameOriginRedirectPolicy`).
 - The app sends nothing before the user opens the Investments page or "Explore the markets".
   The Investments page reads the euro rate each time it opens (asked by the maintainer on
-  2026-12-22). It sends the codes of the linked assets only when the user clicks in the link
-  dialog of an asset or on "Fill in the online prices". The page of an asset
-  reads its history when the user opens it.
+  2026-12-22). It also reads the price history of the linked assets, with their codes and the date
+  of the first operation of each code. The page of an asset reads its history when the user opens it.
 - They send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
   address of the computer, the texts that the user searches, the codes of the assets of the
   lists and of the assets that the user opens or links, the currencies to convert and the date
@@ -853,7 +867,7 @@ reason.
 | Categories, accounts, account types | `src/controllers/dataentry/CategoryController.h`, `AccountController.h` |
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
-| Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `src/controllers/investments/InvestmentsController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
+| Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `AssetOnlinePricesTable.h`, `src/controllers/investments/InvestmentsController.h`, `OnlineHistoryController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |

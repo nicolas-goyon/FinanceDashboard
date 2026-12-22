@@ -94,6 +94,7 @@ Database::Database()
     , m_investmentAssetsTable(kConnection)
     , m_assetCategoriesTable(kConnection)
     , m_assetOperationsTable(kConnection)
+    , m_assetOnlinePricesTable(kConnection)
 {}
 
 Database& Database::instance()
@@ -515,6 +516,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 12: ok = migrateTo12(); break;
         case 13: ok = migrateTo13(); break;
         case 14: ok = migrateTo14(); break;
+        case 15: ok = migrateTo15(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -807,6 +809,19 @@ bool Database::migrateTo14()
             m_lastError = sqlText(alter.lastError());
             return false;
         }
+    }
+    return true;
+}
+
+// Version 15 — the daily online prices of the linked investment assets
+// (maintainer request of 2026-12-22): the table asset_online_prices. It is
+// empty after the upgrade; the Investments page fills it.
+bool Database::migrateTo15()
+{
+    if (!m_assetOnlinePricesTable.createTable()) {
+        m_lastError = QStringLiteral("Cannot create the table of the online prices (the application log has the "
+                                     "SQLite error).");
+        return false;
     }
     return true;
 }
@@ -1625,6 +1640,7 @@ bool Database::removeAccount(int accountId)
                m_transactionsTable.removeForAccount(accountId)       &&
                m_balanceCheckpointsTable.removeForAccount(accountId) &&
                m_assetOperationsTable.removeForAccount(accountId)    &&
+               m_assetOnlinePricesTable.removeForAccount(accountId)  &&
                m_investmentAssetsTable.removeForAccount(accountId)   &&
                m_accountsTable.remove(accountId);
     });
@@ -2110,6 +2126,7 @@ QVector<Data::InvestmentAsset> Database::loadInvestmentAssets(int accountId) con
     QVector<Data::InvestmentAsset> assets = m_investmentAssetsTable.allForAccount(accountId);
     for (Data::InvestmentAsset& asset : assets) {
         asset.operations = m_assetOperationsTable.allForAsset(asset.id);
+        asset.onlinePrices = m_assetOnlinePricesTable.allForAsset(asset.id);
     }
     return assets;
 }
@@ -2155,11 +2172,37 @@ bool Database::setInvestmentAssetCategory(int assetId, const QString& category)
 bool Database::setInvestmentAssetMarketLink(int assetId, const Data::MarketLink& link)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    if (!m_investmentAssetsTable.setMarketLink(assetId, link)) {
+    const bool ok = inTransaction(QStringLiteral("setInvestmentAssetMarketLink"), [&]() {
+        return m_investmentAssetsTable.setMarketLink(assetId, link) && m_assetOnlinePricesTable.removeForAsset(assetId);
+    });
+    if (!ok) {
         m_lastError = QCoreApplication::translate("Database", "Could not change the online link of the asset.");
+    }
+    return ok;
+}
+
+bool Database::setAssetOnlinePrices(int assetId, const QString& symbol, const QVector<Data::DatedPrice>& prices)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    for (const Data::DatedPrice& price : prices) {
+        if (!price.date.isValid() || !InvestmentCalc::isValidPrice(price.price)) {
+            m_lastError = QStringLiteral("An online price is not valid.");
+            return false;
+        }
+    }
+    const QVector<Data::InvestmentAsset> assets =
+        m_investmentAssetsTable.allForAccount(m_investmentAssetsTable.accountOf(assetId));
+    const bool linked = !symbol.isEmpty()
+        && std::any_of(assets.cbegin(), assets.cend(), [&](const Data::InvestmentAsset& asset) {
+               return asset.id == assetId && asset.market.symbol == symbol;
+           });
+    if (!linked) {
+        m_lastError = QStringLiteral("The asset %1 is not linked to this code.").arg(assetId);
         return false;
     }
-    return true;
+    return inTransaction(QStringLiteral("setAssetOnlinePrices"), [&]() {
+        return m_assetOnlinePricesTable.removeForAsset(assetId) && m_assetOnlinePricesTable.insert(assetId, prices);
+    });
 }
 
 QVector<Data::AssetCategory> Database::loadAssetCategories() const
@@ -2213,7 +2256,8 @@ bool Database::removeInvestmentAsset(int assetId)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
     return inTransaction(QStringLiteral("removeInvestmentAsset"), [this, assetId]() {
-        return m_assetOperationsTable.removeForAsset(assetId) && m_investmentAssetsTable.remove(assetId);
+        return m_assetOperationsTable.removeForAsset(assetId) && m_assetOnlinePricesTable.removeForAsset(assetId)
+            && m_investmentAssetsTable.remove(assetId);
     });
 }
 
@@ -2611,12 +2655,12 @@ bool Database::resetAll()
     // this schema — but listed in roughly the same order tables were
     // introduced for readability). Not the settings table: it records that
     // the defaults were written, so that they do not come back (#37).
-    static const std::array<const char*, 12> kTables = {
+    static const std::array<const char*, 13> kTables = {
         "subcategories", "categories",
         "account_hashes", "transactions", "account_balance_checkpoints", "accounts",
         "account_categories", "account_types",
         "category_rules",
-        "asset_operations", "investment_assets", "asset_categories",
+        "asset_operations", "asset_online_prices", "investment_assets", "asset_categories",
     };
 
     QSqlQuery query(m_db);

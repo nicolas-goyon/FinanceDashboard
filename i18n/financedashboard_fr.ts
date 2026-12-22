@@ -1052,6 +1052,21 @@
         </message>
     </context>
     <context>
+        <name>OnlineHistoryController</name>
+        <message>
+            <source>%1: %2</source>
+            <translation>%1 : %2</translation>
+        </message>
+        <message>
+            <source>%1: no online price in the currency of the account.</source>
+            <translation>%1 : pas de prix en ligne dans la devise du compte.</translation>
+        </message>
+        <message>
+            <source>%1: you entered a price of %2 on %3, but the online price was %4. Its online prices are not used. Check the link, the date, or a split of the asset.</source>
+            <translation>%1 : vous avez saisi un prix de %2 le %3, mais le prix en ligne était de %4. Ses prix en ligne ne sont pas utilisés. Vérifiez le lien, la date, ou une division de l'actif (split).</translation>
+        </message>
+    </context>
+    <context>
         <name>AssetLinkController</name>
         <message>
             <source>All</source>
@@ -1089,8 +1104,8 @@
             <translation>Retirer le lien</translation>
         </message>
         <message>
-            <source>Search the asset by its name, its code or its ISIN. "Update the values" can then fill in its online price. Your units, your amounts and your operations stay on this computer: %1 gets only the text of the search and the code of the asset.</source>
-            <translation>Cherchez l'actif par son nom, son code ou son ISIN. « Mettre à jour les valeurs » peut ensuite remplir son prix en ligne. Vos parts, vos montants et vos opérations restent sur cet ordinateur : %1 ne reçoit que le texte de la recherche et le code de l'actif.</translation>
+            <source>Search the asset by its name, its code or its ISIN. The value of the asset then follows its online price since your first buy. The prices that you entered come back if you remove the link. Your units, your amounts and your operations stay on this computer: %1 gets only the text of the search, the code of the asset and the dates of the history.</source>
+            <translation>Cherchez l'actif par son nom, son code ou son ISIN. La valeur de l'actif suit ensuite son prix en ligne depuis votre premier achat. Les prix que vous avez saisis reviennent si vous retirez le lien. Vos parts, vos montants et vos opérations restent sur cet ordinateur : %1 ne reçoit que le texte de la recherche, le code de l'actif et les dates de l'historique.</translation>
         </message>
         <message>
             <source>e.g. MSCI World, CW8, LU1681043599</source>
@@ -1109,8 +1124,8 @@
             <translation>Aucun actif trouvé. Essayez un nom plus court, le code ou l'ISIN.</translation>
         </message>
         <message>
-            <source>Its price is in %1. "Update the values" converts it to %2 with the exchange rate of the date that you choose.</source>
-            <translation>Son prix est en %1. « Mettre à jour les valeurs » le convertit en %2 avec le taux de change de la date choisie.</translation>
+            <source>Its price is in %1. The app converts it to %2 with the exchange rate of each day.</source>
+            <translation>Son prix est en %1. L'application le convertit en %2 avec le taux de change de chaque jour.</translation>
         </message>
     </context>
     <context>
@@ -3580,6 +3595,10 @@ Les données de test d'avant la copie se trouvent dans :
     </context>
     <context>
         <name>InvestmentsPage</name>
+        <message>
+            <source>%1 linked asset(s) follow the prices of %2: they need no update.</source>
+            <translation>%1 actif(s) lié(s) suivent les prix de %2 : rien à mettre à jour pour eux.</translation>
+        </message>
         <message>
             <source>Investments</source>
             <translation>Investissements</translation>

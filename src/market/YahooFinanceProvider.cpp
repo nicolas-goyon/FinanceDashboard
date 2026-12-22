@@ -336,6 +336,30 @@ int YahooFinanceProvider::requestDayPrice(const QString& symbol, const QDate& da
     return id;
 }
 
+int YahooFinanceProvider::requestDayPrices(const QString& symbol, const QDate& from, const QDate& to)
+{
+    const int id = ++m_lastId;
+    get(YahooFinance::daysChartUrl(symbol, from, to), [this, id, symbol, to](const QByteArray& body, const QString& error) {
+        if (!error.isEmpty()) {
+            emit dayPricesReady(id, {}, error);
+            return;
+        }
+        Market::DayPrices prices;
+        QString parseError;
+        if (!YahooFinance::parseDayPrices(body, to, prices, parseError)) {
+            qWarning().noquote() << "[YahooFinance] day prices:" << parseError;
+            emit dayPricesReady(id, {}, tr("Yahoo Finance has no history for this asset."));
+            return;
+        }
+        prices.symbol = symbol;
+        for (Data::DatedPrice& price : prices.prices) {
+            price.price = YahooFinance::unitPrice(price.price, symbol);
+        }
+        emit dayPricesReady(id, prices, QString());
+    });
+    return id;
+}
+
 QString YahooFinanceProvider::rateSymbol(const QString& currency) const
 {
     return YahooFinance::rateSymbol(currency);

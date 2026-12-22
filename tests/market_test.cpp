@@ -344,6 +344,18 @@ private slots:
         QVERIFY(!error.isEmpty());
         QVERIFY(!YahooFinance::parseDayPrice(readData("chart_notfound.json"), QDate(2026, 12, 17), price, error));
 
+        // Every day, oldest first, up to the last date asked.
+        Market::DayPrices days;
+        QVERIFY(YahooFinance::parseDayPrices(json, QDate(2026, 12, 13), days, error));
+        QCOMPARE(days.currency, QStringLiteral("EUR"));
+        QCOMPARE(days.prices.last(), (Data::DatedPrice{QDate(2026, 12, 11), 687.83}));
+        for (qsizetype i = 1; i < days.prices.size(); ++i) {
+            QVERIFY(days.prices.at(i - 1).date < days.prices.at(i).date);
+        }
+        const QUrlQuery range(YahooFinance::daysChartUrl(QStringLiteral("PAXG-USD/g"), QDate(2026, 1, 11), QDate(2026, 2, 1)));
+        QCOMPARE(range.queryItemValue(QStringLiteral("period1")), QStringLiteral("1767225600")); // 2026-01-01
+        QCOMPARE(range.queryItemValue(QStringLiteral("period2")), QStringLiteral("1770076800")); // 2026-02-03
+
         // The price of the moment counts for its day only, and the day is the
         // one of the market: 23:00 UTC is the next day in London in summer.
         const QByteArray open(R"({"chart":{"result":[{"meta":{"currency":"USD","symbol":"EURUSD=X","gmtoffset":3600,

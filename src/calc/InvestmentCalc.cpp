@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace InvestmentCalc {
 
@@ -83,6 +84,32 @@ double Position::averageCost() const
     return units > 0 ? Money::fromCents(costCents) / fromUnits(units) : 0.0;
 }
 
+std::optional<Data::DatedPrice> priceOn(const QVector<Data::DatedPrice>& prices, const QDate& date)
+{
+    const auto after = std::upper_bound(prices.cbegin(), prices.cend(), date,
+                                        [](const QDate& day, const Data::DatedPrice& price) { return day < price.date; });
+    if (after == prices.cbegin()) {
+        return std::nullopt;
+    }
+    return *std::prev(after);
+}
+
+std::optional<PriceGap> farFromOnline(const QVector<Data::AssetOperation>& operations,
+                                      const QVector<Data::DatedPrice>& prices)
+{
+    for (const Data::AssetOperation& op : sorted(operations)) {
+        // A price of 0 is a gift of units, not a price of the market.
+        if (op.kind == Data::AssetOperationKind::Price || op.unitPrice <= 0) {
+            continue;
+        }
+        const std::optional<Data::DatedPrice> online = priceOn(prices, op.date);
+        if (online && (op.unitPrice > online->price * kMaxPriceRatio || op.unitPrice * kMaxPriceRatio < online->price)) {
+            return PriceGap{op.date, op.unitPrice, online->price};
+        }
+    }
+    return std::nullopt;
+}
+
 Position positionAt(const Data::InvestmentAsset& asset, const QDate& date)
 {
     Position position;
@@ -124,6 +151,13 @@ Position positionAt(const Data::InvestmentAsset& asset, const QDate& date)
         // comes after them (sorted()), so it wins.
         position.unitPrice = op.unitPrice;
         position.priceDate = op.date;
+    }
+    if (!asset.onlinePrices.isEmpty()
+        && (!position.priceDate.isValid() || position.priceDate <= asset.onlinePrices.last().date)) {
+        if (const std::optional<Data::DatedPrice> online = priceOn(asset.onlinePrices, date)) {
+            position.unitPrice = online->price;
+            position.priceDate = online->date;
+        }
     }
     position.valueCents = amountCents(position.units, position.unitPrice);
     return position;
