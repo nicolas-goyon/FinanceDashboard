@@ -15,6 +15,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <iterator>
 
 namespace {
 constexpr double kBalanceAxisHeadroom = 1.15;  // 15% headroom above the max balance for the chart axis
@@ -34,19 +36,23 @@ SavingsController::SavingsController(QObject* parent)
 
 void SavingsController::reload()
 {
-    QVector<NetWorthScope::ScopeAccount> savings;
-    for (const NetWorthScope::ScopeAccount& account : NetWorthScope::load()) {
+    // Every savings account, the highest balance first; the figures and the
+    // charts of the page take those of the net worth.
+    QVector<NetWorthScope::ScopeAccount> all;
+    for (const NetWorthScope::ScopeAccount& account : NetWorthScope::load(true)) {
         if (account.group == NetWorthScope::Group::Savings) {
-            savings.append(account);
+            all.append(account);
         }
     }
-    m_hasData = !savings.isEmpty();
     const QDate today = QDate::currentDate();
-
-    // The accounts with the highest balance first.
-    std::sort(savings.begin(), savings.end(), [&today](const auto& a, const auto& b) {
+    std::sort(all.begin(), all.end(), [&today](const auto& a, const auto& b) {
         return NetWorthCalc::valueCentsAt(a.history, today) > NetWorthCalc::valueCentsAt(b.history, today);
     });
+    buildAccountRows(all, today);
+    QVector<NetWorthScope::ScopeAccount> savings;
+    std::copy_if(all.cbegin(), all.cend(), std::back_inserter(savings),
+                 [](const NetWorthScope::ScopeAccount& account) { return account.account.inNetWorth; });
+    m_hasData = !savings.isEmpty();
 
     // ── KPIs ──────────────────────────────────────────────────────────────────
     qint64 totalCents = 0;
@@ -54,12 +60,7 @@ void SavingsController::reload()
     const QDate yearStart(today.year(), 1, 1);
     for (const NetWorthScope::ScopeAccount& account : savings) {
         totalCents += NetWorthCalc::valueCentsAt(account.history, today);
-        for (const Data::Transaction& row : account.history.rows) {
-            const QDate booked = Data::bookingDate(row);
-            if (booked.isValid() && booked >= yearStart && booked <= today && SavingsCalc::isInterest(row)) {
-                interestThisYear += Money::toCents(row.credit);
-            }
-        }
+        interestThisYear += SavingsCalc::interestCents(account.history.rows, yearStart, today);
     }
     const qint64 startOfYear = NetWorthCalc::period(NetWorthScope::histories(savings), yearStart, today).startValueCents;
     const qint64 added = totalCents - startOfYear - interestThisYear;
@@ -84,7 +85,7 @@ void SavingsController::reload()
         const qint64 value = NetWorthCalc::valueCentsAt(savings.at(i).history, today);
         const double pct = qBound(0.0, static_cast<double>(value) / static_cast<double>(ceiling), 1.0);
         m_goals.append(QVariantMap{
-            {"label", QStringLiteral("%1 (%2 %)").arg(savings.at(i).account.name).arg(QLocale().toString(pct * kPercent, 'f', 0))},
+            {"label", QStringLiteral("%1 (%2 %)").arg(savings.at(i).account.name).arg(QLocale().toString(std::floor(pct * kPercent), 'f', 0))},
             {"currentText", Fmt::money(Money::fromCents(value))},
             {"targetText", Fmt::money(Money::fromCents(ceiling))},
             {"pct", pct},
@@ -125,13 +126,8 @@ void SavingsController::reload()
         }
         for (int y = kYears - 1; y >= 0; --y) {
             const int year = today.year() - y;
-            qint64 cents = 0;
-            for (const Data::Transaction& row : account.history.rows) {
-                const QDate booked = Data::bookingDate(row);
-                if (booked.isValid() && booked.year() == year && SavingsCalc::isInterest(row)) {
-                    cents += Money::toCents(row.credit);
-                }
-            }
+            const qint64 cents =
+                SavingsCalc::interestCents(account.history.rows, QDate(year, 1, 1), QDate(year, 12, 31));
             m_interest[slot].append(Money::fromCents(cents));
             m_interestMax = qMax(m_interestMax, Money::fromCents(cents));
         }
@@ -139,6 +135,31 @@ void SavingsController::reload()
     m_balanceMax = m_balanceMax > 0 ? m_balanceMax * kBalanceAxisHeadroom : 1.0;
     m_interestMax = m_interestMax > 0 ? m_interestMax * kInterestAxisHeadroom : 1.0;
     emit changed();
+}
+
+void SavingsController::buildAccountRows(const QVector<NetWorthScope::ScopeAccount>& accounts, const QDate& today)
+{
+    m_accountRows.clear();
+    const QDate yearStart(today.year(), 1, 1);
+    for (const NetWorthScope::ScopeAccount& account : accounts) {
+        const Fmt::Currency unit = Fmt::currencyFromCode(account.account.currency);
+        const qint64 value = NetWorthCalc::valueCentsAt(account.history, today);
+        const qint64 change = value - NetWorthCalc::valueCentsAt(account.history, yearStart.addDays(-1));
+        const qint64 ceiling = SavingsCalc::ceilingCents(account.account.type);
+        const double pct = ceiling > 0 ? static_cast<double>(value) / static_cast<double>(ceiling) * kPercent : 0.0;
+        m_accountRows.append(QVariantMap{
+            {"accountId", account.account.id},
+            {"name", account.account.name},
+            {"type", account.account.type},
+            {"balanceText", Fmt::money(Money::fromCents(value), unit)},
+            {"changeText", Fmt::money(Money::fromCents(change), unit, true)},
+            {"changeTone", change > 0 ? 1 : (change < 0 ? -1 : 0)},
+            {"interestText", Fmt::money(Money::fromCents(
+                                 SavingsCalc::interestCents(account.history.rows, yearStart, today)), unit)},
+            {"ceilingText", ceiling > 0 ? QStringLiteral("%1 %").arg(QLocale().toString(std::floor(pct), 'f', 0)) : QString()},
+            {"inNetWorth", account.account.inNetWorth},
+        });
+    }
 }
 
 QVariantList SavingsController::accountValues(int index) const

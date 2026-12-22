@@ -76,7 +76,11 @@
 // a transaction to a different account or hand-editing the bank-declared
 // running balance isn't supported by this UI, and `balance_after` is NOT
 // recomputed for later rows when debit/credit changes (a known limitation).
-// No delete-by-id yet — not requested.
+//
+// **removeById()**, **setBalanceAfter()** — for the page of a savings account
+// (Database::addTransaction(), changeTransaction(), removeTransaction()).
+// A row typed by hand has an empty source_template and a fingerprint of its
+// own ("manual-…"), so no statement row ever matches it.
 
 class TransactionsTable
 {
@@ -136,6 +140,9 @@ public:
     // The transfer_id of one row (#207, see Data::Transaction::transferId).
     // False when no row changes.
     bool setTransferId(int transactionId, int transferId);
+    // The rows of transfer `transferId` become not decided (0): the app can
+    // suggest another pair for them.
+    bool reopenTransfer(int transferId);
     // The rows of transfer `transferId` become Data::kNotATransfer.
     bool clearTransfer(int transferId);
 
@@ -155,6 +162,12 @@ public:
     // credit/category/subcategory for the row matching `tx.id` — see the
     // class comment above for what's deliberately NOT editable.
     bool updateById(const Data::Transaction& tx);
+
+    // One row, by its id. False when no row has it.
+    bool removeById(int transactionId);
+    // The running balance of one row (see Database::keepOpening()). The
+    // fingerprint does not change.
+    bool setBalanceAfter(int transactionId, double balanceAfter);
 
     // Renames (#34). The rows store the category and subcategory names as
     // text, not as ids: Database::renameCategory()/renameSubcategory() call

@@ -33,7 +33,9 @@ and the tabs under the top bar open the other pages of the section. **Ctrl+K** (
 field at the top) opens any page by its name. **Accounts** holds the accounts, the categories of
 the transactions, and the account types and asset categories. **Settings** holds the language,
 the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
-adds an account of their kind, and Cash Flow has a button that opens the categories. Investments opens on its Overview: the value of
+adds an account of their kind, and Cash Flow has a button that opens the categories. Savings has an
+overview and one tab for each savings account: its balance over time, its operations and its
+valuations (the balances that you read at your bank), to add, change or remove. Investments opens on its Overview: the value of
 each account against the money invested, where the gain comes from, the composition (click a box
 to see what is in it), the performance of each month and the accounts. Its History tab lists every buy, sell and price of an account, and changes or removes each one. Its "＋ Operation" button adds one, with the asset and the kind of the filters already chosen.
 A click on the name of a line (Portfolio or History) opens the page of the line: its value, its

@@ -2315,6 +2315,18 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <source>There is no operation to import.</source>
             <translation>Il n'y a aucune opération à importer.</translation>
         </message>
+        <message>
+            <source>The amount of the operation is 0.</source>
+            <translation>Le montant de l'opération est 0.</translation>
+        </message>
+        <message>
+            <source>An investment account has no transactions.</source>
+            <translation>Un compte d'investissement n'a pas d'opérations.</translation>
+        </message>
+        <message>
+            <source>Could not save the valuation.</source>
+            <translation>Impossible d'enregistrer la valorisation.</translation>
+        </message>
     </context>
     <context>
         <name>DatabaseManagementController</name>
@@ -5539,6 +5551,89 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
+        <name>SavingsAccountController</name>
+        <message>
+            <source>Balance</source>
+            <translation>Solde</translation>
+        </message>
+        <message>
+            <source>from the operations</source>
+            <translation>d'après les opérations</translation>
+        </message>
+        <message>
+            <source>last valuation: %1</source>
+            <translation>dernière valorisation : %1</translation>
+        </message>
+        <message>
+            <source>Added This Year</source>
+            <translation>Ajouté cette année</translation>
+        </message>
+        <message>
+            <source>change since 1 January, without the interest</source>
+            <translation>variation depuis le 1er janvier, sans les intérêts</translation>
+        </message>
+        <message>
+            <source>Interest This Year</source>
+            <translation>Intérêts cette année</translation>
+        </message>
+        <message>
+            <source>%1 last year</source>
+            <translation>%1 l'an dernier</translation>
+        </message>
+        <message>
+            <source>Room Under the Ceiling</source>
+            <translation>Reste sous le plafond</translation>
+        </message>
+        <message>
+            <source>%1 % of %2</source>
+            <translation>%1 % de %2</translation>
+        </message>
+        <message>
+            <source>Interest</source>
+            <translation>Intérêts</translation>
+        </message>
+        <message>
+            <source>Withdrawal</source>
+            <translation>Retrait</translation>
+        </message>
+        <message>
+            <source>Deposit</source>
+            <translation>Versement</translation>
+        </message>
+        <message>
+            <source>The date is not valid: use yyyy-MM-dd.</source>
+            <translation>La date n'est pas valide : utilisez aaaa-MM-jj.</translation>
+        </message>
+        <message>
+            <source>The amount must be a number above 0.</source>
+            <translation>Le montant doit être un nombre supérieur à 0.</translation>
+        </message>
+        <message>
+            <source>This operation is not in the account any more.</source>
+            <translation>Cette opération n'est plus dans le compte.</translation>
+        </message>
+        <message>
+            <source>Put the word "interest" in the name, or choose a category with that word: the app finds the interest by it.</source>
+            <translation>Mettez le mot « intérêts » dans le nom, ou choisissez une catégorie avec ce mot : c'est ainsi que l'application reconnaît les intérêts.</translation>
+        </message>
+        <message>
+            <source>The name or the category of this operation says "interest": change it, or choose Interest.</source>
+            <translation>Le nom ou la catégorie de cette opération dit « intérêts » : changez-le, ou choisissez Intérêts.</translation>
+        </message>
+        <message>
+            <source>A valuation is a balance that you read: its date cannot be after today.</source>
+            <translation>Une valorisation est un solde que vous avez relevé : sa date ne peut pas être après aujourd'hui.</translation>
+        </message>
+        <message>
+            <source>The balance must be a number.</source>
+            <translation>Le solde doit être un nombre.</translation>
+        </message>
+        <message>
+            <source>There is already a valuation on that day: change it instead.</source>
+            <translation>Il y a déjà une valorisation ce jour-là : modifiez-la.</translation>
+        </message>
+    </context>
+    <context>
         <name>SavingsController</name>
         <message>
             <source>Total Savings</source>
@@ -5563,6 +5658,299 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>the rows of interest</source>
             <translation>les opérations d'intérêts</translation>
+        </message>
+    </context>
+    <context>
+        <name>SavingsAccountPage</name>
+        <message>
+            <source>Valuation of %1: %2</source>
+            <translation>Valorisation du %1 : %2</translation>
+        </message>
+        <message>
+            <source>Account not found</source>
+            <translation>Compte introuvable</translation>
+        </message>
+        <message>
+            <source>＋ Valuation</source>
+            <translation>＋ Valorisation</translation>
+        </message>
+        <message>
+            <source>＋ Operation</source>
+            <translation>＋ Opération</translation>
+        </message>
+        <message>
+            <source>not in your net worth</source>
+            <translation>hors de votre patrimoine</translation>
+        </message>
+        <message>
+            <source>This account is not in your savings accounts any more.</source>
+            <translation>Ce compte n'est plus dans vos comptes d'épargne.</translation>
+        </message>
+        <message>
+            <source>Balance over time (%1)</source>
+            <translation>Solde dans le temps (%1)</translation>
+        </message>
+        <message>
+            <source>3 M</source>
+            <translation>3 mois</translation>
+        </message>
+        <message>
+            <source>6 M</source>
+            <translation>6 mois</translation>
+        </message>
+        <message>
+            <source>1 Y</source>
+            <translation>1 an</translation>
+        </message>
+        <message>
+            <source>2 Y</source>
+            <translation>2 ans</translation>
+        </message>
+        <message>
+            <source>5 Y</source>
+            <translation>5 ans</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Tout</translation>
+        </message>
+        <message>
+            <source>valuation</source>
+            <translation>valorisation</translation>
+        </message>
+        <message>
+            <source>Balance</source>
+            <translation>Solde</translation>
+        </message>
+        <message>
+            <source>No data yet: add a valuation (the balance of today) or an operation.</source>
+            <translation>Aucune donnée pour l'instant : ajoutez une valorisation (le solde d'aujourd'hui) ou une opération.</translation>
+        </message>
+        <message>
+            <source>Operations (%1)</source>
+            <translation>Opérations (%1)</translation>
+        </message>
+        <message>
+            <source>Deposits</source>
+            <translation>Versements</translation>
+        </message>
+        <message>
+            <source>Withdrawals</source>
+            <translation>Retraits</translation>
+        </message>
+        <message>
+            <source>Interest</source>
+            <translation>Intérêts</translation>
+        </message>
+        <message>
+            <source>No operation yet: add one, or import a statement of this account.</source>
+            <translation>Aucune opération pour l'instant : ajoutez-en une, ou importez un relevé de ce compte.</translation>
+        </message>
+        <message>
+            <source>No operation of this kind.</source>
+            <translation>Aucune opération de ce type.</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Operation</source>
+            <translation>Opération</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>Balance after</source>
+            <translation>Solde après</translation>
+        </message>
+        <message>
+            <source>⇄ Internal transfer</source>
+            <translation>⇄ Virement interne</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Supprimer</translation>
+        </message>
+        <message>
+            <source>Edit</source>
+            <translation>Modifier</translation>
+        </message>
+        <message>
+            <source>Show %1 more</source>
+            <translation>Afficher %1 de plus</translation>
+        </message>
+        <message>
+            <source>Valuations (%1)</source>
+            <translation>Valorisations (%1)</translation>
+        </message>
+        <message>
+            <source>The balances that you read at your bank. The gap is what your operations do not explain: interest, or a missing operation.</source>
+            <translation>Les soldes relevés auprès de votre banque. L'écart est ce que vos opérations n'expliquent pas : des intérêts, ou une opération manquante.</translation>
+        </message>
+        <message>
+            <source>Gap</source>
+            <translation>Écart</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <translation>aucun</translation>
+        </message>
+        <message>
+            <source>From the operations: %1</source>
+            <translation>D'après les opérations : %1</translation>
+        </message>
+        <message>
+            <source>Remove the operation</source>
+            <translation>Supprimer l'opération</translation>
+        </message>
+        <message>
+            <source>Remove "%1" (%2) of %3?</source>
+            <translation>Supprimer « %1 » (%2) du %3 ?</translation>
+        </message>
+        <message>
+            <source>The other side of the internal transfer goes back to the operations to decide.</source>
+            <translation>L'autre côté du virement interne redevient à confirmer.</translation>
+        </message>
+        <message>
+            <source>It comes from a statement: a new import of this statement adds it again.</source>
+            <translation>Elle vient d'un relevé : un nouvel import de ce relevé l'ajoutera de nouveau.</translation>
+        </message>
+        <message>
+            <source>Remove the valuation</source>
+            <translation>Supprimer la valorisation</translation>
+        </message>
+        <message>
+            <source>Remove the valuation of %1 (%2)? The balance then comes from the valuation before it, or from the operations.</source>
+            <translation>Supprimer la valorisation du %1 (%2) ? Le solde viendra alors de la valorisation précédente, ou des opérations.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SavingsOperationDialog</name>
+        <message>
+            <source>Add an operation</source>
+            <translation>Ajouter une opération</translation>
+        </message>
+        <message>
+            <source>Change the operation</source>
+            <translation>Modifier l'opération</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <source>None</source>
+            <translation>Aucune</translation>
+        </message>
+        <message>
+            <source>Operation</source>
+            <translation>Opération</translation>
+        </message>
+        <message>
+            <source>Deposit</source>
+            <translation>Versement</translation>
+        </message>
+        <message>
+            <source>Withdrawal</source>
+            <translation>Retrait</translation>
+        </message>
+        <message>
+            <source>Interest</source>
+            <translation>Intérêts</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>e.g. 150.00</source>
+            <translation>ex. 150,00</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>optional</source>
+            <translation>facultatif</translation>
+        </message>
+        <message>
+            <source>Category</source>
+            <translation>Catégorie</translation>
+        </message>
+        <message>
+            <source>Subcategory</source>
+            <translation>Sous-catégorie</translation>
+        </message>
+        <message>
+            <source>Internal transfer (not income, not spending)</source>
+            <translation>Virement interne (ni revenu, ni dépense)</translation>
+        </message>
+        <message>
+            <source>If the other account has this operation too, leave the box empty and confirm the pair in Transactions → Internal Transfers.</source>
+            <translation>Si l'autre compte a aussi cette opération, laissez la case vide et confirmez la paire dans Opérations → Virements internes.</translation>
+        </message>
+        <message>
+            <source>Today's balance does not change: it starts from the valuation of %1, which already counts this operation.</source>
+            <translation>Le solde d'aujourd'hui ne change pas : il part de la valorisation du %1, qui compte déjà cette opération.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SavingsValuationDialog</name>
+        <message>
+            <source>Add a valuation</source>
+            <translation>Ajouter une valorisation</translation>
+        </message>
+        <message>
+            <source>Change the valuation</source>
+            <translation>Modifier la valorisation</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <source>The balance of the account at the end of a day, as your bank shows it. The operations after that day add to it.</source>
+            <translation>Le solde du compte à la fin d'une journée, tel que votre banque l'affiche. Les opérations des jours suivants s'y ajoutent.</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Balance</source>
+            <translation>Solde</translation>
+        </message>
+        <message>
+            <source>e.g. 8400.00</source>
+            <translation>ex. 8400,00</translation>
+        </message>
+        <message>
+            <source>Note</source>
+            <translation>Note</translation>
+        </message>
+        <message>
+            <source>optional</source>
+            <translation>facultatif</translation>
         </message>
     </context>
     <context>
@@ -5594,6 +5982,34 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>+ Savings account</source>
             <translation>+ Compte d&apos;épargne</translation>
+        </message>
+        <message>
+            <source>Accounts</source>
+            <translation>Comptes</translation>
+        </message>
+        <message>
+            <source>Account</source>
+            <translation>Compte</translation>
+        </message>
+        <message>
+            <source>Ceiling</source>
+            <translation>Plafond</translation>
+        </message>
+        <message>
+            <source>Interest this year</source>
+            <translation>Intérêts cette année</translation>
+        </message>
+        <message>
+            <source>Change this year</source>
+            <translation>Variation cette année</translation>
+        </message>
+        <message>
+            <source>Balance</source>
+            <translation>Solde</translation>
+        </message>
+        <message>
+            <source>not in your net worth</source>
+            <translation>hors de votre patrimoine</translation>
         </message>
     </context>
     <context>

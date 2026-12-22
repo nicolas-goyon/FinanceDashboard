@@ -137,6 +137,18 @@ builds, source archives). Then CI opens a pull request that merges the release b
   first buy, its operations (to change or remove), its last 30 prices (online or typed by hand)
   and a summary. Buttons buy, sell, link, rename and remove the line (AssetDetailController,
   InvestmentAssetPage, OperationEditDialog shared with the History tab).
+- Savings has sub-tabs: an overview, and one tab for each savings account. The overview gets
+  the list of the accounts (balance, change and interest of the year, share of the ceiling); a
+  click opens the account. The page of an account shows its balance, what was added and the
+  interest of the year, the room under its ceiling, its balance over 3 months to its whole
+  history with each valuation on the chart, its operations (deposits, withdrawals, interest,
+  with a filter) and its valuations (the balances read at the bank, each with the gap that the
+  operations do not explain). Both can be added, changed and removed. An operation moves
+  today's balance by its amount, also when it is the first of the account; the form tells when
+  a later valuation already counts it (SavingsAccountPage, SavingsAccountController,
+  SavingsOperationDialog, SavingsValuationDialog, Database::addTransaction(),
+  changeTransaction(), removeTransaction() and updateBalanceCheckpoint(), calc_test,
+  db_write_test).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

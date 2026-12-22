@@ -83,6 +83,27 @@ int AccountBalanceCheckpointsTable::insert(int accountId, const QDate& date, dou
     return query.lastInsertId().toInt();
 }
 
+bool AccountBalanceCheckpointsTable::update(int checkpointId, const QDate& date, double balance, const QString& note)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral(
+        "UPDATE account_balance_checkpoints SET date = ?, balance = ?, note = ? WHERE id = ?;"
+    ))) {
+        Sql::logPrepareError(query, "[AccountBalanceCheckpointsTable] update");
+        return false;
+    }
+    query.addBindValue(dateToDb(date));
+    query.addBindValue(Money::roundToCents(balance)); // to the cent (#33)
+    query.addBindValue(Sql::text(note));
+    query.addBindValue(checkpointId);
+
+    if (!query.exec() || query.numRowsAffected() != 1) {
+        qWarning() << "[AccountBalanceCheckpointsTable] update error:" << query.lastError().text();
+        return false;
+    }
+    return true;
+}
+
 bool AccountBalanceCheckpointsTable::remove(int checkpointId)
 {
     QSqlQuery query(db());
