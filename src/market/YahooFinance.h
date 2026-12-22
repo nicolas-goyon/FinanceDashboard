@@ -27,9 +27,9 @@
 //     text, with prices. As many as asked, but the names are short.
 //   - v1/finance/screener/predefined/saved: a list of Yahoo ("most active",
 //     "day gainers"…), with prices and figures. Mostly US markets.
-//   - v8/finance/spark: the last prices of up to 20 codes. The app uses it for
-//     its own lists (European ETFs, French stocks, world indices) and for the
-//     prices of the results of a search.
+//   - v7/finance/spark: the last prices of up to 20 codes, with their
+//     currency. The app uses it for its own lists (European ETFs, French
+//     stocks, world indices) and for the prices of the results of a search.
 //   - v8/finance/chart: the price history of one asset, and the price of an
 //     asset or the rate of a currency ("EURUSD=X") on a date.
 //

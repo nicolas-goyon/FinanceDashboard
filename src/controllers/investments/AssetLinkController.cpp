@@ -30,6 +30,9 @@ void AssetLinkController::reset()
     m_checkId = 0;
     m_priceRequests.clear();
     m_rateRequests.clear();
+    m_searchRateRequests.clear();
+    m_searchPerEuro.clear();
+    m_quotes.clear();
     m_searched = false;
     m_ready = false;
     m_results.clear();
@@ -49,12 +52,13 @@ QVariantList AssetLinkController::kinds() const
     return result;
 }
 
-void AssetLinkController::search(const QString& text, const QString& kind)
+void AssetLinkController::search(const QString& text, const QString& kind, const QString& currency)
 {
     if (text.trimmed().isEmpty()) {
         return;
     }
     reset();
+    m_searchCurrency = currency;
     Market::AssetClass assetClass{};
     m_searchId = Market::assetClassFromKey(kind, assetClass)
         ? Market::provider().requestSearchOf(text.trimmed(), assetClass)
@@ -76,6 +80,7 @@ void AssetLinkController::choose(int resultIndex)
         {"exchange", result.value(QStringLiteral("exchange"))},
         {"currency", QString()},
         {"priceText", QString()},
+        {"sourcePriceText", QString()},
     };
     m_checkId = Market::provider().requestHistory(m_chosen.value(QStringLiteral("symbol")).toString(),
                                                   Market::Range::Month1);
@@ -128,6 +133,16 @@ void AssetLinkController::fetchPrices(const QStringList& symbols, const QString&
 
 void AssetLinkController::onDayPrice(int requestId, const Market::DayPrice& price, const QString& error)
 {
+    if (m_searchRateRequests.contains(requestId)) {
+        const QString currency = m_searchRateRequests.take(requestId);
+        // With no rate, the price stays in the currency of the source.
+        if (error.isEmpty() && Market::hasValue(price.price)) {
+            m_searchPerEuro.insert(currency, price.price);
+            showSearchPrices();
+            emit changed();
+        }
+        return;
+    }
     if (m_priceRequests.contains(requestId)) {
         const QString symbol = m_priceRequests.take(requestId);
         if (error.isEmpty() && Market::hasValue(price.price) && !price.currency.isEmpty()) {
@@ -211,20 +226,71 @@ void AssetLinkController::onQuotes(int requestId, const QVector<Market::Quote>& 
     m_searchId = 0;
     m_error = error;
     m_searched = error.isEmpty();
+    QStringList currencies;
     for (const Market::Quote& quote : quotes) {
         if (quote.assetClass == Market::AssetClass::Index) {
             continue;
         }
-        m_results.append(QVariantMap{
+        m_quotes.append(quote);
+        if (Market::hasValue(quote.price)) {
+            currencies.append(quote.currency);
+        }
+    }
+    showSearchPrices();
+    requestSearchRates(currencies);
+    emit changed();
+}
+
+void AssetLinkController::requestSearchRates(const QStringList& currencies)
+{
+    if (m_searchCurrency.isEmpty()) {
+        return;
+    }
+    QStringList needed;
+    for (const QString& currency : currencies) {
+        if (!currency.isEmpty()) {
+            needed.append(CurrencyConversion::ratesNeeded(currency, m_searchCurrency));
+        }
+    }
+    needed.removeDuplicates();
+    const QStringList asked = m_searchRateRequests.values();
+    for (const QString& currency : std::as_const(needed)) {
+        if (!m_searchPerEuro.contains(currency) && !asked.contains(currency)) {
+            m_searchRateRequests.insert(Market::provider().requestDayPrice(Market::provider().rateSymbol(currency),
+                                                                           QDate::currentDate()),
+                                        currency);
+        }
+    }
+}
+
+void AssetLinkController::showSearchPrices()
+{
+    m_results.clear();
+    for (const Market::Quote& quote : std::as_const(m_quotes)) {
+        QVariantMap row{
             {"symbol", quote.symbol},
             {"name", quote.name},
             {"kindLabel", MarketFormat::assetClassLabel(quote.assetClass)},
             {"exchange", quote.exchange},
             {"unitText", MarketFormat::priceUnit(Market::provider().priceUnit(quote.symbol))},
-            {"priceText", MarketFormat::price(quote.price, quote.currency)},
-        });
+        };
+        setPrice(row, quote.price, quote.currency);
+        m_results.append(row);
     }
-    emit changed();
+    if (m_ready) {
+        setPrice(m_chosen, m_chosenPrice, m_chosen.value(QStringLiteral("currency")).toString());
+    }
+}
+
+void AssetLinkController::setPrice(QVariantMap& row, double price, const QString& currency) const
+{
+    const QString source = MarketFormat::price(price, currency);
+    const double converted = m_searchCurrency.isEmpty() || currency.isEmpty() || currency == m_searchCurrency
+        ? Market::kNoValue
+        : CurrencyConversion::convert(price, currency, m_searchCurrency, m_searchPerEuro);
+    const bool other = Market::hasValue(converted);
+    row.insert(QStringLiteral("priceText"), other ? MarketFormat::price(converted, m_searchCurrency) : source);
+    row.insert(QStringLiteral("sourcePriceText"), other ? source : QString());
 }
 
 void AssetLinkController::onHistory(int requestId, const Market::History& history, const QString& error)
@@ -243,8 +309,10 @@ void AssetLinkController::onHistory(int requestId, const Market::History& histor
             m_chosen.insert(QStringLiteral("name"), history.name);
         }
         m_chosen.insert(QStringLiteral("currency"), history.currency);
-        m_chosen.insert(QStringLiteral("priceText"), MarketFormat::price(history.price, history.currency));
+        m_chosenPrice = history.price;
         m_ready = true;
+        showSearchPrices();
+        requestSearchRates({history.currency});
     }
     emit changed();
 }
