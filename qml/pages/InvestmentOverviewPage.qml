@@ -931,7 +931,7 @@ Item {
                         anchors { left: parent.left; right: parent.right; top: parent.top }
                         rows: controller.accountRows
                         clickable: controller.accountNames.length > 1
-                        fillMinimum: 104
+                        fillMinimum: 90
                         columns: [
                             { title: qsTr("Account"), role: "name", width: 0, bold: true },
                             { title: qsTr("Value"), role: "valueText", width: 100, align: "right", bold: true },
