@@ -16,6 +16,10 @@ Item {
     id: page
 
     signal portfolioRequested()
+    // The asset categories (Accounts → Account types & categories), and a new
+    // account of the kind "investment".
+    signal assetCategoriesRequested()
+    signal newAccountRequested(string kind)
 
     // The colours of the layers of the chart, from the bottom.
     readonly property var layerColors: [Theme.groupDayToDay, Theme.groupInvestments, Theme.groupSavings]
@@ -213,12 +217,28 @@ Item {
                     fontSize: 14
                     onClicked: page.portfolioRequested()
                 }
+                PillButton {
+                    objectName: "assetCategories"
+                    height: 36
+                    text: qsTr("Asset categories")
+                    variant: "neutral"
+                    fontSize: 14
+                    onClicked: page.assetCategoriesRequested()
+                }
+                PillButton {
+                    objectName: "newInvestmentAccount"
+                    height: 36
+                    text: qsTr("+ Investment account")
+                    variant: "neutral"
+                    fontSize: 14
+                    onClicked: page.newAccountRequested("investment")
+                }
             }
 
             EmptyState {
                 visible: controller.accountNames.length === 0
                 Layout.fillWidth: true
-                message: qsTr("No investment account yet. Give an account the kind \"Investment\" in Admin → Manage Accounts.")
+                message: qsTr("No investment account yet. Give an account the kind \"Investment\" in Accounts → Manage Accounts.")
             }
             EmptyState {
                 visible: controller.accountNames.length > 0 && controller.holdings.length === 0

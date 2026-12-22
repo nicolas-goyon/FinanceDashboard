@@ -13,6 +13,9 @@ import FinanceDashboard
 Item {
     id: page
 
+    // A new account of the kind "savings" (the form of Manage Accounts).
+    signal newAccountRequested(string kind)
+
     SavingsController { id: controller }
 
     // The name and colour of slot i (controller.seriesSlots). An unused slot
@@ -62,12 +65,20 @@ Item {
 
             PageHeader {
                 title: qsTr("Savings")
+                PillButton {
+                    objectName: "newSavingsAccount"
+                    height: 36
+                    text: qsTr("+ Savings account")
+                    variant: "neutral"
+                    fontSize: 14
+                    onClicked: page.newAccountRequested("savings")
+                }
             }
 
             EmptyState {
                 visible: !controller.hasData
                 message: qsTr("No savings account in your net worth yet. Give an account the category \"Savings\" "
-                    + "(or a type such as Livret A or LDDS) in Account Management → Manage Accounts.")
+                    + "(or a type such as Livret A or LDDS) in Accounts → Manage Accounts.")
             }
 
             // ── KPI cards ─────────────────────────────────────────────────────

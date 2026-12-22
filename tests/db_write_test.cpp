@@ -1069,6 +1069,27 @@ void DbWriteTest::investmentAssetsAreSavedAndChecked()
     // The buy cannot go while the sell needs it.
     const int buyId = db.loadInvestmentAssets(pea).first().operations.first().id;
     QVERIFY(!db.removeAssetOperation(buyId));
+
+    // A change of an operation: the same checks as a new one.
+    Data::AssetOperation edited = sell;
+    edited.id = sellId;
+    edited.quantity = 3; // more than the asset has
+    QVERIFY(!db.updateAssetOperation(edited));
+    edited.quantity = 1.5;
+    edited.fees = 2.5;
+    edited.date = QDate(2026, 2, 3);
+    QVERIFY2(db.updateAssetOperation(edited), qPrintable(db.lastError()));
+    Data::AssetOperation reread = db.loadInvestmentAssets(pea).first().operations.last();
+    QCOMPARE(reread.id, sellId);
+    QCOMPARE(reread.quantity, 1.5);
+    QCOMPARE(reread.fees, 2.5);
+    QCOMPARE(reread.date, QDate(2026, 2, 3));
+    edited.kind = Data::AssetOperationKind::Price; // a trade stays a trade
+    QVERIFY(!db.updateAssetOperation(edited));
+    // The buy cannot move after the sell.
+    Data::AssetOperation movedBuy = db.loadInvestmentAssets(pea).first().operations.first();
+    movedBuy.date = QDate(2026, 3, 1);
+    QVERIFY(!db.updateAssetOperation(movedBuy));
     QVERIFY2(db.removeAssetOperation(sellId), qPrintable(db.lastError()));
     QVERIFY2(db.removeAssetOperation(buyId), qPrintable(db.lastError()));
 

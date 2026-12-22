@@ -53,14 +53,15 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - tools/ui-snapshots: screenshots of every page at 8 window sizes, landscape and portrait, in
   English or French, dark or light, on a virtual screen (Linux), to find the text and the
   controls that a small window cuts
-- Import the history of an investment account (Investments page → **Import the history**): many
-  buys, sells and price updates at once, from a CSV file (`date;asset;operation;quantity;unit
-  price;fees;category`, or a first line with the column names in French or English). A preview
-  shows each line as new, already in the account (a second import of the same file adds
-  nothing) or an error (a date or number that is not valid, a sell of more units than held).
-  Import stays off while a line has an error. Unknown names create the assets, and everything
-  is saved in one SQL transaction (`src/import/AssetHistoryImport`,
-  `Database::importAssetOperations()`, `AssetHistoryImportDialog.qml`).
+- Import the history of an investment account (Investments → History → **Import the history**):
+  many buys, sells and price updates at once, from a CSV file
+  (`date;asset;operation;quantity;unit price;fees;category`, or a first line with the column
+  names in French or English). A preview shows each line as new, already in the account (a
+  second import of the same file adds nothing) or an error (a date or number that is not valid,
+  a sell of more units than held). Import stays off while a line has an error. Unknown names
+  create the assets, and everything is saved in one SQL transaction
+  (`src/import/AssetHistoryImport`, `Database::importAssetOperations()`,
+  `AssetHistoryImportDialog.qml`).
 - Investments sub-menu: "Portfolio vs Deposits", "Asset Allocation" and "Monthly Performance"
   open their own read-only page, with filters (account, category of the assets, period of 6
   months to all; "All accounts" when the investment accounts have the same currency). Portfolio
@@ -113,6 +114,13 @@ builds, source archives). Then CI opens a pull request that merges the release b
   month for the portfolio and each account; and one row an account. "Update the values" opens
   the Portfolio tab. The page reads the online prices of the linked assets when it opens
   (OnlineHistoryController).
+- Investments → History: every buy, sell and price update of an investment account, newest
+  first, with filters (kind of operation, asset). Each row has Edit (date, buy or sell, units,
+  unit price, fees, with the same checks as a new operation) and Remove. A price typed by hand
+  on a linked asset shows that the online prices count. The online prices are read again after
+  a change. "Import the history" moves here from the Portfolio tab (InvestmentHistoryPage,
+  InvestmentsController::accountOperations() and updateOperation(),
+  Database::updateAssetOperation()).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
@@ -167,6 +175,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   and a soft fill under the value line of the investment charts.
 - Every table lights the line under the cursor, with a bar on its left edge, so that the eye
   can follow the line across the columns (`TableRow`, `Theme.rowHover`).
+- The dock splits Admin in two: Accounts (the accounts, the categories of the transactions, the
+  account types and asset categories) and Settings (the language, the updates, the database).
+  Cash Flow, Savings and the Investments Overview get a button that adds an account of their
+  kind, and Cash Flow and the Investments Overview get a button to their categories.
+- The month picker of Cash Flow is one pill with round arrows, without the square boxes around
+  them. A faint arrow cannot move (new PeriodStepper component, tst_periodstepper).
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

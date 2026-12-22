@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import FinanceDashboard
 
-// ── Accounts Management — Account Management → "Manage Accounts" ─────────────
+// ── Accounts Management — Accounts → "Manage Accounts" ─────────────
 // Add/edit/remove accounts and manage each account's stored hash
 // fingerprints (used to auto-match a statement import to an account). Account *type*/*category* lists
 // themselves are managed on the separate "Account types & categories" page
@@ -74,7 +74,7 @@ Item {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: qsTr("Manage the accounts themselves here. Account types and categories are managed "
-                    + "from Account Management → \"Account types & categories\". The import link lets "
+                    + "from Accounts → \"Account types & categories\". The import link lets "
                     + "the statement import suggest the account; an account without one shows as "
                     + "\"not linked\" until its first import. No IBAN, BIC, or account number is stored "
                     + "on an account.")

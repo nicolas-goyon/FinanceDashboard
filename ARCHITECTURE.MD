@@ -29,7 +29,8 @@ database").
 
 ```
 qml/Main.qml          The window (top bar, tabs, page, dock), the sections and their pages, and the
-                      navigation (currentViewId).
+                      navigation (currentViewId). The section Accounts holds the accounts and the
+                      lists that classify them. The section Settings holds the app settings.
 qml/pages/            One file for each page. Display only.
 qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`), dark and light. See
@@ -42,6 +43,8 @@ qml/components/Dock.qml  The navigation (Orbite, v0.3.3): a floating bar at the 
                       Icon.qml: the line icons, drawn from SVG paths (QtQuick.Shapes).
 qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
                       import review ("＋ New account…" in the target account list) use it.
+                      openForNew(name, kind) sets the kind first: Main.qml opens it so for the
+                      "+ … account" buttons of Cash Flow, Savings and the Investments Overview.
 qml/components/SelectBox.qml  The drop-down list of the app: a ComboBox in the colours of Theme (see
                       § Drop-down lists). Chevron.qml is its arrow.
 qml/components/RowActionsMenu.qml  The "⋯" button at the end of a table row: the actions of the row in a
@@ -63,6 +66,9 @@ qml/components/TableRow.qml  The background of a line of a table: odd lines on T
                       (`striped: false` for a table with rules), and under the cursor
                       Theme.rowHover with an accent bar on the left edge. Every table of the
                       pages uses it for its lines.
+qml/components/PeriodStepper.qml  "‹ period ›" in one pill, with round arrows that have no box
+                      (the month of Cash Flow). An arrow that cannot move is faint and sends
+                      nothing.
 qml/components/ChipGroup.qml  A row of chips, one of them chosen (a period, a kind of asset, a
                       filter with a few values). KpiGrid.qml is a grid of KpiCard. InputField.qml
                       is the TextField of FormRow without its label.
@@ -420,7 +426,12 @@ when it closes.
 - The first buy creates the asset (`addInvestmentAsset()`, one SQL transaction). The removal of
   an asset or an account removes its operations.
 - The dividends are not operations: they arrive on another account as a transaction.
-- "Import the history" (Investments page, `AssetHistoryImportDialog`) adds many operations in one
+- The History tab (`InvestmentHistoryPage.qml`) lists every operation of the account
+  (`InvestmentsController::accountOperations()`). Its form changes one operation
+  (`updateOperation()`, `Database::updateAssetOperation()`): a trade stays a trade, a price stays
+  a price, and a sell of more units than held is refused. The page then reads the online prices
+  again (`OnlineHistoryController::refresh()`), because a new date can need earlier prices.
+- "Import the history" (Investments → History, `AssetHistoryImportDialog`) adds many operations in one
   step from a CSV file (maintainer choice: a file in a simple format, no paste field). `AssetHistoryImport`
   (`src/import/`, Qt Core only) reads the text. Each line has a date, an asset, an operation
   (buy, sell or price), a quantity, a unit price, and optional fees and category. A tab, a

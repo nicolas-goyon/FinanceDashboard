@@ -125,7 +125,7 @@ ApplicationWindow {
         "importTransactions", "manageCategories",
         "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers",
         // The pages of the Investments sub-menu, and the market explorer.
-        "investmentOverview", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
+        "investmentOverview", "investmentHistory", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
     ]
     readonly property bool isOverlayView: root.overlayViewIds.indexOf(root.currentViewId) !== -1
 
@@ -147,6 +147,8 @@ ApplicationWindow {
         { id: "investments", label: qsTr("Investments"), icon: "invest", views: [
             { id: "investmentOverview", label: qsTr("Overview") },
             { id: "investments", label: qsTr("Portfolio") },
+            // Every buy, sell and price of an account, to change; the import.
+            { id: "investmentHistory", label: qsTr("History") },
             { id: "portfolioVsDeposits", label: qsTr("Portfolio vs Deposits (P&L)") },
             { id: "assetAllocation", label: qsTr("Asset Allocation") },
             { id: "monthlyPerformance", label: qsTr("Monthly Performance") },
@@ -158,18 +160,21 @@ ApplicationWindow {
         { id: "transactions", label: qsTr("Transactions"), icon: "list", views: [
             { id: "accountTransactions", label: qsTr("View & Edit Transactions") },
             { id: "importTransactions", label: qsTr("Import Transactions") },
-            { id: "manageCategories", label: qsTr("Categories & Subcategories") },
             // #207: the moves between two accounts of the net worth.
             { id: "internalTransfers", label: qsTr("Internal Transfers") }
         ] },
-        { id: "admin", label: qsTr("Admin"), icon: "settings", views: [
+        // The accounts and the categories, apart from the settings of the app.
+        { id: "accounts", label: qsTr("Accounts"), icon: "wallet", views: [
             { id: "manageAccounts", label: qsTr("Manage Accounts") },
-            { id: "accountTypes", label: qsTr("Account types & categories") },
-            { id: "databaseManagement", label: qsTr("Database Management") },
+            { id: "manageCategories", label: qsTr("Categories & Subcategories") },
+            { id: "accountTypes", label: qsTr("Account types & categories") }
+        ] },
+        { id: "admin", label: qsTr("Settings"), icon: "settings", views: [
+            // The language and the theme of the app.
+            { id: "settings", label: qsTr("Settings") },
             // The update check and the versions of the channel (#117).
             { id: "updates", label: qsTr("Updates") },
-            // The language and the theme of the app.
-            { id: "settings", label: qsTr("Settings") }
+            { id: "databaseManagement", label: qsTr("Database Management") }
         ] }
     ]
 
@@ -222,6 +227,10 @@ ApplicationWindow {
         context: Qt.ApplicationShortcut
         onActivated: palette.open()
     }
+
+    // "+ … account" of Cash Flow, Savings and Investments: the form of Manage
+    // Accounts, with the kind of the section.
+    AccountFormDialog { id: quickAccountDialog }
 
     CommandPalette {
         id: palette
@@ -363,8 +372,12 @@ ApplicationWindow {
         currentIndex: root.stackIndex
 
         OverviewPage                  {}
-        CashFlowPage                  { onTransactionsRequested: root.openView("accountTransactions") }
-        SavingsPage                   {}
+        CashFlowPage {
+            onTransactionsRequested: root.openView("accountTransactions")
+            onCategoriesRequested: root.openView("manageCategories")
+            onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
+        }
+        SavingsPage                   { onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind) }
         InvestmentsPage               {}
         ProjectsPage                  {}
         DatabaseManagementPage        { prodDatabasePath: root.prodDatabasePath }
@@ -511,6 +524,16 @@ ApplicationWindow {
         }
     }
 
+    Loader {
+        anchors {
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
+        }
+        active: root.currentViewId === "investmentHistory"
+        visible: active
+        sourceComponent: InvestmentHistoryPage {}
+    }
+
     // ── Overlays — the pages of the Investments sub-menu: Portfolio vs
     //    Deposits, Asset Allocation, Monthly Performance (read only,
     //    InvestmentAnalysisController). Lazily loaded/unloaded via
@@ -524,6 +547,8 @@ ApplicationWindow {
         visible: active
         sourceComponent: InvestmentOverviewPage {
             onPortfolioRequested: root.openView("investments")
+            onAssetCategoriesRequested: root.openView("accountTypes")
+            onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
         }
     }
     Loader {

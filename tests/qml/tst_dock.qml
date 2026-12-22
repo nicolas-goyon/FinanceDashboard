@@ -17,7 +17,8 @@ Item {
         { id: "investments", label: "Investments", icon: "invest" },
         { id: "projects", label: "Projects", icon: "projects" },
         { id: "transactions", label: "Transactions", icon: "list" },
-        { id: "admin", label: "Admin", icon: "settings" }
+        { id: "accounts", label: "Accounts", icon: "wallet" },
+        { id: "admin", label: "Settings", icon: "settings" }
     ]
 
     Dock {

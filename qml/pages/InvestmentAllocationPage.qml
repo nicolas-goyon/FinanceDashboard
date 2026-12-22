@@ -77,8 +77,8 @@ Item {
                 visible: analysis.accountNames.length === 0
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                message: qsTr("No investment account yet. Give an account the kind \"Investment\" in Account "
-                    + "Management → Manage Accounts.")
+                message: qsTr("No investment account yet. Give an account the kind \"Investment\" in Accounts "
+                    + "→ Manage Accounts.")
             }
             EmptyState {
                 visible: analysis.accountNames.length > 0 && analysis.allocationRows.length === 0

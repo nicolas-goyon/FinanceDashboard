@@ -2330,6 +2330,56 @@ bool Database::removeAssetOperation(int operationId)
     return m_assetOperationsTable.remove(operationId);
 }
 
+bool Database::updateAssetOperation(const Data::AssetOperation& operation)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const Data::AssetOperation stored = m_assetOperationsTable.byId(operation.id);
+    if (stored.id < 0) {
+        m_lastError = QStringLiteral("The operation %1 does not exist.").arg(operation.id);
+        return false;
+    }
+    Data::AssetOperation changed = operation;
+    changed.assetId = stored.assetId;
+    const bool wasPrice = stored.kind == Data::AssetOperationKind::Price;
+    if (wasPrice != (changed.kind == Data::AssetOperationKind::Price)) {
+        m_lastError = QStringLiteral("a price cannot become a trade"); // a bug of the caller, not shown
+        return false;
+    }
+    if (wasPrice) {
+        if (!changed.date.isValid()) {
+            m_lastError = QCoreApplication::translate("Database", "The date of the operation is not valid.");
+            return false;
+        }
+        if (!InvestmentCalc::isValidPrice(changed.unitPrice)) {
+            m_lastError = QCoreApplication::translate("Database", "The unit price must be a number, 0 or more.");
+            return false;
+        }
+        // One price a day: a price of the same asset on the new date is replaced.
+        return inTransaction(QStringLiteral("updateAssetOperation"), [&]() {
+            QVector<Data::AssetOperation> others = m_assetOperationsTable.allForAsset(changed.assetId);
+            for (const Data::AssetOperation& op : others) {
+                if (op.id != changed.id && op.kind == Data::AssetOperationKind::Price && op.date == changed.date
+                    && !m_assetOperationsTable.remove(op.id)) {
+                    return false;
+                }
+            }
+            return m_assetOperationsTable.update(changed);
+        });
+    }
+    if (const QString error = tradeError(changed); !error.isEmpty()) { m_lastError = error; return false; }
+    QVector<Data::AssetOperation> operations = m_assetOperationsTable.allForAsset(changed.assetId);
+    for (Data::AssetOperation& op : operations) {
+        if (op.id == changed.id) {
+            op = changed;
+        }
+    }
+    if (!InvestmentCalc::unitsNeverNegative(operations)) {
+        m_lastError = QCoreApplication::translate("Database", kTooManyUnitsSold);
+        return false;
+    }
+    return m_assetOperationsTable.update(changed);
+}
+
 bool Database::importAssetOperations(int accountId, const QVector<ImportedAssetOperation>& rows, int* newAssets)
 {
     if (newAssets != nullptr) { *newAssets = 0; }

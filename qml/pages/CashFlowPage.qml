@@ -21,6 +21,9 @@ Item {
 
     // "See the transactions": Main.qml opens View & Edit Transactions.
     signal transactionsRequested()
+    // The categories page, and a new account of the kind "current".
+    signal categoriesRequested()
+    signal newAccountRequested(string kind)
 
     CashFlowController { id: controller }
 
@@ -106,42 +109,13 @@ Item {
                 spacing: 10
 
                 // ‹ month ›
-                Rectangle {
-                    width: monthRow.implicitWidth + 12
-                    height: 36
-                    radius: 18
-                    color: "transparent"
-                    border.color: Theme.surface0
-                    Row {
-                        id: monthRow
-                        anchors.centerIn: parent
-                        spacing: 4
-                        GhostButton {
-                            objectName: "previousMonth"
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "‹"
-                            fontSize: 17
-                            enabled: controller.selectedMonth > 0
-                            onClicked: controller.selectedMonth = controller.selectedMonth - 1
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.max(implicitWidth, 90)
-                            horizontalAlignment: Text.AlignHCenter
-                            text: page.selectedMonthLabel
-                            font.pixelSize: 15
-                            font.bold: true
-                            color: Theme.text
-                        }
-                        GhostButton {
-                            objectName: "nextMonth"
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "›"
-                            fontSize: 17
-                            enabled: controller.selectedMonth < controller.monthLabels.length - 1
-                            onClicked: controller.selectedMonth = controller.selectedMonth + 1
-                        }
-                    }
+                PeriodStepper {
+                    objectName: "monthStepper"
+                    text: page.selectedMonthLabel
+                    canGoBack: controller.selectedMonth > 0
+                    canGoForward: controller.selectedMonth < controller.monthLabels.length - 1
+                    onPreviousClicked: controller.selectedMonth = controller.selectedMonth - 1
+                    onNextClicked: controller.selectedMonth = controller.selectedMonth + 1
                 }
                 Rectangle {
                     width: transfersNote.implicitWidth + 24
@@ -163,6 +137,22 @@ Item {
                     variant: "neutral"
                     fontSize: 14
                     onClicked: page.transactionsRequested()
+                }
+                PillButton {
+                    objectName: "cashFlowCategories"
+                    height: 36
+                    text: qsTr("Categories")
+                    variant: "neutral"
+                    fontSize: 14
+                    onClicked: page.categoriesRequested()
+                }
+                PillButton {
+                    objectName: "newCurrentAccount"
+                    height: 36
+                    text: qsTr("+ Current account")
+                    variant: "neutral"
+                    fontSize: 14
+                    onClicked: page.newAccountRequested("current")
                 }
             }
 

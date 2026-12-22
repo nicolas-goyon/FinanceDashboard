@@ -524,6 +524,100 @@ bool InvestmentsController::removeOperation(int operationId)
     return true;
 }
 
+QVariantList InvestmentsController::accountOperations() const
+{
+    struct Row {
+        Data::AssetOperation op;
+        int assetIndex;
+    };
+    QVector<Row> all;
+    for (int i = 0; i < m_assets.size(); ++i) {
+        for (const Data::AssetOperation& op : m_assets.at(i).operations) {
+            all.append({op, i});
+        }
+    }
+    // Newest first; on one day, the latest added first.
+    std::sort(all.begin(), all.end(), [](const Row& a, const Row& b) {
+        return a.op.date != b.op.date ? a.op.date > b.op.date : a.op.id > b.op.id;
+    });
+    const Fmt::Currency currency = m_currentIndex >= 0 ? Fmt::currencyFromCode(m_accountCurrencies.at(m_currentIndex))
+                                                       : Fmt::currency();
+    QVariantList rows;
+    rows.reserve(all.size());
+    for (const Row& row : all) {
+        const Data::AssetOperation& op = row.op;
+        const Data::InvestmentAsset& asset = m_assets.at(row.assetIndex);
+        const double gross = Money::roundToCents(op.quantity * op.unitPrice);
+        QString kind;
+        QString kindText;
+        QString amount;
+        switch (op.kind) {
+        case Data::AssetOperationKind::Buy:
+            kind = QStringLiteral("buy");
+            kindText = tr("Buy");
+            amount = Fmt::money(-(gross + op.fees), currency, true);
+            break;
+        case Data::AssetOperationKind::Sell:
+            kind = QStringLiteral("sell");
+            kindText = tr("Sell");
+            amount = Fmt::money(gross - op.fees, currency, true);
+            break;
+        case Data::AssetOperationKind::Price:
+            kind = QStringLiteral("price");
+            kindText = tr("Price update");
+            break;
+        }
+        const bool trade = op.kind != Data::AssetOperationKind::Price;
+        rows.append(QVariantMap{
+            {"id", op.id},
+            {"assetIndex", row.assetIndex},
+            {"assetName", asset.name},
+            {"kind", kind},
+            {"kindText", kindText},
+            {"dateIso", op.date.toString(Qt::ISODate)},
+            {"dateText", Fmt::dateOrDash(op.date)},
+            {"unitsText", trade ? number(op.quantity, InvestmentCalc::kQuantityDecimals) : QString()},
+            {"priceText", number(op.unitPrice, InvestmentCalc::kPriceDecimals, kMoneyDecimals)},
+            {"feesText", trade && op.fees > 0 ? Fmt::money(op.fees, currency) : QString()},
+            {"amountText", amount},
+            {"unitsField", trade ? number(op.quantity, InvestmentCalc::kQuantityDecimals) : QString()},
+            {"priceField", number(op.unitPrice, InvestmentCalc::kPriceDecimals)},
+            {"feesField", trade && op.fees > 0 ? number(op.fees, kMoneyDecimals) : QString()},
+            {"linked", asset.market.isSet()},
+        });
+    }
+    return rows;
+}
+
+bool InvestmentsController::updateOperation(int operationId, const QString& kind, const QString& dateIso,
+                                            const QString& quantity, const QString& unitPrice, const QString& fees)
+{
+    Data::AssetOperation op;
+    op.id = operationId;
+    op.date = dateFromIso(dateIso);
+    if (kind == QLatin1String("buy")) {
+        op.kind = Data::AssetOperationKind::Buy;
+    } else if (kind == QLatin1String("sell")) {
+        op.kind = Data::AssetOperationKind::Sell;
+    } else {
+        op.kind = Data::AssetOperationKind::Price;
+    }
+    const bool trade = op.kind != Data::AssetOperationKind::Price;
+    const QString feesText = fees.trimmed().isEmpty() ? QStringLiteral("0") : fees;
+    if (!parseNumber(unitPrice, op.unitPrice)
+        || (trade && (!parseNumber(quantity, op.quantity) || !parseNumber(feesText, op.fees)))) {
+        setError(tr("Could not save the operation: a number is not valid."));
+        return false;
+    }
+    if (!Database::instance().updateAssetOperation(op)) {
+        setError(tr("Could not save the operation: %1").arg(Database::instance().lastError()));
+        return false;
+    }
+    setError(QString());
+    reload();
+    return true;
+}
+
 // ── Bulk import of the history ────────────────────────────────────────────────
 
 QString InvestmentsController::readHistoryFile(const QUrl& fileUrl)

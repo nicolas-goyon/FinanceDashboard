@@ -122,7 +122,7 @@ Item {
 
             EmptyState {
                 visible: !controller.hasData
-                message: qsTr("No account is in your net worth yet. Add accounts in Admin → Manage "
+                message: qsTr("No account is in your net worth yet. Add accounts in Accounts → Manage "
                     + "Accounts, and import their statements.")
             }
 
