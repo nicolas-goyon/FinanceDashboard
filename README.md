@@ -10,8 +10,8 @@ invested, the allocation and the performance of each month on their own pages, w
 (account, category, period). **Explore the markets** browses stocks, ETFs, funds, indices and
 crypto from Yahoo Finance: lists, search on every market, filters, the price history of each
 asset, a list of the assets that you follow, and a link to the page of each asset on Yahoo
-Finance. **Link** links one of your assets to its page on Yahoo Finance, and "Update the
-values" can then fill in its price, converted to the currency of your account. The page also
+Finance. **Link** links one of your assets to its page on Yahoo Finance. The value of this
+asset then follows its price of each day, in the currency of your account. The page also
 shows the euro rate in dollars. Each account has a
 kind (current account, investment or savings) that decides how the app handles it. Its type
 (CCP, PEA…) and its category are free labels. All data stays local in a SQLite file, with no
@@ -19,7 +19,7 @@ bank connectivity.
 The app connects to GitHub: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below). It connects to Yahoo Finance only when you open
-the **Investments** page (euro rate) or **Explore the markets**, link an asset or ask for the online
+the **Investments** page (euro rate, prices of your linked assets) or **Explore the markets**, link an asset or ask for the online
 prices (see "Market data" below).
 
 The app is in English and in French: choose the language on the **Settings** page ("System
@@ -101,14 +101,19 @@ work in the same way.
 
 **Link**, on the row of an asset of the Investments page, links it to an asset of Yahoo
 Finance. Search its name, its code or its ISIN, choose the kind (ETF, stock,
-fund, crypto, metal) for more results, click a result, then click **Link** again. After that, **Update
-the values** has the button **Fill in the online prices**: it writes the price of each linked
-asset on the date of the form in its field, and you save the form. A price in another currency is
-converted to the currency of the account with the exchange rate of the same date, and the form shows
-the original price and the rate. If the market did not open on that date, the app takes the last price
-before it. Yahoo then gets the codes of the linked assets, the currencies and the date. Enter your
-buys and your sells in the currency of the account, as before. The past prices of Yahoo take later
-splits into account: check the price if the asset was split after the date.
+fund, crypto, metal) for more results, click a result, then click **Link** again.
+
+The value of a linked asset then follows its online price since your first buy, in the charts and in
+the net worth. The app reads these prices each time you open the **Investments** page. A price in
+another currency is converted with the exchange rate of its day. If a market did not open on a day,
+the last price before it counts. Yahoo gets the codes of the linked assets, the currencies and the
+date of the first operation. The app keeps the prices in your database, so you also see them offline.
+
+The prices that you entered stay in the app, but they do not count while the asset is linked. Remove the
+link to use them again. Enter your buys and your sells in the currency of the account, as before. The past
+prices of Yahoo take later splits into account, but your units do not. If a buy or a sell is far
+from the online price of its day, the page shows a warning. The app then keeps your own prices. In this
+case, **Update the values** → **Fill in the online prices** can write the prices of one date for you.
 
 The **Investments** page shows the euro rate in dollars, and reads it from Yahoo Finance each time you
 open the page.

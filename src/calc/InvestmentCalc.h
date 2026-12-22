@@ -7,6 +7,8 @@
 #include <QVector>
 #include <QtTypes>
 
+#include <optional>
+
 // ── InvestmentCalc ───────────────────────────────────────────────────────────
 //
 // The figures of the assets of an investment account: units held, average
@@ -26,6 +28,10 @@
 //   - The price of a unit on a date is the latest price update on or before
 //     the date. The price of a buy or a sell counts as a price too, but a
 //     price update of the same date wins.
+//   - A linked asset has online prices (InvestmentAsset::onlinePrices). The
+//     price of a date is then the last online price on or before it. An
+//     operation gives the price only before the first online price, or after
+//     the last one.
 //   - Value = units × price.
 namespace InvestmentCalc {
 
@@ -62,6 +68,22 @@ struct Position {
     [[nodiscard]] double averageCost() const;
     [[nodiscard]] qint64 unrealizedCents() const { return valueCents - costCents; }
 };
+
+// The last of `prices` (oldest first) on or before `date`.
+[[nodiscard]] std::optional<Data::DatedPrice> priceOn(const QVector<Data::DatedPrice>& prices, const QDate& date);
+
+// A buy or a sell whose price is far from the online price of its day.
+struct PriceGap {
+    QDate  date;
+    double entered = 0;
+    double online = 0;
+};
+// The first buy or sell more than kMaxPriceRatio times away from the online
+// price: a wrong link, a wrong date, or a split of the asset (the sources
+// divide the prices before a split, but not the units that the user entered).
+inline constexpr double kMaxPriceRatio = 1.4;
+[[nodiscard]] std::optional<PriceGap> farFromOnline(const QVector<Data::AssetOperation>& operations,
+                                                    const QVector<Data::DatedPrice>& prices);
 
 // The position of `asset` at the end of `date`.
 [[nodiscard]] Position positionAt(const Data::InvestmentAsset& asset, const QDate& date);

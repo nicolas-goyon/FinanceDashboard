@@ -13,6 +13,7 @@
 #include "db/tables/SettingsTable.h"
 #include "db/tables/InvestmentAssetsTable.h"
 #include "db/tables/AssetCategoriesTable.h"
+#include "db/tables/AssetOnlinePricesTable.h"
 #include "db/tables/AssetOperationsTable.h"
 #include "models/Category.h"
 #include "models/DefaultAccounts.h"
@@ -75,7 +76,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 14;
+    static constexpr int kSchemaVersion = 15;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -279,8 +280,13 @@ public:
     bool renameInvestmentAsset(int assetId, const QString& name);
     bool setInvestmentAssetCategory(int assetId, const QString& category);
     // Links an asset to an asset of the market data source, or removes its
-    // link (an empty symbol). The operations of the asset do not change.
+    // link (an empty symbol). The operations of the asset do not change. The
+    // online prices of the link before are removed.
     bool setInvestmentAssetMarketLink(int assetId, const Data::MarketLink& link);
+    // Replaces the online prices of an asset (schema step 15), in one SQL
+    // transaction. Refused when the asset is not linked to `symbol` any more:
+    // the prices of a source arrive later than the request.
+    bool setAssetOnlinePrices(int assetId, const QString& symbol, const QVector<Data::DatedPrice>& prices);
 
     // ── Asset categories (schema step 13) ─────────────────────────────────────
     // The assets store the name as text: a rename changes the assets of that
@@ -438,7 +444,8 @@ private:
     bool migrateTo11();                    // investment_assets and asset_operations
     bool migrateTo12();                    // accounts.kind: the fixed kind of each account
     bool migrateTo13();                    // asset_categories, investment_assets.category
-    bool migrateTo14();                    // asset_categories, investment_assets.category
+    bool migrateTo14();                    // investment_assets.market_*
+    bool migrateTo15();                    // asset_online_prices
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
@@ -482,6 +489,7 @@ private:
     InvestmentAssetsTable   m_investmentAssetsTable;
     AssetCategoriesTable    m_assetCategoriesTable;
     AssetOperationsTable    m_assetOperationsTable;
+    AssetOnlinePricesTable  m_assetOnlinePricesTable;
 };
 
 #endif // FINANCEDASHBOARD_DB_DATABASE_H

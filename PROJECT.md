@@ -66,10 +66,10 @@ Landing page — "how am I doing overall?"
 One investment account at a time (PEA, CTO…), chosen at the top of the page.
 
 - Assets: each asset has a free name. The first buy creates it.
-- **Link**: links an asset to the matching asset of Yahoo Finance. The update form can then fill in its online price on the chosen date, converted to the currency of the account.
+- **Link**: links an asset to the matching asset of Yahoo Finance. Its value then follows the online price of each day since the first buy, converted to the currency of the account. The prices of the user stay stored, and count again with no link.
 - Euro rate in dollars, at the top of the page.
 - **Buy / sell**: date, units with up to 8 decimals, unit price, fees.
-- **Update the values**: one date, and one price for each asset held.
+- **Update the values**: one date, and one price for each asset held that has no online prices.
 - In the update form, the user types the unit price or the value of the line. The other field follows.
 - The app keeps every price with its date, so the value has a history. The user can remove each operation.
 - Table of the assets: units, average cost (PRU), latest price and its date, value, unrealized gain (€ and %).
@@ -78,7 +78,7 @@ One investment account at a time (PEA, CTO…), chosen at the top of the page.
 - Bar: monthly performance % (the change of the value without the new money of the month)
 - KPIs: current value, money invested, gain / loss (€ and % of the money invested), unrealized gain
 - Dividends are not entered here: they arrive on another account as a transaction.
-- Later: allocation by asset class, online prices with no click.
+- Later: allocation by asset class.
 
 ### 5. Projects (mid/long-term goals)
 

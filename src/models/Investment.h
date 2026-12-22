@@ -68,6 +68,14 @@ struct MarketLink {
     [[nodiscard]] bool isSet() const { return !symbol.isEmpty(); }
 };
 
+// The price of one unit on a date.
+struct DatedPrice {
+    QDate  date;
+    double price = 0;
+
+    [[nodiscard]] bool operator==(const DatedPrice& other) const { return date == other.date && price == other.price; }
+};
+
 struct InvestmentAsset {
     int     id = -1;
     int     accountId = -1;
@@ -77,6 +85,10 @@ struct InvestmentAsset {
     QString category;
     MarketLink market;
     QVector<AssetOperation> operations; // oldest first
+    // The daily online prices of a linked asset, in the currency of the
+    // account, oldest first (db/tables/AssetOnlinePricesTable.h). They come
+    // before the prices of `operations` (InvestmentCalc::positionAt()).
+    QVector<DatedPrice> onlinePrices;
 };
 
 // A category of assets (ETF, Stocks, Crypto, Metals, …): a DB-managed list

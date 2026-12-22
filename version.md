@@ -90,14 +90,19 @@ builds, source archives). Then CI opens a pull request that merges the release b
   crypto or metal, up to 25 results), pick a result, check its last price and its currency,
   then link. Gold, silver, platinum and palladium have a price for one gram, converted from the
   ounce of Yahoo Finance. The code of the linked asset shows under the name of yours. The same
-  window changes or removes the link and opens the page of the asset on Yahoo Finance. "Update
-  the values" then has the button "Fill in the online prices", which writes the price of each
-  linked asset on the chosen date in its field: check them, then save. A price in another
-  currency is converted to the currency of the account with the exchange rate of the same date,
-  and the form shows the original price and the rate. The link changes nothing else on the
-  asset, and Yahoo gets only the text of the search and the codes (schema step 14, columns
-  market_symbol, market_name and market_currency of investment_assets; AssetLinkController,
-  AssetLinkDialog, CurrencyConversion, asset_link_test).
+  window changes or removes the link and opens the page of the asset on Yahoo Finance. The
+  value of a linked asset then follows its online price of each day since the first buy, in the
+  charts, the table, the analysis pages and the net worth: a price in another currency is
+  converted with the exchange rate of its day. The prices that you entered stay stored, and
+  count again when you remove the link. The app reads the prices each time the Investments page
+  opens and keeps them, so they also show offline. When a buy or a sell is far from the online
+  price of its day (a wrong link, a wrong date, a split), the page shows a warning and your own
+  prices count; "Update the values" then has the button "Fill in the online prices" for one
+  date. The chart of the value has one point a week instead of one a month. Yahoo gets only the
+  text of the search, the codes, the currencies and the dates (schema step 14, columns
+  market_symbol, market_name and market_currency of investment_assets; schema step 15, table
+  asset_online_prices; AssetLinkController, AssetLinkDialog, OnlineHistoryController,
+  CurrencyConversion, asset_link_test).
 - The Investments page shows the euro rate in dollars, with its date and a link to its page on
   Yahoo Finance. The app reads it each time the page opens (EuroRateController).
 - The Overview tab of Investments, the first page of the section (Orbite redesign): the KPIs of
@@ -106,7 +111,8 @@ builds, source archives). Then CI opens a pull request that merges the release b
   against the money invested; where the gain comes from, line by line; the composition as boxes
   that open on a click (account › category › line, or category › line); the performance of each
   month for the portfolio and each account; and one row an account. "Update the values" opens
-  the Portfolio tab.
+  the Portfolio tab. The page reads the online prices of the linked assets when it opens
+  (OnlineHistoryController).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

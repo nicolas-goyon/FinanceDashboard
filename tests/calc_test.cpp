@@ -111,6 +111,7 @@ private slots:
     void unitsAreExactWithFractions();
     void averageCostStaysAfterASell();
     void priceUpdateWinsOverTheTradeOfTheSameDay();
+    void onlinePricesReplaceTheEnteredPrices();
     void sellOfTooManyUnitsIsRefused();
     void accountWithAssetsIsWorthItsAssets();
     void moneyIsRoundedBeforeItsSign();
@@ -411,6 +412,34 @@ void CalcTest::averageCostStaysAfterASell()
     QCOMPARE(after.unrealizedCents(), qint64(120000 - 90750));
     // Before the first buy: nothing.
     QCOMPARE(InvestmentCalc::positionAt(asset, QDate(2026, 1, 31)).valueCents, qint64(0));
+}
+
+void CalcTest::onlinePricesReplaceTheEnteredPrices()
+{
+    Data::InvestmentAsset asset;
+    asset.operations = {
+        op(1, QDate(2026, 5, 1), Data::AssetOperationKind::Buy, 2, 100.0),
+        op(2, QDate(2026, 5, 20), Data::AssetOperationKind::Price, 0, 500.0),
+        op(3, QDate(2026, 6, 10), Data::AssetOperationKind::Price, 0, 130.0),
+    };
+    asset.onlinePrices = {{QDate(2026, 5, 4), 101.0}, {QDate(2026, 5, 15), 110.0}, {QDate(2026, 6, 1), 120.0}};
+    const auto value = [&asset](const QDate& date) { return InvestmentCalc::positionAt(asset, date).valueCents; };
+    QCOMPARE(value(QDate(2026, 5, 2)), qint64(20000));  // before the first online price: the buy
+    QCOMPARE(value(QDate(2026, 5, 14)), qint64(20200));
+    QCOMPARE(value(QDate(2026, 5, 20)), qint64(22000)); // not the price of 500
+    QCOMPARE(InvestmentCalc::positionAt(asset, QDate(2026, 5, 20)).priceDate, QDate(2026, 5, 15));
+    QCOMPARE(value(QDate(2026, 6, 9)), qint64(24000));
+    QCOMPARE(value(QDate(2026, 6, 10)), qint64(26000)); // after the last online price
+    QCOMPARE(value(QDate(2026, 4, 30)), qint64(0));
+
+    QVERIFY(!InvestmentCalc::farFromOnline(asset.operations, asset.onlinePrices)); // a typed price does not count
+    asset.operations.append(op(4, QDate(2026, 6, 2), Data::AssetOperationKind::Buy, 1, 169.0));
+    const auto gap = InvestmentCalc::farFromOnline(asset.operations, asset.onlinePrices);
+    QVERIFY(gap.has_value());
+    QCOMPARE(gap->date, QDate(2026, 6, 2));
+    QCOMPARE(gap->online, 120.0);
+    asset.operations.last().unitPrice = 0; // a gift
+    QVERIFY(!InvestmentCalc::farFromOnline(asset.operations, asset.onlinePrices));
 }
 
 void CalcTest::priceUpdateWinsOverTheTradeOfTheSameDay()

@@ -87,9 +87,10 @@ FormDialog {
     Text {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
-        text: qsTr("Search the asset by its name, its code or its ISIN. \"Update the values\" can then fill in its "
-            + "online price. Your units, your amounts and your operations stay on this computer: %1 gets only the "
-            + "text of the search and the code of the asset.").arg(links.sourceName)
+        text: qsTr("Search the asset by its name, its code or its ISIN. \The value of the asset then follows its online "
+            + "price since your first buy. The prices that you entered come back if you remove the link. Your units, your "
+            + "amounts and your operations stay on this computer: %1 gets only the text of the search, the code of the "
+            + "asset and the dates of the history.").arg(links.sourceName)
         font.pixelSize: 13
         color: Theme.overlay0
     }
@@ -206,8 +207,7 @@ FormDialog {
                                 if (links.error.length > 0)
                                     return links.error
                                 if (links.ready && root.otherCurrency(links.chosen.currency))
-                                    return qsTr("Its price is in %1. \"Update the values\" converts it to %2 with the exchange rate of the "
-                                        + "date that you choose.").arg(links.chosen.currency).arg(root.investments.currencyCode)
+                                    return qsTr("Its price is in %1. The app converts it to %2 with the exchange rate of each day.").arg(links.chosen.currency).arg(root.investments.currencyCode)
                                 return ""
                             }
                             font.pixelSize: 12
