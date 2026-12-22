@@ -192,9 +192,12 @@ QString TradeAmountController::totalText(const QString& units, const QString& pr
         || !InvestmentsController::parseNumber(fees, feeAmount) || unitCount <= 0 || unitPrice < 0) {
         return {};
     }
-    const double total = convert(unitCount * unitPrice + (sell ? -feeAmount : feeAmount));
+    const double typed = unitCount * unitPrice + (sell ? -feeAmount : feeAmount);
+    const double total = convert(typed);
     if (!std::isfinite(total)) {
         return {};
     }
-    return Fmt::money(total, Fmt::currencyFromCode(m_accountCurrency));
+    const QString text = Fmt::money(total, Fmt::currencyFromCode(m_accountCurrency));
+    // Converted: the typed total after it ("139,20 € (149,00 $)").
+    return converts() ? tr("%1 (%2)").arg(text, Fmt::money(typed, Fmt::currencyFromCode(m_priceCurrency))) : text;
 }

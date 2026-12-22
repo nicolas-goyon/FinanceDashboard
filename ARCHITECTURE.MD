@@ -490,6 +490,14 @@ when it closes.
   again (`OnlineHistoryController::refresh()`), because a new date can need earlier prices.
   "＋ Operation" adds a buy, a sell or a price. Its form starts with the asset and the kind of
   the filters (`addTrade()` or `setPrices()` with one price).
+- The forms of a buy, a sell, a price and a new line share `TradeAmountFields.qml` (date, units,
+  price, fees). A button next to the price and the fees sets their currency: the currency of the
+  account or one other (the dollar, or the euro for an account in dollars).
+  `TradeAmountController` then reads the rate of the date of the operation
+  (`requestDayPrice()` of the rate symbol) and converts the amounts. `price()` and `fees()` give
+  them in the currency of the account, so the database does not change. With no rate,
+  `canSave` is false and the dialog does not save. `totalText` goes to `FormDialog.headerText`,
+  at the right of the title.
 - "Import the history" (Investments → History, `AssetHistoryImportDialog`) adds many operations in one
   step from a CSV file (maintainer choice: a file in a simple format, no paste field). `AssetHistoryImport`
   (`src/import/`, Qt Core only) reads the text. Each line has a date, an asset, an operation

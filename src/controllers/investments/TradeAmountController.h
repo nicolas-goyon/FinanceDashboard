@@ -75,7 +75,8 @@ public:
     // the text is not a number or the rate is missing.
     Q_INVOKABLE [[nodiscard]] QString inAccount(const QString& text) const;
     // The total of the operation in the currency of the account ("1 234,56 €"),
-    // or "" when the units or the price are missing or the rate is missing.
+    // then in the currency of the price when it converts ("804,00 € (1 005,00 $)").
+    // "" when the units or the price are missing or the rate is missing.
     Q_INVOKABLE [[nodiscard]] QString totalText(const QString& units, const QString& price, const QString& fees,
                                                 bool sell) const;
 

@@ -34,8 +34,13 @@ ColumnLayout {
     readonly property alias amounts: amounts
 
     // "1 234,56 €", or "" while the units or the price are missing.
-    readonly property string totalText: root.priceOnly ? ""
-        : amounts.totalText(unitsRow.text, priceRow.text, feesRow.text, root.sell)
+    // It reads the currency and the rate too: a call of a function does not
+    // follow the changes of the controller by itself.
+    readonly property string totalText: {
+        amounts.priceCurrency
+        amounts.rateText
+        return root.priceOnly ? "" : amounts.totalText(unitsRow.text, priceRow.text, feesRow.text, root.sell)
+    }
     // False while a converted amount has no exchange rate.
     readonly property bool canSave: amounts.canSave
 

@@ -457,7 +457,7 @@ void AssetLinkTest::tradeAmountsAreConverted()
     QVERIFY(amounts.canSave() && !amounts.failed());
     // 10 × 100 $ + 5 $ = 1005 $ = 804 € at 1.25 $ for 1 €.
     QCOMPARE(amounts.totalText(QStringLiteral("10"), QStringLiteral("100"), QStringLiteral("5"), false),
-             Fmt::money(804.0, Fmt::Currency::EUR));
+             QStringLiteral("%1 (%2)").arg(Fmt::money(804.0, Fmt::Currency::EUR), Fmt::money(1005.0, Fmt::Currency::USD)));
     QCOMPARE(amounts.inAccount(QStringLiteral("100")), QStringLiteral("80.000000"));
     QCOMPARE(amounts.inAccount(QString()), QString());
     QVERIFY(amounts.inAccount(QStringLiteral("abc")).isEmpty());
