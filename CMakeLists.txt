@@ -366,6 +366,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/TableRow.qml
         qml/components/PeriodStepper.qml
         qml/components/OperationEditDialog.qml
+        qml/components/Sparkline.qml
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
         qml/pages/CashFlowPage.qml

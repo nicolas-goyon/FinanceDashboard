@@ -119,9 +119,17 @@ Item {
                     + "→ Manage Accounts.")
             }
 
-            // ── The filters, and the actions ──────────────────────────────────
-            Flow {
+            // ── The filters (left), and the actions (right) ───────────────────
+            // A narrow window puts the actions under the filters.
+            GridLayout {
                 visible: positions.hasAccounts
+                Layout.fillWidth: true
+                // The filters take about 910 px (4 fields and their spacings).
+                columns: 910 + columnSpacing + actionFlow.implicitWidth > width ? 1 : 2
+                columnSpacing: 20
+                rowSpacing: 10
+            Flow {
+                id: filterFlow
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 spacing: 10
@@ -172,10 +180,10 @@ Item {
                     onActivated: positions.groupBy = currentValue
                 }
             }
-            Flow {
-                visible: positions.hasAccounts
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
+            Row {
+                id: actionFlow
+                Layout.alignment: Qt.AlignRight | Qt.AlignTop
+                Layout.preferredWidth: implicitWidth
                 spacing: 10
                 layoutDirection: Qt.RightToLeft
 
@@ -218,6 +226,7 @@ Item {
                     fontSize: 14
                     onClicked: page.historyRequested()
                 }
+            }
             }
 
             // The linked assets with no online price, and why.
