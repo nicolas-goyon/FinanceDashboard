@@ -25,6 +25,7 @@
 //         can store, and cents that survive a round trip through a double
 
 #include "ProjectsController.h"
+#include "calc/Allocation.h"
 #include "calc/CashFlowCalc.h"
 #include "calc/InvestmentCalc.h"
 #include "calc/InvestorProfile.h"
@@ -105,6 +106,8 @@ private slots:
     void projectWithNoGapSaysSo();
     void projectAboveItsTargetNeedsNothing();
     void projectWithATinyContributionStaysInRange();
+    void allocationGroupsAndConcentration();
+    void allocationFollowsTheEuro();
     void moneyFlowTotalsMatchWithAnOverspend();
     void moneyFlowSavesTheLeftover();
     void rollingAverageStartsAtTheThirdMonth();
@@ -1375,6 +1378,68 @@ void CalcTest::pricePaidIsComparedWithTheDaysAround()
     const auto around = Retrospective::compare({asset}, index, buy.addDays(60))->buys.first().aroundPercent;
     QVERIFY(around.has_value());
     QVERIFY(std::abs(*around + 10.0) < 1e-9);
+}
+
+void CalcTest::allocationGroupsAndConcentration()
+{
+    const QDate day(2026, 12, 1);
+    const auto asset = [&day](int id, const QString& name, double price, const Data::AssetProfile& profile,
+                              const Data::MarketLink& link = {}) {
+        Data::InvestmentAsset result;
+        result.id = id;
+        result.accountId = 1;
+        result.name = name;
+        result.category = id == 3 ? QStringLiteral("etf") : QStringLiteral("ETF");
+        result.profile = profile;
+        result.market = link;
+        result.operations = {{id, id, day, Data::AssetOperationKind::Buy, 1, price, 0}};
+        return result;
+    };
+    QVector<Data::InvestmentAsset> assets = {
+        asset(1, QStringLiteral("Gold"), 500, {Data::kProfileNone, Data::kProfileNone, Data::kProfileNone}),
+        asset(2, QStringLiteral("Unknown"), 300, {}),
+        asset(3, QStringLiteral("BP"), 200, {QStringLiteral("europe"), QStringLiteral("energy"), QStringLiteral("GBP")},
+              {QStringLiteral("BP.L"), QStringLiteral("BP"), QStringLiteral("GBp")}),
+        asset(4, QStringLiteral("Not bought yet"), 900, {}),
+    };
+    assets.last().operations.first().date = day.addDays(10);
+
+    const QVector<Allocation::Line> lines = Allocation::lines(assets, {{1, QStringLiteral("EUR")}}, day);
+    QCOMPARE(lines.size(), 3);
+    QCOMPARE(lines.first().name, QStringLiteral("Gold"));
+    QCOMPARE(Allocation::totalCents(lines), 100000);
+    // The currency of the account with no link, and no pence.
+    QCOMPARE(lines.at(1).quoteCurrency, QStringLiteral("EUR"));
+    QCOMPARE(lines.at(2).quoteCurrency, QStringLiteral("GBP"));
+
+    // "None" and "not set" come last, although they are larger.
+    const QVector<Allocation::Group> regions = Allocation::groups(lines, Allocation::Dimension::Region);
+    QCOMPARE(regions.size(), 3);
+    QCOMPARE(regions.at(0).key, QStringLiteral("europe"));
+    QCOMPARE(regions.at(1).key, Data::kProfileNone);
+    QVERIFY(regions.at(2).key.isEmpty());
+    // The case of a category does not count.
+    const QVector<Allocation::Group> types = Allocation::groups(lines, Allocation::Dimension::Category);
+    QCOMPARE(types.size(), 1);
+    QCOMPARE(types.first().count, 3);
+    QCOMPARE(types.first().valueCents, 100000);
+
+    // 1 ÷ (0.25 + 0.09 + 0.04)
+    QCOMPARE(Allocation::equalLines(lines), 1.0 / 0.38);
+    QCOMPARE(Allocation::equalLines({}), 0.0);
+}
+
+void CalcTest::allocationFollowsTheEuro()
+{
+    // 1 100 € of dollars: at 10 % more for the euro, they are worth 1 000 €.
+    QCOMPARE(std::round(Allocation::currencyEffect(110000, 10)), -10000.0);
+    QCOMPARE(std::round(Allocation::currencyEffect(90000, -10)), 10000.0);
+    QCOMPARE(Allocation::currencyEffect(90000, 0), 0.0);
+    // The euro went from 1.10 to 0.99 dollars: a tenth of the value of today
+    // comes from the rate.
+    QCOMPARE(std::round(Allocation::pastCurrencyEffect(100000, 1.10, 0.99)), 10000.0);
+    QCOMPARE(std::round(Allocation::pastCurrencyEffect(100000, 1.0, 1.1)), -10000.0);
+    QCOMPARE(Allocation::pastCurrencyEffect(100000, 0, 1.1), 0.0);
 }
 
 QTEST_GUILESS_MAIN(CalcTest)

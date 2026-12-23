@@ -19,6 +19,8 @@ Item {
 
     // Set by the axis: the value in the labelFormat of the axis.
     property string text
+    // The decimals of a value under 1000: 1 for an axis of a short range.
+    property int decimals: 0
 
     // The short form of a number: "12 k", "1,2 M", "850".
     function compact(value) {
@@ -29,7 +31,7 @@ Item {
             return Number(value / 1e3).toLocaleString(Qt.locale(), 'f', 0) + " k"
         if (abs >= 1e3)
             return Number(value / 1e3).toLocaleString(Qt.locale(), 'f', abs % 1000 === 0 ? 0 : 1) + " k"
-        return Number(value).toLocaleString(Qt.locale(), 'f', 0)
+        return Number(value).toLocaleString(Qt.locale(), 'f', root.decimals)
     }
 
     implicitWidth: label.implicitWidth

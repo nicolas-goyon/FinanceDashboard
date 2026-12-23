@@ -773,6 +773,409 @@
             <translation>Clair</translation>
         </message>
     </context>
+<context>
+    <name>AllocationCard</name>
+    <message>
+        <source>Others (%1)</source>
+        <translation>Autres (%1)</translation>
+    </message>
+    <message>
+        <source>show</source>
+        <translation>voir</translation>
+    </message>
+    <message>
+        <source>Show less</source>
+        <translation>Replier</translation>
+    </message>
+</context>
+<context>
+    <name>AllocationController</name>
+    <message>
+        <source>No category</source>
+        <translation>Sans catégorie</translation>
+    </message>
+    <message>
+        <source>All accounts</source>
+        <translation>Tous les comptes</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n line(s)</source>
+        <translation>
+                <numerusform>%n ligne</numerusform>
+                <numerusform>%n lignes</numerusform>
+            </translation>
+    </message>
+    <message>
+        <source>Current Value</source>
+        <translation>Valeur actuelle</translation>
+    </message>
+    <message>
+        <source>What the lines of these accounts are worth today.</source>
+        <translation>Ce que valent aujourd&apos;hui les lignes de ces comptes.</translation>
+    </message>
+    <message>
+        <source>units held × last known price, for each line.</source>
+        <translation>parts détenues × dernier prix connu, pour chaque ligne.</translation>
+    </message>
+    <message>
+        <source>Unrealized Gain</source>
+        <translation>Plus-value latente</translation>
+    </message>
+    <message>
+        <source>%1 on the units held</source>
+        <translation>%1 sur les parts détenues</translation>
+    </message>
+    <message>
+        <source>What you would gain or lose if you sold the units held at the last known price, before fees and taxes.</source>
+        <translation>Ce que vous gagneriez ou perdriez en vendant les parts détenues au dernier prix connu, avant frais et impôts.</translation>
+    </message>
+    <message>
+        <source>value − cost of the units held, with the buying fees. In %: gain ÷ this cost.</source>
+        <translation>valeur − prix de revient des parts détenues, frais d&apos;achat compris. En % : gain ÷ ce prix de revient.</translation>
+    </message>
+    <message>
+        <source>Largest line</source>
+        <translation>Plus grosse ligne</translation>
+    </message>
+    <message>
+        <source>The weight of your biggest line. A high share means that you depend a lot on it.</source>
+        <translation>Le poids de votre plus grosse ligne. Une part élevée veut dire que vous en dépendez beaucoup.</translation>
+    </message>
+    <message>
+        <source>value of the line ÷ value of all the lines.</source>
+        <translation>valeur de la ligne ÷ valeur de toutes les lignes.</translation>
+    </message>
+    <message>
+        <source>Real diversification</source>
+        <translation>Diversification réelle</translation>
+    </message>
+    <message>
+        <source>%1 lines</source>
+        <translation>%1 lignes</translation>
+    </message>
+    <message numerus="yes">
+        <source>for %n line(s) held</source>
+        <translation>
+                <numerusform>pour %n ligne détenue</numerusform>
+                <numerusform>pour %n lignes détenues</numerusform>
+            </translation>
+    </message>
+    <message>
+        <source>How many lines you would have if they all had the same size, for the same concentration. An ETF counts as one line, even when it holds many companies.</source>
+        <translation>Le nombre de lignes que vous auriez si elles avaient toutes la même taille, pour la même concentration. Un ETF compte pour une seule ligne, même s&apos;il contient beaucoup d&apos;entreprises.</translation>
+    </message>
+    <message>
+        <source>1 ÷ the sum of the squares of the shares of the lines.</source>
+        <translation>1 ÷ la somme des carrés des parts des lignes.</translation>
+    </message>
+    <message>
+        <source>If the largest line loses 20 %</source>
+        <translation>Si la plus grosse ligne perd 20 %</translation>
+    </message>
+    <message>
+        <source>%1 on the portfolio</source>
+        <translation>%1 sur le portefeuille</translation>
+    </message>
+    <message>
+        <source>What a fall of 20 % of your biggest line alone would take from the portfolio.</source>
+        <translation>Ce qu&apos;une baisse de 20 % de votre seule plus grosse ligne enlèverait au portefeuille.</translation>
+    </message>
+    <message>
+        <source>value of the line × 20 %. In %: this loss ÷ value of all the lines.</source>
+        <translation>valeur de la ligne × 20 %. En % : cette perte ÷ valeur de toutes les lignes.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n line(s) with no risk currency (%1): not counted.</source>
+        <translation>
+                <numerusform>%n ligne sans monnaie du risque (%1), hors calcul.</numerusform>
+                <numerusform>%n lignes sans monnaie du risque (%1), hors calcul.</numerusform>
+            </translation>
+    </message>
+    <message>
+        <source>Several currencies, not counted: %1 (%2). The part of each currency is not known.</source>
+        <translation>Plusieurs monnaies, hors calcul : %1 (%2). La part de chaque monnaie n&apos;est pas connue.</translation>
+    </message>
+    <message>
+        <source>No currency, not counted: %1 (%2). Their price can be in dollars, but they depend on no country.</source>
+        <translation>Sans monnaie, hors calcul : %1 (%2). Leur prix peut être en dollars, mais ils ne dépendent d&apos;aucun pays.</translation>
+    </message>
+    <message>
+        <source>Already passed: as if you held the same units from the start of the period.</source>
+        <translation>Déjà passé : comme si vous déteniez les mêmes parts depuis le début de la période.</translation>
+    </message>
+    <message>
+        <source>A company in euros that sells in dollars also has an indirect risk, which is not counted.</source>
+        <translation>Une entreprise en euros qui vend en dollars a aussi un risque indirect, qui n&apos;est pas compté.</translation>
+    </message>
+    <message>
+        <source>Start = 100 on %1. Rates of %2 on %3.</source>
+        <translation>Départ = 100 le %1. Cours de %2 au %3.</translation>
+    </message>
+    <message>
+        <source>Exposed to the exchange rate</source>
+        <translation>Exposé au change</translation>
+    </message>
+    <message>
+        <source>%1 in: %2</source>
+        <translation>%1 en : %2</translation>
+    </message>
+    <message>
+        <source>The part of your portfolio whose value depends on another currency than the euro.</source>
+        <translation>La part de votre portefeuille dont la valeur dépend d&apos;une autre monnaie que l&apos;euro.</translation>
+    </message>
+    <message>
+        <source>value of the lines with this risk currency ÷ value of all the lines.</source>
+        <translation>valeur des lignes dont la monnaie du risque n&apos;est pas l&apos;euro ÷ valeur de toutes les lignes.</translation>
+    </message>
+    <message>
+        <source>The risk: the euro gains %1 %</source>
+        <translation>Le risque : l&apos;euro monte de %1 %</translation>
+    </message>
+    <message>
+        <source>What you lose when the euro goes up against the other currencies and your assets keep their price in their own currency.</source>
+        <translation>Ce que vous perdez quand l&apos;euro monte face aux autres monnaies et que vos actifs gardent leur prix dans leur monnaie.</translation>
+    </message>
+    <message>
+        <source>value ÷ (1 + %1 %) − value, for each currency.</source>
+        <translation>valeur ÷ (1 + %1 %) − valeur, pour chaque monnaie.</translation>
+    </message>
+    <message>
+        <source>The euro loses %1 %</source>
+        <translation>L&apos;euro baisse de %1 %</translation>
+    </message>
+    <message>
+        <source>What you gain when the euro goes down against the other currencies and your assets keep their price in their own currency.</source>
+        <translation>Ce que vous gagnez quand l&apos;euro baisse face aux autres monnaies et que vos actifs gardent leur prix dans leur monnaie.</translation>
+    </message>
+    <message>
+        <source>value ÷ (1 − %1 %) − value, for each currency.</source>
+        <translation>valeur ÷ (1 − %1 %) − valeur, pour chaque monnaie.</translation>
+    </message>
+    <message>
+        <source>Already passed, on %1 days</source>
+        <translation>Déjà dû au change, %1 jours</translation>
+    </message>
+    <message>
+        <source>Reading the rates…</source>
+        <translation>Lecture des cours…</translation>
+    </message>
+    <message>
+        <source>Some rates are not available.</source>
+        <translation>Certains cours ne sont pas disponibles.</translation>
+    </message>
+    <message>
+        <source>The part of today&apos;s value that comes from the move of the euro over the period, as if you held the same units from the start.</source>
+        <translation>La part de la valeur d&apos;aujourd&apos;hui qui vient du mouvement de l&apos;euro sur la période, comme si vous déteniez les mêmes parts depuis le début.</translation>
+    </message>
+    <message>
+        <source>value × (1 − euro rate now ÷ euro rate at the start), for each currency.</source>
+        <translation>valeur × (1 − cours de l&apos;euro maintenant ÷ cours de l&apos;euro au début), pour chaque monnaie.</translation>
+    </message>
+</context>
+<context>
+    <name>AssetProfileDialog</name>
+    <message>
+        <source>Classify the line</source>
+        <translation>Classer la ligne</translation>
+    </message>
+    <message>
+        <source>Classify the lines</source>
+        <translation>Classer les lignes</translation>
+    </message>
+    <message>
+        <source>Reading the proposals…</source>
+        <translation>Lecture des propositions…</translation>
+    </message>
+    <message>
+        <source>The risk currency is the one of the companies that you hold, not the one of the price. An ETF of American stocks with a price in euros has a risk in dollars, except when it is hedged against the exchange rate.</source>
+        <translation>La monnaie du risque est celle des entreprises que vous détenez, pas celle du prix. Un ETF d&apos;actions américaines coté en euros a un risque en dollars, sauf s&apos;il est couvert contre le change.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n value(s) proposed from the online link: check them.</source>
+        <translation>
+                <numerusform>%n valeur proposée d&apos;après le lien en ligne : vérifiez-la.</numerusform>
+                <numerusform>%n valeurs proposées d&apos;après le lien en ligne : vérifiez-les.</numerusform>
+            </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n value(s) to choose. The source does not say what an ETF or a fund holds.</source>
+        <translation>
+                <numerusform>%n valeur à choisir. La source ne dit pas ce que contient un ETF ou un fonds.</numerusform>
+                <numerusform>%n valeurs à choisir. La source ne dit pas ce que contient un ETF ou un fonds.</numerusform>
+            </translation>
+    </message>
+    <message>
+        <source>Could not read some proposals. You can choose the values yourself.</source>
+        <translation>Certaines propositions n&apos;ont pas pu être lues. Vous pouvez choisir les valeurs vous-même.</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Ligne</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>Localisation</translation>
+    </message>
+    <message>
+        <source>Sector</source>
+        <translation>Secteur</translation>
+    </message>
+    <message>
+        <source>Risk currency</source>
+        <translation>Monnaie du risque</translation>
+    </message>
+    <message>
+        <source>proposed</source>
+        <translation>proposé</translation>
+    </message>
+    <message>
+        <source>to choose</source>
+        <translation>à choisir</translation>
+    </message>
+</context>
+<context>
+    <name>AssetProfileText</name>
+    <message>
+        <source>Not set</source>
+        <translation>À classer</translation>
+    </message>
+    <message>
+        <source>France</source>
+        <translation>France</translation>
+    </message>
+    <message>
+        <source>Europe outside France</source>
+        <translation>Europe hors France</translation>
+    </message>
+    <message>
+        <source>United States</source>
+        <translation>États-Unis</translation>
+    </message>
+    <message>
+        <source>Asia-Pacific</source>
+        <translation>Asie-Pacifique</translation>
+    </message>
+    <message>
+        <source>Emerging markets</source>
+        <translation>Pays émergents</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>Monde</translation>
+    </message>
+    <message>
+        <source>Other region</source>
+        <translation>Autre région</translation>
+    </message>
+    <message>
+        <source>No country</source>
+        <translation>Sans pays</translation>
+    </message>
+    <message>
+        <source>Diversified</source>
+        <translation>Diversifié</translation>
+    </message>
+    <message>
+        <source>Technology</source>
+        <translation>Technologie</translation>
+    </message>
+    <message>
+        <source>Finance</source>
+        <translation>Finance</translation>
+    </message>
+    <message>
+        <source>Health</source>
+        <translation>Santé</translation>
+    </message>
+    <message>
+        <source>Consumer, cyclical</source>
+        <translation>Loisirs, auto, luxe</translation>
+    </message>
+    <message>
+        <source>Consumer, everyday</source>
+        <translation>Conso. courante</translation>
+    </message>
+    <message>
+        <source>Industry</source>
+        <translation>Industrie</translation>
+    </message>
+    <message>
+        <source>Energy</source>
+        <translation>Énergie</translation>
+    </message>
+    <message>
+        <source>Utilities</source>
+        <translation>Services publics</translation>
+    </message>
+    <message>
+        <source>Telecoms and media</source>
+        <translation>Télécoms, médias</translation>
+    </message>
+    <message>
+        <source>Materials</source>
+        <translation>Matériaux</translation>
+    </message>
+    <message>
+        <source>Real estate</source>
+        <translation>Immobilier</translation>
+    </message>
+    <message>
+        <source>No sector</source>
+        <translation>Sans secteur</translation>
+    </message>
+    <message>
+        <source>Euro</source>
+        <translation>Euro</translation>
+    </message>
+    <message>
+        <source>Dollar</source>
+        <translation>Dollar</translation>
+    </message>
+    <message>
+        <source>Swiss franc</source>
+        <translation>Franc suisse</translation>
+    </message>
+    <message>
+        <source>Pound sterling</source>
+        <translation>Livre sterling</translation>
+    </message>
+    <message>
+        <source>Yen</source>
+        <translation>Yen</translation>
+    </message>
+    <message>
+        <source>Swedish krona</source>
+        <translation>Couronne suédoise</translation>
+    </message>
+    <message>
+        <source>Norwegian krone</source>
+        <translation>Couronne norvégienne</translation>
+    </message>
+    <message>
+        <source>Danish krone</source>
+        <translation>Couronne danoise</translation>
+    </message>
+    <message>
+        <source>Canadian dollar</source>
+        <translation>Dollar canadien</translation>
+    </message>
+    <message>
+        <source>Australian dollar</source>
+        <translation>Dollar australien</translation>
+    </message>
+    <message>
+        <source>Hong Kong dollar</source>
+        <translation>Dollar de Hong Kong</translation>
+    </message>
+    <message>
+        <source>Several currencies</source>
+        <translation>Plusieurs monnaies</translation>
+    </message>
+    <message>
+        <source>No currency</source>
+        <translation>Sans monnaie</translation>
+    </message>
+</context>
     <context>
         <name>AssetDetailController</name>
         <message>
@@ -1164,6 +1567,10 @@
             <source>(price today − price at the start of the span) ÷ price at the start.</source>
             <translation>(prix aujourd'hui − prix au début de la durée) ÷ prix au début.</translation>
         </message>
+    <message>
+        <source>Location, sector and currency</source>
+        <translation>Localisation, secteur et monnaie</translation>
+    </message>
         <message>
             <source>Buy</source>
             <translation>Achat</translation>
@@ -2410,6 +2817,10 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <source>Could not change the online link of the asset.</source>
             <translation>Impossible de changer le lien en ligne de l'actif.</translation>
         </message>
+    <message>
+        <source>Could not save the location, the sector and the currency of the assets.</source>
+        <translation>Impossible d&apos;enregistrer la localisation, le secteur et la monnaie des actifs.</translation>
+    </message>
         <message>
             <source>Could not add the category.</source>
             <translation>Impossible d'ajouter la catégorie.</translation>
@@ -3739,44 +4150,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Répartition des actifs</translation>
         </message>
         <message>
-            <source>How the value of the assets is shared today: units held × latest price.</source>
-            <translation>La répartition de la valeur des actifs aujourd'hui : parts détenues × dernier prix.</translation>
-        </message>
-        <message>
-            <source>By asset</source>
-            <translation>Par actif</translation>
-        </message>
-        <message>
-            <source>By category</source>
-            <translation>Par catégorie</translation>
-        </message>
-        <message>
             <source>No investment account yet. Give an account the kind "Investment" in Accounts → Manage Accounts.</source>
             <translation>Aucun compte d'investissement. Donnez à un compte la nature « Investissement » dans Comptes → Comptes.</translation>
-        </message>
-        <message>
-            <source>No asset with a value for these filters.</source>
-            <translation>Aucun actif avec une valeur pour ces filtres.</translation>
-        </message>
-        <message>
-            <source>Allocation by category — click a slice</source>
-            <translation>Répartition par catégorie — cliquez sur une part</translation>
-        </message>
-        <message>
-            <source>Allocation by asset — click a slice</source>
-            <translation>Répartition par actif — cliquez sur une part</translation>
-        </message>
-        <message>
-            <source>Categories</source>
-            <translation>Catégories</translation>
-        </message>
-        <message>
-            <source>Assets</source>
-            <translation>Actifs</translation>
-        </message>
-        <message>
-            <source>Category</source>
-            <translation>Catégorie</translation>
         </message>
         <message>
             <source>Asset</source>
@@ -3798,6 +4173,165 @@ Les données de test d'avant la copie se trouvent dans :
             <source>value of the line ÷ value of all the lines.</source>
             <translation>valeur de la ligne ÷ valeur de toutes les lignes.</translation>
         </message>
+    <message>
+        <source>Classify the lines</source>
+        <translation>Classer les lignes</translation>
+    </message>
+    <message>
+        <source>No line with a value in this account.</source>
+        <translation>Aucune ligne avec une valeur dans ce compte.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n line(s) have no location, no sector or no risk currency yet. The app proposes values for the stocks linked online.</source>
+        <translation>
+                <numerusform>%n ligne n&apos;a pas encore de localisation, de secteur ou de monnaie du risque. L&apos;app propose des valeurs pour les actions liées en ligne.</numerusform>
+                <numerusform>%n lignes n&apos;ont pas encore de localisation, de secteur ou de monnaie du risque. L&apos;app propose des valeurs pour les actions liées en ligne.</numerusform>
+            </translation>
+    </message>
+    <message>
+        <source>Classify</source>
+        <translation>Classer</translation>
+    </message>
+    <message>
+        <source>The portfolio, line by line</source>
+        <translation>Le portefeuille, ligne par ligne</translation>
+    </message>
+    <message>
+        <source>One box a line. Its width is the weight of the line, and its colour is its type.</source>
+        <translation>Une case par ligne. Sa largeur est le poids de la ligne, sa couleur est son type.</translation>
+    </message>
+    <message>
+        <source>Type of asset</source>
+        <translation>Type d&apos;actif</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>Localisation</translation>
+    </message>
+    <message>
+        <source>Sector</source>
+        <translation>Secteur</translation>
+    </message>
+    <message>
+        <source>Currencies</source>
+        <translation>Monnaies</translation>
+    </message>
+    <message>
+        <source>Risk: the currency of the companies that you hold. Price: the currency of the online price. An ETF of American stocks can have a price in euros and a risk in dollars.</source>
+        <translation>Risque : la monnaie des entreprises que vous détenez. Cotation : la monnaie du prix en ligne. Un ETF d&apos;actions américaines peut être coté en euros et avoir un risque en dollars.</translation>
+    </message>
+    <message>
+        <source>lines of the group ÷ number of lines.</source>
+        <translation>lignes du groupe ÷ nombre de lignes.</translation>
+    </message>
+    <message>
+        <source>Of the risk</source>
+        <translation>Du risque</translation>
+    </message>
+    <message>
+        <source>Of the price</source>
+        <translation>De cotation</translation>
+    </message>
+    <message>
+        <source>By value</source>
+        <translation>En valeur</translation>
+    </message>
+    <message>
+        <source>By number of lines</source>
+        <translation>En nombre de lignes</translation>
+    </message>
+    <message>
+        <source>If the euro moves</source>
+        <translation>Si l&apos;euro bouge</translation>
+    </message>
+    <message>
+        <source>What the exchange rate alone changes in your portfolio: the assets keep their price in their own currency.</source>
+        <translation>Ce que le change change à lui seul dans votre portefeuille : les actifs gardent leur prix dans leur monnaie.</translation>
+    </message>
+    <message>
+        <source>No line has a risk in another currency yet. Classify the lines to see it.</source>
+        <translation>Aucune ligne n&apos;a encore de risque dans une autre monnaie. Classez les lignes pour le voir.</translation>
+    </message>
+    <message>
+        <source>No line has a risk in another currency than the euro.</source>
+        <translation>Aucune ligne n&apos;a de risque dans une autre monnaie que l&apos;euro.</translation>
+    </message>
+    <message>
+        <source>Move of the euro</source>
+        <translation>Variation de l&apos;euro</translation>
+    </message>
+    <message>
+        <source>Already passed over</source>
+        <translation>Déjà passé sur</translation>
+    </message>
+    <message>
+        <source>1 month</source>
+        <translation>1 mois</translation>
+    </message>
+    <message>
+        <source>3 months</source>
+        <translation>3 mois</translation>
+    </message>
+    <message>
+        <source>1 year</source>
+        <translation>1 an</translation>
+    </message>
+    <message>
+        <source>Currency</source>
+        <translation>Monnaie</translation>
+    </message>
+    <message>
+        <source>Lines</source>
+        <translation>Lignes</translation>
+    </message>
+    <message>
+        <source>Exposed</source>
+        <translation>Exposé</translation>
+    </message>
+    <message>
+        <source>Euro +%1 %</source>
+        <translation>Euro +%1 %</translation>
+    </message>
+    <message>
+        <source>Euro −%1 %</source>
+        <translation>Euro −%1 %</translation>
+    </message>
+    <message>
+        <source>Euro, period</source>
+        <translation>Euro, période</translation>
+    </message>
+    <message>
+        <source>Passed</source>
+        <translation>Déjà passé</translation>
+    </message>
+    <message>
+        <source>The euro against your currencies</source>
+        <translation>L&apos;euro face à vos monnaies</translation>
+    </message>
+    <message>
+        <source>A line that goes down: the euro loses value, and your assets in this currency are worth more in euros.</source>
+        <translation>Une courbe qui descend : l&apos;euro perd de la valeur, et vos actifs dans cette monnaie valent plus en euros.</translation>
+    </message>
+    <message>
+        <source>euro rate of the day ÷ euro rate at the start × 100.</source>
+        <translation>cours de l&apos;euro du jour ÷ cours de l&apos;euro au début × 100.</translation>
+    </message>
+    <message>
+        <source>Reading the rates…</source>
+        <translation>Lecture des cours…</translation>
+    </message>
+    <message>
+        <source>The euro rates are not available now.</source>
+        <translation>Les cours de l&apos;euro ne sont pas disponibles pour le moment.</translation>
+    </message>
+    <message>
+        <source>%1: %2 (%3)</source>
+        <translation>%1 : %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Type</translation>
+    </message>
         <message>
             <source>Cost</source>
             <translation>Coût</translation>
@@ -3826,6 +4360,14 @@ Les données de test d'avant la copie se trouvent dans :
             <source>%</source>
             <translation>%</translation>
         </message>
+    <message>
+        <source>The weight of each group, its value and its unrealized gain. A click on a group shows its lines in the bar and in the table.</source>
+        <translation>Le poids de chaque groupe, sa valeur et sa plus-value latente. Un clic sur un groupe montre ses lignes dans la barre et dans le tableau.</translation>
+    </message>
+    <message>
+        <source>value of the group ÷ value of all the lines.</source>
+        <translation>valeur du groupe ÷ valeur de toutes les lignes.</translation>
+    </message>
     </context>
     <context>
         <name>InvestmentAnalysisController</name>
@@ -3904,38 +4446,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>change of the value over the period − new money of the period.</source>
             <translation>variation de la valeur sur la période − argent ajouté pendant la période.</translation>
-        </message>
-        <message>
-            <source>%1 line(s)</source>
-            <translation>%1 ligne(s)</translation>
-        </message>
-        <message>
-            <source>Largest line</source>
-            <translation>Plus grosse ligne</translation>
-        </message>
-        <message>
-            <source>The weight of your biggest line. A high share means that you depend a lot on it.</source>
-            <translation>Le poids de votre plus grosse ligne. Une part élevée veut dire que vous en dépendez beaucoup.</translation>
-        </message>
-        <message>
-            <source>value of the line ÷ value of all the lines.</source>
-            <translation>valeur de la ligne ÷ valeur de toutes les lignes.</translation>
-        </message>
-        <message>
-            <source>Unrealized Gain</source>
-            <translation>Plus-value latente</translation>
-        </message>
-        <message>
-            <source>%1 on the units held</source>
-            <translation>%1 sur les parts détenues</translation>
-        </message>
-        <message>
-            <source>What you would gain or lose if you sold the units held at the last known price, before fees and taxes.</source>
-            <translation>Ce que vous gagneriez ou perdriez en vendant les parts détenues au dernier prix connu, avant frais et impôts.</translation>
-        </message>
-        <message>
-            <source>value − cost of the units held, with the buying fees. In %: gain ÷ this cost.</source>
-            <translation>valeur − prix de revient des parts détenues, frais d'achat compris. En % : gain ÷ ce prix de revient.</translation>
         </message>
         <message>
             <source>Period performance</source>

@@ -76,7 +76,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 15;
+    static constexpr int kSchemaVersion = 16;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -298,6 +298,11 @@ public:
     // link (an empty symbol). The operations of the asset do not change. The
     // online prices of the link before are removed.
     bool setInvestmentAssetMarketLink(int assetId, const Data::MarketLink& link);
+    // Where the companies of an asset are, what they do and the currency that
+    // its value depends on, for several assets (asset id → profile) in one SQL
+    // transaction. Refused for a value that is not a key of
+    // models/AssetProfile.h.
+    bool setAssetProfiles(const QHash<int, Data::AssetProfile>& profiles);
     // Replaces the online prices of an asset (schema step 15), in one SQL
     // transaction. Refused when the asset is not linked to `symbol` any more:
     // the prices of a source arrive later than the request.
@@ -465,6 +470,7 @@ private:
     bool migrateTo13();                    // asset_categories, investment_assets.category
     bool migrateTo14();                    // investment_assets.market_*
     bool migrateTo15();                    // asset_online_prices
+    bool migrateTo16();                    // investment_assets.region, sector, risk_currency
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);

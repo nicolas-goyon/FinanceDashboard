@@ -6,7 +6,9 @@
 // the database, the rows of the Investments page, the online prices,
 // and the history of the value of a linked asset.
 
+#include "AllocationController.h"
 #include "AssetLinkController.h"
+#include "AssetProfileController.h"
 #include "EuroHistoryController.h"
 #include "EuroRateController.h"
 #include "OnlineHistoryController.h"
@@ -162,6 +164,8 @@ private slots:
     void currenciesAreConverted();
     void euroRateIsShown();
     void euroHistoryIsShown();
+    void linesAreClassified();
+    void allocationShowsTheRiskOfTheEuro();
     void tradeAmountsAreConverted();
     void valueFollowsTheOnlineHistory();
     void farPriceStopsTheOnlineHistory();
@@ -488,6 +492,120 @@ void AssetLinkTest::euroRateIsShown()
 
 // The form of a buy: a price in dollars for an account in euros, converted
 // with the rate of the date of the operation (TradeAmountController).
+void AssetLinkTest::linesAreClassified()
+{
+    Database& db = Database::instance();
+    const auto add = [this, &db](const QString& name, double price, const Data::MarketLink& link) {
+        const int id = db.addInvestmentAsset(m_account, name,
+                                             {-1, -1, QDate(2026, 1, 10), Data::AssetOperationKind::Buy, 1, price, 0});
+        if (link.isSet()) {
+            db.setInvestmentAssetMarketLink(id, link);
+        }
+        return id;
+    };
+    const int stock = add(QStringLiteral("BP"), 500, {QStringLiteral("BP.L"), QStringLiteral("BP"), QStringLiteral("GBp")});
+    const int etf = add(QStringLiteral("World"), 400, {QStringLiteral("CW8.PA"), QStringLiteral("World"), QStringLiteral("EUR")});
+    const int gold = add(QStringLiteral("Gold"), 300, {QStringLiteral("GOLD/g"), QStringLiteral("Gold"), QStringLiteral("USD")});
+    add(QStringLiteral("Typed"), 200, {});
+
+    AssetProfileController profiles;
+    source().searches.clear();
+    profiles.load();
+    QCOMPARE(profiles.count(), 4);
+    // Gold needs no request, and an asset with no link has no proposal.
+    QCOMPARE(source().searches, QStringList({QStringLiteral("BP.L"), QStringLiteral("CW8.PA")}));
+    QVERIFY(profiles.running());
+    QCOMPARE(profiles.proposedCount(), 3);
+    const auto value = [&profiles](int row, int role) { return profiles.data(profiles.index(row), role); };
+    QCOMPARE(value(2, AssetProfileController::RegionRole).toString(), Data::kProfileNone);
+
+    // The user chooses the sector before the answer: the proposal keeps it.
+    profiles.setValue(0, AssetProfileController::Sector, QStringLiteral("materials"));
+    Market::Quote bp = quote(QStringLiteral("BP.L"), Market::AssetClass::Stock);
+    bp.region = QStringLiteral("europe");
+    bp.sector = QStringLiteral("energy");
+    emit source().quotesReady(source().lastId - 1, {quote(QStringLiteral("BP"), Market::AssetClass::Stock), bp}, 2, {});
+    QCOMPARE(value(0, AssetProfileController::RegionRole).toString(), QStringLiteral("europe"));
+    QVERIFY(value(0, AssetProfileController::RegionProposedRole).toBool());
+    QCOMPARE(value(0, AssetProfileController::SectorRole).toString(), QStringLiteral("materials"));
+    QVERIFY(!value(0, AssetProfileController::SectorProposedRole).toBool());
+    QCOMPARE(value(0, AssetProfileController::CurrencyRole).toString(), QStringLiteral("GBP")); // not the pence
+    // The source does not say what an ETF holds.
+    emit source().quotesReady(source().lastId, {quote(QStringLiteral("CW8.PA"), Market::AssetClass::Etf)}, 1, {});
+    QVERIFY(!profiles.running() && !profiles.failed());
+    QCOMPARE(profiles.missingCount(), 6);
+
+    // Nothing is written before save().
+    const auto saved = [this, &db](int id) {
+        for (const Data::InvestmentAsset& asset : db.loadInvestmentAssets(m_account)) {
+            if (asset.id == id) {
+                return asset.profile;
+            }
+        }
+        return Data::AssetProfile{};
+    };
+    QVERIFY(saved(stock) == Data::AssetProfile{});
+    QVERIFY2(profiles.save(), qPrintable(profiles.error()));
+    QVERIFY(saved(stock) == (Data::AssetProfile{QStringLiteral("europe"), QStringLiteral("materials"), QStringLiteral("GBP")}));
+    QVERIFY(saved(gold) == (Data::AssetProfile{Data::kProfileNone, Data::kProfileNone, Data::kProfileNone}));
+    QVERIFY(saved(etf) == Data::AssetProfile{});
+
+    // One line, and no request for a line that is complete.
+    source().searches.clear();
+    profiles.load(stock);
+    QCOMPARE(profiles.count(), 1);
+    QVERIFY(source().searches.isEmpty() && !profiles.running());
+}
+
+void AssetLinkTest::allocationShowsTheRiskOfTheEuro()
+{
+    Database& db = Database::instance();
+    const QDate today = QDate::currentDate();
+    const auto add = [&db, &today](int account, const QString& name, double price, const Data::AssetProfile& profile) {
+        const int id = db.addInvestmentAsset(account, name,
+                                             {-1, -1, today.addDays(-200), Data::AssetOperationKind::Buy, 1, price, 0},
+                                             QStringLiteral("Stocks"));
+        db.setAssetProfiles({{id, profile}});
+    };
+    const int second = db.addAccount(QStringLiteral("CTO"), QStringLiteral("CTO"), QString(), QStringLiteral("EUR"),
+                                     QString(), Data::AccountKind::Investment);
+    add(m_account, QStringLiteral("Orange"), 700, {QStringLiteral("france"), QStringLiteral("communication"), QStringLiteral("EUR")});
+    add(second, QStringLiteral("PayPal"), 220, {QStringLiteral("united_states"), QStringLiteral("financial"), QStringLiteral("USD")});
+    add(second, QStringLiteral("Gold"), 80, {Data::kProfileNone, Data::kProfileNone, Data::kProfileNone});
+
+    source().ranges.clear();
+    AllocationController page;
+    // Every account at first.
+    QCOMPARE(page.accountIndex(), 2);
+    QCOMPARE(page.rows().size(), qsizetype(3));
+    QCOMPARE(page.unclassifiedCount(), 0);
+    QCOMPARE(page.regionGroups().last().toMap().value(QStringLiteral("key")).toString(), Data::kProfileNone);
+    QVERIFY(page.hasExposure() && page.fxSeries().isEmpty()); // no rate yet
+
+    page.refreshRates();
+    QCOMPARE(source().ranges.size(), qsizetype(1)); // the dollar only
+    QVERIFY(page.fxRunning());
+    QVERIFY(source().answerRange(QStringLiteral("rate:USD"),
+                                 {{today.addDays(-300), 1.30}, {today.addDays(-90), 1.10}, {today, 0.99}},
+                                 QStringLiteral("USD")));
+    QVERIFY(!page.fxRunning());
+    const auto row = [&page](const char* role) { return page.fxRows().first().toMap().value(QLatin1String(role)).toString(); };
+    // 220 € of dollars: 220 ÷ 1.1 − 220, and a tenth of 220 on 91 days.
+    QCOMPARE(row("upText"), Fmt::money(-20.0).remove(QStringLiteral(",00")));
+    QCOMPARE(row("pastText"), Fmt::money(22.0, true).remove(QStringLiteral(",00")));
+    QCOMPARE(page.fxPoints(0).size(), qsizetype(2));
+    QCOMPARE(page.fxPoints(0).last().toMap().value(QStringLiteral("index")).toDouble(), 90.0);
+    page.setFxDays(365);
+    QCOMPARE(page.fxPoints(0).size(), qsizetype(3));
+    page.setMovePercent(100);
+    QCOMPARE(page.movePercent(), AllocationController::kMaxMove);
+    QVERIFY(page.fxNotes().join(QLatin1Char(' ')).contains(QStringLiteral("Gold")));
+
+    // One account with no other currency.
+    page.setAccountIndex(0);
+    QVERIFY(!page.hasExposure() && page.fxKpis().isEmpty());
+}
+
 void AssetLinkTest::tradeAmountsAreConverted()
 {
     const QString symbol = QStringLiteral("rate:USD");
