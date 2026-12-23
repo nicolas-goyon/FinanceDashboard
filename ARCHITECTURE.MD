@@ -991,12 +991,13 @@ reason.
 - A `BarCategoryAxis` drops a category that it already has. The bars then go out of line with
   their labels. Give it unique categories, and hide or change a label in its `labelDelegate`
   (`WaterfallChart` gives the index of each bar).
-- Qt Graphs 6.10 draws each bar of a `BarSeries` from the bottom of the plot area, not from 0.
-  With values below 0 on the axis, a plain bar chart is wrong: a loss is a bar that goes up.
-  `WaterfallChart` uses it: the value of a bar is the top of its floating part, and the
-  delegate draws only that part. `tst_waterfallchart.qml` checks it, so run it when the version
-  of Qt changes. `BarSeries.BarsType.Stacked` does not help: it stacks the negative values on
-  top of the positive ones. `CustomSeries`, made for such charts, needs Qt 6.11.
+- The start of a bar of a `BarSeries` depends on the version of Qt. In Qt Graphs 6.10, each
+  bar starts at the bottom of the plot area: with values below 0 on the axis, a loss is a bar
+  that goes up. In 6.11, a bar starts at 0. `WaterfallChart` works with both: its delegate
+  places the floating part from the levels, `GraphsView.plotArea` and the axis, not from its
+  own height. `tst_waterfallchart.qml` checks it. `BarSeries.BarsType.Stacked` does not help:
+  it stacks the negative values on top of the positive ones. `CustomSeries`, made for such
+  charts, needs Qt 6.11.
 - In Qt Graphs 6.10, an `AreaSeries` whose upper series has points at exactly 0 fills the wrong
   shape: large triangles (seen after a line is sold out). A lower series or a negative axis
   minimum does not help. Append each value of an area through `ChartFill.areaValue()`

@@ -3,8 +3,8 @@ import QtTest
 import FinanceDashboard
 
 // WaterfallChart: each bar floats from the level of the month before to its
-// own level. The geometry test also checks that Qt Graphs draws a bar from the
-// bottom of the plot area: the chart depends on it.
+// own level, in Qt 6.10 (a bar starts at the bottom of the plot area) and in Qt
+// 6.11 (a bar starts at 0).
 Item {
     width: 700
     height: 400
@@ -52,7 +52,7 @@ Item {
             chart.values = values
             const graph = findChild(chart, "waterfallGraph")
             const shown = () => named(graph, "waterfallLabelText", []).filter(t => t.visible && t.text.length > 0)
-            const barAt = index => bars(graph, []).find(b => b.barIndex === index && b.height > 0)
+            const barAt = index => bars(graph, []).find(b => b.barIndex === index && b.width > 0)
             verify(chart.labelStep > 1)
             tryVerify(() => shown().length === Math.ceil(60 / chart.labelStep) && barAt(59) !== undefined)
             for (const label of shown()) {
@@ -99,7 +99,7 @@ Item {
 
         function test_bars_float_between_the_levels() {
             const graph = findChild(chart, "waterfallGraph")
-            tryVerify(() => bars(graph, []).filter(b => b.visible && b.height > 0).length === 4)
+            tryVerify(() => bars(graph, []).filter(b => b.barIndex >= 0 && b.width > 0).length === 4)
             const plot = graph.plotArea
             const toY = value => plot.y + plot.height * (chart.range.max - value) / (chart.range.max - chart.range.min)
             for (const bar of bars(graph, [])) {
