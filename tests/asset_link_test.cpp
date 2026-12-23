@@ -962,6 +962,31 @@ void AssetLinkTest::forecastStartsFromTheAccount()
     QCOMPARE(page.scenario(), QStringLiteral("same"));
     QCOMPARE(page.years(), 5);
 
+    // The goals: each kind once, or once a year. The amounts follow the settings.
+    const auto goalAt = [&](int i) { return page.goals().at(i).toMap(); };
+    const QString nextYear = QString::number(today.year() + 1);
+    QVERIFY(page.goalsShown() && page.goals().isEmpty() && page.goalPoints().isEmpty());
+    QVERIFY(!page.saveGoal(-1, QStringLiteral("value"), QStringLiteral("abc"), nextYear) && !page.goalError().isEmpty());
+    QVERIFY(!page.saveGoal(-1, QStringLiteral("value"), QStringLiteral("5000"), QString::number(today.year() + 99)));
+    QVERIFY(page.saveGoal(-1, QStringLiteral("value"), QStringLiteral("10 000,00"), nextYear) && page.goalError().isEmpty());
+    QVERIFY(!page.saveGoal(-1, QStringLiteral("value"), QStringLiteral("5000"), nextYear));
+    QVERIFY(page.saveGoal(-1, QStringLiteral("payment"), QStringLiteral("100"), QString()));
+    QVERIFY(page.saveGoal(-1, QStringLiteral("index"), QString(), QString()));
+    QCOMPARE(page.goals().size(), qsizetype(3));
+    QCOMPARE(goalAt(1).value(QStringLiteral("amountField")).toString(), QStringLiteral("10000"));
+    QCOMPARE(goalAt(2).value(QStringLiteral("variant")).toString(), QStringLiteral("success"));
+    QCOMPARE(page.goalPoints().first().toMap().value(QStringLiteral("value")).toDouble(), 10000.0);
+    // The proposed payment reaches the goal.
+    const double needed = goalAt(1).value(QStringLiteral("monthly")).toDouble();
+    QVERIFY(needed > page.monthly() && goalAt(1).value(QStringLiteral("share")).toDouble() < 1);
+    const double rate = page.annualPercent();
+    page.setMonthly(needed);
+    page.setAnnualPercent(rate);
+    QCOMPARE(goalAt(1).value(QStringLiteral("share")).toDouble(), 1.0);
+    QVERIFY(page.removeGoal(goalAt(1).value(QStringLiteral("id")).toInt()));
+    QCOMPARE(page.goals().size(), qsizetype(2));
+    page.reset();
+
     // No comparison: the market only. No history: a message, and the recap stays.
     page.refresh();
     QVERIFY(source().answerRange(world, prices, QStringLiteral("USD")));

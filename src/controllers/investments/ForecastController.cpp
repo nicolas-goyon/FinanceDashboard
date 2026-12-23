@@ -1,6 +1,8 @@
 #include "ForecastController.h"
+#include "InvestmentsController.h"
 
 #include "calc/InvestmentCalc.h"
+#include "db/Database.h"
 #include "market/MarketDataProvider.h"
 #include "utils/Formatter.h"
 #include "utils/Money.h"
@@ -31,6 +33,8 @@ constexpr double kMonthlyMaxStep = 500.0;
 constexpr double kValueAxisHeadroom = 1.08;
 constexpr double kRareMargin = 0.05; // points, for the rounding of the slider
 constexpr double kPercent = 100.0;
+constexpr double kLikelyShare = 0.7;   // of the past periods, for a goal "on track"
+constexpr double kMaxShownRate = 30.0; // a higher return a year is no advice
 
 double msOf(const QDate& date)
 {
@@ -55,6 +59,13 @@ QString percentText(double pct)
     return std::isfinite(pct) ? QStringLiteral("%1 %").arg(signedNumber(pct)) : QStringLiteral("—");
 }
 
+// The text of an amount in the field of the form: "6000" or "6000.50".
+QString amountField(qint64 cents)
+{
+    constexpr qint64 kUnit = 100;
+    return cents > 0 ? QString::number(Money::fromCents(cents), 'f', cents % kUnit == 0 ? 0 : 2) : QString();
+}
+
 } // namespace
 
 ForecastController::ForecastController(QObject* parent)
@@ -75,7 +86,8 @@ QString ForecastController::money(double cents, bool plus) const
     const double units = std::round(Money::fromCents(std::llround(cents)));
     const QString number = QLocale().toString(std::abs(units), 'f', 0);
     const QString sign = units < 0 ? QStringLiteral("-") : (plus && units > 0 ? QStringLiteral("+") : QString());
-    return QStringLiteral("%1%2 %3").arg(sign, number, currencySymbol());
+    // A space that does not break: the currency stays with the amount.
+    return sign + number + QChar(QChar::Nbsp) + currencySymbol();
 }
 
 // ── The settings ─────────────────────────────────────────────────────────────
@@ -163,6 +175,7 @@ void ForecastController::reload()
     if (m_prices.isEmpty() && m_priceRequest == 0) {
         requestPrices();
     }
+    m_goals = Database::instance().loadInvestmentGoals();
     m_lookBack.reload(); // changed() computes again
 }
 
@@ -624,6 +637,185 @@ QString ForecastController::sourceText() const
         : QString();
 }
 
+// ── The goals ────────────────────────────────────────────────────────────────
+
+QVariantMap ForecastController::paymentGoal(const Data::InvestmentGoal& goal) const
+{
+    const auto target = static_cast<double>(goal.amountCents);
+    const QDate lastYear(m_today.year() - 1, 12, 31);
+    const double put = m_investedCents - static_cast<double>(InvestmentCalc::totalsAt(m_lookBack.assets(), lastYear).investedCents);
+    const double missing = target - put;
+    const double nextYear = m_monthly * Money::kCentsPerUnit * Forecast::kMonthsPerYear;
+    const QString next = tr("With %1 a month, %2 would end at %3.").arg(monthlyText()).arg(m_today.year() + 1).arg(money(nextYear));
+    return {{"title", tr("Put in %1 each year").arg(money(target))},
+            {"value", money(put)},
+            {"sub", tr("put in during %1").arg(m_today.year())},
+            {"share", std::clamp(put / target, 0.0, 1.0)},
+            {"status", missing <= 0 ? tr("Reached") : tr("%1 to go").arg(money(missing))},
+            {"variant", missing <= 0 ? "success" : "warning"},
+            {"text", missing <= 0 ? next : tr("To put in before the end of the year: %1.").arg(money(missing)) + QLatin1Char(' ') + next}};
+}
+
+QVariantMap ForecastController::valueGoal(const Data::InvestmentGoal& goal) const
+{
+    const auto target = static_cast<double>(goal.amountCents);
+    QVariantMap card{{"title", tr("Have %1 at the end of %2").arg(money(target)).arg(goal.year)}, {"share", -1}, {"variant", "neutral"}};
+    const auto fill = [&](double value, const QString& sub) {
+        card.insert("value", money(value));
+        card.insert("sub", sub);
+        card.insert("share", std::clamp(value / target, 0.0, 1.0));
+    };
+    if (goal.year < m_today.year()) {
+        const auto value = static_cast<double>(InvestmentCalc::totalsAt(m_lookBack.assets(), QDate(goal.year, 12, 31)).valueCents);
+        fill(value, tr("at the end of %1").arg(goal.year));
+        card.insert("status", value >= target ? tr("Reached") : tr("Not reached"));
+        card.insert("variant", value >= target ? "success" : "warning");
+        return card;
+    }
+    if (!hasForecast()) {
+        fill(m_startCents, tr("today"));
+        return card;
+    }
+    // The goal and its figures are amounts of that year: no inflation here.
+    const int count = monthsLeftThisYear() + ((goal.year - m_today.year()) * Forecast::kMonthsPerYear);
+    const double monthlyCents = m_monthly * Money::kCentsPerUnit;
+    const double value = Forecast::valueAfter(m_startCents, monthlyCents, m_annualPercent, count);
+    const Forecast::Replay replay = Forecast::replay(m_startCents, monthlyCents, count, m_prices);
+    const double success = replay.periods > 0 ? 1.0 - replay.shareUnder(target) : 0.0;
+    fill(value, tr("with your settings"));
+    QStringList text;
+    if (value >= target) {
+        const bool likely = success >= kLikelyShare;
+        card.insert("status", likely ? tr("On track") : tr("Possible"));
+        card.insert("variant", likely ? "success" : "warning");
+    } else {
+        card.insert("status", tr("%1 short").arg(money(target - value)));
+        card.insert("variant", "warning");
+        const double needed = Forecast::paymentFor(m_startCents, m_annualPercent, count, target);
+        if (std::isfinite(needed)) {
+            // Up to the next step of the slider: the goal is then reached.
+            const double monthly = std::ceil(Money::fromCents(std::llround(needed)) / kMonthlyStep) * kMonthlyStep;
+            const QString amount = money(monthly * Money::kCentsPerUnit);
+            card.insert("monthly", monthly);
+            card.insert("monthlyText", amount);
+            const double rate = Forecast::rateFor(m_startCents, monthlyCents, count, target);
+            text.append(std::isfinite(rate) && rate <= kMaxShownRate
+                            ? tr("It would take %1 a month, or %2 a year with the same payment.").arg(amount, percentText(rate))
+                            : tr("It would take %1 a month.").arg(amount));
+        }
+    }
+    if (replay.periods > 0) {
+        text.append(tr("This plan reached the goal in %1 % of the past periods.").arg(qRound(success * kPercent)));
+    }
+    card.insert("text", text.join(QLatin1Char(' ')));
+    return card;
+}
+
+QVariantMap ForecastController::indexGoal() const
+{
+    QVariantMap card{{"title", tr("Do better than the MSCI World")}, {"share", -1}, {"variant", "neutral"}};
+    if (!hasForecast() || m_same.leadShare <= 0) {
+        card.insert("value", QStringLiteral("—"));
+        card.insert("text", tr("The comparison with the index is not available yet."));
+        return card;
+    }
+    const bool ahead = m_same.leadPoints >= 0;
+    card.insert("value", tr("%1 pts").arg(signedNumber(m_same.leadPoints)));
+    card.insert("sub", tr("a year, since the start"));
+    card.insert("status", ahead ? tr("Ahead") : tr("Behind"));
+    card.insert("variant", ahead ? "success" : "warning");
+    const QString caution = m_lookBack.cautionText();
+    card.insert("text", caution.isEmpty() ? tr("The Look back tab shows where this gap comes from.") : caution);
+    return card;
+}
+
+QVariantList ForecastController::goals() const
+{
+    QVariantList list;
+    if (!goalsShown()) {
+        return list;
+    }
+    for (const Data::InvestmentGoal& goal : m_goals) {
+        QVariantMap card;
+        switch (goal.kind) {
+        case Data::GoalKind::Payment: card = paymentGoal(goal); break;
+        case Data::GoalKind::Value: card = valueGoal(goal); break;
+        case Data::GoalKind::Index: card = indexGoal(); break;
+        }
+        card.insert("id", goal.id);
+        card.insert("kind", Data::goalKindToDb(goal.kind));
+        card.insert("amountField", amountField(goal.amountCents));
+        card.insert("year", goal.year);
+        list.append(card);
+    }
+    return list;
+}
+
+QVariantList ForecastController::goalPoints() const
+{
+    QVariantList list;
+    if (!goalsShown() || !hasForecast()) {
+        return list;
+    }
+    for (const Data::InvestmentGoal& goal : m_goals) {
+        if (goal.kind == Data::GoalKind::Value && goal.year >= m_today.year() && goal.year <= endYear()) {
+            const int month = monthsLeftThisYear() + ((goal.year - m_today.year()) * Forecast::kMonthsPerYear);
+            list.append(QVariantMap{{"time", msOf(dateOfMonth(month))},
+                                    {"value", shown(static_cast<double>(goal.amountCents), month) / Money::kCentsPerUnit}});
+        }
+    }
+    return list;
+}
+
+bool ForecastController::setGoalError(const QString& text)
+{
+    m_goalError = text;
+    m_goals = Database::instance().loadInvestmentGoals();
+    emit changed();
+    return text.isEmpty();
+}
+
+bool ForecastController::saveGoal(int id, const QString& kind, const QString& amount, const QString& year)
+{
+    Data::InvestmentGoal goal;
+    goal.id = id;
+    if (!Data::goalKindFromDb(kind, goal.kind)) {
+        return setGoalError(tr("Choose a kind of goal."));
+    }
+    if (goal.kind != Data::GoalKind::Index) {
+        double value = 0;
+        if (!InvestmentsController::parseNumber(amount, value) || !Money::isValid(value) || Money::toCents(value) <= 0) {
+            return setGoalError(tr("The amount must be a number above 0."));
+        }
+        goal.amountCents = Money::toCents(value);
+    }
+    if (goal.kind == Data::GoalKind::Value) {
+        bool isNumber = false;
+        goal.year = year.trimmed().toInt(&isNumber);
+        const int now = QDate::currentDate().year();
+        if (!isNumber || goal.year < now || goal.year > now + kMaxYears) {
+            return setGoalError(tr("The year must be between %1 and %2.").arg(now).arg(now + kMaxYears));
+        }
+    }
+    const bool taken = std::any_of(m_goals.cbegin(), m_goals.cend(), [&](const Data::InvestmentGoal& other) {
+        return other.id != goal.id && other.kind == goal.kind && other.year == goal.year;
+    });
+    if (taken) {
+        return setGoalError(goal.kind == Data::GoalKind::Value ? tr("There is already a goal for the end of %1: change it instead.").arg(goal.year)
+                                                               : tr("You already have this goal: change it instead."));
+    }
+    Database& db = Database::instance();
+    const bool done = goal.id < 0 ? db.addInvestmentGoal(goal) >= 0 : db.updateInvestmentGoal(goal);
+    return setGoalError(done ? QString() : db.lastError());
+}
+
+bool ForecastController::removeGoal(int id)
+{
+    Database& db = Database::instance();
+    const bool done = db.removeInvestmentGoal(id);
+    return setGoalError(done ? QString() : db.lastError());
+}
+
 // ── The chart ────────────────────────────────────────────────────────────────
 
 QVariantList ForecastController::pastPoints() const
@@ -676,7 +868,7 @@ QVariantList ForecastController::forecastPoints() const
 double ForecastController::valueMax() const
 {
     double highest = 1;
-    for (const QVariantList& list : {pastPoints(), forecastPoints()}) {
+    for (const QVariantList& list : {pastPoints(), forecastPoints(), goalPoints()}) {
         for (const QVariant& point : list) {
             for (const char* role : {"value", "invested", "better"}) {
                 highest = std::max(highest, point.toMap().value(QLatin1String(role)).toDouble());
@@ -694,5 +886,9 @@ double ForecastController::minTimeMs() const
 
 double ForecastController::maxTimeMs() const
 {
-    return msOf(dateOfMonth(months())); // a year or more after today
+    // A year or more after today, and a margin: the dot of a goal at the end of
+    // the chart is not cut.
+    constexpr double kMargin = 0.015;
+    const double end = msOf(dateOfMonth(months()));
+    return end + ((end - minTimeMs()) * kMargin);
 }

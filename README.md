@@ -18,7 +18,8 @@ stocks with an online link, and you choose them for the ETFs.
 CAC 40), and with an investor who buys the index each month. You choose the period, and a chart shows
 your return against the market over time. **Forecast** shows what you put in and gained over the last
 months, then what your portfolio can become in 1 to 15 years: the same, worse or better, with sliders
-for the monthly payment, the return and the time. **Explore the markets** browses stocks, ETFs, funds, indices and
+for the monthly payment, the return and the time. You can save goals there: an amount to put in each
+year, an amount to have at the end of a year, or a better return than the MSCI World. **Explore the markets** browses stocks, ETFs, funds, indices and
 crypto from Yahoo Finance: lists, search on every market, filters, the price history of each
 asset, a list of the assets that you follow, and a link to the page of each asset on Yahoo
 Finance. **Link** links one of your assets to its page on Yahoo Finance. The value of this

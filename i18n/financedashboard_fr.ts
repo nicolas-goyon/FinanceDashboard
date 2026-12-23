@@ -2961,6 +2961,14 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <source>Could not save the valuation.</source>
             <translation>Impossible d'enregistrer la valorisation.</translation>
         </message>
+        <message>
+            <source>Could not save the goal.</source>
+            <translation>Impossible d'enregistrer l'objectif.</translation>
+        </message>
+        <message>
+            <source>Could not remove the goal.</source>
+            <translation>Impossible de supprimer l'objectif.</translation>
+        </message>
     </context>
     <context>
         <name>DatabaseManagementController</name>
@@ -9254,6 +9262,42 @@ Les données de test d'avant la copie se trouvent dans :
             <source>1 past period out of 10 ended lower than &quot;worse&quot;. The page shows orders of size. It does not advise any purchase.</source>
             <translation>1 période passée sur 10 a fini plus bas que « pire ». La page donne des ordres de grandeur. Elle ne conseille aucun achat.</translation>
         </message>
+        <message>
+            <source>Remove this goal?</source>
+            <translation>Supprimer cet objectif ?</translation>
+        </message>
+        <message>
+            <source>My goals</source>
+            <translation>Mes objectifs</translation>
+        </message>
+        <message>
+            <source>No goal yet. Choose an amount to put in each year, or an amount to have at the end of a year.</source>
+            <translation>Aucun objectif pour l'instant. Choisissez un montant à verser chaque année, ou un montant à avoir à la fin d'une année.</translation>
+        </message>
+        <message>
+            <source>Your goals are for all the accounts together. Choose &quot;All accounts&quot; to see them.</source>
+            <translation>Vos objectifs portent sur tous les comptes. Choisissez « Tous les comptes » pour les voir.</translation>
+        </message>
+        <message>
+            <source>Change</source>
+            <translation>Modifier</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Supprimer</translation>
+        </message>
+        <message>
+            <source>Set %1 a month</source>
+            <translation>Régler sur %1 par mois</translation>
+        </message>
+        <message>
+            <source>＋ Goal</source>
+            <translation>＋ Objectif</translation>
+        </message>
+        <message>
+            <source>Goal</source>
+            <translation>Objectif</translation>
+        </message>
     </context>
     <context>
         <name>ForecastController</name>
@@ -9559,6 +9603,181 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Your plan starts again on each month of the MSCI World since 1985, crashes included: %1. They overlap, so they are not as many separate proofs. &quot;Worse&quot; and &quot;better&quot; leave out the lowest 10 % and the highest 10 %.</source>
             <translation>Votre plan est rejoué à partir de chaque mois du MSCI World depuis 1985, krachs compris : %1. Elles se chevauchent, donc ce ne sont pas autant de preuves séparées. « Pire » et « mieux » écartent les 10 % les plus bas et les 10 % les plus hauts.</translation>
+        </message>
+        <message>
+            <source>Put in %1 each year</source>
+            <translation>Verser %1 par an</translation>
+        </message>
+        <message>
+            <source>put in during %1</source>
+            <translation>versés en %1</translation>
+        </message>
+        <message>
+            <source>Reached</source>
+            <translation>Atteint</translation>
+        </message>
+        <message>
+            <source>%1 to go</source>
+            <translation>Reste %1</translation>
+        </message>
+        <message>
+            <source>With %1 a month, %2 would end at %3.</source>
+            <translation>Avec %1 par mois, %2 finirait à %3.</translation>
+        </message>
+        <message>
+            <source>To put in before the end of the year: %1.</source>
+            <translation>À verser avant la fin de l'année : %1.</translation>
+        </message>
+        <message>
+            <source>Have %1 at the end of %2</source>
+            <translation>Avoir %1 fin %2</translation>
+        </message>
+        <message>
+            <source>at the end of %1</source>
+            <translation>fin %1</translation>
+        </message>
+        <message>
+            <source>Not reached</source>
+            <translation>Pas atteint</translation>
+        </message>
+        <message>
+            <source>today</source>
+            <translation>aujourd'hui</translation>
+        </message>
+        <message>
+            <source>with your settings</source>
+            <translation>avec vos réglages</translation>
+        </message>
+        <message>
+            <source>On track</source>
+            <translation>En bonne voie</translation>
+        </message>
+        <message>
+            <source>Possible</source>
+            <translation>Possible</translation>
+        </message>
+        <message>
+            <source>%1 short</source>
+            <translation>Manque %1</translation>
+        </message>
+        <message>
+            <source>It would take %1 a month, or %2 a year with the same payment.</source>
+            <translation>Il faudrait %1 par mois, ou %2 par an avec le même versement.</translation>
+        </message>
+        <message>
+            <source>It would take %1 a month.</source>
+            <translation>Il faudrait %1 par mois.</translation>
+        </message>
+        <message>
+            <source>This plan reached the goal in %1 % of the past periods.</source>
+            <translation>Ce plan a atteint l'objectif dans %1 % des périodes passées.</translation>
+        </message>
+        <message>
+            <source>Do better than the MSCI World</source>
+            <translation>Faire mieux que le MSCI World</translation>
+        </message>
+        <message>
+            <source>The comparison with the index is not available yet.</source>
+            <translation>La comparaison avec l'indice n'est pas encore disponible.</translation>
+        </message>
+        <message>
+            <source>a year, since the start</source>
+            <translation>par an, depuis le début</translation>
+        </message>
+        <message>
+            <source>Ahead</source>
+            <translation>Devant</translation>
+        </message>
+        <message>
+            <source>Behind</source>
+            <translation>Derrière</translation>
+        </message>
+        <message>
+            <source>The Look back tab shows where this gap comes from.</source>
+            <translation>L'onglet Rétrospective montre d'où vient cet écart.</translation>
+        </message>
+        <message>
+            <source>Choose a kind of goal.</source>
+            <translation>Choisissez un type d'objectif.</translation>
+        </message>
+        <message>
+            <source>The amount must be a number above 0.</source>
+            <translation>Le montant doit être un nombre supérieur à 0.</translation>
+        </message>
+        <message>
+            <source>The year must be between %1 and %2.</source>
+            <translation>L'année doit être entre %1 et %2.</translation>
+        </message>
+        <message>
+            <source>There is already a goal for the end of %1: change it instead.</source>
+            <translation>Il y a déjà un objectif pour fin %1 : modifiez-le.</translation>
+        </message>
+        <message>
+            <source>You already have this goal: change it instead.</source>
+            <translation>Vous avez déjà cet objectif : modifiez-le.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GoalDialog</name>
+        <message>
+            <source>Add a goal</source>
+            <translation>Ajouter un objectif</translation>
+        </message>
+        <message>
+            <source>Change the goal</source>
+            <translation>Modifier l'objectif</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <source>Goal</source>
+            <translation>Objectif</translation>
+        </message>
+        <message>
+            <source>Have an amount at the end of a year</source>
+            <translation>Avoir un montant à la fin d'une année</translation>
+        </message>
+        <message>
+            <source>Put an amount in each year</source>
+            <translation>Verser un montant par an</translation>
+        </message>
+        <message>
+            <source>Do better than the MSCI World</source>
+            <translation>Faire mieux que le MSCI World</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>e.g. 6000</source>
+            <translation>ex. 6000</translation>
+        </message>
+        <message>
+            <source>e.g. 75000</source>
+            <translation>ex. 75000</translation>
+        </message>
+        <message>
+            <source>Year</source>
+            <translation>Année</translation>
+        </message>
+        <message>
+            <source>The value of all your investment accounts at the end of this year, without a correction for inflation.</source>
+            <translation>La valeur de tous vos comptes d'investissement à la fin de cette année, sans correction de l'inflation.</translation>
+        </message>
+        <message>
+            <source>The new money of each calendar year, in all your investment accounts. The money that you take out is subtracted.</source>
+            <translation>L'argent neuf de chaque année civile, sur tous vos comptes d'investissement. L'argent que vous retirez est déduit.</translation>
+        </message>
+        <message>
+            <source>Your return a year against the same money in the index, at the same dates, as on the Look back tab.</source>
+            <translation>Votre rendement par an face au même argent dans l'indice, aux mêmes dates, comme dans l'onglet Rétrospective.</translation>
         </message>
     </context>
 </TS>

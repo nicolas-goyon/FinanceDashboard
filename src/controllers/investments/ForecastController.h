@@ -4,6 +4,7 @@
 #include "RetrospectiveController.h"
 #include "calc/Forecast.h"
 #include "market/MarketTypes.h"
+#include "models/InvestmentGoal.h"
 
 #include <QDate>
 #include <QObject>
@@ -17,7 +18,8 @@
 //
 // Backs qml/pages/InvestmentForecastPage.qml (Investments → Forecast): what the
 // user put in and gained over a period, and what the portfolio can become with
-// a payment each month (calc/Forecast.h). Read only, nothing is saved.
+// a payment each month (calc/Forecast.h). Only the goals are saved
+// (Data::InvestmentGoal). They are for all the accounts together.
 //
 // The accounts, the assets and the lead of the user on the MSCI World come from
 // a RetrospectiveController of its own, over the whole history. The past
@@ -82,6 +84,15 @@ class ForecastController : public QObject
     Q_PROPERTY(QString sameText READ sameText NOTIFY changed)
     Q_PROPERTY(QString sourceText READ sourceText NOTIFY changed)
 
+    // The goals show with the first choice of the accounts only.
+    Q_PROPERTY(bool goalsShown READ goalsShown NOTIFY changed)
+    // [{ id, kind, amountField, year, title, value, sub, share (0 to 1, -1 for
+    // no bar), status, variant (StatusBadge), text, monthly (a payment that
+    // reaches the goal, or 0), monthlyText }]
+    Q_PROPERTY(QVariantList goals READ goals NOTIFY changed)
+    // Why the last saveGoal() or removeGoal() was refused, or empty.
+    Q_PROPERTY(QString goalError READ goalError NOTIFY changed)
+
     Q_PROPERTY(double valueMax READ valueMax NOTIFY changed)
     Q_PROPERTY(double minTimeMs READ minTimeMs NOTIFY changed)
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
@@ -135,6 +146,9 @@ public:
     [[nodiscard]] QVariantList sameRows() const;
     [[nodiscard]] QString sameText() const;
     [[nodiscard]] QString sourceText() const;
+    [[nodiscard]] bool goalsShown() const { return hasBuys() && accountIndex() == 0; }
+    [[nodiscard]] QVariantList goals() const;
+    [[nodiscard]] QString goalError() const { return m_goalError; }
     [[nodiscard]] double valueMax() const;
     [[nodiscard]] double minTimeMs() const;
     [[nodiscard]] double maxTimeMs() const;
@@ -143,6 +157,15 @@ public:
     Q_INVOKABLE [[nodiscard]] QVariantList pastPoints() const;
     // From today on: [{ time, value, invested, worse, better }].
     Q_INVOKABLE [[nodiscard]] QVariantList forecastPoints() const;
+
+    // The goals for an amount, in the time of the chart: [{ time, value }].
+    Q_INVOKABLE [[nodiscard]] QVariantList goalPoints() const;
+    // Adds a goal (id -1) or changes it. kind: Data::goalKindToDb(). False,
+    // with goalError, when it is refused.
+    Q_INVOKABLE bool saveGoal(int id, const QString& kind, const QString& amount, const QString& year);
+    Q_INVOKABLE bool removeGoal(int id);
+    // The year that a new goal proposes: the end of the chart.
+    Q_INVOKABLE [[nodiscard]] int goalYear() const { return endYear(); }
 
     // Reads the accounts and the assets again, then the prices.
     Q_INVOKABLE void reload();
@@ -171,6 +194,10 @@ private:
     [[nodiscard]] double payments(int from, int to) const;
     [[nodiscard]] double valueAt(int month) const;
     [[nodiscard]] QString periodsText() const;
+    [[nodiscard]] QVariantMap paymentGoal(const Data::InvestmentGoal& goal) const;
+    [[nodiscard]] QVariantMap valueGoal(const Data::InvestmentGoal& goal) const;
+    [[nodiscard]] QVariantMap indexGoal() const;
+    bool setGoalError(const QString& text);
     [[nodiscard]] QString money(double cents, bool plus = false) const;
 
     RetrospectiveController m_lookBack;
@@ -184,6 +211,8 @@ private:
     double m_monthly = 0;         // in the currency of the account
     bool m_monthlyChosen = false; // by the user: a reload keeps it
     QString m_scenario;
+    QVector<Data::InvestmentGoal> m_goals;
+    QString m_goalError;
     double m_annualPercent = 0;
     int m_years = 5;
     bool m_inflation = false;

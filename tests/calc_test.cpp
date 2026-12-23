@@ -1120,6 +1120,10 @@ void CalcTest::forecastValueAndRateAreInverse()
     for (const double rate : {-20.0, 0.0, 7.0, 35.0}) {
         QVERIFY(std::abs(Forecast::rateFor(5000, 100, 60, Forecast::valueAfter(5000, 100, rate, 60)) - rate) < 1e-6);
     }
+    const double end = Forecast::valueAfter(5000, 100, 7, 60);
+    QVERIFY(std::abs(Forecast::paymentFor(5000, 7, 60, end) - 100) < 1e-6);
+    QCOMPARE(Forecast::paymentFor(5000, 7, 60, 1000), 0.0);
+    QVERIFY(std::isnan(Forecast::paymentFor(5000, 7, 0, 9000)));
     QVERIFY(std::isnan(Forecast::rateFor(5000, 100, 0, 5000)));
     QVERIFY(std::isnan(Forecast::rateFor(0, 0, 60, 0)));
     QVERIFY(std::isnan(Forecast::rateFor(0, 100, 1, 100)));

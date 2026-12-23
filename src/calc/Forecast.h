@@ -39,6 +39,10 @@ inline constexpr double kMaxRate = 200.0;
 // kMaxRate. NaN with no month, or with no money.
 [[nodiscard]] double rateFor(double startCents, double monthlyCents, int months, double endCents);
 
+// The payment a month that gives `endCents`, 0 when no payment is necessary.
+// NaN with no month.
+[[nodiscard]] double paymentFor(double startCents, double annualPercent, int months, double endCents);
+
 // The value of `sorted` (smallest first, not empty) under which there is
 // `share` (0 to 1) of the values, with a line between two values.
 [[nodiscard]] double percentile(const QVector<double>& sorted, double share);
