@@ -19,21 +19,15 @@ Rectangle {
     // Configured per chart
     property string suffix: " €"
     property int    decimals: 0
-    // One bar set of signed values (a gain or a loss each month): the bar is
-    // green above zero and red below (v0.3.3). Two sets, one of gains and one
-    // of losses, put two bars side by side each month, one of them empty.
-    property bool   colorBySign: false
     // The name of each category, for the title of the tooltip (a long period
     // shows only some labels on its axis). Empty: the label of the bar set.
     property var    titles: []
     readonly property string title: bar.barIndex >= 0 && bar.barIndex < bar.titles.length ? bar.titles[bar.barIndex] : ""
 
-    readonly property color fillColor: colorBySign ? (barValue < 0 ? Theme.red : Theme.green) : barColor
-
     // v0.3.3 redesign: rounded bars, as in the finance apps.
     radius: Math.min(4, width / 2)
-    color: hh.hovered ? Qt.lighter(fillColor, 1.2) : fillColor
-    // The fill colour, not barBorderColor: without a borderColors list on the
+    color: hh.hovered ? Qt.lighter(barColor, 1.2) : barColor
+    // The colour of the bar, not barBorderColor: without a borderColors list on the
     // series, that is the outline colour of the theme on every bar (#71).
     border.color: bar.color
     border.width: barBorderWidth
@@ -68,7 +62,7 @@ Rectangle {
                 text: [bar.title, bar.barLabel].filter(part => part.length > 0).join(" · ")
                 font.pixelSize: 13
                 font.bold: true
-                color: bar.fillColor
+                color: bar.barColor
             }
             Text {
                 text: bar.barValue.toLocaleString(Qt.locale("fr-FR"), 'f', bar.decimals)

@@ -263,6 +263,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - The "Transactions" section leaves the dock: its pages are tabs of Cash Flow, with the
   categories (before in Accounts). With no operation yet, Cash Flow shows an "Import a
   statement" button in place of a text that sends to another section.
+- The performance of each month (Investments → Monthly Performance) and the change of the net
+  worth of each month (Overview) are waterfall charts: each bar starts at the level of the
+  month before, green up and red down, and the last bar ends at the performance or the change
+  of the period. Before, every bar started at the bottom of the chart, so a loss looked like a
+  gain. On a long period only some month labels show, so they do not overlap. New component
+  WaterfallChart.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

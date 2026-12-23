@@ -84,7 +84,7 @@ The tabs: Overview, My positions, Update, History, and the analysis pages.
 - Bar: money invested each month, and the money of the sells
 - Investor style: size of the buys, rhythm, sells, weight of the largest line (habits, not a judgement)
 - Look back: the user against an index at the same dates, and against a regular investor (equal monthly parts of the index). A verdict from 12 months of average age, the effect of the lines and of the dates, and each buy against the index
-- Bar: monthly performance % (the change of the value without the new money of the month)
+- Waterfall: monthly performance % (the change of the value without the new money of the month). Each bar starts at the level of the month before.
 - KPIs: current value, money invested, gain / loss (€ and % of the money invested), unrealized gain
 - Dividends are not entered here: they arrive on another account as a transaction.
 - Later: allocation by asset class.
