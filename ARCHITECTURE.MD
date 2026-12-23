@@ -581,11 +581,21 @@ when it closes.
   the sells with an index (asked by the maintainer on 2026-12-22). The calculation is
   `Retrospective::compare()` (`src/calc/`), with three ways to invest the same money:
   - You: the lines and the dates of the user.
-  - The index at your dates: each buy, with its fees, buys the index on the same day. A sell of a
-    part of a line sells the same part of the index of this line.
-  - The regular investor: the same total in equal parts, one part a month from the first buy. Each
-    sell takes the same part out of it as it takes out of the portfolio. This is a computed
-    reference, not a statistic.
+  - The index at your dates: each buy, with its fees, buys the index on the same day, and each sell
+    sells the index for the same amount. So the two ways have the same money at work on each day.
+    When the index holds less than a sell, it sells all, and the next buys are smaller by the
+    missing amount.
+  - The regular investor: the same new money in equal parts, one part a month from the first buy.
+    The money that the user takes out for good goes out of it too. This is a computed reference,
+    not a statistic.
+- New money: a buy takes the money of the earlier sells first. Money moved from a line to another
+  counts once in the money invested, in the average age and in the regular investor.
+- "Year by year" (`Result::years`) compares each calendar year. The index starts the year with the
+  value of the portfolio, then has the same buys and sells. The app divides the two results by the same
+  average money at work, so the gap in points and the gap in money agree.
+- The verdict does not say "clearly" when the place against the index is fragile
+  (`Result::isFragile()`): it is younger than 6 months (`kSteadyLeadDays`), or it comes from one
+  line only (`decisiveLine`). The page then gives the reason.
 - "You − index" is the effect of the lines, and "index − regular" is the effect of the dates. The
   verdict is the gap of the return a year with the index, with limits at 1 and 5 points
   (`verdictOf()`). There is no verdict when the money has an average age of less than 12 months

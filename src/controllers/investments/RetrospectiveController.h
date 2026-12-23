@@ -58,6 +58,9 @@ class RetrospectiveController : public QObject
     Q_PROPERTY(QString ageText READ ageText NOTIFY changed)
     Q_PROPERTY(double ageProgress READ ageProgress NOTIFY changed)
     Q_PROPERTY(bool fragile READ fragile NOTIFY changed)
+    // Why the place against the index can change soon (it is recent, or comes
+    // from one line), or empty.
+    Q_PROPERTY(QString cautionText READ cautionText NOTIFY changed)
     Q_PROPERTY(QString firstBuyText READ firstBuyText NOTIFY changed)
     // The lines whose price is older than a week, or empty.
     Q_PROPERTY(QString oldPricesText READ oldPricesText NOTIFY changed)
@@ -71,6 +74,10 @@ class RetrospectiveController : public QObject
     Q_PROPERTY(QVariantList effects READ effects NOTIFY changed)
     // [{ name, assetId, gap, gapText, tone }], the best gap first.
     Q_PROPERTY(QVariantList lineRows READ lineRows NOTIFY changed)
+    // [{ periodText, yourText, indexText, gapText, gapMoneyText, tone }], a row
+    // a year, newest first; and "You did better than the index in 2 years of 3".
+    Q_PROPERTY(QVariantList yearRows READ yearRows NOTIFY changed)
+    Q_PROPERTY(QString yearsText READ yearsText NOTIFY changed)
     // [{ name, assetId, dateText, paidText, resultText, indexText, gapText,
     //   tone, aroundText }], newest first.
     Q_PROPERTY(QVariantList buyRows READ buyRows NOTIFY changed)
@@ -104,12 +111,15 @@ public:
     [[nodiscard]] QString ageText() const;
     [[nodiscard]] double ageProgress() const;
     [[nodiscard]] bool fragile() const;
+    [[nodiscard]] QString cautionText() const;
     [[nodiscard]] QString firstBuyText() const;
     [[nodiscard]] QString oldPricesText() const;
 
     [[nodiscard]] QVariantList ways() const;
     [[nodiscard]] QVariantList effects() const;
     [[nodiscard]] QVariantList lineRows() const;
+    [[nodiscard]] QVariantList yearRows() const;
+    [[nodiscard]] QString yearsText() const;
     [[nodiscard]] QVariantList buyRows() const;
     [[nodiscard]] double valueMax() const;
     [[nodiscard]] double minTimeMs() const;
