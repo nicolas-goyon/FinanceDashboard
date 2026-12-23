@@ -18,11 +18,11 @@ import QtGraphs
 // With `compounded`, the values are percentages that apply one after the
 // other (a performance): +10 % then +10 % reaches +21 %, not +20 %.
 //
-// Qt Graphs 6.10 draws each bar of a BarSeries from the bottom of the plot
-// area up to its value, also a negative value (it does not start at 0). So the
-// value of a bar is the top of its floating part, and the delegate draws only
-// the part from the start level to the end level. tests/qml/tst_waterfallchart.qml
-// checks it. CustomSeries, made for such charts, needs Qt 6.11.
+// The start of a bar of a BarSeries depends on the version of Qt: the bottom of
+// the plot area in Qt Graphs 6.10, the level 0 in 6.11. So the delegate does not
+// use its own height: it places the floating part in the plot area, from the
+// levels and the axis. tests/qml/tst_waterfallchart.qml checks it. CustomSeries,
+// made for such charts, needs Qt 6.11, and the app also builds with 6.10.
 Item {
     id: root
 
@@ -161,13 +161,13 @@ Item {
                     readonly property real change: barIndex >= 0 && barIndex < root.values.length
                                                    ? Number(root.values[barIndex]) : 0
                     readonly property color tone: change > 0 ? Theme.green : change < 0 ? Theme.red : Theme.overlay0
-                    // The item goes from the bottom of the plot area to barValue.
-                    readonly property real pixelsPerUnit: barValue > root.range.min
-                                                          ? height / (barValue - root.range.min) : 0
+                    readonly property real pixelsPerUnit: graph.plotArea.height / (root.range.max - root.range.min)
 
                     Rectangle {
                         id: body
                         objectName: "waterfallBody"
+                        // The parent of the bar covers the plot area.
+                        y: (root.range.max - Math.max(bar.level.from, bar.level.to)) * bar.pixelsPerUnit - bar.y
                         width: parent.width
                         // A month with no change is a thin line.
                         height: Math.max(2, Math.abs(bar.level.to - bar.level.from) * bar.pixelsPerUnit)
@@ -178,7 +178,7 @@ Item {
                     Text {
                         visible: root.barLabelsVisible && bar.change !== 0
                         anchors.horizontalCenter: body.horizontalCenter
-                        y: bar.change < 0 ? body.height + 2 : -height - 2
+                        y: bar.change < 0 ? body.y + body.height + 2 : body.y - height - 2
                         text: root.changeText(bar.change)
                         font.pixelSize: 11
                         color: bar.tone
@@ -186,12 +186,18 @@ Item {
 
                     // On the whole column under the bar too: a thin bar is hard
                     // to reach with the cursor.
-                    HoverHandler { id: hover }
+                    Item {
+                        y: body.y
+                        width: parent.width
+                        height: graph.plotArea.height - bar.y - body.y
+
+                        HoverHandler { id: hover }
+                    }
 
                     ToolTip {
                         visible: hover.hovered
                         x: (bar.width - width) / 2
-                        y: -height - 4
+                        y: body.y - height - 4
                         padding: 0
                         topPadding: 5
                         bottomPadding: 5
