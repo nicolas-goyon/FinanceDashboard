@@ -218,6 +218,8 @@ Item {
                         label: modelData.label
                         value: modelData.value
                         sub: modelData.sub
+                        info: modelData.info
+                        method: modelData.method
                         valueColor: modelData.color
                     }
                 }
@@ -228,6 +230,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 340
                 title: qsTr("Projected savings vs target (€)")
+                info: qsTr("What you will have saved each month until the target date, against the target (red line).")
+                method: qsTr("amount already saved, plus one contribution each month.")
 
                 GraphsView {
                     anchors.fill: parent
@@ -324,9 +328,35 @@ Item {
                         RowLayout {
                             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                             Text { Layout.preferredWidth: 180; text: qsTr("Scenario");        font.pixelSize: 14; font.bold: true; color: Theme.overlay0 }
-                            Text { Layout.fillWidth: true;     text: qsTr("Monthly payment"); font.pixelSize: 14; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
-                            Text { Layout.preferredWidth: 140; text: qsTr("Total interest");  font.pixelSize: 14; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
-                            Text { Layout.preferredWidth: 140; text: qsTr("Total cost");      font.pixelSize: 14; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
+                            InfoLabel {
+                                Layout.fillWidth: true
+                                alignRight: true
+                                text: qsTr("Monthly payment")
+                                font.pixelSize: 14
+                                font.bold: true
+                                info: qsTr("The fixed amount to pay back each month.")
+                                method: qsTr("the payment that clears the loan and its interest in equal monthly amounts, at the annual rate ÷ 12.")
+                            }
+                            InfoLabel {
+                                Layout.preferredWidth: 140
+                                Layout.maximumWidth: 140
+                                alignRight: true
+                                text: qsTr("Total interest")
+                                font.pixelSize: 14
+                                font.bold: true
+                                info: qsTr("What the loan costs you.")
+                                method: qsTr("total cost − amount borrowed.")
+                            }
+                            InfoLabel {
+                                Layout.preferredWidth: 140
+                                Layout.maximumWidth: 140
+                                alignRight: true
+                                text: qsTr("Total cost")
+                                font.pixelSize: 14
+                                font.bold: true
+                                info: qsTr("All that you pay back, the loan and its interest.")
+                                method: qsTr("monthly payment × number of months.")
+                            }
                         }
                     }
                     Repeater {

@@ -27,6 +27,9 @@ language" follows the language of your computer). The same page has the theme: d
 default), light, or "System theme", which follows the setting of your computer.
 The button at the top right switches between dark and light at once.
 
+A small "i" next to a figure explains it: put the cursor on it, or click it, to read what the
+figure means and how the app computes it.
+
 The pages are in sections: the dock at the bottom of the window opens a section (Home, Cash
 Flow, Savings, Investments, Projects, Accounts, Settings), its "+" button imports a statement,
 and the tabs under the top bar open the other pages of the section. **Ctrl+K** (or the search

@@ -8,6 +8,9 @@ Rectangle {
     id: root
 
     property string title: ""
+    // The texts of the "i" next to the title (InfoTip); none by default.
+    property string info: ""
+    property string method: ""
     default property alias content: contentHost.data
 
     color: Theme.flatCards ? "transparent" : Theme.base
@@ -31,11 +34,12 @@ Rectangle {
         }
         spacing: 6
 
-        Text {
+        InfoLabel {
             visible: root.title.length > 0
             // Elided: a long title made the card content wider than the card.
             Layout.fillWidth: true
-            elide: Text.ElideRight
+            info: root.info
+            method: root.method
             text: root.title
             font.pixelSize: 17
             font.bold: true

@@ -11,13 +11,14 @@ import QtQuick.Layouts
 // the table scrolls sideways (TableScrollView: a vertical wheel scrolls the
 // page).
 //
-//   columns: [{ title, role, width, align, toneRole, bold, sortKey, muted }]
+//   columns: [{ title, role, width, align, toneRole, bold, sortKey, muted, info, method }]
 //     width:    the width in px; 0 for the column that takes the free width
 //               (one at most, at least `fillMinimum` px)
 //     align:    "left" (default) or "right"
 //     toneRole: a role whose value is 1 (green), -1 (red) or 0
 //     sortKey:  a key for headerClicked(); empty: no sort on the column
 //     muted:    the secondary text colour
+//     info, method: the texts of the "i" of the header (InfoTip)
 //   sortKey / sortDescending: the column of the order, to show an arrow
 //   clickable: a hand cursor and rowClicked(index, row) on a click
 Item {
@@ -71,15 +72,17 @@ Item {
                 Item { Layout.preferredWidth: 0 }
                 Repeater {
                     model: root.columns
-                    delegate: Text {
+                    delegate: InfoLabel {
                         id: header
                         required property var modelData
                         readonly property bool sorted: (modelData.sortKey || "") !== "" && modelData.sortKey === root.sortKey
                         Layout.fillWidth: !(modelData.width > 0)
                         Layout.minimumWidth: modelData.width > 0 ? modelData.width : root.fillMinimum
                         Layout.preferredWidth: modelData.width > 0 ? modelData.width : root.fillMinimum
-                        horizontalAlignment: modelData.align === "right" ? Text.AlignRight : Text.AlignLeft
-                        elide: Text.ElideRight
+                        Layout.maximumWidth: modelData.width > 0 ? modelData.width : Number.POSITIVE_INFINITY
+                        alignRight: modelData.align === "right"
+                        info: modelData.info || ""
+                        method: modelData.method || ""
                         text: modelData.title + (header.sorted ? (root.sortDescending ? " ↓" : " ↑") : "")
                         font.pixelSize: 13
                         font.bold: header.sorted

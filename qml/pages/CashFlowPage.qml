@@ -215,6 +215,8 @@ Item {
                     visible: page.oneAccount
                     Layout.fillWidth: true
                     label: qsTr("Account balance")
+                    info: qsTr("What this account holds today.")
+                    method: qsTr("the last balance read at the bank, plus the operations after it. With none: the balance before the first operation, plus every operation.")
                     value: Number(controller.balance).toLocaleString(Qt.locale(), "f", 2) + " " + controller.currencySymbol
                     sub: qsTr("today")
                 }
@@ -222,6 +224,8 @@ Item {
                     objectName: "monthBalance"
                     Layout.fillWidth: true
                     label: qsTr("Balance of the month")
+                    info: qsTr("What is left of the income of the month after the expenses. Below 0, you spent more than you received.")
+                    method: qsTr("income − expenses of the month.")
                     value: page.money(page.monthBalance, true)
                     sub: page.selectedMonthLabel
                     valueColor: page.monthBalance >= 0 ? Theme.green : Theme.red
@@ -229,12 +233,16 @@ Item {
                 KpiCard {
                     Layout.fillWidth: true
                     label: qsTr("Income")
+                    info: qsTr("The money that came into the accounts of your net worth during the month. A refund counts as income.")
+                    method: qsTr("the sum of the credits, without the internal transfers.")
                     value: page.money(page.monthIncome, false)
                     sub: page.selectedMonthLabel
                 }
                 KpiCard {
                     Layout.fillWidth: true
                     label: qsTr("Expenses")
+                    info: qsTr("The money that went out of the accounts of your net worth during the month.")
+                    method: qsTr("the sum of the debits, without the internal transfers.")
                     value: page.money(page.monthSpending, false)
                     sub: page.selectedMonthLabel
                 }
@@ -245,6 +253,8 @@ Item {
                     visible: page.oneAccount
                     Layout.fillWidth: true
                     label: qsTr("Internal transfers")
+                    info: qsTr("The money that moved between this account and your other accounts this month. It is neither income nor spending.")
+                    method: qsTr("transfers received − transfers sent in the month.")
                     value: page.money(controller.monthTransfers, controller.monthTransfers !== 0)
                     sub: qsTr("received − sent, %1").arg(page.selectedMonthLabel)
                 }
@@ -252,6 +262,8 @@ Item {
                     visible: !page.oneAccount
                     Layout.fillWidth: true
                     label: qsTr("3-month average")
+                    info: qsTr("Your usual spending in a month, with the ups and downs smoothed. For the current month it is too low until the month ends.")
+                    method: qsTr("the average of the expenses of this month and of the two months before it.")
                     value: page.monthAverage > 0 ? page.money(page.monthAverage, false) : "—"
                     sub: qsTr("spending a month")
                 }
@@ -259,6 +271,8 @@ Item {
                     visible: !page.oneAccount
                     Layout.fillWidth: true
                     label: qsTr("Savings rate")
+                    info: qsTr("The part of the income of the month that you did not spend.")
+                    method: qsTr("(income − expenses) ÷ income of the month.")
                     value: page.monthIncome > 0
                         ? Number(page.monthBalance / page.monthIncome * 100).toLocaleString(Qt.locale(), "f", 1) + " %"
                         : "—"
@@ -442,6 +456,8 @@ Item {
                     Layout.fillHeight: true
                     implicitHeight: Math.max(360, categoryList.implicitHeight + 80)
                     title: qsTr("Spending by category — %1").arg(page.selectedMonthLabel)
+                    info: qsTr("Where the money of the month went.")
+                    method: qsTr("share = spending of the category ÷ all the spending of the month.")
 
                     ColumnLayout {
                         id: categoryList
@@ -720,6 +736,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 420
                 title: qsTr("Money flow — %1 (income → budget → spending & savings)").arg(page.selectedMonthLabel)
+                info: qsTr("Where the income of the month goes. Income that you did not spend goes to Savings. Spending above the income comes in as Overspend.")
+                method: qsTr("Savings = income − expenses of the month.")
 
                 MoneyFlow {
                     id: moneyFlow

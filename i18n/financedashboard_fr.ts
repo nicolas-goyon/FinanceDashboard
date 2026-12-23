@@ -294,12 +294,24 @@
             <translation>Solde actuel</translation>
         </message>
         <message>
+            <source>The balance of the account after its last operation.</source>
+            <translation>Le solde du compte après sa dernière opération.</translation>
+        </message>
+        <message>
+            <source>the balance before the first operation, plus the credits and minus the debits since. A valuation later than the first operation does not count here.</source>
+            <translation>le solde avant la première opération, plus les crédits et moins les débits depuis. Une valorisation postérieure à la première opération ne compte pas ici.</translation>
+        </message>
+        <message>
             <source>as of %1</source>
             <translation>au %1</translation>
         </message>
         <message>
             <source>Transactions</source>
             <translation>Opérations</translation>
+        </message>
+        <message>
+            <source>The number of operations of this account saved in the app, since the first one.</source>
+            <translation>Le nombre d'opérations de ce compte enregistrées dans l'application, depuis la première.</translation>
         </message>
         <message>
             <source>All time</source>
@@ -370,6 +382,14 @@
             <translation>Revenus par catégorie</translation>
         </message>
         <message>
+            <source>Where the money that came into the account comes from, over its whole history. The internal transfers count.</source>
+            <translation>D'où vient l'argent entré sur le compte, sur tout son historique. Les virements internes comptent.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits of each category.</source>
+            <translation>la somme des crédits de chaque catégorie.</translation>
+        </message>
+        <message>
             <source>No income transactions for this account yet.</source>
             <translation>Aucune opération de revenu pour ce compte pour l'instant.</translation>
         </message>
@@ -380,6 +400,14 @@
         <message>
             <source>Expenses by category</source>
             <translation>Dépenses par catégorie</translation>
+        </message>
+        <message>
+            <source>Where the money that left the account went, over its whole history. The internal transfers count.</source>
+            <translation>Où est parti l'argent sorti du compte, sur tout son historique. Les virements internes comptent.</translation>
+        </message>
+        <message>
+            <source>the sum of the debits of each category.</source>
+            <translation>la somme des débits de chaque catégorie.</translation>
         </message>
         <message>
             <source>No expense transactions for this account yet.</source>
@@ -816,6 +844,14 @@
             <translation>Depuis le 1er achat</translation>
         </message>
         <message>
+            <source>The money that you put in this line and did not take back.</source>
+            <translation>L'argent mis dans cette ligne et pas encore repris.</translation>
+        </message>
+        <message>
+            <source>buys with their fees − what the sells gave after their fees.</source>
+            <translation>achats avec leurs frais − ce que les ventes ont rapporté après leurs frais.</translation>
+        </message>
+        <message>
             <source>Total gain</source>
             <translation>Gain total</translation>
         </message>
@@ -844,8 +880,48 @@
             <translation>pas encore de cours</translation>
         </message>
         <message>
+            <source>What the units that you hold are worth.</source>
+            <translation>Ce que valent les parts que vous détenez.</translation>
+        </message>
+        <message>
+            <source>units held × last known price.</source>
+            <translation>parts détenues × dernier prix connu.</translation>
+        </message>
+        <message>
             <source>no unit held</source>
             <translation>aucune part détenue</translation>
+        </message>
+        <message>
+            <source>What you would gain or lose if you sold the line at the last known price, before fees and taxes.</source>
+            <translation>Ce que vous gagneriez ou perdriez en vendant la ligne au dernier prix connu, avant frais et impôts.</translation>
+        </message>
+        <message>
+            <source>value − cost of the units held, with the buying fees. In %: gain ÷ this cost.</source>
+            <translation>valeur − prix de revient des parts détenues, frais d'achat compris. En % : gain ÷ ce prix de revient.</translation>
+        </message>
+        <message>
+            <source>What a unit cost you on average. You gain when the price is above it.</source>
+            <translation>Ce que vous a coûté une part en moyenne. Vous êtes gagnant quand le prix est au-dessus.</translation>
+        </message>
+        <message>
+            <source>cost of the units held, with the buying fees ÷ units held. A sell does not change it.</source>
+            <translation>coût des parts détenues, frais d'achat compris ÷ parts détenues. Une vente ne le change pas.</translation>
+        </message>
+        <message>
+            <source>What the sells already made you gain or lose.</source>
+            <translation>Ce que les ventes vous ont déjà fait gagner ou perdre.</translation>
+        </message>
+        <message>
+            <source>for each sell: amount received after the fees − average cost of the units sold.</source>
+            <translation>pour chaque vente : montant reçu après frais − prix de revient moyen des parts vendues.</translation>
+        </message>
+        <message>
+            <source>The rate of a savings account that would have given the same result, with the same payments on the same dates. It lets you compare with a savings account.</source>
+            <translation>Le taux d'un livret qui aurait donné le même résultat, avec les mêmes versements aux mêmes dates. Il permet de comparer avec un livret.</translation>
+        </message>
+        <message>
+            <source>the yearly rate that takes each buy and each sell, from its date, to the value of today. It needs 90 days of history.</source>
+            <translation>le taux annuel qui mène chaque achat et chaque vente, depuis sa date, à la valeur d'aujourd'hui. Il faut 90 jours d'historique.</translation>
         </message>
         <message>
             <source>of %1</source>
@@ -858,6 +934,14 @@
         <message>
             <source>of the portfolio</source>
             <translation>du portefeuille</translation>
+        </message>
+        <message>
+            <source>What the line made you gain or lose since the first buy: the unrealized gain and the realized gain together.</source>
+            <translation>Ce que la ligne vous a fait gagner ou perdre depuis le premier achat : plus-value latente et gain réalisé réunis.</translation>
+        </message>
+        <message>
+            <source>value − net money invested.</source>
+            <translation>valeur − argent net investi.</translation>
         </message>
         <message>
             <source>sells: %1</source>
@@ -1063,6 +1147,22 @@
         <message>
             <source>Amount</source>
             <translation>Montant</translation>
+        </message>
+        <message>
+            <source>How much this line counts in your investments.</source>
+            <translation>Ce que pèse cette ligne dans vos investissements.</translation>
+        </message>
+        <message>
+            <source>value of the line ÷ value of the account, of the category or of the portfolio (your investment accounts in the same currency).</source>
+            <translation>valeur de la ligne ÷ valeur du compte, de la catégorie ou du portefeuille (vos comptes d'investissement dans la même devise).</translation>
+        </message>
+        <message>
+            <source>How much the price of a unit changed over each span, without your buys and sells.</source>
+            <translation>De combien le prix d'une part a changé sur chaque durée, sans tenir compte de vos achats et ventes.</translation>
+        </message>
+        <message>
+            <source>(price today − price at the start of the span) ÷ price at the start.</source>
+            <translation>(prix aujourd'hui − prix au début de la durée) ÷ prix au début.</translation>
         </message>
         <message>
             <source>Buy</source>
@@ -1678,6 +1778,14 @@
             <translation>Flux d'argent — %1 (revenus → budget → dépenses et épargne)</translation>
         </message>
         <message>
+            <source>Where the income of the month goes. Income that you did not spend goes to Savings. Spending above the income comes in as Overspend.</source>
+            <translation>Où vont les revenus du mois. Ce que vous n'avez pas dépensé part en Épargne. Les dépenses au-delà des revenus entrent en Dépassement.</translation>
+        </message>
+        <message>
+            <source>Savings = income − expenses of the month.</source>
+            <translation>Épargne = revenus − dépenses du mois.</translation>
+        </message>
+        <message>
             <source>Monthly budget</source>
             <translation>Budget mensuel</translation>
         </message>
@@ -1686,12 +1794,76 @@
             <translation>Revenus</translation>
         </message>
         <message>
+            <source>What this account holds today.</source>
+            <translation>Ce que contient ce compte aujourd'hui.</translation>
+        </message>
+        <message>
+            <source>the last balance read at the bank, plus the operations after it. With none: the balance before the first operation, plus every operation.</source>
+            <translation>le dernier solde lu à la banque, plus les opérations qui le suivent. Sans aucun : le solde avant la première opération, plus toutes les opérations.</translation>
+        </message>
+        <message>
+            <source>What is left of the income of the month after the expenses. Below 0, you spent more than you received.</source>
+            <translation>Ce qu'il reste des revenus du mois après les dépenses. En dessous de 0, vous avez dépensé plus que vous n'avez reçu.</translation>
+        </message>
+        <message>
+            <source>income − expenses of the month.</source>
+            <translation>revenus − dépenses du mois.</translation>
+        </message>
+        <message>
+            <source>The money that came into the accounts of your net worth during the month. A refund counts as income.</source>
+            <translation>L'argent entré sur les comptes de votre patrimoine pendant le mois. Un remboursement compte comme un revenu.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits, without the internal transfers.</source>
+            <translation>la somme des crédits, sans les virements internes.</translation>
+        </message>
+        <message>
             <source>Expenses</source>
             <translation>Dépenses</translation>
         </message>
         <message>
+            <source>The money that went out of the accounts of your net worth during the month.</source>
+            <translation>L'argent sorti des comptes de votre patrimoine pendant le mois.</translation>
+        </message>
+        <message>
+            <source>the sum of the debits, without the internal transfers.</source>
+            <translation>la somme des débits, sans les virements internes.</translation>
+        </message>
+        <message>
+            <source>The money that moved between this account and your other accounts this month. It is neither income nor spending.</source>
+            <translation>L'argent passé entre ce compte et vos autres comptes ce mois-ci. Ce n'est ni un revenu ni une dépense.</translation>
+        </message>
+        <message>
+            <source>transfers received − transfers sent in the month.</source>
+            <translation>virements reçus − virements envoyés dans le mois.</translation>
+        </message>
+        <message>
+            <source>Your usual spending in a month, with the ups and downs smoothed. For the current month it is too low until the month ends.</source>
+            <translation>Votre dépense habituelle sur un mois, en lissant les hauts et les bas. Pour le mois en cours, elle est trop basse tant que le mois n'est pas fini.</translation>
+        </message>
+        <message>
+            <source>the average of the expenses of this month and of the two months before it.</source>
+            <translation>la moyenne des dépenses de ce mois et des deux mois précédents.</translation>
+        </message>
+        <message>
+            <source>The part of the income of the month that you did not spend.</source>
+            <translation>La part des revenus du mois que vous n'avez pas dépensée.</translation>
+        </message>
+        <message>
+            <source>(income − expenses) ÷ income of the month.</source>
+            <translation>(revenus − dépenses) ÷ revenus du mois.</translation>
+        </message>
+        <message>
             <source>3-month avg</source>
             <translation>Moy. 3 mois</translation>
+        </message>
+        <message>
+            <source>Where the money of the month went.</source>
+            <translation>Où est parti l'argent du mois.</translation>
+        </message>
+        <message>
+            <source>share = spending of the category ÷ all the spending of the month.</source>
+            <translation>part = dépenses de la catégorie ÷ toutes les dépenses du mois.</translation>
         </message>
         <message>
             <source>Biggest expenses — %1</source>
@@ -3503,6 +3675,13 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
+        <name>InfoTip</name>
+        <message>
+            <source>Calculation: %1</source>
+            <translation>Calcul : %1</translation>
+        </message>
+    </context>
+    <context>
         <name>InternalTransfersPage</name>
         <message>
             <source>Internal Transfers</source>
@@ -3612,12 +3791,36 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Part</translation>
         </message>
         <message>
+            <source>The weight of the line in the total.</source>
+            <translation>Le poids de la ligne dans le total.</translation>
+        </message>
+        <message>
+            <source>value of the line ÷ value of all the lines.</source>
+            <translation>valeur de la ligne ÷ valeur de toutes les lignes.</translation>
+        </message>
+        <message>
             <source>Cost</source>
             <translation>Coût</translation>
         </message>
         <message>
+            <source>What the units that you still hold cost you, with the buying fees.</source>
+            <translation>Ce que vous ont coûté les parts que vous détenez encore, frais d'achat compris.</translation>
+        </message>
+        <message>
+            <source>units held × average cost of a unit.</source>
+            <translation>parts détenues × prix de revient moyen d'une part.</translation>
+        </message>
+        <message>
             <source>Unrealized</source>
             <translation>Latente</translation>
+        </message>
+        <message>
+            <source>What you would gain or lose if you sold the line at the last known price.</source>
+            <translation>Ce que vous gagneriez ou perdriez en vendant la ligne au dernier prix connu.</translation>
+        </message>
+        <message>
+            <source>value − cost. In %: gain ÷ cost.</source>
+            <translation>valeur − coût. En % : gain ÷ coût.</translation>
         </message>
         <message>
             <source>%</source>
@@ -3647,12 +3850,28 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>%1 actif(s)</translation>
         </message>
         <message>
+            <source>What the assets of these filters are worth today.</source>
+            <translation>Ce que valent aujourd'hui les actifs de ces filtres.</translation>
+        </message>
+        <message>
+            <source>units held × last known price, for each asset.</source>
+            <translation>parts détenues × dernier prix connu, pour chaque actif.</translation>
+        </message>
+        <message>
             <source>Invested</source>
             <translation>Investi</translation>
         </message>
         <message>
             <source>buys and fees, minus sells</source>
             <translation>achats et frais, moins les ventes</translation>
+        </message>
+        <message>
+            <source>The money that you put in and did not take back.</source>
+            <translation>L'argent que vous avez mis et pas encore repris.</translation>
+        </message>
+        <message>
+            <source>buys with their fees − what the sells gave after their fees.</source>
+            <translation>achats avec leurs frais − ce que les ventes ont rapporté après leurs frais.</translation>
         </message>
         <message>
             <source>Gain / Loss</source>
@@ -3663,12 +3882,28 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>%1 de l'argent investi</translation>
         </message>
         <message>
+            <source>What you gained or lost since the first buy, with the units already sold.</source>
+            <translation>Ce que vous avez gagné ou perdu depuis le premier achat, parts déjà vendues comprises.</translation>
+        </message>
+        <message>
+            <source>current value − money invested. In %: gain ÷ money invested.</source>
+            <translation>valeur actuelle − argent investi. En % : gain ÷ argent investi.</translation>
+        </message>
+        <message>
             <source>Gain over the period</source>
             <translation>Gain sur la période</translation>
         </message>
         <message>
             <source>new money in the period: %1</source>
             <translation>argent nouveau sur la période : %1</translation>
+        </message>
+        <message>
+            <source>What the assets gained or lost during the period, without the money that you added.</source>
+            <translation>Ce que les actifs ont gagné ou perdu pendant la période, sans l'argent que vous avez ajouté.</translation>
+        </message>
+        <message>
+            <source>change of the value over the period − new money of the period.</source>
+            <translation>variation de la valeur sur la période − argent ajouté pendant la période.</translation>
         </message>
         <message>
             <source>%1 line(s)</source>
@@ -3679,12 +3914,28 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Plus grosse ligne</translation>
         </message>
         <message>
+            <source>The weight of your biggest line. A high share means that you depend a lot on it.</source>
+            <translation>Le poids de votre plus grosse ligne. Une part élevée veut dire que vous en dépendez beaucoup.</translation>
+        </message>
+        <message>
+            <source>value of the line ÷ value of all the lines.</source>
+            <translation>valeur de la ligne ÷ valeur de toutes les lignes.</translation>
+        </message>
+        <message>
             <source>Unrealized Gain</source>
             <translation>Plus-value latente</translation>
         </message>
         <message>
             <source>%1 on the units held</source>
             <translation>%1 sur les parts détenues</translation>
+        </message>
+        <message>
+            <source>What you would gain or lose if you sold the units held at the last known price, before fees and taxes.</source>
+            <translation>Ce que vous gagneriez ou perdriez en vendant les parts détenues au dernier prix connu, avant frais et impôts.</translation>
+        </message>
+        <message>
+            <source>value − cost of the units held, with the buying fees. In %: gain ÷ this cost.</source>
+            <translation>valeur − prix de revient des parts détenues, frais d'achat compris. En % : gain ÷ ce prix de revient.</translation>
         </message>
         <message>
             <source>Period performance</source>
@@ -3695,6 +3946,14 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>%1 gagnés, sans l'argent nouveau</translation>
         </message>
         <message>
+            <source>How your investments did over the period, whatever the money that you added or took out.</source>
+            <translation>Comment vos investissements se sont comportés sur la période, quel que soit l'argent ajouté ou retiré.</translation>
+        </message>
+        <message>
+            <source>the performances of the months, chained one after the other.</source>
+            <translation>les performances des mois, enchaînées les unes après les autres.</translation>
+        </message>
+        <message>
             <source>Average month</source>
             <translation>Mois moyen</translation>
         </message>
@@ -3703,12 +3962,32 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>%1 mois sur %2 en gain</translation>
         </message>
         <message>
+            <source>The performance of a usual month of the period.</source>
+            <translation>La performance d'un mois habituel de la période.</translation>
+        </message>
+        <message>
+            <source>sum of the performances of the months ÷ number of months with money invested.</source>
+            <translation>somme des performances des mois ÷ nombre de mois avec de l'argent investi.</translation>
+        </message>
+        <message>
             <source>Best month</source>
             <translation>Meilleur mois</translation>
         </message>
         <message>
+            <source>The month of the period with the best performance.</source>
+            <translation>Le mois de la période avec la meilleure performance.</translation>
+        </message>
+        <message>
+            <source>gain of the month ÷ (value at its start + new money of the month, when it is above 0).</source>
+            <translation>gain du mois ÷ (valeur au début du mois + argent ajouté dans le mois, s'il est positif).</translation>
+        </message>
+        <message>
             <source>Worst month</source>
             <translation>Pire mois</translation>
+        </message>
+        <message>
+            <source>The month of the period with the lowest performance.</source>
+            <translation>Le mois de la période avec la performance la plus basse.</translation>
         </message>
     </context>
     <context>
@@ -3781,12 +4060,36 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Argent nouveau</translation>
         </message>
         <message>
+            <source>The money that you added during the month. Below 0: money that you took out.</source>
+            <translation>L'argent que vous avez ajouté pendant le mois. En dessous de 0 : l'argent que vous avez retiré.</translation>
+        </message>
+        <message>
+            <source>buys with their fees − sells after their fees.</source>
+            <translation>achats avec leurs frais − ventes après leurs frais.</translation>
+        </message>
+        <message>
             <source>End value</source>
             <translation>Valeur à la fin</translation>
         </message>
         <message>
             <source>Gain / Loss</source>
             <translation>Gain / Perte</translation>
+        </message>
+        <message>
+            <source>What the assets gained or lost during the month.</source>
+            <translation>Ce que les actifs ont gagné ou perdu pendant le mois.</translation>
+        </message>
+        <message>
+            <source>end value − start value − new money.</source>
+            <translation>valeur de fin − valeur de début − argent ajouté.</translation>
+        </message>
+        <message>
+            <source>The gain of the month against the money at work.</source>
+            <translation>Le gain du mois par rapport à l'argent placé.</translation>
+        </message>
+        <message>
+            <source>gain ÷ (start value + new money, when it is above 0).</source>
+            <translation>gain ÷ (valeur de début + argent ajouté, s'il est positif).</translation>
         </message>
     </context>
     <context>
@@ -3806,6 +4109,14 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Money invested</source>
             <translation>Argent investi</translation>
+        </message>
+        <message>
+            <source>The rate of a savings account that would have given the same result, with the same payments on the same dates. It lets you compare with a savings account.</source>
+            <translation>Le taux d'un livret qui aurait donné le même résultat, avec les mêmes versements aux mêmes dates. Il permet de comparer avec un livret.</translation>
+        </message>
+        <message>
+            <source>the yearly rate that takes each buy and each sell, from its date, to the value of today. It needs 90 days of history.</source>
+            <translation>le taux annuel qui mène chaque achat et chaque vente, depuis sa date, à la valeur d'aujourd'hui. Il faut 90 jours d'historique.</translation>
         </message>
         <message>
             <source>No category</source>
@@ -3840,8 +4151,40 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>comptes : %1 · lignes détenues : %2</translation>
         </message>
         <message>
+            <source>What the lines of the accounts shown are worth today.</source>
+            <translation>Ce que valent aujourd'hui les lignes des comptes affichés.</translation>
+        </message>
+        <message>
+            <source>units held × last known price, for each line.</source>
+            <translation>parts détenues × dernier prix connu, pour chaque ligne.</translation>
+        </message>
+        <message>
             <source>buys and fees, minus sells</source>
             <translation>achats et frais, moins les ventes</translation>
+        </message>
+        <message>
+            <source>The money that you put in and did not take back.</source>
+            <translation>L'argent que vous avez mis et pas encore repris.</translation>
+        </message>
+        <message>
+            <source>buys with their fees − what the sells gave after their fees.</source>
+            <translation>achats avec leurs frais − ce que les ventes ont rapporté après leurs frais.</translation>
+        </message>
+        <message>
+            <source>What you gained or lost since the first buy, with the units already sold. "Realized" is the part made by selling.</source>
+            <translation>Ce que vous avez gagné ou perdu depuis le premier achat, parts déjà vendues comprises. « Réalisés » est la part obtenue en vendant.</translation>
+        </message>
+        <message>
+            <source>portfolio value − money invested. In %: gain ÷ money invested.</source>
+            <translation>valeur du portefeuille − argent investi. En % : gain ÷ argent investi.</translation>
+        </message>
+        <message>
+            <source>How your investments did over the chosen period, whatever the money that you added or took out.</source>
+            <translation>Comment vos investissements se sont comportés sur la période choisie, quel que soit l'argent ajouté ou retiré.</translation>
+        </message>
+        <message>
+            <source>the performances of the months, chained one after the other. Up to 3 months: gain ÷ (value at the start + new money, when it is above 0).</source>
+            <translation>les performances des mois, enchaînées les unes après les autres. Jusqu'à 3 mois : gain ÷ (valeur au début + argent ajouté, s'il est positif).</translation>
         </message>
         <message>
             <source>from the dates of your buys and sells</source>
@@ -3887,8 +4230,32 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Tout</translation>
         </message>
         <message>
+            <source>What each line held adds to your gain, or takes from it, if you sold it at the last known price.</source>
+            <translation>Ce que chaque ligne détenue ajoute à votre gain, ou lui retire, si vous la vendiez au dernier prix connu.</translation>
+        </message>
+        <message>
+            <source>value of the line − cost of the units held, with the buying fees.</source>
+            <translation>valeur de la ligne − coût des parts détenues, frais d'achat compris.</translation>
+        </message>
+        <message>
+            <source>How each month went, whatever the money that you added or took out. "12 M" chains the 12 months.</source>
+            <translation>Comment s'est passé chaque mois, quel que soit l'argent ajouté ou retiré. « 12 M » enchaîne les 12 mois.</translation>
+        </message>
+        <message>
+            <source>gain of the month ÷ (value at its start + new money of the month, when it is above 0).</source>
+            <translation>gain du mois ÷ (valeur au début du mois + argent ajouté dans le mois, s'il est positif).</translation>
+        </message>
+        <message>
             <source>By account</source>
             <translation>Par compte</translation>
+        </message>
+        <message>
+            <source>The weight of the account in the portfolio.</source>
+            <translation>Le poids du compte dans le portefeuille.</translation>
+        </message>
+        <message>
+            <source>value of the account ÷ value of the accounts shown.</source>
+            <translation>valeur du compte ÷ valeur des comptes affichés.</translation>
         </message>
         <message>
             <source>Category › line</source>
@@ -3933,6 +4300,14 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Prices of %1 · older than a week: %2</source>
             <translation>Cours du %1 · plus vieux qu&apos;une semaine : %2</translation>
+        </message>
+        <message>
+            <source>What the account gained or lost since the first buy, with the units already sold.</source>
+            <translation>Ce que le compte a gagné ou perdu depuis le premier achat, parts déjà vendues comprises.</translation>
+        </message>
+        <message>
+            <source>value − money invested. In %: gain ÷ money invested.</source>
+            <translation>valeur − argent investi. En % : gain ÷ argent investi.</translation>
         </message>
         <message>
             <source>Share</source>
@@ -4068,6 +4443,30 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Change</source>
             <translation>Variation</translation>
+        </message>
+        <message>
+            <source>How much the value changed during the month, with the money that you added or took out.</source>
+            <translation>De combien la valeur a changé pendant le mois, argent ajouté ou retiré compris.</translation>
+        </message>
+        <message>
+            <source>value at the end of the month − value at the end of the month before.</source>
+            <translation>valeur à la fin du mois − valeur à la fin du mois précédent.</translation>
+        </message>
+        <message>
+            <source>The money that you put in since the first buy and did not take back.</source>
+            <translation>L'argent mis depuis le premier achat et pas encore repris.</translation>
+        </message>
+        <message>
+            <source>buys with their fees − sells after their fees.</source>
+            <translation>achats avec leurs frais − ventes après leurs frais.</translation>
+        </message>
+        <message>
+            <source>What you gained or lost since the first buy, not only during the month.</source>
+            <translation>Ce que vous avez gagné ou perdu depuis le premier achat, pas seulement pendant le mois.</translation>
+        </message>
+        <message>
+            <source>value − money invested. In %: gain ÷ money invested.</source>
+            <translation>valeur − argent investi. En % : gain ÷ argent investi.</translation>
         </message>
         <message>
             <source>Gain %</source>
@@ -4230,6 +4629,30 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Add</source>
             <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>What a unit cost you on average. You gain when the price is above it.</source>
+            <translation>Ce que vous a coûté une part en moyenne. Vous êtes gagnant quand le prix est au-dessus.</translation>
+        </message>
+        <message>
+            <source>cost of the units held, with the buying fees ÷ units held. A sell does not change it.</source>
+            <translation>coût des parts détenues, frais d'achat compris ÷ parts détenues. Une vente ne le change pas.</translation>
+        </message>
+        <message>
+            <source>How much the line counts in the portfolio: your investment accounts in the same currency.</source>
+            <translation>Ce que pèse la ligne dans le portefeuille : vos comptes d'investissement dans la même devise.</translation>
+        </message>
+        <message>
+            <source>value of the line ÷ value of the portfolio.</source>
+            <translation>valeur de la ligne ÷ valeur du portefeuille.</translation>
+        </message>
+        <message>
+            <source>What you would gain or lose if you sold the line at the last known price, before fees and taxes.</source>
+            <translation>Ce que vous gagneriez ou perdriez en vendant la ligne au dernier prix connu, avant frais et impôts.</translation>
+        </message>
+        <message>
+            <source>value − cost of the units held, with the buying fees. In %: gain ÷ this cost.</source>
+            <translation>valeur − prix de revient des parts détenues, frais d'achat compris. En % : gain ÷ ce prix de revient.</translation>
         </message>
         <message>
             <source>A share, an ETF or a fund of this account, and the units that you bought. For an asset that you already have, enter the units held and their average cost.</source>
@@ -4589,12 +5012,28 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>de %1 à %2</translation>
         </message>
         <message>
+            <source>How much the price changed between the start and the end of the range.</source>
+            <translation>De combien le prix a changé entre le début et la fin de la période.</translation>
+        </message>
+        <message>
+            <source>(last close − first close) ÷ first close.</source>
+            <translation>(dernière clôture − première clôture) ÷ première clôture.</translation>
+        </message>
+        <message>
             <source>Highest close</source>
             <translation>Plus haute clôture</translation>
         </message>
         <message>
+            <source>The highest closing price of the range, and its date.</source>
+            <translation>Le cours de clôture le plus haut de la période, et sa date.</translation>
+        </message>
+        <message>
             <source>Lowest close</source>
             <translation>Plus basse clôture</translation>
+        </message>
+        <message>
+            <source>The lowest closing price of the range, and its date.</source>
+            <translation>Le cours de clôture le plus bas de la période, et sa date.</translation>
         </message>
         <message>
             <source>Largest fall</source>
@@ -4605,6 +5044,14 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>d'un sommet à un creux plus tard</translation>
         </message>
         <message>
+            <source>The worst loss of the range: for someone who bought at a peak and sold at the lowest point after it.</source>
+            <translation>La pire perte de la période : celle de quelqu'un qui aurait acheté au plus haut et vendu au point le plus bas qui a suivi.</translation>
+        </message>
+        <message>
+            <source>(low − highest close before it) ÷ that highest close.</source>
+            <translation>(point bas − plus haute clôture avant lui) ÷ cette plus haute clôture.</translation>
+        </message>
+        <message>
             <source>Volatility</source>
             <translation>Volatilité</translation>
         </message>
@@ -4613,12 +5060,24 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>annuelle, depuis les points de la période</translation>
         </message>
         <message>
+            <source>How much the price moves up and down. The higher it is, the more the price can change in a short time.</source>
+            <translation>L'ampleur des variations du prix. Plus elle est élevée, plus le prix peut changer en peu de temps.</translation>
+        </message>
+        <message>
+            <source>the usual gap between the changes of the price and their average (standard deviation), scaled to one year.</source>
+            <translation>l'écart habituel entre les variations du prix et leur moyenne (écart type), ramené à un an.</translation>
+        </message>
+        <message>
             <source>52 weeks</source>
             <translation>52 semaines</translation>
         </message>
         <message>
             <source>lowest and highest price</source>
             <translation>prix le plus bas et le plus haut</translation>
+        </message>
+        <message>
+            <source>The lowest and the highest price of the last 52 weeks, whatever the range of the chart. Given by the source of the prices.</source>
+            <translation>Le prix le plus bas et le plus haut des 52 dernières semaines, quelle que soit la période du graphique. Donnés par la source des cours.</translation>
         </message>
     </context>
     <context>
@@ -5062,6 +5521,14 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>%1 compte(s)</translation>
         </message>
         <message>
+            <source>What the accounts of your net worth are worth today, all together.</source>
+            <translation>Ce que valent aujourd'hui tous les comptes de votre patrimoine réunis.</translation>
+        </message>
+        <message>
+            <source>the balances of the current and savings accounts, plus the value of the investments.</source>
+            <translation>les soldes des comptes courants et d'épargne, plus la valeur des investissements.</translation>
+        </message>
+        <message>
             <source>This Month</source>
             <translation>Ce mois-ci</translation>
         </message>
@@ -5070,8 +5537,24 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>depuis le %1</translation>
         </message>
         <message>
+            <source>How much your net worth changed since the end of last month.</source>
+            <translation>De combien votre patrimoine a changé depuis la fin du mois dernier.</translation>
+        </message>
+        <message>
+            <source>net worth today − net worth at the end of last month. In %: this change ÷ the net worth at the end of last month.</source>
+            <translation>patrimoine aujourd'hui − patrimoine à la fin du mois dernier. En % : cette variation ÷ le patrimoine à la fin du mois dernier.</translation>
+        </message>
+        <message>
             <source>Over 12 Months</source>
             <translation>Sur 12 mois</translation>
+        </message>
+        <message>
+            <source>How much your net worth changed in one year. An account whose data starts during the year counts in full.</source>
+            <translation>De combien votre patrimoine a changé en un an. Un compte dont les données commencent pendant l'année compte en entier.</translation>
+        </message>
+        <message>
+            <source>net worth today − net worth one year ago. In %: this change ÷ the net worth one year ago.</source>
+            <translation>patrimoine aujourd'hui − patrimoine il y a un an. En % : cette variation ÷ le patrimoine il y a un an.</translation>
         </message>
         <message>
             <source>Savings Rate</source>
@@ -5080,6 +5563,14 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>saved %1 this month</source>
             <translation>%1 épargnés ce mois-ci</translation>
+        </message>
+        <message>
+            <source>The part of the income of this month that you did not spend. It moves until the end of the month.</source>
+            <translation>La part des revenus de ce mois que vous n'avez pas dépensée. Elle bouge jusqu'à la fin du mois.</translation>
+        </message>
+        <message>
+            <source>(income − spending) ÷ income of the month, without the internal transfers.</source>
+            <translation>(revenus − dépenses) ÷ revenus du mois, sans les virements internes.</translation>
         </message>
         <message>
             <source>Day-to-day</source>
@@ -5223,8 +5714,32 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Investissements</translation>
         </message>
         <message>
+            <source>How your net worth is shared today between the day-to-day, the savings and the investments.</source>
+            <translation>Comment votre patrimoine se répartit aujourd'hui entre le quotidien, l'épargne et les investissements.</translation>
+        </message>
+        <message>
+            <source>share = value of the group ÷ total of the groups. A group below 0 is left out.</source>
+            <translation>part = valeur du groupe ÷ total des groupes. Un groupe négatif n'est pas compté.</translation>
+        </message>
+        <message>
             <source>Change of the net worth each month (€)</source>
             <translation>Variation du patrimoine chaque mois (€)</translation>
+        </message>
+        <message>
+            <source>What each month added to your net worth, or took from it: savings, gains and losses together.</source>
+            <translation>Ce que chaque mois a ajouté à votre patrimoine, ou lui a retiré : épargne, gains et pertes confondus.</translation>
+        </message>
+        <message>
+            <source>net worth at the end of the month − net worth at the end of the month before.</source>
+            <translation>patrimoine à la fin du mois − patrimoine à la fin du mois précédent.</translation>
+        </message>
+        <message>
+            <source>What you saved each year, and how your net worth changed. The note under the table explains the lines.</source>
+            <translation>Ce que vous avez épargné chaque année, et l'évolution de votre patrimoine. La note sous le tableau explique les lignes.</translation>
+        </message>
+        <message>
+            <source>savings rate = savings ÷ income of the year.</source>
+            <translation>taux d'épargne = épargne ÷ revenus de l'année.</translation>
         </message>
         <message>
             <source>Savings = income − spending of the accounts of your net worth, without the internal transfers. Savings + gains, losses and other changes = change of the net worth. The other changes are the valuations of the investments, interest that is not in a transaction, a corrected balance, and the opening balance of an account whose first statement is in the year.</source>
@@ -5233,6 +5748,14 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Spending by category — this year (to date) against last year</source>
             <translation>Dépenses par catégorie — cette année (à ce jour) par rapport à l'an dernier</translation>
+        </message>
+        <message>
+            <source>What you spent in each category. Last year is the whole year, so the difference is complete only at the end of this year.</source>
+            <translation>Ce que vous avez dépensé dans chaque catégorie. L'année dernière compte en entier : l'écart n'est donc complet qu'à la fin de cette année.</translation>
+        </message>
+        <message>
+            <source>difference = spending since 1 January − spending of the whole of last year, without the internal transfers.</source>
+            <translation>écart = dépenses depuis le 1er janvier − dépenses de toute l'année dernière, sans les virements internes.</translation>
         </message>
         <message>
             <source>No spending this year or last year.</source>
@@ -5269,6 +5792,14 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>No account is in your net worth yet. Add accounts in Accounts → Manage Accounts, and import their statements.</source>
             <translation>Aucun compte n&apos;est encore dans votre patrimoine. Ajoutez des comptes dans Comptes → Gérer les comptes, et importez leurs relevés.</translation>
+        </message>
+        <message>
+            <source>What your accounts are worth month after month, by group of accounts.</source>
+            <translation>Ce que valent vos comptes mois après mois, par groupe de comptes.</translation>
+        </message>
+        <message>
+            <source>the value at the end of each month, and the value of today for the current month.</source>
+            <translation>la valeur à la fin de chaque mois, et celle d'aujourd'hui pour le mois en cours.</translation>
         </message>
         <message>
             <source>Year by year</source>
@@ -5398,6 +5929,14 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>sur %1</translation>
         </message>
         <message>
+            <source>What you still have to save to reach the target.</source>
+            <translation>Ce qu'il vous reste à épargner pour atteindre l'objectif.</translation>
+        </message>
+        <message>
+            <source>target − amount already saved, never below 0.</source>
+            <translation>objectif − montant déjà épargné, jamais en dessous de 0.</translation>
+        </message>
+        <message>
             <source>Projected Completion</source>
             <translation>Atteinte prévue</translation>
         </message>
@@ -5406,12 +5945,28 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>à %1 / mois</translation>
         </message>
         <message>
+            <source>The month when you reach the target if you keep the same monthly contribution.</source>
+            <translation>Le mois où vous atteignez l'objectif si vous gardez le même versement mensuel.</translation>
+        </message>
+        <message>
+            <source>amount still needed ÷ monthly contribution, rounded up to a whole number of months.</source>
+            <translation>montant restant ÷ versement mensuel, arrondi au nombre entier de mois supérieur.</translation>
+        </message>
+        <message>
             <source>Gap at Target Date</source>
             <translation>Manque à la date cible</translation>
         </message>
         <message>
             <source>None</source>
             <translation>Aucun</translation>
+        </message>
+        <message>
+            <source>What you will still miss on the target date with the same monthly contribution.</source>
+            <translation>Ce qu'il vous manquera à la date cible avec le même versement mensuel.</translation>
+        </message>
+        <message>
+            <source>target − (amount already saved + monthly contribution × months until the target date).</source>
+            <translation>objectif − (montant déjà épargné + versement mensuel × mois jusqu'à la date cible).</translation>
         </message>
         <message>
             <source>%1 years @ %2 %</source>
@@ -5485,6 +6040,14 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Épargne projetée et objectif (€)</translation>
         </message>
         <message>
+            <source>What you will have saved each month until the target date, against the target (red line).</source>
+            <translation>Ce que vous aurez épargné chaque mois jusqu'à la date cible, face à l'objectif (ligne rouge).</translation>
+        </message>
+        <message>
+            <source>amount already saved, plus one contribution each month.</source>
+            <translation>montant déjà épargné, plus un versement chaque mois.</translation>
+        </message>
+        <message>
             <source>Projected savings</source>
             <translation>Épargne projetée</translation>
         </message>
@@ -5513,12 +6076,36 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Mensualité</translation>
         </message>
         <message>
+            <source>The fixed amount to pay back each month.</source>
+            <translation>Le montant fixe à rembourser chaque mois.</translation>
+        </message>
+        <message>
+            <source>the payment that clears the loan and its interest in equal monthly amounts, at the annual rate ÷ 12.</source>
+            <translation>la mensualité constante qui rembourse le prêt et ses intérêts, au taux annuel ÷ 12.</translation>
+        </message>
+        <message>
             <source>Total interest</source>
             <translation>Total des intérêts</translation>
         </message>
         <message>
+            <source>What the loan costs you.</source>
+            <translation>Ce que le prêt vous coûte.</translation>
+        </message>
+        <message>
+            <source>total cost − amount borrowed.</source>
+            <translation>coût total − montant emprunté.</translation>
+        </message>
+        <message>
             <source>Total cost</source>
             <translation>Coût total</translation>
+        </message>
+        <message>
+            <source>All that you pay back, the loan and its interest.</source>
+            <translation>Tout ce que vous remboursez, prêt et intérêts.</translation>
+        </message>
+        <message>
+            <source>monthly payment × number of months.</source>
+            <translation>mensualité × nombre de mois.</translation>
         </message>
         <message>
             <source>New project</source>
@@ -5610,12 +6197,28 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>dernière valorisation : %1</translation>
         </message>
         <message>
+            <source>What the account holds today.</source>
+            <translation>Ce que le compte contient aujourd'hui.</translation>
+        </message>
+        <message>
+            <source>the last valuation, plus the operations after it. With no valuation: the balance before the first operation, plus every operation.</source>
+            <translation>la dernière valorisation, plus les opérations qui la suivent. Sans valorisation : le solde avant la première opération, plus toutes les opérations.</translation>
+        </message>
+        <message>
             <source>Added This Year</source>
             <translation>Ajouté cette année</translation>
         </message>
         <message>
             <source>change since 1 January, without the interest</source>
             <translation>variation depuis le 1er janvier, sans les intérêts</translation>
+        </message>
+        <message>
+            <source>How much the account grew this year without the interest. The opening balance of an account that starts this year and the gap between a valuation and your operations count here too.</source>
+            <translation>De combien le compte a grossi cette année, hors intérêts. Le solde d'ouverture d'un compte qui commence cette année et l'écart entre une valorisation et vos opérations comptent aussi ici.</translation>
+        </message>
+        <message>
+            <source>balance today − balance on 1 January − interest of the year.</source>
+            <translation>solde aujourd'hui − solde au 1er janvier − intérêts de l'année.</translation>
         </message>
         <message>
             <source>Interest This Year</source>
@@ -5626,12 +6229,28 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>%1 l'an dernier</translation>
         </message>
         <message>
+            <source>The interest that the account received this year.</source>
+            <translation>Les intérêts que le compte a reçus cette année.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits since 1 January whose category, name or description says "interest".</source>
+            <translation>la somme des crédits depuis le 1er janvier dont la catégorie, le nom ou le libellé contient « intérêt ».</translation>
+        </message>
+        <message>
             <source>Room Under the Ceiling</source>
             <translation>Reste sous le plafond</translation>
         </message>
         <message>
             <source>%1 % of %2</source>
             <translation>%1 % de %2</translation>
+        </message>
+        <message>
+            <source>What you can still put in this regulated account before its legal ceiling.</source>
+            <translation>Ce que vous pouvez encore verser sur ce livret réglementé avant son plafond légal.</translation>
+        </message>
+        <message>
+            <source>ceiling − balance, never below 0. In %: balance ÷ ceiling.</source>
+            <translation>plafond − solde, jamais en dessous de 0. En % : solde ÷ plafond.</translation>
         </message>
         <message>
             <source>Interest</source>
@@ -5689,6 +6308,14 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>%1 compte(s)</translation>
         </message>
         <message>
+            <source>What the savings accounts of your net worth hold today.</source>
+            <translation>Ce que contiennent aujourd'hui les comptes d'épargne de votre patrimoine.</translation>
+        </message>
+        <message>
+            <source>the sum of the balances. A balance is the last valuation of the account, plus the operations after it.</source>
+            <translation>la somme des soldes. Un solde est la dernière valorisation du compte, plus les opérations qui la suivent.</translation>
+        </message>
+        <message>
             <source>Added This Year</source>
             <translation>Ajouté cette année</translation>
         </message>
@@ -5697,12 +6324,28 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>versements − retraits depuis le 1er janvier</translation>
         </message>
         <message>
+            <source>How much your savings grew this year without the interest. The opening balance of an account that starts this year and the gap between a valuation and your operations count here too.</source>
+            <translation>De combien votre épargne a grossi cette année, hors intérêts. Le solde d'ouverture d'un compte qui commence cette année et l'écart entre une valorisation et vos opérations comptent aussi ici.</translation>
+        </message>
+        <message>
+            <source>balance today − balance on 1 January − interest of the year.</source>
+            <translation>solde aujourd'hui − solde au 1er janvier − intérêts de l'année.</translation>
+        </message>
+        <message>
             <source>Interest This Year</source>
             <translation>Intérêts cette année</translation>
         </message>
         <message>
             <source>the rows of interest</source>
             <translation>les opérations d'intérêts</translation>
+        </message>
+        <message>
+            <source>The interest that your savings accounts received this year.</source>
+            <translation>Les intérêts que vos comptes d'épargne ont reçus cette année.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits since 1 January whose category, name or description says "interest".</source>
+            <translation>la somme des crédits depuis le 1er janvier dont la catégorie, le nom ou le libellé contient « intérêt ».</translation>
         </message>
     </context>
     <context>
@@ -5842,6 +6485,14 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Gap</source>
             <translation>Écart</translation>
+        </message>
+        <message>
+            <source>The part of the balance that your operations do not explain: interest, or a missing operation.</source>
+            <translation>La part du solde que vos opérations n'expliquent pas : des intérêts, ou une opération manquante.</translation>
+        </message>
+        <message>
+            <source>this valuation − (the valuation before it + the operations since).</source>
+            <translation>cette valorisation − (la valorisation précédente + les opérations depuis).</translation>
         </message>
         <message>
             <source>none</source>
@@ -6013,8 +6664,20 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Solde dans le temps — par compte (€)</translation>
         </message>
         <message>
+            <source>The balance of the four savings accounts of your net worth that hold the most.</source>
+            <translation>Le solde des quatre comptes d'épargne de votre patrimoine les plus remplis.</translation>
+        </message>
+        <message>
+            <source>the balance at the end of each month, and the balance of today for the current month.</source>
+            <translation>le solde à la fin de chaque mois, et celui d'aujourd'hui pour le mois en cours.</translation>
+        </message>
+        <message>
             <source>Progress toward the ceilings</source>
             <translation>Progression vers les plafonds</translation>
+        </message>
+        <message>
+            <source>How full each regulated account is. The interest can take the balance above the ceiling.</source>
+            <translation>À quel point chaque livret réglementé est rempli. Les intérêts peuvent faire passer le solde au-dessus du plafond.</translation>
         </message>
         <message>
             <source>No regulated savings account (Livret A, LDDS, LEP, PEL, CEL, Livret Jeune).</source>
@@ -6041,12 +6704,36 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Plafond</translation>
         </message>
         <message>
+            <source>How full the account is, for a regulated account (Livret A, LDDS…).</source>
+            <translation>À quel point le compte est rempli, pour un livret réglementé (Livret A, LDDS…).</translation>
+        </message>
+        <message>
+            <source>balance ÷ legal ceiling of the type of account.</source>
+            <translation>solde ÷ plafond légal du type de compte.</translation>
+        </message>
+        <message>
             <source>Interest this year</source>
             <translation>Intérêts cette année</translation>
         </message>
         <message>
+            <source>The interest that the account received this year.</source>
+            <translation>Les intérêts que le compte a reçus cette année.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits since 1 January whose category, name or description says "interest".</source>
+            <translation>la somme des crédits depuis le 1er janvier dont la catégorie, le nom ou le libellé contient « intérêt ».</translation>
+        </message>
+        <message>
             <source>Change this year</source>
             <translation>Variation cette année</translation>
+        </message>
+        <message>
+            <source>How much the balance changed this year, with the interest.</source>
+            <translation>De combien le solde a changé cette année, intérêts compris.</translation>
+        </message>
+        <message>
+            <source>balance today − balance on 1 January.</source>
+            <translation>solde aujourd'hui − solde au 1er janvier.</translation>
         </message>
         <message>
             <source>Balance</source>
@@ -6055,6 +6742,14 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>not in your net worth</source>
             <translation>hors de votre patrimoine</translation>
+        </message>
+        <message>
+            <source>The interest that the same four accounts received each year.</source>
+            <translation>Les intérêts que ces quatre mêmes comptes ont reçus chaque année.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits of the year whose category, name or description says "interest".</source>
+            <translation>la somme des crédits de l'année dont la catégorie, le nom ou le libellé contient « intérêt ».</translation>
         </message>
     </context>
     <context>
