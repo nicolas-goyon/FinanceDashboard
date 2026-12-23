@@ -228,6 +228,21 @@ double performancePercent(qint64 startValueCents, qint64 endValueCents, qint64 n
     return static_cast<double>(gain) / static_cast<double>(atWork) * kPercent;
 }
 
+QVector<qint64> monthlyGainCents(const QVector<Data::InvestmentAsset>& assets, const QDate& first, const QDate& today)
+{
+    QVector<qint64> gains;
+    QDate month(first.year(), first.month(), 1);
+    qint64 before = totalsAt(assets, month.addDays(-1)).gainCents();
+    while (month <= today) {
+        const QDate next = month.addMonths(1);
+        const qint64 now = totalsAt(assets, std::min(next.addDays(-1), today)).gainCents();
+        gains.append(now - before);
+        before = now;
+        month = next;
+    }
+    return gains;
+}
+
 QVector<CashFlow> cashFlows(const QVector<Data::InvestmentAsset>& assets)
 {
     QVector<CashFlow> flows;

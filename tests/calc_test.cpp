@@ -110,6 +110,7 @@ private slots:
     void rollingAverageStartsAtTheThirdMonth();
     void cashFlowLeavesTheTransfersOut();
     void monthlyPerformanceLeavesTheDepositOut();
+    void monthlyGainsLeaveTheDepositOut();
     void annualizedReturnOfOneBuyIsItsYearlyGrowth();
     void annualizedReturnNeedsEnoughTime();
     void unitsAreExactWithFractions();
@@ -355,6 +356,22 @@ void CalcTest::monthlyPerformanceLeavesTheDepositOut()
     QVERIFY2(qAbs(loss - (-650.0 / 10850.0 * 100.0)) < 1e-9, qPrintable(QString::number(loss)));
     // No money at work: 0, not a division by 0.
     QCOMPARE(InvestmentCalc::performancePercent(0, 0, 0), 0.0);
+}
+
+void CalcTest::monthlyGainsLeaveTheDepositOut()
+{
+    using Kind = Data::AssetOperationKind;
+    Data::InvestmentAsset asset;
+    asset.operations = {op(1, QDate(2025, 12, 10), Kind::Buy, 10, 100),   // 1 000 €
+                        op(2, QDate(2026, 1, 20), Kind::Price, 0, 110),   // +100 €
+                        op(3, QDate(2026, 2, 10), Kind::Buy, 5, 110),     // new money, no gain
+                        op(4, QDate(2026, 3, 5), Kind::Price, 0, 104)};   // 15 × -6 €
+    const QDate today(2026, 3, 15);
+    // January counts from the end of December, March stops today.
+    const QVector<qint64> gains = InvestmentCalc::monthlyGainCents({asset}, QDate(2026, 1, 1), today);
+    QCOMPARE(gains, QVector<qint64>({10000, 0, -9000}));
+    // A period that starts later: only the months of the period.
+    QCOMPARE(InvestmentCalc::monthlyGainCents({asset}, QDate(2026, 3, 1), today), QVector<qint64>({-9000}));
 }
 
 void CalcTest::annualizedReturnOfOneBuyIsItsYearlyGrowth()
@@ -983,6 +1000,7 @@ void CalcTest::profileOfRegularSmallBuys()
     QCOMPARE(profile.rhythm, InvestorProfile::Rhythm::Steady);
     QCOMPARE(profile.sells, 1);
     QCOMPARE(profile.soldCents, qint64(10000));
+    QCOMPARE(profile.newMoneyCents(), qint64(210000));
     QCOMPARE(profile.feesCents, qint64(100));
     QCOMPARE(profile.holding, InvestorProfile::Holding::TakesOutLittle);
 }
