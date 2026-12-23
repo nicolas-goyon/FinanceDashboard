@@ -11,6 +11,7 @@
 #include "AssetProfileController.h"
 #include "EuroHistoryController.h"
 #include "EuroRateController.h"
+#include "ForecastController.h"
 #include "OnlineHistoryController.h"
 #include "RetrospectiveController.h"
 #include "TradeAmountController.h"
@@ -24,10 +25,14 @@
 #include "models/Account.h"
 #include "utils/Formatter.h"
 
+#include <QRegularExpression>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+
+#include <algorithm>
+#include <cmath>
 
 namespace {
 
@@ -170,6 +175,7 @@ private slots:
     void valueFollowsTheOnlineHistory();
     void farPriceStopsTheOnlineHistory();
     void retrospectiveComparesWithTheIndex();
+    void forecastStartsFromTheAccount();
 
 private:
     QTemporaryDir m_dir;
@@ -866,6 +872,107 @@ void AssetLinkTest::retrospectiveComparesWithTheIndex()
     QVERIFY(page.errorText().isEmpty());
     QVERIFY(source().answerRange(QStringLiteral("SXR8.DE"), {{today, 100.0}}, eur));
     QVERIFY(!page.hasResult() && !page.errorText().isEmpty());
+}
+
+void AssetLinkTest::forecastStartsFromTheAccount()
+{
+    Database& db = Database::instance();
+    const QDate today = QDate::currentDate();
+    const QDate buy = today.addDays(-800);
+    const QString eur = QStringLiteral("EUR");
+    ForecastController page;
+    page.reload();
+    QVERIFY(!page.hasBuys() && !page.running() && !page.hasForecast() && page.recap().isEmpty());
+
+    // 200 € long ago, 1200 € less than a year ago, and a price of 150 €.
+    const int asset = db.addInvestmentAsset(m_account, QStringLiteral("World"),
+                                            {0, 0, buy, Data::AssetOperationKind::Buy, 2, 100.0, 0});
+    QVERIFY2(asset >= 0, qPrintable(db.lastError()));
+    QVERIFY(db.addAssetTrade({0, asset, today.addDays(-100), Data::AssetOperationKind::Buy, 12, 100.0, 0}) >= 0);
+    QVERIFY(db.setAssetPrices(today, {{asset, 150.0}}));
+    page.reload();
+    QVERIFY(page.hasBuys() && page.running() && !page.hasForecast());
+
+    // The index: +6 % each year since 1985.
+    const QString world = QStringLiteral("^990100-USD-STRD");
+    // A price before a month without a price is not used.
+    QVector<Data::DatedPrice> prices{{QDate(1984, 10, 1), 5000.0}};
+    for (int month = 0; month < 500; ++month) {
+        prices.append({QDate(1985, 1, 1).addMonths(month), 100 * std::pow(1.06, month / 12.0)});
+    }
+    // A second price in the last month: not one more month.
+    prices.append({prices.last().date.addDays(5), prices.last().price});
+    QVERIFY(source().answerRange(world, prices, QStringLiteral("USD")));
+    QVERIFY(page.running());
+    QVERIFY(source().answerRange(QStringLiteral("EUNL.DE"), {{buy, 50.0}, {today, 50.0}}, eur));
+    QVERIFY(page.hasForecast() && page.errorText().isEmpty());
+
+    // The last 12 months: 200 € + 1200 € + 700 € = 2100 €.
+    QCOMPARE(page.period(), 12);
+    QCOMPARE(page.recap().size(), qsizetype(4));
+    const auto recapValue = [&](int i) { return page.recap().at(i).toMap().value(QStringLiteral("value")).toString().remove(QRegularExpression(QStringLiteral("\\D"))); };
+    QCOMPARE(recapValue(0), QStringLiteral("200"));
+    QCOMPARE(recapValue(1), QStringLiteral("1200"));
+    QCOMPARE(recapValue(2), QStringLiteral("700"));
+    QCOMPARE(recapValue(3), QStringLiteral("2100"));
+    page.setPeriod(ForecastController::kWholePeriod);
+    QCOMPARE(recapValue(0), QStringLiteral("0"));
+    QCOMPARE(recapValue(1), QStringLiteral("1400"));
+
+    // 1200 € in 12 months: 100 € a month. The index did not move and the user
+    // gained: the same is above the market, but far under the past return.
+    QCOMPARE(page.monthly(), 100.0);
+    QCOMPARE(page.scenario(), QStringLiteral("same"));
+    QVERIFY(page.annualPercent() > 6.0 && page.annualPercent() < 20.0);
+    QVERIFY(std::abs(page.worsePercent() - 6) < 0.01 && std::abs(page.betterPercent() - 6) < 0.01);
+    QCOMPARE(page.sameRows().size(), qsizetype(5));
+    const QVariantList points = page.forecastPoints();
+    QCOMPARE(points.size(), qsizetype((12 - today.month()) + 60 + 1));
+    QCOMPARE(points.first().toMap().value(QStringLiteral("value")).toDouble(), 2100.0);
+    QCOMPARE(page.pastPoints().last().toMap().value(QStringLiteral("value")).toDouble(), 2100.0);
+    QVERIFY(page.valueMax() > points.last().toMap().value(QStringLiteral("value")).toDouble());
+    // The years of the past, this one, its rest except in December, and 5 more.
+    const auto nextRows = [&]() {
+        const QVariantList rows = page.yearRows();
+        return std::count_if(rows.cbegin(), rows.cend(), [](const QVariant& row) { return row.toMap().value(QStringLiteral("next")).toBool(); });
+    };
+    QCOMPARE(nextRows(), 1);
+
+    // A return of the user is not a scenario; the amounts of today are smaller.
+    page.setAnnualPercent(12);
+    QVERIFY(page.scenario().isEmpty() && !page.rareText().isEmpty());
+    const double plain = page.forecastPoints().last().toMap().value(QStringLiteral("value")).toDouble();
+    page.setInflation(true);
+    QVERIFY(page.forecastPoints().last().toMap().value(QStringLiteral("value")).toDouble() < plain);
+    QCOMPARE(page.forecastPoints().first().toMap().value(QStringLiteral("value")).toDouble(), 2100.0);
+    page.setInflation(false);
+    page.setMonthly(300);
+    page.setYears(10);
+    page.setYears(99);
+    QCOMPARE(page.years(), 10);
+    QCOMPARE(page.annualPercent(), 12.0);
+    // A reload keeps the settings and the prices; reset() does not keep the settings.
+    page.reload();
+    QVERIFY(!source().answerRange(world, prices, QStringLiteral("USD")));
+    QVERIFY(source().answerRange(QStringLiteral("EUNL.DE"), {{buy, 50.0}, {today, 50.0}}, eur));
+    QCOMPARE(page.monthly(), 300.0);
+    QCOMPARE(page.annualPercent(), 12.0);
+    page.reset();
+    QCOMPARE(page.monthly(), 100.0);
+    QCOMPARE(page.scenario(), QStringLiteral("same"));
+    QCOMPARE(page.years(), 5);
+
+    // No comparison: the market only. No history: a message, and the recap stays.
+    page.refresh();
+    QVERIFY(source().answerRange(world, prices, QStringLiteral("USD")));
+    QVERIFY(source().answerRange(QStringLiteral("EUNL.DE"), {}, QString(), QStringLiteral("offline")));
+    QVERIFY(page.hasForecast());
+    QVERIFY(std::abs(page.annualPercent() - 6) < 0.01);
+    page.refresh();
+    QVERIFY(source().answerRange(world, {}, QString(), QStringLiteral("offline")));
+    QVERIFY(source().answerRange(QStringLiteral("EUNL.DE"), {{buy, 50.0}, {today, 50.0}}, eur));
+    QVERIFY(!page.running() && !page.hasForecast() && page.errorText().contains(QStringLiteral("offline")));
+    QCOMPARE(page.recap().size(), qsizetype(4));
 }
 
 QTEST_GUILESS_MAIN(AssetLinkTest)

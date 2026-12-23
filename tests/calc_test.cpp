@@ -27,6 +27,7 @@
 #include "ProjectsController.h"
 #include "calc/Allocation.h"
 #include "calc/CashFlowCalc.h"
+#include "calc/Forecast.h"
 #include "calc/InvestmentCalc.h"
 #include "calc/InvestorProfile.h"
 #include "calc/Retrospective.h"
@@ -147,6 +148,9 @@ private slots:
     void savingsBalancesFollowTheValuations();
     void accountGroupsInEnglishAndFrench();
     void accountKindDecidesTheGroup();
+    void forecastValueAndRateAreInverse();
+    void forecastReplaysThePastPeriods();
+    void forecastSameKeepsAPartOfTheLead();
     void indexGetsTheSameMoneyAtTheSameDates();
     void sellTakesTheSameMoneyOfTheIndex();
     void movedMoneyCountsOnce();
@@ -1105,6 +1109,64 @@ QVector<Data::DatedPrice> indexOf(const QDate& first, const QDate& from, double 
 }
 
 } // namespace
+
+void CalcTest::forecastValueAndRateAreInverse()
+{
+    // 1000 at +10 % for a year, and a payment a month with no return.
+    QVERIFY(std::abs(Forecast::valueAfter(1000, 0, 10, 12) - 1100) < 1e-6);
+    QVERIFY(std::abs(Forecast::valueAfter(1000, 50, 0, 12) - 1600) < 1e-6);
+    // The last payment has no return: 100 for a month, then 100.
+    QVERIFY(std::abs(Forecast::valueAfter(0, 100, 100, 2) - (100 + (100 * std::pow(2.0, 1.0 / 12)))) < 1e-6);
+    for (const double rate : {-20.0, 0.0, 7.0, 35.0}) {
+        QVERIFY(std::abs(Forecast::rateFor(5000, 100, 60, Forecast::valueAfter(5000, 100, rate, 60)) - rate) < 1e-6);
+    }
+    QVERIFY(std::isnan(Forecast::rateFor(5000, 100, 0, 5000)));
+    QVERIFY(std::isnan(Forecast::rateFor(0, 0, 60, 0)));
+    QVERIFY(std::isnan(Forecast::rateFor(0, 100, 1, 100)));
+}
+
+void CalcTest::forecastReplaysThePastPeriods()
+{
+    // Three periods of 2 months: ×2 ×1, ×1 ×0.5, ×0.5 ×4.
+    const Forecast::Replay replay = Forecast::replay(1000, 100, 2, {100, 200, 200, 100, 400});
+    QCOMPARE(replay.periods, 3);
+    QCOMPARE(replay.ends, (QVector<double>{650, 2200, 2500}));
+    QCOMPARE(replay.worse.size(), qsizetype(3));
+    QCOMPARE(replay.worse.first(), 1000.0);
+    QCOMPARE(replay.better.first(), 1000.0);
+    // The 10th percentile: a fifth of the way from the first to the second.
+    QCOMPARE(replay.worse.last(), 650 + (0.2 * 1550));
+    QCOMPARE(replay.better.last(), 2200 + (0.8 * 300));
+    QCOMPARE(replay.shareUnder(650), 0.0);
+    QCOMPARE(replay.shareUnder(1200), 1.0 / 3);
+    QCOMPARE(replay.shareUnder(9999), 1.0);
+    // No period as long as the plan.
+    QCOMPARE(Forecast::replay(1000, 100, 5, {100, 200, 200, 100, 400}).periods, 0);
+    QCOMPARE(Forecast::replay(1000, 100, 2, {}).periods, 0);
+    QCOMPARE(Forecast::Replay{}.shareUnder(1), 0.0);
+}
+
+void CalcTest::forecastSameKeepsAPartOfTheLead()
+{
+    // +5 % each year for 11 years: every period of 10 years has it.
+    QVector<double> prices;
+    for (int month = 0; month <= 11 * 12; ++month) {
+        prices.append(100 * std::pow(1.05, month / 12.0));
+    }
+    QVERIFY(std::abs(Forecast::longTermPercent(prices) - 5) < 1e-6);
+    QVERIFY(std::isnan(Forecast::longTermPercent(prices.first(120))));
+
+    // 22 % against 16 %, with money invested for a year: a tenth of the lead.
+    const Forecast::SameAsNow same = Forecast::sameAsNow(6, 22, 16, 365);
+    QCOMPARE(same.leadPoints, 6.0);
+    QCOMPARE(same.leadShare, 0.1);
+    QVERIFY(std::abs(same.annualPercent() - 6.6) < 1e-9);
+    // A delay counts the same way, and never more than all of it.
+    QVERIFY(std::abs(Forecast::sameAsNow(6, 10, 14, 365).annualPercent() - 5.6) < 1e-9);
+    QVERIFY(std::abs(Forecast::sameAsNow(6, 10, 8, 9000).annualPercent() - 8) < 1e-9);
+    // No return a year yet: the market only.
+    QCOMPARE(Forecast::sameAsNow(6, std::nan(""), 14, 60).annualPercent(), 6.0);
+}
 
 void CalcTest::indexGetsTheSameMoneyAtTheSameDates()
 {

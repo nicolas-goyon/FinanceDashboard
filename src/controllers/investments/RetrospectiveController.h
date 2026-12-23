@@ -141,6 +141,10 @@ public:
     [[nodiscard]] bool running() const { return m_priceRequest != 0 || !m_rateRequests.isEmpty(); }
     [[nodiscard]] QString errorText() const { return m_errorText; }
     [[nodiscard]] bool hasResult() const { return m_result.has_value(); }
+    // For ForecastController, which uses the same accounts and comparison.
+    [[nodiscard]] const std::optional<Retrospective::Result>& result() const { return m_result; }
+    [[nodiscard]] const QVector<Data::InvestmentAsset>& assets() const { return m_assets; }
+    [[nodiscard]] QDate firstDate() const { return m_firstDate; }
 
     [[nodiscard]] bool tooEarly() const;
     [[nodiscard]] QString headline() const;

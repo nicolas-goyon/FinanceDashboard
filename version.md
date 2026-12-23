@@ -223,6 +223,14 @@ builds, source archives). Then CI opens a pull request that merges the release b
   double-click a word or an amount, triple-click the whole text, then Ctrl+C. A right click
   opens "Copy", which also copies the end of a text cut by "…". A click on the line of a table
   still opens its page (new component TextSelectionLayer).
+- Investments → "Forecast": what you put in and gained over the last 3, 6 or 12 months, this
+  year or since the start, then what your portfolio can become in 1 to 15 years. Three
+  scenarios (worse, the same, better) and three sliders (payment a month, return a year, time)
+  change the chart, the amount at the end and the line of each year, with next year in bold.
+  The amounts can be in the money of today. "Worse" and "better" come from your plan played
+  again on each month of the MSCI World since 1985. "The same" is the long-term return of this
+  index plus a part of your lead on it, and the page shows the calculation. The prices of the
+  index come from Yahoo Finance when the page opens.
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

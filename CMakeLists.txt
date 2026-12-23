@@ -181,6 +181,8 @@ set(FD_CORE_SOURCES
     src/calc/InvestorProfile.cpp
     src/calc/Retrospective.h
     src/calc/Retrospective.cpp
+    src/calc/Forecast.h
+    src/calc/Forecast.cpp
     src/utils/StatusMessage.h
     src/utils/StatusMessage.cpp
     # Category prediction. UI-independent
@@ -275,6 +277,8 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/investments/AssetProfileText.cpp
         src/controllers/investments/RetrospectiveController.h
         src/controllers/investments/RetrospectiveController.cpp
+        src/controllers/investments/ForecastController.h
+        src/controllers/investments/ForecastController.cpp
         src/controllers/investments/InvestmentOverviewController.h
         src/controllers/investments/InvestmentOverviewController.cpp
         src/controllers/investments/AssetDetailController.h
@@ -396,6 +400,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ValueSlider.qml
         qml/components/EmptyState.qml
         qml/components/ChipGroup.qml
+        qml/components/SliderField.qml
         qml/components/KpiGrid.qml
         qml/components/InputField.qml
         qml/components/InvestmentFilterBar.qml
@@ -423,6 +428,7 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/InvestmentAllocationPage.qml
         qml/pages/InvestmentMonthlyPage.qml
         qml/pages/InvestmentRetrospectivePage.qml
+        qml/pages/InvestmentForecastPage.qml
         qml/pages/MarketExplorerPage.qml
         qml/pages/MarketAssetView.qml
         qml/pages/ProjectsPage.qml
