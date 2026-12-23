@@ -1,6 +1,7 @@
 #include "NetWorthController.h"
 
 #include "calc/NetWorthCalc.h"
+#include "controllers/common/KpiHelp.h"
 #include "controllers/common/NetWorthScope.h"
 #include "utils/Formatter.h"
 #include "utils/Money.h"
@@ -19,6 +20,8 @@
 #include <algorithm>
 #include <array>
 
+using KpiHelp::explained;
+
 namespace {
 
 QVariantMap kpi(const QString& label, const QString& value, const QString& sub = {},
@@ -29,8 +32,6 @@ QVariantMap kpi(const QString& label, const QString& value, const QString& sub =
 
 constexpr int kMonthsShown = 12;
 constexpr double kAxisHeadroom = 1.12;       // 12% headroom above the max total for the chart axis
-constexpr double kNetChangeAxisScale = 1.2;  // scales the net-change axis bounds past the actual min/max
-constexpr double kNetChangeAxisPadding = 1;  // extra flat padding on the net-change axis bounds
 constexpr double kPercent = 100.0;
 
 const QString kGreen = QStringLiteral("#a6e3a1"); // Theme.green
@@ -64,11 +65,15 @@ NetWorthController::NetWorthController(QObject* parent)
 
 void NetWorthController::reload()
 {
-    const QVector<NetWorthScope::ScopeAccount> scope = NetWorthScope::load();
-    m_hasData = !scope.isEmpty();
+    const QVector<NetWorthScope::ScopeAccount> all = NetWorthScope::load();
+    // An account with no exchange rate has a card, but no part in the totals.
+    const QVector<NetWorthScope::ScopeAccount> scope = NetWorthScope::counted(all);
+    m_hasData = !all.isEmpty();
+    m_rateNote = NetWorthScope::note(all);
 
     const QDate today = QDate::currentDate();
-    const QDate firstMonth = QDate(today.year(), today.month(), 1).addMonths(-(kMonthsShown - 1));
+    const QDate thisMonth(today.year(), today.month(), 1);
+    const QDate firstMonth = thisMonth.addMonths(-(kMonthsShown - 1));
     // The end of each month shown; the last one is today. One more point
     // before the first month gives the change of the first month.
     QVector<QDate> ends;
@@ -93,22 +98,24 @@ void NetWorthController::reload()
     m_accountCards.clear();
     for (const NetWorthScope::Group group :
          {NetWorthScope::Group::DayToDay, NetWorthScope::Group::Savings, NetWorthScope::Group::Investments}) {
-        for (const NetWorthScope::ScopeAccount& account : scope) {
+        for (const NetWorthScope::ScopeAccount& account : all) {
             if (account.group != group) {
                 continue;
             }
+            const NetWorthCalc::AccountHistory history = account.ownHistory();
+            const Fmt::Currency unit = Fmt::currencyFromCode(account.account.currency);
             QVariantList points;
             for (qsizetype p = 1; p < ends.size(); ++p) {
-                points.append(Money::fromCents(NetWorthCalc::valueCentsAt(account.history, ends.at(p))));
+                points.append(Money::fromCents(NetWorthCalc::valueCentsAt(history, ends.at(p))));
             }
-            const qint64 now = NetWorthCalc::valueCentsAt(account.history, ends.last());
-            const qint64 change = now - NetWorthCalc::valueCentsAt(account.history, ends.at(ends.size() - 2));
+            const qint64 now = NetWorthCalc::valueCentsAt(history, ends.last());
+            const qint64 change = now - NetWorthCalc::startCents(history, thisMonth, today);
             m_accountCards.append(QVariantMap{
                 {"name", account.account.name},
                 {"type", account.account.type},
                 {"group", static_cast<int>(group)},
-                {"balanceText", Fmt::money(Money::fromCents(now))},
-                {"changeText", tr("%1 this month").arg(Fmt::money(Money::fromCents(change), true))},
+                {"balanceText", Fmt::money(Money::fromCents(now), unit)},
+                {"changeText", tr("%1 this month").arg(Fmt::money(Money::fromCents(change), unit, true))},
                 {"changeColor", change >= 0 ? kGreen : kRed},
                 {"points", points},
             });
@@ -120,12 +127,9 @@ void NetWorthController::reload()
     m_savingsBound.clear();
     m_investmentsBound.clear();
     m_monthLabels.clear();
-    m_netGains.clear();
-    m_netLosses.clear();
+    m_netChanges.clear();
     m_minTotal = 0;
     m_maxTotal = 0;
-    m_netChangeMax = 0;
-    m_netChangeMin = 0;
     for (int i = 0; i < kMonthsShown; ++i) {
         const qsizetype p = i + 1;
         const QDate month = firstMonth.addMonths(i);
@@ -140,28 +144,28 @@ void NetWorthController::reload()
         m_maxTotal = qMax(m_maxTotal, qMax(investments, qMax(savings, dayToDay)));
         m_minTotal = qMin(m_minTotal, qMin(dayToDay, qMin(savings, investments)));
 
-        const double diff = Money::fromCents(total(p) - total(p - 1));
-        m_netGains.append(diff >= 0 ? diff : 0.0);
-        m_netLosses.append(diff < 0 ? diff : 0.0);
-        m_netChangeMax = qMax(m_netChangeMax, diff);
-        m_netChangeMin = qMin(m_netChangeMin, diff);
+        m_netChanges.append(Money::fromCents(total(p) - total(p - 1)));
     }
     m_maxTotal = m_maxTotal > 0 ? m_maxTotal * kAxisHeadroom : 1.0;
     m_minTotal = m_minTotal < 0 ? m_minTotal * kAxisHeadroom : 0.0;
-    m_netChangeMax = (m_netChangeMax * kNetChangeAxisScale) + kNetChangeAxisPadding;
-    m_netChangeMin = (m_netChangeMin * kNetChangeAxisScale) - kNetChangeAxisPadding;
     m_minTimeMs = m_timestamps.first().toDouble();
     m_maxTimeMs = m_timestamps.last().toDouble();
 
     // ── KPIs ──────────────────────────────────────────────────────────────────
     const qsizetype last = ends.size() - 1;
     const qint64 netToday = total(last);
-    const qint64 monthChange = netToday - total(last - 1);
-    const qint64 yearAgo = NetWorthCalc::period(NetWorthScope::histories(scope), today.addYears(-1).addDays(1), today)
-                               .startValueCents;
+    // Money that was already on an account when its data begins is in the start
+    // value: the change is only what really moved.
+    qint64 monthStart = 0;
+    qint64 yearAgo = 0;
+    for (const NetWorthScope::ScopeAccount& account : scope) {
+        monthStart += NetWorthCalc::startCents(account.history, thisMonth, today);
+        yearAgo += NetWorthCalc::startCents(account.history, today.addYears(-1).addDays(1), today);
+    }
+    const qint64 monthChange = netToday - monthStart;
     const qint64 yearChange = netToday - yearAgo;
     const NetWorthCalc::Flows month =
-        NetWorthCalc::flows(NetWorthScope::histories(scope), QDate(today.year(), today.month(), 1), today);
+        NetWorthCalc::flows(NetWorthScope::histories(scope), thisMonth, today);
     const QString savingsRate =
         month.incomeCents > 0
             ? QStringLiteral("%1 %").arg(QLocale().toString(static_cast<double>(month.savingsCents())
@@ -170,15 +174,23 @@ void NetWorthController::reload()
             : QStringLiteral("—");
 
     m_kpis = {
-        kpi(tr("Total Net Worth"), Fmt::money(Money::fromCents(netToday)),
+        explained(kpi(tr("Total Net Worth"), Fmt::money(Money::fromCents(netToday)),
             tr("%1 account(s)").arg(scope.size())),
-        kpi(tr("This Month"), changeText(monthChange, total(last - 1)),
+                  tr("What the accounts of your net worth are worth today, all together."),
+                  tr("the balances of the current and savings accounts, plus the value of the investments. An account in another currency is converted at the last known rate.")),
+        explained(kpi(tr("This Month"), changeText(monthChange, monthStart),
             tr("since %1").arg(Fmt::dateOrDash(ends.at(last - 1))), monthChange >= 0 ? kGreen : kRed),
-        kpi(tr("Over 12 Months"), changeText(yearChange, yearAgo),
+                  tr("How much your net worth changed since the end of last month. The money already on an account when its data begins does not count as a gain."),
+                  tr("net worth today − net worth at the end of last month (or the first balance of an account that starts this month). In %: this change ÷ that start value.")),
+        explained(kpi(tr("Over 12 Months"), changeText(yearChange, yearAgo),
             tr("since %1").arg(Fmt::dateOrDash(today.addYears(-1))), yearChange >= 0 ? kGreen : kRed),
-        kpi(tr("Savings Rate"), savingsRate,
+                  tr("How much your net worth changed in one year. The money already on an account when its data begins does not count as a gain."),
+                  tr("net worth today − net worth one year ago (or the first balance of an account that starts later). In %: this change ÷ that start value.")),
+        explained(kpi(tr("Savings Rate"), savingsRate,
             tr("saved %1 this month").arg(Fmt::money(Money::fromCents(month.savingsCents()))),
             month.savingsCents() >= 0 ? kGreen : kRed),
+                  tr("The part of the income of this month that you did not spend. It moves until the end of the month."),
+                  tr("(income − spending) ÷ income of the month, without the internal transfers.")),
     };
 
     // ── Allocation today (only the groups with a positive value) ────────────
@@ -246,11 +258,16 @@ void NetWorthController::buildYearSummary(const QVector<NetWorthScope::ScopeAcco
     }
     m_yearRows.insert(3, QVariantMap{{"label", tr("Savings rate")}, {"values", rates}, {"colors", rateColors}});
 
-    // Spending by category: this year (to date) against last year.
+    // Spending by category: this year (to date) against the same days of last
+    // year.
+    const QDate sameDay = today.addYears(-1);
+    const QString dayFormat = QStringLiteral("d MMM");
+    m_thisYearLabel = tr("%1, TO %2").arg(today.year()).arg(QLocale().toString(today, dayFormat).toUpper());
+    m_lastYearLabel = tr("%1, TO %2").arg(sameDay.year()).arg(QLocale().toString(sameDay, dayFormat).toUpper());
     QHash<QString, qint64> thisYear;
     QHash<QString, qint64> lastYear;
     for (const NetWorthScope::ScopeAccount& account : scope) {
-        for (const Data::Transaction& transaction : account.history.rows) {
+        for (const Data::Transaction& transaction : NetWorthScope::convertedRows(account)) {
             const QDate booked = Data::bookingDate(transaction);
             if (!booked.isValid() || booked > today || Data::isInternalTransfer(transaction) || transaction.debit <= 0.0) {
                 continue;
@@ -258,7 +275,7 @@ void NetWorthController::buildYearSummary(const QVector<NetWorthScope::ScopeAcco
             const QString category = transaction.category.isEmpty() ? tr("Uncategorized") : transaction.category;
             if (booked.year() == today.year()) {
                 thisYear[category] += Money::toCents(transaction.debit);
-            } else if (booked.year() == today.year() - 1) {
+            } else if (booked.year() == sameDay.year() && booked <= sameDay) {
                 lastYear[category] += Money::toCents(transaction.debit);
             }
         }

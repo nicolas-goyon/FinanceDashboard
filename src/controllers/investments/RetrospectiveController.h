@@ -1,0 +1,163 @@
+#ifndef FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_RETROSPECTIVECONTROLLER_H
+#define FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_RETROSPECTIVECONTROLLER_H
+
+#include "calc/Retrospective.h"
+#include "market/MarketTypes.h"
+#include "models/Investment.h"
+
+#include <QDate>
+#include <QHash>
+#include <QObject>
+#include <QString>
+#include <QStringList>
+#include <QVariantList>
+#include <QVector>
+#include <QtQml/qqml.h>
+
+#include <optional>
+
+// ── RetrospectiveController ───────────────────────────────────────────────────
+//
+// Backs qml/pages/InvestmentRetrospectivePage.qml (Investments → Look back):
+// the investments of the user against an index with the same money
+// (calc/Retrospective.h). Read only.
+//
+// An index is an accumulating ETF in euros, read from the market data source
+// from the first buy on. The request has no data of the user but the code of
+// the ETF and the first date (ARCHITECTURE.MD § Network rule). The prices are
+// converted to the currency of the account with the rate of each day. Nothing
+// is saved: with no connection, the page says that it cannot compare.
+class RetrospectiveController : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+
+    // "All accounts" first, when there are 2 or more with the same currency.
+    Q_PROPERTY(QStringList accountNames READ accountNames NOTIFY changed)
+    Q_PROPERTY(int accountIndex READ accountIndex WRITE setAccountIndex NOTIFY changed)
+    // [{ value, label }]: the indices, for a ChipGroup.
+    Q_PROPERTY(QVariantList indexOptions READ indexOptions CONSTANT)
+    Q_PROPERTY(int indexIndex READ indexIndex WRITE setIndexIndex NOTIFY changed)
+    Q_PROPERTY(QString indexName READ indexName NOTIFY changed)
+    Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
+
+    Q_PROPERTY(bool hasBuys READ hasBuys NOTIFY changed)
+    Q_PROPERTY(bool running READ running NOTIFY changed)
+    // Why there is no comparison; empty when there is one, or while it loads.
+    Q_PROPERTY(QString errorText READ errorText NOTIFY changed)
+    Q_PROPERTY(bool hasResult READ hasResult NOTIFY changed)
+
+    // ── The verdict ───────────────────────────────────────────────────────────
+    Q_PROPERTY(bool tooEarly READ tooEarly NOTIFY changed)
+    Q_PROPERTY(QString headline READ headline NOTIFY changed)
+    Q_PROPERTY(QString summary READ summary NOTIFY changed)
+    // "-9,7 points", and its place on a scale of five equal parts (0 to 1).
+    Q_PROPERTY(QString gapText READ gapText NOTIFY changed)
+    Q_PROPERTY(double gapPosition READ gapPosition NOTIFY changed)
+    // "15 months": the average age of the money; its part of the first year.
+    Q_PROPERTY(QString ageText READ ageText NOTIFY changed)
+    Q_PROPERTY(double ageProgress READ ageProgress NOTIFY changed)
+    Q_PROPERTY(bool fragile READ fragile NOTIFY changed)
+    // Why the place against the index can change soon (it is recent, or comes
+    // from one line), or empty.
+    Q_PROPERTY(QString cautionText READ cautionText NOTIFY changed)
+    Q_PROPERTY(QString firstBuyText READ firstBuyText NOTIFY changed)
+    // The lines whose price is older than a week, or empty.
+    Q_PROPERTY(QString oldPricesText READ oldPricesText NOTIFY changed)
+
+    // ── The figures ───────────────────────────────────────────────────────────
+    // You, the index, the regular investor: [{ name, value, gain, tone,
+    //   annual, detail, info, method }]
+    Q_PROPERTY(QVariantList ways READ ways NOTIFY changed)
+    // The choice of the lines, the choice of the dates: [{ label, value, tone,
+    //   sub, info, method }]
+    Q_PROPERTY(QVariantList effects READ effects NOTIFY changed)
+    // [{ name, assetId, gap, gapText, tone }], the best gap first.
+    Q_PROPERTY(QVariantList lineRows READ lineRows NOTIFY changed)
+    // [{ periodText, yourText, indexText, gapText, gapMoneyText, tone }], a row
+    // a year, newest first; and "You did better than the index in 2 years of 3".
+    Q_PROPERTY(QVariantList yearRows READ yearRows NOTIFY changed)
+    Q_PROPERTY(QString yearsText READ yearsText NOTIFY changed)
+    // [{ name, assetId, dateText, paidText, resultText, indexText, gapText,
+    //   tone, aroundText }], newest first.
+    Q_PROPERTY(QVariantList buyRows READ buyRows NOTIFY changed)
+
+    Q_PROPERTY(double valueMax READ valueMax NOTIFY changed)
+    Q_PROPERTY(double minTimeMs READ minTimeMs NOTIFY changed)
+    Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
+
+public:
+    explicit RetrospectiveController(QObject* parent = nullptr);
+
+    [[nodiscard]] QStringList accountNames() const { return m_accountNames; }
+    [[nodiscard]] int accountIndex() const { return m_accountIndex; }
+    void setAccountIndex(int index);
+    [[nodiscard]] QVariantList indexOptions() const;
+    [[nodiscard]] int indexIndex() const { return m_indexIndex; }
+    void setIndexIndex(int index);
+    [[nodiscard]] QString indexName() const;
+    [[nodiscard]] QString currencySymbol() const;
+
+    [[nodiscard]] bool hasBuys() const { return m_firstDate.isValid(); }
+    [[nodiscard]] bool running() const { return m_priceRequest != 0 || !m_rateRequests.isEmpty(); }
+    [[nodiscard]] QString errorText() const { return m_errorText; }
+    [[nodiscard]] bool hasResult() const { return m_result.has_value(); }
+
+    [[nodiscard]] bool tooEarly() const;
+    [[nodiscard]] QString headline() const;
+    [[nodiscard]] QString summary() const;
+    [[nodiscard]] QString gapText() const;
+    [[nodiscard]] double gapPosition() const;
+    [[nodiscard]] QString ageText() const;
+    [[nodiscard]] double ageProgress() const;
+    [[nodiscard]] bool fragile() const;
+    [[nodiscard]] QString cautionText() const;
+    [[nodiscard]] QString firstBuyText() const;
+    [[nodiscard]] QString oldPricesText() const;
+
+    [[nodiscard]] QVariantList ways() const;
+    [[nodiscard]] QVariantList effects() const;
+    [[nodiscard]] QVariantList lineRows() const;
+    [[nodiscard]] QVariantList yearRows() const;
+    [[nodiscard]] QString yearsText() const;
+    [[nodiscard]] QVariantList buyRows() const;
+    [[nodiscard]] double valueMax() const;
+    [[nodiscard]] double minTimeMs() const;
+    [[nodiscard]] double maxTimeMs() const;
+
+    // The points of the chart: [{ time, invested, you, index, regular }].
+    Q_INVOKABLE [[nodiscard]] QVariantList points() const;
+
+    // Reads the accounts and the assets again, then the prices of the index.
+    Q_INVOKABLE void reload();
+    // Reads the prices of the index again.
+    Q_INVOKABLE void refresh();
+
+signals:
+    void changed();
+
+private:
+    void loadAssets();
+    void onDayPrices(int requestId, const Market::DayPrices& prices, const QString& error);
+    void compare();
+    [[nodiscard]] QString accountCurrency() const;
+    [[nodiscard]] QString money(qint64 cents, bool plus = false) const;
+
+    QVector<int> m_accountIds; // -1 for "All accounts"
+    QVector<QString> m_accountCurrencies;
+    QStringList m_accountNames;
+    int m_accountIndex = -1;
+    int m_indexIndex = 0;
+
+    QVector<Data::InvestmentAsset> m_assets;
+    QDate m_firstDate; // the first buy; invalid when there is none
+
+    int m_priceRequest = 0;
+    QHash<int, QString> m_rateRequests; // request → currency
+    Market::DayPrices m_indexPrices;
+    QHash<QString, Market::DayPrices> m_rates;
+    QString m_errorText;
+    std::optional<Retrospective::Result> m_result;
+};
+
+#endif // FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_RETROSPECTIVECONTROLLER_H

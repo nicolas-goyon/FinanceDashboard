@@ -9,7 +9,8 @@ import FinanceDashboard
 // ── Investments → Portfolio vs Deposits (P&L) ───────────────────────────────
 // The value of the assets against the money invested, month by month, and the
 // gain (value − money invested) over time, for an account, a category of
-// assets and a period (InvestmentAnalysisController). Read only.
+// assets and a period (InvestmentAnalysisController). Then the money of each
+// month and the habits of the user (calc/InvestorProfile.h). Read only.
 Item {
     id: page
 
@@ -21,7 +22,32 @@ Item {
         onChanged: page.fill()
     }
 
+    // One label out of `flowLabelStep` under the bars of the months, counted
+    // from the last month: about 60 px for "déc. 26".
+    readonly property int flowLabelStep:
+        Math.max(1, Math.ceil(analysis.flowMonths.length * 60 / Math.max(1, flowChart.plotArea.width)))
+    readonly property var flowTitles: analysis.flowMonths.map(month => page.monthTitle(month))
+
+    function flowLabelShown(month) {
+        var index = analysis.flowMonths.indexOf(month)
+        return index >= 0 && (analysis.flowMonths.length - 1 - index) % page.flowLabelStep === 0
+    }
+
+    // "2026-12-01" → "décembre 2026", in the language of the app.
+    function monthTitle(month) {
+        var parts = month.split("-")
+        return Qt.locale().toString(new Date(Number(parts[0]), Number(parts[1]) - 1, 1), "MMMM yyyy")
+    }
+
     function fill() {
+        flowAxis.categories = analysis.flowMonths
+        buySet.values = analysis.monthlyBuys
+        // No sell in the period: no empty place next to each bar.
+        if (analysis.hasSells && flowBars.count === 1)
+            flowBars.append(sellSet)
+        else if (!analysis.hasSells && flowBars.count === 2)
+            flowBars.take(sellSet)
+        sellSet.values = analysis.monthlySells
         valueLine.clear()
         investedLine.clear()
         gainLine.clear()
@@ -30,7 +56,7 @@ Item {
         var d = analysis.investedValues()
         var g = analysis.gainValues()
         for (var i = 0; i < t.length; i++) {
-            valueLine.append(t[i], v[i])
+            valueLine.append(t[i], ChartFill.areaValue(v[i]))
             investedLine.append(t[i], d[i])
             gainLine.append(t[i], g[i])
         }
@@ -185,6 +211,128 @@ Item {
             }
 
             ChartCard {
+                objectName: "monthlyMoney"
+                visible: analysis.hasAssets
+                Layout.fillWidth: true
+                implicitHeight: 300
+                title: qsTr("Money invested each month (%1)").arg(analysis.currencySymbol)
+                info: qsTr("The money of your buys in each month, and of your sells when there are any.")
+                method: qsTr("buys with their fees; sells after their fees. A price update is not money.")
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 4
+
+                    // The legend, when there are two bars a month.
+                    Row {
+                        visible: analysis.hasSells
+                        spacing: 16
+                        Repeater {
+                            model: [
+                                { label: qsTr("Buys"), color: Theme.blue },
+                                { label: qsTr("Sells"), color: Theme.peach }
+                            ]
+                            delegate: Row {
+                                id: legendItem
+                                required property var modelData
+                                spacing: 6
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 10; height: 10; radius: 3
+                                    color: legendItem.modelData.color
+                                }
+                                Text { text: legendItem.modelData.label; font.pixelSize: 13; color: Theme.overlay0 }
+                            }
+                        }
+                    }
+
+                    GraphsView {
+                        id: flowChart
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        theme: ChartTheme {}
+
+                        axisX: BarCategoryAxis {
+                            id: flowAxis
+                            gridVisible: false
+                            subGridVisible: false
+                            labelDelegate: Component {
+                                DateAxisLabel {
+                                    id: flowLabel
+                                    displayFormat: "MMM yy"
+                                    opacity: page.flowLabelShown(flowLabel.text) ? 1 : 0
+                                }
+                            }
+                        }
+                        axisY: ValueAxis {
+                            subGridVisible: false
+                            lineVisible: false
+                            min: 0
+                            max: analysis.flowMax
+                            labelFormat: "%.0f"
+                            labelDelegate: Component { MoneyAxisLabel {} }
+                        }
+
+                        // Filled by page.fill().
+                        BarSeries {
+                            id: flowBars
+                            barDelegate: Component {
+                                HoverBar { suffix: " " + analysis.currencySymbol; titles: page.flowTitles }
+                            }
+                            BarSet {
+                                id: buySet
+                                label: qsTr("Buys")
+                                color: Theme.blue
+                            }
+                            BarSet {
+                                id: sellSet
+                                label: qsTr("Sells")
+                                color: Theme.peach
+                            }
+                        }
+                    }
+                }
+            }
+
+            KpiGrid {
+                objectName: "monthlyMoneyKpis"
+                visible: analysis.hasAssets
+                Layout.fillWidth: true
+                kpis: analysis.flowKpis
+            }
+
+            ColumnLayout {
+                visible: analysis.hasAssets
+                Layout.fillWidth: true
+                Layout.topMargin: 8
+                spacing: 4
+
+                Text {
+                    Layout.fillWidth: true
+                    text: qsTr("Your investor style")
+                    font.pixelSize: 20
+                    font.bold: true
+                    font.family: Theme.displayFamily
+                    color: Theme.text
+                }
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Your habits over the period, from your buys and sells. They are neither good nor bad: "
+                        + "an ETF counts as one line, even when it holds hundreds of companies.")
+                    font.pixelSize: 14
+                    color: Theme.overlay0
+                }
+            }
+
+            KpiGrid {
+                objectName: "investorStyle"
+                visible: analysis.hasAssets
+                Layout.fillWidth: true
+                kpis: analysis.profileKpis
+            }
+
+            ChartCard {
                 visible: analysis.hasAssets
                 Layout.fillWidth: true
                 implicitHeight: monthTable.implicitHeight + 50
@@ -197,9 +345,15 @@ Item {
                     columns: [
                         { title: qsTr("Month"), role: "monthText", width: 0 },
                         { title: qsTr("Value"), role: "valueText", width: 120, align: "right", bold: true },
-                        { title: qsTr("Change"), role: "changeText", width: 110, align: "right", muted: true },
-                        { title: qsTr("Money invested"), role: "investedText", width: 130, align: "right" },
-                        { title: qsTr("Gain / Loss"), role: "gainText", width: 120, align: "right", toneRole: "tone" },
+                        { title: qsTr("Change"), role: "changeText", width: 110, align: "right", muted: true,
+                          info: qsTr("How much the value changed during the month, with the money that you added or took out."),
+                          method: qsTr("value at the end of the month − value at the end of the month before.") },
+                        { title: qsTr("Money invested"), role: "investedText", width: 130, align: "right",
+                          info: qsTr("The money that you put in since the first buy and did not take back."),
+                          method: qsTr("buys with their fees − sells after their fees.") },
+                        { title: qsTr("Gain / Loss"), role: "gainText", width: 120, align: "right", toneRole: "tone",
+                          info: qsTr("What you gained or lost since the first buy, not only during the month."),
+                          method: qsTr("value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.") },
                         { title: qsTr("Gain %"), role: "gainPctText", width: 80, align: "right", toneRole: "tone" }
                     ]
                     fillMinimum: 140

@@ -39,7 +39,7 @@ Rectangle {
     }
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-    TapHandler { onTapped: menu.visible ? menu.close() : menu.popup(root, root.width - menu.width, root.height + 4) }
+    TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: menu.visible ? menu.close() : menu.popup(root, root.width - menu.width, root.height + 4) }
 
     ToolTip.visible: hover.hovered && !menu.visible
     ToolTip.text: root.toolTipText

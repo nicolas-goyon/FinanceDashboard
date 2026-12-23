@@ -11,6 +11,8 @@
 //         of a buy and of a price update, the gain of a sell, a sell of too
 //         many units, the deposit of a month is not performance, and the value
 //         of an account with assets in NetWorthCalc
+//   InvestorProfile: the money of each month, the size and the rhythm of the
+//         buys, the sells, and no style from too few buys or months
 //   #48   Fmt::money(): rounded to cents before the sign, "—" for NaN and
 //         infinity, and the currency of the amount
 //   #207  TransferMatcher: a debit and a credit of the same amount on two
@@ -25,6 +27,8 @@
 #include "ProjectsController.h"
 #include "calc/CashFlowCalc.h"
 #include "calc/InvestmentCalc.h"
+#include "calc/InvestorProfile.h"
+#include "calc/Retrospective.h"
 #include "calc/NetWorthCalc.h"
 #include "calc/SavingsCalc.h"
 #include "calc/TransferMatcher.h"
@@ -109,6 +113,12 @@ private slots:
     void annualizedReturnOfOneBuyIsItsYearlyGrowth();
     void annualizedReturnNeedsEnoughTime();
     void unitsAreExactWithFractions();
+    void monthlyAmountsCountEachMonth();
+    void profileOfRegularSmallBuys();
+    void profileOfAFewLargeBuys();
+    void profileNeedsEnoughBuysAndTime();
+    void sellThenBuyMovesTheMoney();
+    void spreadFollowsTheLargestLine();
     void averageCostStaysAfterASell();
     void priceUpdateWinsOverTheTradeOfTheSameDay();
     void onlinePricesReplaceTheEnteredPrices();
@@ -124,10 +134,21 @@ private slots:
     void transferIsADebitAndACreditOfTheNetWorth();
     void transferPairsTakeTheSmallestGap();
     void valueBetweenTwoValuations();
+    void moneyAlreadyThereIsTheStartOfAnAccount();
+    void startOfAStatementCountsItsDay();
+    void rateConvertsTheValueAndTheFlows();
+    void gainPercentNeedsMoneyInvested();
     void savingsPlusGainsIsTheChangeOfTheNetWorth();
     void savingsCeilingsAndInterest();
+    void savingsBalancesFollowTheValuations();
     void accountGroupsInEnglishAndFrench();
     void accountKindDecidesTheGroup();
+    void indexGetsTheSameMoneyAtTheSameDates();
+    void sellTakesTheSameMoneyOfTheIndex();
+    void movedMoneyCountsOnce();
+    void yearsAndFragilityOfTheVerdict();
+    void youngMoneyHasNoVerdict();
+    void pricePaidIsComparedWithTheDaysAround();
 };
 
 namespace {
@@ -675,6 +696,79 @@ void CalcTest::valueBetweenTwoValuations()
     QCOMPARE(NetWorthCalc::valueCentsAt(checking, QDate(2026, 1, 31)), qint64(300000));
 }
 
+namespace {
+Data::Transaction bookedRow(int id, const QDate& date, double credit, double debit, double balanceAfter)
+{
+    Data::Transaction row;
+    row.id = id;
+    row.operationDate = date;
+    row.confirmationDate = date;
+    row.credit = credit;
+    row.debit = debit;
+    row.balanceAfter = balanceAfter;
+    return row;
+}
+} // namespace
+
+void CalcTest::moneyAlreadyThereIsTheStartOfAnAccount()
+{
+    const QDate from(2026, 1, 1);
+    const QDate to(2026, 12, 31);
+    // 8 000 on the account before its first row, then two deposits of 200.
+    NetWorthCalc::AccountHistory livret;
+    livret.rows = {bookedRow(1, QDate(2026, 3, 5), 200, 0, 8200), bookedRow(2, QDate(2026, 4, 5), 200, 0, 8400)};
+    QCOMPARE(NetWorthCalc::startCents(livret, from, to), qint64(800000));
+    QCOMPARE(NetWorthCalc::valueCentsAt(livret, to) - NetWorthCalc::startCents(livret, from, to), qint64(40000));
+    // The data began before the period: the value before it.
+    QCOMPARE(NetWorthCalc::startCents(livret, QDate(2026, 4, 1), to), qint64(820000));
+    // The data begins after the period.
+    QCOMPARE(NetWorthCalc::startCents(livret, from, QDate(2026, 2, 1)), qint64(0));
+    // A really new account starts at 0: its first deposit counts.
+    NetWorthCalc::AccountHistory fresh;
+    fresh.rows = {bookedRow(1, QDate(2026, 3, 5), 200, 0, 200)};
+    QCOMPARE(NetWorthCalc::startCents(fresh, from, to), qint64(0));
+    // A first valuation is money already there.
+    NetWorthCalc::AccountHistory valued;
+    valued.checkpoints = {{1, 1, QDate(2026, 2, 1), 5000, {}}, {2, 1, QDate(2026, 6, 1), 5100, {}}};
+    QCOMPARE(NetWorthCalc::startCents(valued, from, to), qint64(500000));
+    QCOMPARE(NetWorthCalc::startCents({}, from, to), qint64(0));
+}
+
+void CalcTest::startOfAStatementCountsItsDay()
+{
+    // The statement starts on 1 March with 1 000, before the debit of the day.
+    NetWorthCalc::AccountHistory account;
+    account.rows = {bookedRow(1, QDate(2026, 3, 1), 0, 100, 900), bookedRow(2, QDate(2026, 3, 2), 0, 50, 850)};
+    account.checkpoints = {{1, 1, QDate(2026, 3, 1), 1000, {}}};
+    QCOMPARE(NetWorthCalc::valueCentsAt(account, QDate(2026, 3, 1)), qint64(90000));
+    QCOMPARE(NetWorthCalc::valueCentsAt(account, QDate(2026, 3, 2)), qint64(85000));
+    QCOMPARE(NetWorthCalc::startCents(account, QDate(2026, 1, 1), QDate(2026, 3, 2)), qint64(100000));
+    // Read at the end of the day: the debit is already in it.
+    account.checkpoints = {{1, 1, QDate(2026, 3, 1), 900, {}}};
+    QCOMPARE(NetWorthCalc::valueCentsAt(account, QDate(2026, 3, 1)), qint64(90000));
+    QCOMPARE(NetWorthCalc::valueCentsAt(account, QDate(2026, 3, 2)), qint64(85000));
+}
+
+void CalcTest::rateConvertsTheValueAndTheFlows()
+{
+    NetWorthCalc::AccountHistory dollars;
+    dollars.rows = {bookedRow(1, QDate(2026, 3, 1), 1000, 0, 1000), bookedRow(2, QDate(2026, 3, 2), 0, 100, 900)};
+    dollars.rate = 0.8;
+    QCOMPARE(NetWorthCalc::valueCentsAt(dollars, QDate(2026, 3, 2)), qint64(72000));
+    const NetWorthCalc::Flows flows = NetWorthCalc::flows({dollars}, QDate(2026, 3, 1), QDate(2026, 3, 31));
+    QCOMPARE(flows.incomeCents, qint64(80000));
+    QCOMPARE(flows.spendingCents, qint64(8000));
+}
+
+void CalcTest::gainPercentNeedsMoneyInvested()
+{
+    QCOMPARE(InvestmentCalc::gainPercent(2500, 10000), 25.0);
+    QCOMPARE(InvestmentCalc::gainPercent(-2500, 10000), -25.0);
+    // Sold for more than the buys cost: a gain, but no money invested any more.
+    QVERIFY(std::isnan(InvestmentCalc::gainPercent(5000, -2000)));
+    QVERIFY(std::isnan(InvestmentCalc::gainPercent(5000, 0)));
+}
+
 void CalcTest::savingsPlusGainsIsTheChangeOfTheNetWorth()
 {
     // A year of fictitious data: a salary, rent, a transfer to the Livret A
@@ -737,6 +831,49 @@ void CalcTest::savingsCeilingsAndInterest()
     QVERIFY(!SavingsCalc::isInterest(other));
 }
 
+void CalcTest::savingsBalancesFollowTheValuations()
+{
+    // 1 000 € before the first row; a valuation on 31 January, a row on that
+    // same day, and rows after it.
+    NetWorthCalc::AccountHistory livret;
+    livret.rows = {row(1, 1, QDate(2026, 1, 10), 0.0, 200.0), row(2, 1, QDate(2026, 1, 31), 0.0, 100.0),
+                   row(3, 1, QDate(2026, 2, 5), 50.0, 0.0), row(4, 1, QDate(2026, 2, 5), 0.0, 10.0)};
+    livret.rows[0].balanceAfter = 1200.0;
+    QCOMPARE(NetWorthCalc::openingCents(livret.rows), qint64(100000));
+
+    QHash<int, qint64> balances = SavingsCalc::balancesAfter(livret);
+    QCOMPARE(balances.value(1), qint64(120000));
+    QCOMPARE(balances.value(4), qint64(126000));
+
+    Data::AccountBalanceCheckpoint january;
+    january.id = 7;
+    january.date = QDate(2026, 1, 31);
+    january.balance = 1310.0; // 10 € more than the rows: the interest
+    livret.checkpoints = {january};
+    balances = SavingsCalc::balancesAfter(livret);
+    QCOMPARE(balances.value(2), qint64(130000)); // before the end of the day
+    QCOMPARE(balances.value(3), qint64(126000)); // from the valuation
+    QCOMPARE(balances.value(4), NetWorthCalc::valueCentsAt(livret, QDate(2026, 2, 5)));
+    QCOMPARE(SavingsCalc::expectedCents(livret, january).value_or(-1), qint64(130000));
+
+    // The points: a step on each day with data, up to the last day.
+    const QVector<SavingsCalc::BalancePoint> points =
+        SavingsCalc::balancePoints(livret, QDate(), QDate(2026, 3, 1));
+    QCOMPARE(points.first().date, QDate(2026, 1, 10));
+    QCOMPARE(points.at(1).date, QDate(2026, 1, 30));
+    QCOMPARE(points.at(1).cents, qint64(120000));
+    QCOMPARE(points.at(2).cents, qint64(131000));
+    QCOMPARE(points.last().date, QDate(2026, 3, 1));
+    QCOMPARE(points.last().cents, qint64(127000));
+    // A later start: the balance of that day first.
+    QCOMPARE(SavingsCalc::balancePoints(livret, QDate(2026, 2, 1), QDate(2026, 3, 1)).first().cents, qint64(131000));
+
+    // A valuation with nothing before it has no gap to show.
+    livret.rows.clear();
+    QVERIFY(!SavingsCalc::expectedCents(livret, january).has_value());
+    QVERIFY(SavingsCalc::balancePoints({}, QDate(), QDate(2026, 3, 1)).isEmpty());
+}
+
 void CalcTest::accountGroupsInEnglishAndFrench()
 {
     // The upgrade to the kinds (schema step 12) guesses the kind of an old
@@ -777,6 +914,369 @@ void CalcTest::accountKindDecidesTheGroup()
     }
     QCOMPARE(Data::kindFromString(u"loan"), Data::AccountKind::Current);
     QVERIFY(!Data::isKnownKind(u"loan"));
+}
+
+namespace {
+
+Data::InvestmentAsset assetWith(const QVector<Data::AssetOperation>& operations)
+{
+    Data::InvestmentAsset asset;
+    asset.operations = operations;
+    return asset;
+}
+
+Data::AssetOperation trade(Data::AssetOperationKind kind, const QDate& date, double amount, double fees = 0)
+{
+    Data::AssetOperation op;
+    op.kind = kind;
+    op.date = date;
+    op.quantity = 1;
+    op.unitPrice = amount;
+    op.fees = fees;
+    return op;
+}
+
+} // namespace
+
+void CalcTest::monthlyAmountsCountEachMonth()
+{
+    using Kind = Data::AssetOperationKind;
+    const QVector<Data::InvestmentAsset> assets = {
+        assetWith({trade(Kind::Buy, QDate(2025, 11, 3), 999), // before the period
+                   trade(Kind::Buy, QDate(2025, 12, 31), 100, 2), trade(Kind::Price, QDate(2026, 1, 5), 120),
+                   trade(Kind::Sell, QDate(2026, 2, 10), 60, 1)}),
+        assetWith({trade(Kind::Buy, QDate(2025, 12, 1), 50), trade(Kind::Buy, QDate(2026, 2, 20), 30)}),
+    };
+    // Up to the 15th of February: the buy of the 20th does not count.
+    const QVector<InvestorProfile::Month> months =
+        InvestorProfile::monthlyAmounts(assets, QDate(2025, 12, 1), QDate(2026, 2, 15));
+    QCOMPARE(months.size(), 3);
+    QCOMPARE(months.at(0).month, QDate(2025, 12, 1));
+    QCOMPARE(months.at(0).boughtCents, qint64(15200)); // with the fees
+    QCOMPARE(months.at(1).boughtCents, qint64(0));     // a price update is not money
+    QCOMPARE(months.at(2).boughtCents, qint64(0));
+    QCOMPARE(months.at(2).soldCents, qint64(5900));    // without the fees
+    QVERIFY(InvestorProfile::monthlyAmounts(assets, QDate(), QDate(2026, 2, 15)).isEmpty());
+}
+
+void CalcTest::profileOfRegularSmallBuys()
+{
+    using Kind = Data::AssetOperationKind;
+    QVector<Data::AssetOperation> operations;
+    for (int month = 1; month <= 12; ++month) {
+        if (month != 8) { // one month with no buy
+            operations.append(trade(Kind::Buy, QDate(2026, month, 5), 100));
+            operations.append(trade(Kind::Buy, QDate(2026, month, 6), 100));
+        }
+    }
+    operations.append(trade(Kind::Sell, QDate(2026, 12, 10), 101, 1));
+    const InvestorProfile::Profile profile =
+        InvestorProfile::profile({assetWith(operations)}, {assetWith(operations)}, QDate(2025, 1, 1), QDate(2026, 12, 22));
+    QCOMPARE(profile.buys, 22);
+    QCOMPARE(profile.boughtCents, qint64(220000));
+    QCOMPARE(profile.months, 12); // from the first buy, not from the start of the period
+    QCOMPARE(profile.monthsWithBuy, 11);
+    QCOMPARE(profile.longestPause, 1);
+    QCOMPARE(profile.size, InvestorProfile::Size::ManySmall);
+    QCOMPARE(profile.rhythm, InvestorProfile::Rhythm::Steady);
+    QCOMPARE(profile.sells, 1);
+    QCOMPARE(profile.soldCents, qint64(10000));
+    QCOMPARE(profile.feesCents, qint64(100));
+    QCOMPARE(profile.holding, InvestorProfile::Holding::TakesOutLittle);
+}
+
+void CalcTest::profileOfAFewLargeBuys()
+{
+    using Kind = Data::AssetOperationKind;
+    const QVector<Data::InvestmentAsset> assets = {
+        assetWith({trade(Kind::Buy, QDate(2026, 1, 5), 5000), trade(Kind::Buy, QDate(2026, 1, 6), 100),
+                   trade(Kind::Buy, QDate(2026, 7, 5), 3000), trade(Kind::Buy, QDate(2026, 7, 6), 200),
+                   trade(Kind::Buy, QDate(2026, 7, 7), 300), trade(Kind::Buy, QDate(2026, 7, 8), 400)})};
+    const InvestorProfile::Profile profile =
+        InvestorProfile::profile(assets, assets, QDate(2026, 1, 1), QDate(2026, 12, 22));
+    QCOMPARE(profile.size, InvestorProfile::Size::FewLarge);
+    QVERIFY(qAbs(profile.topBuysPercent - (8400.0 / 9000.0 * 100.0)) < 1e-9);
+    QCOMPARE(profile.medianBuyCents, qint64(35000)); // between 300 and 400
+    QCOMPARE(profile.largestBuyCents, qint64(500000));
+    QCOMPARE(profile.largestBuyDate, QDate(2026, 1, 5));
+    QCOMPARE(profile.monthsWithBuy, 2);
+    QCOMPARE(profile.longestPause, 5);
+    QCOMPARE(profile.rhythm, InvestorProfile::Rhythm::Occasional);
+    QCOMPARE(profile.holding, InvestorProfile::Holding::Keeps);
+}
+
+void CalcTest::profileNeedsEnoughBuysAndTime()
+{
+    using Kind = Data::AssetOperationKind;
+    const InvestorProfile::Profile few = InvestorProfile::profile(
+        {assetWith({trade(Kind::Buy, QDate(2026, 12, 16), 100), trade(Kind::Buy, QDate(2026, 12, 16), 200)})}, {},
+        QDate(2026, 1, 1), QDate(2026, 12, 22));
+    QCOMPARE(few.buys, 2);
+    QCOMPARE(few.months, 1);
+    QCOMPARE(few.size, InvestorProfile::Size::Unknown);
+    QCOMPARE(few.rhythm, InvestorProfile::Rhythm::Unknown);
+
+    const InvestorProfile::Profile none = InvestorProfile::profile({}, {}, QDate(2026, 1, 1), QDate(2026, 12, 22));
+    QCOMPARE(none.buys, 0);
+    QCOMPARE(none.holding, InvestorProfile::Holding::Unknown);
+}
+
+void CalcTest::sellThenBuyMovesTheMoney()
+{
+    using Kind = Data::AssetOperationKind;
+    using InvestorProfile::Holding;
+    const QDate from(2026, 1, 1);
+    const QDate to(2026, 12, 22);
+    const QDate sell(2026, 6, 10);
+    // 1000 € in, 400 € sold, then `again` in another line `days` after.
+    const auto portfolio = [&](int days, double again) {
+        Data::InvestmentAsset sold = assetWith({trade(Kind::Buy, QDate(2026, 2, 1), 1000), trade(Kind::Sell, sell, 400)});
+        sold.id = 1;
+        Data::InvestmentAsset bought = assetWith({trade(Kind::Buy, sell.addDays(days), again)});
+        bought.id = 2;
+        return QVector<Data::InvestmentAsset>{sold, bought};
+    };
+    const auto habits = [&](const QVector<Data::InvestmentAsset>& assets) {
+        return InvestorProfile::profile(assets, assets, from, to);
+    };
+    QCOMPARE(habits(portfolio(30, 500)).movedCents, qint64(40000)); // never more than the sell
+    QCOMPARE(habits(portfolio(30, 500)).holding, Holding::MovesMoney);
+    QCOMPARE(habits(portfolio(0, 200)).movedCents, qint64(20000));
+    QCOMPARE(habits(portfolio(0, 200)).holding, Holding::MovesMoney); // half of it
+    // Too late, or before the sell: the money went out (400 € of 1100 €).
+    QCOMPARE(habits(portfolio(31, 100)).movedCents, qint64(0));
+    QCOMPARE(habits(portfolio(31, 100)).holding, Holding::TakesOutMuch);
+    QCOMPARE(habits(portfolio(-1, 100)).movedCents, qint64(0));
+    QCOMPARE(habits(portfolio(31, 5000)).holding, Holding::TakesOutLittle);
+
+    // A filter hides the line that was bought: the money moved all the same.
+    const QVector<Data::InvestmentAsset> all = portfolio(5, 400);
+    QCOMPARE(InvestorProfile::profile({all.first()}, all, from, to).holding, Holding::MovesMoney);
+    QCOMPARE(InvestorProfile::movedCents({all.last()}, all, from, to), qint64(0));
+
+    // Two sells and one buy: its money counts once.
+    Data::InvestmentAsset other = assetWith({trade(Kind::Buy, QDate(2026, 2, 1), 500), trade(Kind::Sell, sell.addDays(1), 400)});
+    other.id = 3;
+    QVector<Data::InvestmentAsset> three = portfolio(5, 500);
+    three.append(other);
+    QCOMPARE(habits(three).movedCents, qint64(50000));
+    // A sell before the period took its part of the buy first.
+    QCOMPARE(InvestorProfile::movedCents(three, three, sell.addDays(1), to), qint64(10000));
+}
+
+void CalcTest::spreadFollowsTheLargestLine()
+{
+    using InvestorProfile::Spread;
+    QCOMPARE(InvestorProfile::spreadOf(0), Spread::Unknown);
+    QCOMPARE(InvestorProfile::spreadOf(20), Spread::Spread);
+    QCOMPARE(InvestorProfile::spreadOf(30), Spread::Balanced);
+    QCOMPARE(InvestorProfile::spreadOf(40), Spread::Concentrated);
+}
+
+namespace {
+
+// An index that is 100 on `first`, and then `later` from `from` on.
+QVector<Data::DatedPrice> indexOf(const QDate& first, const QDate& from, double later)
+{
+    return {{first, 100}, {from, later}};
+}
+
+} // namespace
+
+void CalcTest::indexGetsTheSameMoneyAtTheSameDates()
+{
+    using Kind = Data::AssetOperationKind;
+    const QDate first(2024, 1, 10);
+    const QDate end(2026, 1, 10);
+    // 1000 € then 500 € at the double of the price. The line follows the index.
+    Data::InvestmentAsset follows = assetWith({trade(Kind::Buy, first, 1000), trade(Kind::Price, QDate(2025, 1, 10), 2000)});
+    follows.id = 1;
+    Data::InvestmentAsset falls = assetWith({trade(Kind::Buy, QDate(2025, 1, 10), 490, 10), trade(Kind::Price, end, 400)});
+    falls.id = 2;
+    const auto result = Retrospective::compare({falls, follows}, indexOf(first, QDate(2025, 1, 10), 200), end);
+    QVERIFY(result.has_value());
+    QCOMPARE(result->firstBuy, first);
+    QCOMPARE(result->investedCents, qint64(150000));
+    QCOMPARE(result->you.wealthCents, qint64(240000));
+    QCOMPARE(result->index.wealthCents, qint64(250000));
+    QCOMPARE(result->lineEffectCents(), qint64(-10000));
+    // The best line first; the fees count in the money of the index.
+    QCOMPARE(result->lines.first().assetId, 1);
+    QCOMPARE(result->lines.first().gapCents(), qint64(0));
+    QCOMPARE(result->lines.last().gapCents(), qint64(-10000));
+    // 25 parts of 60 €, 12 of them before the index doubles.
+    QCOMPARE(result->regularParts, 25);
+    QCOMPARE(result->regularPartCents, qint64(6000));
+    QCOMPARE(result->regular.wealthCents, qint64((12 * 2 + 13) * 6000));
+    QCOMPARE(result->regular.gainCents, qint64(72000));
+    // The money: 1000 € for 731 days and 500 € for 365 days.
+    QCOMPARE(result->ageDays, (2 * 731 + 365) / 3);
+    QVERIFY(result->verdict != Retrospective::Verdict::TooEarly);
+    QVERIFY(result->gapPoints() < 0);
+    // The chart starts at the first buy and ends at the end.
+    QCOMPARE(result->points.first().date, first);
+    QCOMPARE(result->points.first().yourCents, qint64(100000));
+    QCOMPARE(result->points.first().indexCents, qint64(100000));
+    QCOMPARE(result->points.first().regularCents, qint64(6000));
+    QCOMPARE(result->points.last().date, end);
+    QCOMPARE(result->points.last().yourCents, result->you.wealthCents);
+    QCOMPARE(result->points.last().regularCents, result->regular.wealthCents);
+    // The buys, newest first, with their own result.
+    QCOMPARE(result->buys.size(), qsizetype(2));
+    QCOMPARE(result->buys.first().assetId, 2);
+    QCOMPARE(result->buys.first().resultPercent, -20.0);
+    QCOMPARE(result->buys.first().indexPercent, 0.0);
+    QCOMPARE(result->buys.last().gapPoints(), 0.0);
+    QVERIFY(!result->buys.first().aroundPercent);
+}
+
+void CalcTest::sellTakesTheSameMoneyOfTheIndex()
+{
+    using Kind = Data::AssetOperationKind;
+    const QDate first(2024, 1, 10);
+    const QDate end(2025, 12, 31);
+    const QVector<Data::DatedPrice> index = {{first, 100}, {QDate(2025, 1, 1), 200}, {QDate(2025, 6, 1), 100}};
+    // 2 units at 100, one sold at 150 when the index is at 200: 0.75 of its 2 units.
+    Data::AssetOperation buy = trade(Kind::Buy, first, 100);
+    buy.quantity = 2;
+    const auto result = Retrospective::compare({assetWith({buy, trade(Kind::Sell, QDate(2025, 1, 9), 150)})}, index, end);
+    QVERIFY(result.has_value());
+    QCOMPARE(result->investedCents, qint64(20000));
+    QCOMPARE(result->pocketCents, qint64(15000));
+    QCOMPARE(result->you.wealthCents, qint64(30000));
+    QCOMPARE(result->index.wealthCents, qint64(12500 + 15000));
+
+    // Everything sold for more than the index has: the index gives all it has.
+    const auto sold = Retrospective::compare({assetWith({trade(Kind::Buy, first, 100), trade(Kind::Sell, QDate(2025, 1, 9), 250)})},
+                                             index, end);
+    QVERIFY(sold.has_value());
+    QCOMPARE(sold->you.wealthCents, qint64(25000));
+    QCOMPARE(sold->index.wealthCents, qint64(20000));
+}
+
+void CalcTest::movedMoneyCountsOnce()
+{
+    using Kind = Data::AssetOperationKind;
+    const QDate first(2024, 1, 10);
+    const QDate move(2025, 1, 10);
+    const QDate end(2026, 1, 9);
+    // 100 € become 300 €, then buy another line that stays flat. The index
+    // stays at 100: the user is 200 € ahead, with 100 € of new money.
+    Data::InvestmentAsset won = assetWith({trade(Kind::Buy, first, 100), trade(Kind::Sell, move, 300)});
+    won.id = 1;
+    Data::InvestmentAsset flat = assetWith({trade(Kind::Buy, move.addDays(5), 300)});
+    flat.id = 2;
+    const auto level = Retrospective::compare({won, flat}, {{first, 100}}, end);
+    QVERIFY(level.has_value());
+    QCOMPARE(level->investedCents, qint64(10000));
+    QCOMPARE(level->pocketCents, qint64(0));
+    QCOMPARE(level->ageDays, 730); // the day of the first buy, not of the move
+    QCOMPARE(level->you.wealthCents, qint64(30000));
+    // The index had 100 € only: it does not find 300 € for the second buy.
+    QCOMPARE(level->index.wealthCents, qint64(10000));
+    QCOMPARE(level->index.annualPercent, 0.0);
+    QCOMPARE(level->regular.wealthCents, qint64(10000));
+    QCOMPARE(level->lineEffectCents(), qint64(20000));
+    // The lines add up to the whole gap.
+    QCOMPARE(level->lines.first().gapCents() + level->lines.last().gapCents(), qint64(20000));
+
+    // The money of a sell is moved while the lines follow the index: no gap at
+    // all, in money and in points. Before, the index had more money at work.
+    Data::InvestmentAsset a = assetWith({trade(Kind::Buy, first, 100), trade(Kind::Sell, move, 150)});
+    Data::InvestmentAsset b = assetWith({trade(Kind::Buy, move, 150), trade(Kind::Price, end, 300)});
+    const auto same = Retrospective::compare({a, b}, {{first, 100}, {move, 150}, {end, 300}}, end);
+    QVERIFY(same.has_value());
+    QCOMPARE(same->index.wealthCents, qint64(30000));
+    QCOMPARE(same->lineEffectCents(), qint64(0));
+    QVERIFY(std::abs(same->gapPoints()) < 1e-6);
+    QCOMPARE(same->verdict, Retrospective::Verdict::SameAsIndex);
+}
+
+void CalcTest::yearsAndFragilityOfTheVerdict()
+{
+    using Kind = Data::AssetOperationKind;
+    const QDate first(2024, 7, 1);
+    const QDate end(2026, 6, 30);
+    // The index: +10 % in 2024, 0 in 2025, +20 % in 2026.
+    const QVector<Data::DatedPrice> index = {{first, 100}, {QDate(2024, 12, 31), 110}, {QDate(2026, 6, 1), 132}};
+    Data::InvestmentAsset star = assetWith({trade(Kind::Buy, first, 100), trade(Kind::Price, QDate(2024, 12, 31), 110),
+                                            trade(Kind::Price, QDate(2025, 12, 31), 220)});
+    star.id = 1;
+    Data::InvestmentAsset weak = assetWith({trade(Kind::Buy, first, 100), trade(Kind::Price, QDate(2024, 12, 31), 110)});
+    weak.id = 2;
+    const auto result = Retrospective::compare({star, weak}, index, end);
+    QVERIFY(result.has_value());
+    QCOMPARE(result->years.size(), qsizetype(3));
+    const Retrospective::Year& year2024 = result->years.at(2);
+    QCOMPARE(year2024.from, first);
+    QVERIFY(std::abs(year2024.yourPercent - 10.0) < 1e-9);
+    QVERIFY(std::abs(year2024.gapPoints()) < 1e-9);
+    // 220 € → 330 € when the index did nothing.
+    QVERIFY(std::abs(result->years.at(1).yourPercent - 50.0) < 1e-9);
+    QVERIFY(std::abs(result->years.at(1).indexPercent) < 1e-9);
+    QCOMPARE(result->years.at(1).gapCents, qint64(11000));
+    // A good year of the index, not of the user.
+    QCOMPARE(result->years.first().to, end);
+    QVERIFY(std::abs(result->years.first().indexPercent - 20.0) < 1e-9);
+    QCOMPARE(result->years.first().yourPercent, 0.0);
+
+    // Ahead since the end of 2025, but because of one line.
+    QCOMPARE(result->decisiveLine, 0);
+    QCOMPARE(result->lines.at(result->decisiveLine).assetId, 1);
+    QVERIFY(result->isFragile());
+
+    // The same star alone: ahead for less than 6 months, then for longer.
+    QCOMPARE(Retrospective::compare({star}, index, QDate(2026, 5, 31))->decisiveLine, -1);
+    QVERIFY(Retrospective::compare({star}, index, QDate(2026, 5, 31))->isFragile());
+    QVERIFY(!Retrospective::compare({star}, index, QDate(2026, 12, 31))->isFragile());
+}
+
+void CalcTest::youngMoneyHasNoVerdict()
+{
+    using Kind = Data::AssetOperationKind;
+    using Retrospective::Verdict;
+    const QDate end(2026, 12, 22);
+    const auto young = Retrospective::compare({assetWith({trade(Kind::Buy, QDate(2026, 12, 16), 100)})},
+                                              indexOf(QDate(2026, 12, 16), QDate(2026, 12, 20), 101), end);
+    QVERIFY(young.has_value());
+    QCOMPARE(young->verdict, Verdict::TooEarly);
+    QCOMPARE(young->ageDays, 6);
+    QCOMPARE(young->regularParts, 1);
+    QCOMPARE(young->index.gainCents, qint64(100));
+
+    // A buy of today: one point, and no crash.
+    const auto today = Retrospective::compare({assetWith({trade(Kind::Buy, end, 100)})}, {{end, 100}}, end);
+    QVERIFY(today.has_value());
+    QCOMPARE(today->points.size(), qsizetype(1));
+
+    // No buy, a buy after the end, or an index with no price on the first buy.
+    QVERIFY(!Retrospective::compare({}, {{end, 100}}, end));
+    QVERIFY(!Retrospective::compare({assetWith({trade(Kind::Buy, end.addDays(1), 100)})}, {{end, 100}}, end));
+    QVERIFY(!Retrospective::compare({assetWith({trade(Kind::Buy, end.addDays(-9), 100)})}, {{end, 100}}, end));
+
+    QCOMPARE(Retrospective::verdictOf(-5), Verdict::MuchWorse);
+    QCOMPARE(Retrospective::verdictOf(-1), Verdict::Worse);
+    QCOMPARE(Retrospective::verdictOf(0.9), Verdict::SameAsIndex);
+    QCOMPARE(Retrospective::verdictOf(1), Verdict::Better);
+    QCOMPARE(Retrospective::verdictOf(5), Verdict::MuchBetter);
+}
+
+void CalcTest::pricePaidIsComparedWithTheDaysAround()
+{
+    using Kind = Data::AssetOperationKind;
+    const QDate buy(2026, 6, 15);
+    Data::InvestmentAsset asset = assetWith({trade(Kind::Buy, buy, 90)});
+    // Far from the buy: not in the average.
+    asset.onlinePrices.append({buy.addDays(-31), 900});
+    for (int day = -5; day < 4; ++day) {
+        asset.onlinePrices.append({buy.addDays(day), 100});
+    }
+    const QVector<Data::DatedPrice> index = {{buy, 100}};
+    QVERIFY(!Retrospective::compare({asset}, index, buy.addDays(60))->buys.first().aroundPercent); // 9 prices
+    asset.onlinePrices.append({buy.addDays(30), 100});
+    const auto around = Retrospective::compare({asset}, index, buy.addDays(60))->buys.first().aroundPercent;
+    QVERIFY(around.has_value());
+    QVERIFY(std::abs(*around + 10.0) < 1e-9);
 }
 
 QTEST_GUILESS_MAIN(CalcTest)

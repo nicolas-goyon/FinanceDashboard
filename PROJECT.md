@@ -39,6 +39,8 @@ Landing page — "how am I doing overall?"
 - Stacked area chart: net worth over time, split by group of accounts (day-to-day / savings / investments)
 - Donut: current allocation across account types
 - Bar chart: monthly net change over last 12 months (green/red bars)
+- Spending by category: from 1 January to today, against the same days of last year
+- The totals convert an account in another currency with the last known euro rate. With no rate, they leave it out, and the page names it
 
 ### 2. Cash Flow (checking accounts)
 
@@ -49,6 +51,7 @@ Landing page — "how am I doing overall?"
 - Donut or horizontal bars: spending by category for a selected month
 - Stacked bars: category spending across months (spot category drift)
 - Table: biggest expenses of the month
+- One tab for each current account: its balance, the same figures for this account, its internal transfers, and its operations
 
 ### 3. Savings (livrets, assurance vie)
 
@@ -63,19 +66,27 @@ Landing page — "how am I doing overall?"
 
 "Am I actually making money, or just depositing it?"
 
-One investment account at a time (PEA, CTO…), chosen at the top of the page.
+The tabs: Overview, My positions, Update, History, and the analysis pages.
 
+- **My positions**: the lines held in every investment account. They are in groups by account, by category, or in one list. In a group by account, the lines of each category have a sub-group when the account holds more than one category. A search and two filters (account, category) select them.
+- Each line shows its units, cost of a unit, last price and price over 12 months. It also shows its value, share of the portfolio and unrealized gain.
+- A typed price older than 7 days is orange. Under the cursor: Buy and Sell. A click opens the page of the line.
+- **Update**: the linked lines and their last online price. "Read the prices" reads them again.
+- The other lines have two fields: the price of a unit and the value of the line. The new value of the portfolio shows before the save.
+- The tab shows the number of typed prices older than a week.
 - Assets: each asset has a free name. The first buy creates it.
 - **Link**: links an asset to the matching asset of Yahoo Finance. Its value then follows the online price of each day since the first buy, converted to the currency of the account. The prices of the user stay stored, and count again with no link.
-- Euro rate in dollars, at the top of the page.
-- **Buy / sell**: date, units with up to 8 decimals, unit price, fees.
-- **Update the values**: one date, and one price for each asset held that has no online prices.
-- In the update form, the user types the unit price or the value of the line. The other field follows.
-- The app keeps every price with its date, so the value has a history. The History tab lists every operation of the account. The page of a line shows its value, gains, chart, share of the portfolio, price changes, operations and prices. The user can change or remove each operation there.
+- Euro rate in dollars: a one-line banner at the top of the Overview. It shows the rate, a small line, the change over 7 days (or 1 or 3 months), the low and the high.
+- **Buy / sell**: date, units with up to 8 decimals, unit price, fees. A button next to the price sets the price and the fees in dollars (in euros for an account in dollars). The app then converts them with the exchange rate of the date. With no rate, the form does not save. The total of the operation shows next to the title.
+- **Update the values** (Overview) opens the Update tab: one date, and one price for each line held that has no online prices.
+- The app keeps every price with its date, so the value has a history. The History tab lists every operation of the account. The page of a line shows its value, gains, chart, share of the portfolio, price changes and operations. The chart shows the value of the line, or the price of a unit and the cost of a unit held. A button opens the price history. The user can change or remove each operation there.
 - Table of the assets: units, average cost (PRU), latest price and its date, value, unrealized gain (€ and %).
 - Line chart, two series: **value vs money invested** (buys and fees, minus sells). The gap is the real gain.
 - Donut: allocation by asset
-- Bar: monthly performance % (the change of the value without the new money of the month)
+- Bar: money invested each month, and the money of the sells
+- Investor style: size of the buys, rhythm, sells, weight of the largest line (habits, not a judgement)
+- Look back: the user against an index at the same dates, and against a regular investor (equal monthly parts of the index). A verdict from 12 months of average age. The result of each year against the index. The effect of the lines and of the dates, and each buy against the index. The verdict is careful when the lead is recent or comes from one line
+- Waterfall: monthly performance % (the change of the value without the new money of the month). Each bar starts at the level of the month before.
 - KPIs: current value, money invested, gain / loss (€ and % of the money invested), unrealized gain
 - Dividends are not entered here: they arrive on another account as a transaction.
 - Later: allocation by asset class.
@@ -95,10 +106,11 @@ Per project:
   - "Save longer vs borrow now" comparison: cost of waiting N more months vs interest paid by borrowing today
 - Rates are **entered manually** (no market data fetching)
 
-### 6. Transactions
+### 6. Operations (tabs of Cash Flow)
 
-- **Import Transactions**: choose a statement file, review each row (name, category, subcategory, keep or not), choose the account, then save. The import removes the bank identifiers of each row before it shows or saves it. A check compares the balances of the statement with the balances of the account. A report shows the income, the spending and the categories of the import.
-- **View & Edit Transactions**: the saved transactions of an account — **editable**, including **re-categorizing past transactions**.
+- **Import a statement**: choose a statement file, review each row (name, category, subcategory, keep or not), choose the account, then save. The import removes the bank identifiers of each row before it shows or saves it. A check compares the balances of the statement with the balances of the account. A report shows the income, the spending and the categories of the import.
+- **All operations**: the saved transactions of every account or of one, with filters (income, expenses, no category, a text). They are **editable**, including **re-categorizing past transactions**.
+- **Categories**: add, rename, recolour, remove (see Category System).
 - **Internal Transfers**: find, confirm and mark the moves of money between two accounts of the net worth.
 
 The yearly summary (savings and net worth, year by year) is on the Overview.
@@ -106,9 +118,8 @@ The yearly summary (savings and net worth, year by year) is on the Overview.
 ### 7. Accounts
 
 - **Manage Accounts**: the accounts (name, type, category, currency, part of the net worth or not), their link to the bank account of a statement, their balance checkpoints and valuations.
-- **Categories & Subcategories**: add, rename, recolour, remove (see Category System).
 - **Account types & categories**: the two lists that classify the accounts, and the asset categories.
-- Cash Flow, Savings and the Investments Overview each have a button that adds an account of their kind. It opens the same form, with the kind set. Cash Flow also has a button to the categories.
+- Cash Flow, Savings and the Investments Overview each have a button that adds an account of their kind. It opens the same form, with the kind set.
 
 ### 8. Settings
 

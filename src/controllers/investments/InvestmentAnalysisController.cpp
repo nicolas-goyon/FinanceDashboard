@@ -1,6 +1,8 @@
 #include "InvestmentAnalysisController.h"
 
 #include "calc/InvestmentCalc.h"
+#include "calc/InvestorProfile.h"
+#include "controllers/common/KpiHelp.h"
 #include "db/Database.h"
 #include "models/Account.h"
 #include "utils/Formatter.h"
@@ -16,12 +18,13 @@
 #include <algorithm>
 #include <cmath>
 
+using KpiHelp::explained;
+
 namespace {
 
 constexpr double kPercent = 100.0;
 constexpr double kValueAxisHeadroom = 1.12; // 12% above the highest value
-constexpr double kAxisScale = 1.3;          // the gain and performance axes go 30% past the min and max
-constexpr double kPerfAxisPadding = 0.5;    // and 0.5 point more
+constexpr double kAxisScale = 1.3;          // the gain axis goes 30% past the min and max
 constexpr int kMonthsPerYear = 12;
 
 int toneOf(double value)
@@ -219,6 +222,7 @@ void InvestmentAnalysisController::compute()
     firstMonth = std::min(firstMonth, thisMonth.addMonths(-1)); // two points at least
 
     computePerformance(firstMonth, today);
+    computeFlows(firstMonth, today);
     computeAllocation(today);
     computeMonthly(firstMonth, today);
     emit changed();
@@ -255,7 +259,7 @@ void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, c
             {"valueText", money(at.valueCents)},
             {"investedText", money(at.investedCents)},
             {"gainText", money(at.gainCents(), true)},
-            {"gainPctText", percentText(ratioPercent(at.gainCents(), at.investedCents))},
+            {"gainPctText", percentText(InvestmentCalc::gainPercent(at.gainCents(), at.investedCents))},
             {"changeText", money(at.valueCents - previousValue, true)},
             {"tone", toneOf(static_cast<double>(at.gainCents()))},
         });
@@ -273,14 +277,139 @@ void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, c
     const qint64 periodGain = now.gainCents() - before.gainCents();
     const qint64 periodDeposits = now.investedCents - before.investedCents;
     m_performanceKpis = {
-        kpi(tr("Current Value"), money(now.valueCents), tr("%1 asset(s)").arg(m_filtered.size()), 0),
-        kpi(tr("Invested"), money(now.investedCents), tr("buys and fees, minus sells"), 0),
-        kpi(tr("Gain / Loss"), money(now.gainCents(), true),
-            tr("%1 of the money invested").arg(percentText(ratioPercent(now.gainCents(), now.investedCents))),
+        explained(kpi(tr("Current Value"), money(now.valueCents), tr("%1 asset(s)").arg(m_filtered.size()), 0),
+                  tr("What the assets of these filters are worth today."),
+                  tr("units held × last known price, for each asset.")),
+        explained(kpi(tr("Invested"), money(now.investedCents), tr("buys and fees, minus sells"), 0),
+                  tr("The money that you put in and did not take back."),
+                  tr("buys with their fees − what the sells gave after their fees.")),
+        explained(kpi(tr("Gain / Loss"), money(now.gainCents(), true),
+            tr("%1 of the money invested").arg(percentText(InvestmentCalc::gainPercent(now.gainCents(), now.investedCents))),
             toneOf(static_cast<double>(now.gainCents()))),
-        kpi(tr("Gain over the period"), money(periodGain, true),
+                  tr("What you gained or lost since the first buy, with the units already sold."),
+                  tr("current value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.")),
+        explained(kpi(tr("Gain over the period"), money(periodGain, true),
             tr("new money in the period: %1").arg(money(periodDeposits, true)),
             toneOf(static_cast<double>(periodGain))),
+                  tr("What the assets gained or lost during the period, without the money that you added."),
+                  tr("change of the value over the period − new money of the period.")),
+    };
+}
+
+void InvestmentAnalysisController::computeFlows(const QDate& firstMonth, const QDate& today)
+{
+    m_flowMonths.clear();
+    m_monthlyBuys.clear();
+    m_monthlySells.clear();
+    m_flowMax = 0;
+    m_hasSells = false;
+    for (const InvestorProfile::Month& month : InvestorProfile::monthlyAmounts(m_filtered, firstMonth, today)) {
+        m_flowMonths.append(month.month.toString(Qt::ISODate));
+        m_monthlyBuys.append(Money::fromCents(month.boughtCents));
+        m_monthlySells.append(Money::fromCents(month.soldCents));
+        m_hasSells = m_hasSells || month.soldCents > 0;
+        m_flowMax = qMax(m_flowMax, Money::fromCents(qMax(month.boughtCents, month.soldCents)));
+    }
+    m_flowMax = m_flowMax > 0 ? m_flowMax * kValueAxisHeadroom : 1.0;
+
+    using namespace InvestorProfile;
+    const Profile habits = profile(m_filtered, m_assets, firstMonth, today);
+    const QString none = QStringLiteral("—");
+    const bool bought = habits.buys > 0;
+    m_flowKpis = {
+        explained(kpi(tr("Average a month"), bought ? money(habits.boughtCents / habits.months) : none,
+            bought ? tr("over %n month(s) since the first buy", nullptr, habits.months) : QString(), 0),
+                  tr("What you invest in an average month, months with no buy included."),
+                  tr("buys with their fees ÷ months since the first buy of the period. The sells do not count.")),
+        explained(kpi(tr("Buys"), QLocale().toString(habits.buys),
+            tr("%1 in all, with the fees").arg(money(habits.boughtCents)), 0),
+                  tr("How many times you bought during the period."),
+                  tr("each buy of the History tab counts for one, also on the same day.")),
+        explained(kpi(tr("Typical buy"), bought ? money(habits.medianBuyCents) : none,
+            bought ? tr("half of the buys are below") : QString(), 0),
+                  tr("The size of your usual buy. One very large buy does not change it, unlike an average."),
+                  tr("the buys are put in order of size, and the one in the middle is taken (median).")),
+        explained(kpi(tr("Largest buy"), bought ? money(habits.largestBuyCents) : none,
+            bought ? QLocale().toString(habits.largestBuyDate, QLocale::ShortFormat) : QString(), 0),
+                  tr("The most money that you put in one buy during the period, and its date."),
+                  tr("units × unit price + fees.")),
+    };
+
+    // The weight of the largest line, at the value of today.
+    qint64 total = 0;
+    qint64 largest = 0;
+    QString largestName;
+    for (const Data::InvestmentAsset& asset : std::as_const(m_filtered)) {
+        const qint64 value = InvestmentCalc::positionAt(asset, today).valueCents;
+        total += value;
+        if (value > largest) {
+            largest = value;
+            largestName = asset.name;
+        }
+    }
+    const double largestShare = ratioPercent(largest, total);
+
+    QString size = tr("Too early to say");
+    switch (habits.size) {
+    case Size::FewLarge: size = tr("A few large buys"); break;
+    case Size::Mixed: size = tr("Mixed sizes"); break;
+    case Size::ManySmall: size = tr("Many small buys"); break;
+    case Size::Unknown: break;
+    }
+    QString rhythm = tr("Too early to say");
+    switch (habits.rhythm) {
+    case Rhythm::Steady: rhythm = tr("Steady"); break;
+    case Rhythm::Irregular: rhythm = tr("Irregular"); break;
+    case Rhythm::Occasional: rhythm = tr("Occasional"); break;
+    case Rhythm::Unknown: break;
+    }
+    QString holding = none;
+    switch (habits.holding) {
+    case Holding::Keeps: holding = tr("You keep"); break;
+    case Holding::MovesMoney: holding = tr("You move your money"); break;
+    case Holding::TakesOutLittle: holding = tr("You take out a small part"); break;
+    case Holding::TakesOutMuch: holding = tr("You take out a large part"); break;
+    case Holding::Unknown: break;
+    }
+    QString spread = none;
+    switch (spreadOf(largestShare)) {
+    case Spread::Concentrated: spread = tr("Concentrated"); break;
+    case Spread::Balanced: spread = tr("Balanced"); break;
+    case Spread::Spread: spread = tr("Spread out"); break;
+    case Spread::Unknown: break;
+    }
+    const QString sizeSub = habits.buys >= kMinBuys
+        ? tr("your %1 largest buys are %2 of the money").arg(kTopBuys).arg(shareText(habits.topBuysPercent))
+        : tr("from %1 buys in the period").arg(kMinBuys);
+    const QString rhythmSub = habits.months >= kMinMonths
+        ? tr("a buy in %1 of %2 months, longest pause: %3 month(s)").arg(habits.monthsWithBuy).arg(habits.months).arg(habits.longestPause)
+        : tr("from %1 months after the first buy").arg(kMinMonths);
+    QString holdingSub = tr("no sell in the period");
+    if (habits.sells > 0 && habits.movedCents > 0) {
+        holdingSub = tr("%n sell(s): %1 invested again out of %2", nullptr, habits.sells)
+                         .arg(money(habits.movedCents), money(habits.soldCents));
+    } else if (habits.sells > 0) {
+        holdingSub = tr("%n sell(s): %1 taken out, %2 of the money of the buys", nullptr, habits.sells)
+                         .arg(money(habits.soldCents), shareText(ratioPercent(habits.soldCents, habits.boughtCents)));
+    }
+    m_profileKpis = {
+        explained(kpi(tr("Size of the buys"), size, sizeSub, 0),
+                  tr("Whether your money went in with a few large buys or many small ones."),
+                  tr("3 largest buys ÷ all the buys. From 50 %: a few large buys. Up to 25 %: many small buys.")),
+        explained(kpi(tr("Rhythm"), rhythm, rhythmSub, 0),
+                  tr("Whether you buy nearly every month or from time to time."),
+                  tr("months with a buy ÷ months since the first buy of the period. From 75 %: steady. "
+                     "Below 40 %: occasional.")),
+        explained(kpi(tr("Sells"), holding, holdingSub, 0),
+                  tr("What becomes of the money of your sells: invested again in another line, for example to secure "
+                     "a gain, or taken out."),
+                  tr("a buy in the %1 days after a sell uses its money. From 50 % of the sells invested again: you move "
+                     "your money. Else, the money taken out ÷ the money of the buys: a large part from 25 %.").arg(kMoveDays)),
+        explained(kpi(tr("Spread of the lines"), spread,
+            largest > 0 ? tr("%1 is %2 of the value today").arg(largestName, shareText(largestShare)) : QString(), 0),
+                  tr("How much you depend on one line. An ETF counts as one line, even when it holds many companies."),
+                  tr("value of the largest line ÷ value of all the lines. From 40 %: concentrated. "
+                     "Up to 20 %: spread out.")),
     };
 }
 
@@ -343,13 +472,19 @@ void InvestmentAnalysisController::computeAllocation(const QDate& today)
     }
     const qint64 unrealized = total - totalCost;
     m_allocationKpis = {
-        kpi(tr("Current Value"), money(total), tr("%1 line(s)").arg(lines.size()), 0),
-        kpi(tr("Largest line"),
+        explained(kpi(tr("Current Value"), money(total), tr("%1 line(s)").arg(lines.size()), 0),
+                  tr("What the assets of these filters are worth today."),
+                  tr("units held × last known price, for each asset.")),
+        explained(kpi(tr("Largest line"),
             lines.isEmpty() ? QStringLiteral("—") : shareText(ratioPercent(lines.first().valueCents, total)),
             lines.isEmpty() ? QString() : lines.first().name, 0),
-        kpi(tr("Unrealized Gain"), money(unrealized, true),
+                  tr("The weight of your biggest line. A high share means that you depend a lot on it."),
+                  tr("value of the line ÷ value of all the lines.")),
+        explained(kpi(tr("Unrealized Gain"), money(unrealized, true),
             tr("%1 on the units held").arg(percentText(ratioPercent(unrealized, totalCost))),
             toneOf(static_cast<double>(unrealized))),
+                  tr("What you would gain or lose if you sold the units held at the last known price, before fees and taxes."),
+                  tr("value − cost of the units held, with the buying fees. In %: gain ÷ this cost.")),
     };
 }
 
@@ -361,8 +496,6 @@ void InvestmentAnalysisController::computeMonthly(const QDate& firstMonth, const
     const QDate thisMonth(today.year(), today.month(), 1);
     const bool longPeriod = firstMonth.addMonths(kMonthsPerYear) <= thisMonth;
     const QLocale locale;
-    double perfMin = 0;
-    double perfMax = 0;
     double chained = 1.0;
     double sum = 0;
     int active = 0;
@@ -382,8 +515,6 @@ void InvestmentAnalysisController::computeMonthly(const QDate& firstMonth, const
         const QString longLabel = locale.toString(month, QStringLiteral("MMMM yyyy"));
         m_monthLabels.append(locale.toString(month, longPeriod ? QStringLiteral("MMM yy") : QStringLiteral("MMM")));
         m_monthlyPerformance.append(pct);
-        perfMax = qMax(perfMax, pct);
-        perfMin = qMin(perfMin, pct);
         periodGain += gain;
         // A month with no money at work has no performance: left out of the
         // figures of the period.
@@ -414,18 +545,24 @@ void InvestmentAnalysisController::computeMonthly(const QDate& firstMonth, const
             {"tone", atWork ? toneOf(pct) : 0},
         });
     }
-    m_perfMax = (perfMax * kAxisScale) + kPerfAxisPadding;
-    m_perfMin = (perfMin * kAxisScale) - kPerfAxisPadding;
 
     const double cumulative = (chained - 1.0) * kPercent;
     m_monthlyKpis = {
-        kpi(tr("Period performance"), active > 0 ? percentText(cumulative) : QStringLiteral("—"),
+        explained(kpi(tr("Period performance"), active > 0 ? percentText(cumulative) : QStringLiteral("—"),
             tr("%1 gained, without the new money").arg(money(periodGain, true)), active > 0 ? toneOf(cumulative) : 0),
-        kpi(tr("Average month"), active > 0 ? percentText(sum / active) : QStringLiteral("—"),
+                  tr("How your investments did over the period, whatever the money that you added or took out."),
+                  tr("the performances of the months, chained one after the other.")),
+        explained(kpi(tr("Average month"), active > 0 ? percentText(sum / active) : QStringLiteral("—"),
             tr("%1 of %2 month(s) in gain").arg(positive).arg(active), active > 0 ? toneOf(sum) : 0),
-        kpi(tr("Best month"), active > 0 ? percentText(best) : QStringLiteral("—"), bestMonth,
+                  tr("The performance of a usual month of the period."),
+                  tr("sum of the performances of the months ÷ number of months with money invested.")),
+        explained(kpi(tr("Best month"), active > 0 ? percentText(best) : QStringLiteral("—"), bestMonth,
             active > 0 ? toneOf(best) : 0),
-        kpi(tr("Worst month"), active > 0 ? percentText(worst) : QStringLiteral("—"), worstMonth,
+                  tr("The month of the period with the best performance."),
+                  tr("gain of the month ÷ (value at its start + new money of the month, when it is above 0).")),
+        explained(kpi(tr("Worst month"), active > 0 ? percentText(worst) : QStringLiteral("—"), worstMonth,
             active > 0 ? toneOf(worst) : 0),
+                  tr("The month of the period with the lowest performance."),
+                  tr("gain of the month ÷ (value at its start + new money of the month, when it is above 0).")),
     };
 }

@@ -15,9 +15,21 @@ qint64 netCents(const Data::Transaction& row)
     return Money::toCents(row.credit) - Money::toCents(row.debit);
 }
 
-} // namespace
+// The start of a bank statement: the balance is the one before the first row
+// of its day, so the rows of that day come after it.
+bool isBeforeItsDay(const Data::AccountBalanceCheckpoint& checkpoint, const QVector<Data::Transaction>& rows)
+{
+    QVector<Data::Transaction> ofTheDay;
+    for (const Data::Transaction& row : rows) {
+        if (Data::bookingDate(row) == checkpoint.date) {
+            ofTheDay.append(row);
+        }
+    }
+    return !ofTheDay.isEmpty() && openingCents(ofTheDay) == Money::toCents(checkpoint.balance);
+}
 
-qint64 valueCentsAt(const AccountHistory& account, const QDate& date)
+// The value in the currency of the account.
+qint64 ownValueCentsAt(const AccountHistory& account, const QDate& date)
 {
     if (!date.isValid()) {
         return 0;
@@ -32,10 +44,12 @@ qint64 valueCentsAt(const AccountHistory& account, const QDate& date)
         }
     }
     if (checkpoint) {
+        const bool withItsDay = isBeforeItsDay(*checkpoint, account.rows);
         qint64 value = Money::toCents(checkpoint->balance);
         for (const Data::Transaction& row : account.rows) {
             const QDate booked = Data::bookingDate(row);
-            if (booked.isValid() && booked > checkpoint->date && booked <= date) {
+            if (booked.isValid() && booked <= date
+                && (booked > checkpoint->date || (withItsDay && booked == checkpoint->date))) {
                 value += netCents(row);
             }
         }
@@ -43,21 +57,11 @@ qint64 valueCentsAt(const AccountHistory& account, const QDate& date)
     }
 
     // No checkpoint: start from the balance before the first row.
-    const Data::Transaction* first = nullptr;
-    for (const Data::Transaction& row : account.rows) {
-        const QDate booked = Data::bookingDate(row);
-        if (!booked.isValid()) {
-            continue;
-        }
-        if (first == nullptr || booked < Data::bookingDate(*first)
-            || (booked == Data::bookingDate(*first) && row.id < first->id)) {
-            first = &row;
-        }
-    }
+    const Data::Transaction* first = firstBooked(account.rows);
     if (first == nullptr || Data::bookingDate(*first) > date) {
         return 0;
     }
-    qint64 value = Money::toCents(first->balanceAfter) - netCents(*first);
+    qint64 value = openingCents(account.rows);
     for (const Data::Transaction& row : account.rows) {
         const QDate booked = Data::bookingDate(row);
         if (booked.isValid() && booked <= date) {
@@ -67,18 +71,81 @@ qint64 valueCentsAt(const AccountHistory& account, const QDate& date)
     return value;
 }
 
+} // namespace
+
+const Data::Transaction* firstBooked(const QVector<Data::Transaction>& rows)
+{
+    const Data::Transaction* first = nullptr;
+    for (const Data::Transaction& row : rows) {
+        const QDate booked = Data::bookingDate(row);
+        if (!booked.isValid()) {
+            continue;
+        }
+        if (first == nullptr || booked < Data::bookingDate(*first)
+            || (booked == Data::bookingDate(*first) && row.id < first->id)) {
+            first = &row;
+        }
+    }
+    return first;
+}
+
+qint64 openingCents(const QVector<Data::Transaction>& rows)
+{
+    const Data::Transaction* first = firstBooked(rows);
+    return first == nullptr ? 0 : Money::toCents(first->balanceAfter) - netCents(*first);
+}
+
+qint64 converted(const AccountHistory& account, qint64 cents)
+{
+    return account.rate == 1.0 ? cents : Money::toCents(Money::fromCents(cents) * account.rate);
+}
+
+qint64 valueCentsAt(const AccountHistory& account, const QDate& date)
+{
+    return converted(account, ownValueCentsAt(account, date));
+}
+
+qint64 startCents(const AccountHistory& account, const QDate& from, const QDate& to)
+{
+    const Data::Transaction* firstRow = firstBooked(account.rows);
+    QDate first = firstRow == nullptr ? QDate() : Data::bookingDate(*firstRow);
+    for (const Data::AccountBalanceCheckpoint& checkpoint : account.checkpoints) {
+        if (checkpoint.date.isValid() && (!first.isValid() || checkpoint.date < first)) {
+            first = checkpoint.date;
+        }
+    }
+    if (!account.assets.isEmpty() || !first.isValid() || first < from) {
+        return valueCentsAt(account, from.addDays(-1));
+    }
+    if (first > to) {
+        return 0;
+    }
+    // The end of the first day, without the rows of that day.
+    qint64 opening = ownValueCentsAt(account, first);
+    for (const Data::Transaction& row : account.rows) {
+        if (Data::bookingDate(row) == first) {
+            opening -= netCents(row);
+        }
+    }
+    return converted(account, opening);
+}
+
 Flows flows(const QVector<AccountHistory>& accounts, const QDate& from, const QDate& to)
 {
     Flows result;
     for (const AccountHistory& account : accounts) {
+        qint64 incomeCents = 0;
+        qint64 spendingCents = 0;
         for (const Data::Transaction& row : account.rows) {
             const QDate booked = Data::bookingDate(row);
             if (!booked.isValid() || booked < from || booked > to || Data::isInternalTransfer(row)) {
                 continue;
             }
-            result.incomeCents += Money::toCents(row.credit);
-            result.spendingCents += Money::toCents(row.debit);
+            incomeCents += Money::toCents(row.credit);
+            spendingCents += Money::toCents(row.debit);
         }
+        result.incomeCents += converted(account, incomeCents);
+        result.spendingCents += converted(account, spendingCents);
     }
     return result;
 }

@@ -88,22 +88,23 @@ builds, source archives). Then CI opens a pull request that merges the release b
   YahooFinanceProvider, MarketStats, Watchlist) and market_test.
 - Link an asset of an investment account to an online asset (Investments page → **Link**):
   search it by name, code or ISIN on Yahoo Finance, choose the kind of asset (ETF, stock, fund,
-  crypto or metal, up to 25 results), pick a result, check its last price and its currency,
-  then link. Gold, silver, platinum and palladium have a price for one gram, converted from the
-  ounce of Yahoo Finance. The code of the linked asset shows under the name of yours. The same
-  window changes or removes the link and opens the page of the asset on Yahoo Finance. The
-  value of a linked asset then follows its online price of each day since the first buy, in the
-  charts, the table, the analysis pages and the net worth: a price in another currency is
-  converted with the exchange rate of its day. The prices that you entered stay stored, and
-  count again when you remove the link. The app reads the prices each time the Investments page
-  opens and keeps them, so they also show offline. When a buy or a sell is far from the online
-  price of its day (a wrong link, a wrong date, a split), the page shows a warning and your own
-  prices count; "Update the values" then has the button "Fill in the online prices" for one
-  date. The chart of the value has one point a week instead of one a month. Yahoo gets only the
-  text of the search, the codes, the currencies and the dates (schema step 14, columns
-  market_symbol, market_name and market_currency of investment_assets; schema step 15, table
-  asset_online_prices; AssetLinkController, AssetLinkDialog, OnlineHistoryController,
-  CurrencyConversion, asset_link_test).
+  crypto or metal, up to 25 results), pick a result, check its last price (in the currency of
+  the account, with the original price under the name), then link. Gold, silver, platinum and
+  palladium have a price for one gram, converted from the ounce of Yahoo Finance. The code of
+  the linked asset shows under the name of yours. The same window changes or removes the link
+  and opens the page of the asset on Yahoo Finance. The value of a linked asset then follows
+  its online price of each day since the first buy, in the charts, the table, the analysis
+  pages and the net worth: a price in another currency is converted with the exchange rate of
+  its day. The prices that you entered stay stored, and count again when you remove the link.
+  The app reads the prices each time the Investments page opens and keeps them, so they also
+  show offline. When a buy or a sell is far from the online price of its day (a wrong link, a
+  wrong date, a split), the page shows a warning and your own prices count; "Update the values"
+  then has the button "Fill in the online prices" for one date. The chart of the value has one
+  point a week instead of one a month. Yahoo gets only the text of the search, the codes, the
+  currencies and the dates (schema step 14, columns market_symbol, market_name and
+  market_currency of investment_assets; schema step 15, table asset_online_prices;
+  AssetLinkController, AssetLinkDialog, OnlineHistoryController, CurrencyConversion,
+  asset_link_test).
 - The Investments page shows the euro rate in dollars, with its date and a link to its page on
   Yahoo Finance. The app reads it each time the page opens (EuroRateController).
 - The Overview tab of Investments, the first page of the section (Orbite redesign): the KPIs of
@@ -112,29 +113,92 @@ builds, source archives). Then CI opens a pull request that merges the release b
   against the money invested; where the gain comes from, line by line; the composition as boxes
   that open on a click (account › category › line, or category › line); the performance of each
   month for the portfolio and each account; and one row an account. "Update the values" opens
-  the Portfolio tab. The chart has one point a day (one every few days past three years: a day
+  the Update tab. The chart has one point a day (one every few days past three years: a day
   with no price keeps the last price), and the period goes from 1 week, 1 month and 3 months
-  (the value axis then starts near the lowest value) to all. The page reads the online prices
-  of the linked assets when it opens (OnlineHistoryController).
+  (the value axis then starts near the lowest value) to all. The area of each account is right
+  after a line is sold out (ChartFill: Qt Graphs 6.10 fills a wrong shape over a value of 0).
+  The page reads the online prices of the linked assets when it opens
+  (OnlineHistoryController).
 - Investments → History: every buy, sell and price update of an investment account, newest
   first, with filters (kind of operation, asset). Each row has Edit (date, buy or sell, units,
   unit price, fees, with the same checks as a new operation) and Remove. A price typed by hand
   on a linked asset shows that the online prices count. The online prices are read again after
   a change. "Import the history" moves here from the Portfolio tab (InvestmentHistoryPage,
   InvestmentsController::accountOperations() and updateOperation(),
-  Database::updateAssetOperation()).
-- The Investments overview has a card "Euro in dollars": a small chart of the rate of each day
-  for one week (the default), one month, three months or the period of the page, with the last
-  rate, its change over the period, the lowest and highest rate, and a link to Yahoo Finance
-  (EuroHistoryController, asset_link_test).
-- The page of a line of an investment account: click its name on the Portfolio tab (or
-  "Details" in its menu) or on the History tab. It shows the value of the line, its unrealized
-  and realized gains, the cost of a unit, its return a year, its value against the money
-  invested over 6 months to the first buy with each buy and sell on the chart, its share of the
-  account, of its category and of the portfolio, the change of its price over 1 month to the
-  first buy, its operations (to change or remove), its last 30 prices (online or typed by hand)
-  and a summary. Buttons buy, sell, link, rename and remove the line (AssetDetailController,
-  InvestmentAssetPage, OperationEditDialog shared with the History tab).
+  Database::updateAssetOperation()). A button "＋ Operation" adds a buy, a sell or a price on a
+  date: the form starts with the asset and the kind of the filters ("＋ Buy", "＋ Sell" or "＋
+  Price" when a kind is chosen).
+- The Investments overview shows the euro in dollars in a banner of one line at the top of the
+  page: the last rate, a small line of each day, the change over 7 days (the default), 1 month
+  or 3 months, the lowest and highest rate, and a link to Yahoo Finance (EuroHistoryController,
+  Sparkline, asset_link_test).
+- The page of a line of an investment account: click it on the My positions tab or its name on
+  the History tab. It shows the value of the line, its unrealized and realized gains, the cost
+  of a unit, its return a year, its value against the money invested, or the price of a unit
+  against the cost of a unit held (a toggle), over 6 months to the first buy, with each buy and
+  sell on the line (a point on each trade date), its share of the account, of its category and
+  of the portfolio, the change of its price over 1 month to the first buy, its operations (to
+  change or remove), a "Price history" button that opens its last 30 prices (online or typed by
+  hand), and a summary. Buttons buy, sell, link, rename and remove the line
+  (AssetDetailController, InvestmentAssetPage, OperationEditDialog shared with the History
+  tab).
+- Investments → My positions (replaces the Portfolio tab): the lines held in every investment
+  account, in groups by account with a sub-group for each category of the account (or by
+  category, or in one list), with a search and filters by account and category. Each line shows
+  its units, the cost of a unit, its last price (online or typed, in orange after 7 days), its
+  price over 12 months, its value, its share of the portfolio and its unrealized gain. Under
+  the cursor, a line shows Buy and Sell; a click opens its page. "＋ Line", Buy and Sell ask for
+  the account (PositionsController, Sparkline, db_write_test).
+- Investments → Update (replaces the form "Update the values"): the linked lines with their
+  last online price, its change and whether it is the price of the last market day ("Read the
+  prices" reads them again), and the other lines with two fields, the price of a unit or the
+  value of the line. The new value of the portfolio and its change show before the save, and
+  Save writes the prices on one date. "Link online" links a line. The last updates typed by
+  hand are listed, and the tab shows the number of typed prices older than a week
+  (PriceUpdateController, db_write_test).
+- Savings has sub-tabs: an overview, and one tab for each savings account. The overview gets
+  the list of the accounts (balance, change and interest of the year, share of the ceiling); a
+  click opens the account. The page of an account shows its balance, what was added and the
+  interest of the year, the room under its ceiling, its balance over 3 months to its whole
+  history with each valuation on the chart, its operations (deposits, withdrawals, interest,
+  with a filter) and its valuations (the balances read at the bank, each with the gap that the
+  operations do not explain). Both can be added, changed and removed. An operation moves
+  today's balance by its amount, also when it is the first of the account; the form tells when
+  a later valuation already counts it (SavingsAccountPage, SavingsAccountController,
+  SavingsOperationDialog, SavingsValuationDialog, Database::addTransaction(),
+  changeTransaction(), removeTransaction() and updateBalanceCheckpoint(), calc_test,
+  db_write_test).
+- Cash Flow has sub-tabs: an overview, one tab for each current account, then all operations,
+  the categories, the internal transfers and the import of a statement. The overview gets the
+  list of the current accounts (income and expenses of the month, balance). The tab of an
+  account shows its balance, its income, expenses and internal transfers of the month, its
+  spending by category and its operations. The operations have filters (month, income,
+  expenses, no category) and a search by name or amount, and "All operations" shows every
+  account at once, savings too.
+- The forms of a buy, a sell, a price and a new line (Investments): a button next to the unit
+  price and the fees sets them in dollars (in euros for an account in dollars). The app reads
+  the exchange rate of the date of the operation, shows it under the fields, and saves the
+  amounts in the currency of the account. With no rate (no connection), the form does not save.
+  The total of the operation (units × price + fees, or − fees for a sell) shows next to the
+  title as you type (TradeAmountFields, TradeAmountController, FormDialog.headerText).
+- A small "i" next to the figures of the Overview, Cash Flow, Savings, Projects, Account
+  details, the Investments pages (overview, my positions, page of a line, analysis) and the
+  page of a market asset: under the cursor or after a click, it says what the figure means and
+  how the app computes it (the formula for a ratio). New components InfoTip and InfoLabel.
+- Investments → Portfolio vs Deposits: a bar chart of the money invested each month (and of the
+  sells, when there are any), with the average a month, the number of buys, the typical buy and
+  the largest buy. Below, "Your investor style": the size of the buys (a few large ones or many
+  small ones), their rhythm, what becomes of the money of your sells (invested again within 30
+  days, or taken out), and the weight of the largest line. With too few buys or months, it says
+  that it is too early. The figures follow the filters of the page (InvestorProfile,
+  calc_test).
+- Investments → "Look back": your investments against the market. The page compares your buys
+  and your sells with the same money in an index (MSCI World, S&P 500 or CAC 40) at the same
+  dates, and with a regular investor who buys the index each month. It shows the gap a year,
+  each calendar year against the index, the value of the three ways over time, what comes from
+  your lines and from your dates, and each buy against the index. There is no verdict before 12
+  months of average age, and a careful one when the lead is recent or comes from one line only.
+  The prices of the index come from Yahoo Finance when the page opens.
 - Sync two computers (Settings → Database Management): **Export…** writes all the data to a
   `.fdsync` file encrypted with a password, and **Import…** on the other computer replaces its
   data with those of the file. Before the import, the app compares the file with the data of
@@ -183,12 +247,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   colour), a card for each account of the net worth (balance, change this month and a small
   line of its last 12 months: NetWorthController.accountCards), then the allocation, the change
   of each month and the years side by side.
-- The Cash Flow page in the Orbite layout: a month chooser (‹ month ›) and "See the
-  transactions"; the KPIs of the month (balance, income, spending, 3-month average, savings
-  rate); income and spending bars with the rolling 3-month average on the same chart; the
-  spending of the month by category as bars with their share; each category month by month as a
-  heat map (red above its 12-month average, blue below) instead of stacked bars; the biggest
-  expenses with their date; the money flow of the month stays at the end.
+- The Cash Flow page in the Orbite layout: a month chooser (‹ month ›); the KPIs of the month
+  (balance, income, spending, 3-month average, savings rate); income and spending bars with the
+  rolling 3-month average on the same chart; the spending of the month by category as bars with
+  their share; each category month by month as a heat map (red above its 12-month average, blue
+  below) instead of stacked bars; the biggest expenses with their date; the money flow of the
+  month stays at the end.
 - The drop-down lists (new component SelectBox), the text fields, the check boxes, the scroll
   bars and the menus take the colours of the theme: before, the lists stayed dark grey in the
   light theme too (Investments account list, asset dialogs…). The dialogs put a veil on the
@@ -197,12 +261,24 @@ builds, source archives). Then CI opens a pull request that merges the release b
   and a soft fill under the value line of the investment charts.
 - Every table lights the line under the cursor, with a bar on its left edge, so that the eye
   can follow the line across the columns (`TableRow`, `Theme.rowHover`).
-- The dock splits Admin in two: Accounts (the accounts, the categories of the transactions, the
-  account types and asset categories) and Settings (the language, the updates, the database).
-  Cash Flow, Savings and the Investments Overview get a button that adds an account of their
-  kind, and Cash Flow and the Investments Overview get a button to their categories.
+- The dock splits Admin in two: Accounts (the accounts, the account types and asset categories)
+  and Settings (the language, the updates, the database). Cash Flow, Savings and the
+  Investments Overview get a button that adds an account of their kind, and the Investments
+  Overview gets a button to its categories. The form of a new account starts with the kind of
+  the page, and with the type and the category that the accounts of this kind use most (else
+  PEA, Livret A, CCP and the default categories); you can change them, and a change of the kind
+  picks them again. After a save, the page shows the new account at once.
 - The month picker of Cash Flow is one pill with round arrows, without the square boxes around
   them. A faint arrow cannot move (new PeriodStepper component, tst_periodstepper).
+- The "Transactions" section leaves the dock: its pages are tabs of Cash Flow, with the
+  categories (before in Accounts). With no operation yet, Cash Flow shows an "Import a
+  statement" button in place of a text that sends to another section.
+- The performance of each month (Investments → Monthly Performance) and the change of the net
+  worth of each month (Overview) are waterfall charts: each bar starts at the level of the
+  month before, green up and red down, and the last bar ends at the performance or the change
+  of the period. Before, every bar started at the bottom of the chart, so a loss looked like a
+  gain. On a long period only some month labels show, so they do not overlap. New component
+  WaterfallChart.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
@@ -220,6 +296,31 @@ builds, source archives). Then CI opens a pull request that merges the release b
   to a second line and their values get a smaller font (Overview, Investments, Savings,
   Projects), the table of investment assets scrolls sideways, and on Manage Accounts the badges
   of an account and the "Add checkpoint" button stay in the card.
+- A click on a button of a dialog (Cancel, Save, a chip, a date) no longer reaches the page
+  under the dialog. Before, Cancel over a line of the investments closed the dialog and opened
+  the page of the line. The buttons of the app now take the click for themselves
+  (TapHandler.ReleaseWithinBounds), and a QML test checks the clicks, the hover and the wheel
+  over a dialog.
+- Overview and Savings: the money that was already on an account when its data begins is no
+  longer shown as added. "Added this year", "Change this year", "This month" and "Over 12
+  months" now start from the first balance of an account that begins in the period (a savings
+  account opened years ago and imported this year showed its whole balance as a deposit)
+  (NetWorthCalc::startCents(), calc_test, db_write_test).
+- Investments: the gain in % of the money invested shows "—" when the sells gave back more than
+  the buys cost. It showed a loss in % for a gain in euros (InvestmentCalc::gainPercent(),
+  calc_test).
+- Account details: the current balance and the balance chart follow each balance read at the
+  bank (statement or valuation), with the same rules as the net worth. They used only the first
+  one, so a later valuation did not count. The value of an account also counts the operations
+  of the first day of a statement (AccountController, NetWorthCalc, calc_test, db_write_test).
+- Overview: the spending by category compares 1 January to today with the same days of last
+  year. It compared this year to date with the whole of last year (NetWorthController,
+  db_write_test).
+- Overview, Cash Flow and Savings: an account in dollars is converted to euros in the totals,
+  with the last euro rate that the Investments page read, and the page shows this rate. Its
+  amount was added as if it was in euros. With no rate yet, the totals leave the account out
+  and a message names it. The card of an account shows its own currency. No new network call
+  (NetWorthScope, SavedRates, RateNote, db_write_test, asset_link_test).
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.

@@ -1,0 +1,428 @@
+#include "calc/Retrospective.h"
+
+#include "utils/Money.h"
+
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
+namespace Retrospective {
+
+namespace {
+
+constexpr double kPercent = 100.0;
+constexpr double kSamePoints = 1.0;
+constexpr double kMuchPoints = 5.0;
+constexpr int kDaysPerWeek = 7;
+constexpr int kLastMonth = 12;
+constexpr int kLastDay = 31;
+constexpr int kDailyDays = 92; // a point a day up to 3 months
+constexpr int kMaxPoints = 260; // a weekly point for 5 years, then fewer
+
+// A buy or a sell of a line.
+struct Trade {
+    QDate  date;
+    qsizetype asset = 0;
+    qint64 cents = 0; // the money of a buy (with fees), or of a sell (after fees)
+    bool   isSell = false;
+};
+
+// The money of the sells, from day to day: what bought again, and what stays
+// out. One entry a day with a trade.
+struct Day {
+    QDate  date;
+    qint64 newCents = 0;    // the buys that no earlier sell paid
+    qint64 pocketCents = 0; // the money of the sells not used yet, that evening
+    qint64 outCents = 0;    // the money that went out for good that day
+};
+
+// Units of the index, in cents of its price.
+struct Holding {
+    double units = 0;
+    double bought = 0;   // cents
+    double received = 0; // cents
+};
+
+double priceOf(const QVector<Data::DatedPrice>& prices, const QDate& date)
+{
+    const std::optional<Data::DatedPrice> price = InvestmentCalc::priceOn(prices, date);
+    return price ? price->price : 0.0;
+}
+
+double changePercent(double from, double to)
+{
+    return from > 0 ? ((to / from) - 1.0) * kPercent : 0.0;
+}
+
+qint64 roundCents(double cents)
+{
+    return std::llround(cents);
+}
+
+// The buys and the sells up to `end`, by date. On the same day, the sells are
+// first: their money can buy again.
+QVector<Trade> tradesOf(const QVector<Data::InvestmentAsset>& assets, const QDate& end)
+{
+    QVector<Trade> trades;
+    for (qsizetype i = 0; i < assets.size(); ++i) {
+        for (const Data::AssetOperation& op : assets.at(i).operations) {
+            if (op.kind == Data::AssetOperationKind::Price || op.date > end) {
+                continue;
+            }
+            const qint64 amount = InvestmentCalc::amountCents(InvestmentCalc::toUnits(op.quantity), op.unitPrice);
+            const qint64 fees = Money::toCents(op.fees);
+            const bool isSell = op.kind == Data::AssetOperationKind::Sell;
+            trades.append(Trade{op.date, i, isSell ? amount - fees : amount + fees, isSell});
+        }
+    }
+    std::stable_sort(trades.begin(), trades.end(), [](const Trade& a, const Trade& b) {
+        return a.date != b.date ? a.date < b.date : a.isSell && !b.isSell;
+    });
+    return trades;
+}
+
+QVector<Day> daysOf(const QVector<Trade>& trades)
+{
+    QVector<Day> days;
+    qint64 pocket = 0;
+    for (const Trade& trade : trades) {
+        if (days.isEmpty() || days.last().date != trade.date) {
+            days.append(Day{trade.date, 0, pocket, 0});
+        }
+        if (trade.isSell) {
+            pocket += trade.cents;
+        } else {
+            const qint64 again = std::clamp<qint64>(pocket, 0, trade.cents);
+            pocket -= again;
+            days.last().newCents += trade.cents - again;
+        }
+        days.last().pocketCents = pocket;
+    }
+    // Out for good on a day: what no later day uses.
+    qint64 lowest = pocket;
+    for (qsizetype i = days.size() - 1; i >= 0; --i) {
+        lowest = std::min(lowest, days.at(i).pocketCents);
+        days[i].outCents = lowest;
+    }
+    for (qsizetype i = days.size() - 1; i > 0; --i) {
+        days[i].outCents -= days.at(i - 1).outCents;
+    }
+    return days;
+}
+
+void buyIndex(Holding& holding, double cents, double price)
+{
+    holding.units += cents / price;
+    holding.bought += cents;
+}
+
+void sellIndex(Holding& holding, double cents, double price)
+{
+    holding.units -= cents / price;
+    holding.received += cents;
+}
+
+double wealthOf(const Holding& holding, double price)
+{
+    return (holding.units * price) + holding.received;
+}
+
+std::optional<double> aroundPercent(const Data::InvestmentAsset& asset, const Data::AssetOperation& op)
+{
+    double sum = 0;
+    int count = 0;
+    for (const Data::DatedPrice& price : asset.onlinePrices) {
+        if (std::abs(op.date.daysTo(price.date)) <= kAroundDays) {
+            sum += price.price;
+            ++count;
+        }
+    }
+    if (count < kMinAroundPrices || sum <= 0) {
+        return std::nullopt;
+    }
+    return changePercent(sum / count, op.unitPrice);
+}
+
+QVector<Buy> buysOf(const QVector<Data::InvestmentAsset>& assets, const QVector<Data::DatedPrice>& indexPrices,
+                    const QDate& end)
+{
+    QVector<Buy> buys;
+    const double lastIndex = priceOf(indexPrices, end);
+    for (const Data::InvestmentAsset& asset : assets) {
+        const double lastPrice = InvestmentCalc::positionAt(asset, end).unitPrice;
+        for (const Data::AssetOperation& op : asset.operations) {
+            if (op.kind != Data::AssetOperationKind::Buy || op.date > end) {
+                continue;
+            }
+            const qint64 units = InvestmentCalc::toUnits(op.quantity);
+            Buy buy;
+            buy.assetId = asset.id;
+            buy.name = asset.name;
+            buy.date = op.date;
+            buy.paidCents = InvestmentCalc::amountCents(units, op.unitPrice) + Money::toCents(op.fees);
+            buy.resultPercent = changePercent(static_cast<double>(buy.paidCents),
+                                              static_cast<double>(InvestmentCalc::amountCents(units, lastPrice)));
+            buy.indexPercent = changePercent(priceOf(indexPrices, op.date), lastIndex);
+            buy.aroundPercent = aroundPercent(asset, op);
+            buys.append(buy);
+        }
+    }
+    std::stable_sort(buys.begin(), buys.end(), [](const Buy& a, const Buy& b) { return a.date > b.date; });
+    return buys;
+}
+
+QVector<Year> yearsOf(const QVector<Data::InvestmentAsset>& assets, const QVector<Trade>& trades,
+                      const QVector<Data::DatedPrice>& indexPrices, const QDate& first, const QDate& end)
+{
+    QVector<Year> years;
+    for (int number = first.year(); number <= end.year(); ++number) {
+        // From the last evening of the year before, or from the first buy.
+        const QDate start = number == first.year() ? first : QDate(number - 1, kLastMonth, kLastDay);
+        const QDate stop = std::min(QDate(number, kLastMonth, kLastDay), end);
+        const double length = static_cast<double>(start.daysTo(stop));
+        if (length <= 0) {
+            continue;
+        }
+        const double atStart = number == first.year()
+            ? 0.0 : static_cast<double>(InvestmentCalc::valueCentsAt(assets, start));
+        double units = atStart / priceOf(indexPrices, start);
+        double added = 0;
+        double atWork = atStart;
+        for (const Trade& trade : trades) {
+            const bool inYear = trade.date <= stop && (number == first.year() ? trade.date >= start : trade.date > start);
+            if (inYear) {
+                const double cents = static_cast<double>(trade.isSell ? -trade.cents : trade.cents);
+                units += cents / priceOf(indexPrices, trade.date);
+                added += cents;
+                atWork += cents * static_cast<double>(trade.date.daysTo(stop)) / length;
+            }
+        }
+        if (atWork <= 0) {
+            continue; // no money at work
+        }
+        const double yours = static_cast<double>(InvestmentCalc::valueCentsAt(assets, stop)) - atStart - added;
+        const double index = (units * priceOf(indexPrices, stop)) - atStart - added;
+        years.prepend(Year{number == first.year() ? first : QDate(number, 1, 1), stop, yours / atWork * kPercent,
+                           index / atWork * kPercent, roundCents(yours - index)});
+    }
+    return years;
+}
+
+// For how many days the user is on the same side of the index as on the last point.
+int leadDaysOf(const QVector<Point>& points)
+{
+    const auto side = [](const Point& point) {
+        const qint64 gap = point.yourCents - point.indexCents;
+        return gap > 0 ? 1 : (gap < 0 ? -1 : 0);
+    };
+    QDate since = points.last().date;
+    for (qsizetype i = points.size() - 1; i >= 0 && side(points.at(i)) == side(points.last()); --i) {
+        since = points.at(i).date;
+    }
+    return static_cast<int>(since.daysTo(points.last().date));
+}
+
+// The line that makes the whole gap, or -1. `lines`: the best gap first.
+int decisiveLineOf(const QVector<Line>& lines, qint64 gapCents)
+{
+    if (lines.size() < 2 || gapCents == 0) {
+        return -1;
+    }
+    const qsizetype i = gapCents > 0 ? 0 : lines.size() - 1;
+    const qint64 without = gapCents - lines.at(i).gapCents();
+    const bool otherSide = gapCents > 0 ? without <= 0 : without >= 0;
+    return otherSide ? static_cast<int>(i) : -1;
+}
+
+// A point a day for a short period, then a week (or less often for a long one),
+// and one on the end date.
+QVector<QDate> pointDates(const QDate& first, const QDate& end)
+{
+    const qint64 days = first.daysTo(end);
+    const qint64 step = std::max<qint64>(days <= kDailyDays ? 1 : kDaysPerWeek, (days / kMaxPoints) + 1);
+    QVector<QDate> dates;
+    for (QDate date = first; date < end; date = date.addDays(step)) {
+        dates.append(date);
+    }
+    dates.append(end);
+    return dates;
+}
+
+} // namespace
+
+Verdict verdictOf(double gapPoints)
+{
+    if (gapPoints <= -kMuchPoints) {
+        return Verdict::MuchWorse;
+    }
+    if (gapPoints <= -kSamePoints) {
+        return Verdict::Worse;
+    }
+    if (gapPoints < kSamePoints) {
+        return Verdict::SameAsIndex;
+    }
+    return gapPoints < kMuchPoints ? Verdict::Better : Verdict::MuchBetter;
+}
+
+std::optional<Result> compare(const QVector<Data::InvestmentAsset>& assets,
+                              const QVector<Data::DatedPrice>& indexPrices, const QDate& end)
+{
+    QVector<Trade> trades = tradesOf(assets, end);
+    const auto first = std::find_if(trades.cbegin(), trades.cend(),
+                                    [](const Trade& trade) { return !trade.isSell && trade.cents > 0; });
+    if (first == trades.cend() || priceOf(indexPrices, first->date) <= 0) {
+        return std::nullopt;
+    }
+
+    Result result;
+    result.firstBuy = first->date;
+    // A sell before the first buy has nothing to sell.
+    trades.removeIf([&result](const Trade& trade) { return trade.date < result.firstBuy; });
+    const QVector<Day> days = daysOf(trades);
+    result.pocketCents = days.last().pocketCents;
+    double weightedDays = 0;
+    for (const Day& day : days) {
+        result.investedCents += day.newCents;
+        weightedDays += static_cast<double>(day.newCents) * static_cast<double>(day.date.daysTo(end));
+    }
+    if (result.investedCents <= 0) {
+        return std::nullopt;
+    }
+    result.ageDays = static_cast<int>(weightedDays / static_cast<double>(result.investedCents));
+
+    // The parts of the regular investor: the day of the first buy, each month.
+    QVector<QDate> partDates;
+    for (QDate date = result.firstBuy; date <= end;
+         date = result.firstBuy.addMonths(static_cast<int>(partDates.size()))) {
+        partDates.append(date);
+    }
+    result.regularParts = static_cast<int>(partDates.size());
+    const double part = static_cast<double>(result.investedCents) / static_cast<double>(partDates.size());
+    result.regularPartCents = roundCents(part);
+
+    QVector<Holding> held(assets.size()); // the index of each line
+    QVector<qint64> paid(assets.size(), 0);
+    QVector<qint64> received(assets.size(), 0);
+    double missing = 0; // the money of the sells that the index did not have
+    Holding regular;
+    double regularMissing = 0;
+    QVector<InvestmentCalc::CashFlow> yourFlows;
+    QVector<InvestmentCalc::CashFlow> indexFlows;
+    QVector<InvestmentCalc::CashFlow> regularFlows;
+    qint64 newMoney = 0;
+    qint64 pocket = 0;
+    qsizetype nextDay = 0;
+    qsizetype nextTrade = 0;
+    qsizetype nextPart = 0;
+
+    const auto playParts = [&](const QDate& date) {
+        while (nextPart < partDates.size() && partDates.at(nextPart) <= date) {
+            const QDate day = partDates.at(nextPart++);
+            const double kept = std::min(part, regularMissing);
+            regularMissing -= kept;
+            buyIndex(regular, part - kept, priceOf(indexPrices, day));
+            regularFlows.append({day, roundCents(part - kept)});
+        }
+    };
+    const auto playDay = [&](const Day& day) {
+        const double price = priceOf(indexPrices, day.date);
+        for (; nextTrade < trades.size() && trades.at(nextTrade).date == day.date; ++nextTrade) {
+            const Trade& trade = trades.at(nextTrade);
+            const double cents = static_cast<double>(trade.cents);
+            if (trade.isSell) {
+                received[trade.asset] += trade.cents;
+                yourFlows.append({day.date, -trade.cents});
+                sellIndex(held[trade.asset], cents, price);
+                indexFlows.append({day.date, -trade.cents});
+                continue;
+            }
+            paid[trade.asset] += trade.cents;
+            yourFlows.append({day.date, trade.cents});
+            const double kept = std::min(cents, missing);
+            missing -= kept;
+            buyIndex(held[trade.asset], cents - kept, price);
+            indexFlows.append({day.date, roundCents(cents - kept)});
+        }
+        // A line can owe units to the others: its gain is above the one of the
+        // index, and it paid for another line. All the lines together cannot.
+        double units = 0;
+        for (const Holding& holding : std::as_const(held)) {
+            units += holding.units;
+        }
+        if (units < 0) {
+            for (Holding& holding : held) {
+                sellIndex(holding, holding.units * price, price);
+                holding.units = 0;
+            }
+            missing -= units * price;
+            indexFlows.append({day.date, roundCents(-units * price)});
+        }
+        if (day.outCents > 0) {
+            const double out = static_cast<double>(day.outCents);
+            const double sold = std::min(out, regular.units * price);
+            sellIndex(regular, sold, price);
+            regularMissing += out - sold;
+            regularFlows.append({day.date, -roundCents(sold)});
+        }
+        newMoney += day.newCents;
+        pocket = day.pocketCents;
+    };
+    const auto playTo = [&](const QDate& date) {
+        for (; nextDay < days.size() && days.at(nextDay).date <= date; ++nextDay) {
+            playParts(days.at(nextDay).date);
+            playDay(days.at(nextDay));
+        }
+        playParts(date);
+    };
+
+    for (const QDate& date : pointDates(result.firstBuy, end)) {
+        playTo(date);
+        const double price = priceOf(indexPrices, date);
+        double indexGain = 0;
+        for (const Holding& holding : std::as_const(held)) {
+            indexGain += wealthOf(holding, price) - holding.bought;
+        }
+        result.points.append(Point{date, newMoney, InvestmentCalc::valueCentsAt(assets, date) + pocket,
+                                   newMoney + roundCents(indexGain), roundCents(wealthOf(regular, price))});
+    }
+
+    const double last = priceOf(indexPrices, end);
+    Holding index;
+    for (qsizetype i = 0; i < assets.size(); ++i) {
+        const Holding& holding = held.at(i);
+        index.units += holding.units;
+        index.bought += holding.bought;
+        index.received += holding.received;
+        if (paid.at(i) <= 0) {
+            continue;
+        }
+        const Data::InvestmentAsset& asset = assets.at(i);
+        result.lines.append(Line{asset.id, asset.name, paid.at(i),
+                                 InvestmentCalc::positionAt(asset, end).valueCents + received.at(i) - paid.at(i),
+                                 roundCents(wealthOf(holding, last) - holding.bought)});
+    }
+    std::stable_sort(result.lines.begin(), result.lines.end(),
+                     [](const Line& a, const Line& b) { return a.gapCents() > b.gapCents(); });
+
+    const qint64 value = InvestmentCalc::valueCentsAt(assets, end);
+    const auto outcomeOf = [&end](const QVector<InvestmentCalc::CashFlow>& flows, qint64 valueCents, qint64 wealthCents,
+                                  qint64 gainCents) {
+        return Outcome{wealthCents, gainCents, InvestmentCalc::annualizedReturnPercent(flows, end, valueCents)};
+    };
+    const qint64 yourWealth = value + result.pocketCents;
+    result.you = outcomeOf(yourFlows, value, yourWealth, yourWealth - result.investedCents);
+    const qint64 indexGain = roundCents(wealthOf(index, last) - index.bought);
+    result.index = outcomeOf(indexFlows, roundCents(index.units * last), result.investedCents + indexGain, indexGain);
+    const qint64 regularWealth = roundCents(wealthOf(regular, last));
+    result.regular = outcomeOf(regularFlows, roundCents(regular.units * last), regularWealth,
+                               regularWealth - roundCents(regular.bought));
+    const double gap = result.gapPoints();
+    result.verdict = result.ageDays < kMinAgeDays || !std::isfinite(gap) ? Verdict::TooEarly : verdictOf(gap);
+    result.leadDays = leadDaysOf(result.points);
+    result.decisiveLine = decisiveLineOf(result.lines, result.lineEffectCents());
+    result.buys = buysOf(assets, indexPrices, end);
+    result.years = yearsOf(assets, trades, indexPrices, result.firstBuy, end);
+    return result;
+}
+
+} // namespace Retrospective

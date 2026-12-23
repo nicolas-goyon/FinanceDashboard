@@ -100,8 +100,12 @@ set_tests_properties(db_migration_test PROPERTIES
 #   the checked results of prepare(), BEGIN and COMMIT (#49), the net worth
 #   flag (#206), the internal transfers (#207) and the investment assets (their
 #   writes, the checks of a sell, the value of the account in the net worth, the
-#   bulk import of their history: AssetHistoryImport and the controller). It
-#   compiles the core sources plus five controllers and NetWorthScope.
+#   bulk import of their history: AssetHistoryImport and the controller), and
+#   the operations and valuations of a savings account (its page), and the
+#   cash flow of one current account, and the figures of the net worth: the
+#   opening balances, the same period of last year, the accounts in another
+#   currency (SavedRates). It compiles the core sources plus the controllers
+#   below and NetWorthScope.
 
 qt_add_executable(db_write_test
     db_write_test.cpp
@@ -118,8 +122,26 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetDetailController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetDetailController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CashFlowController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CashFlowController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/PositionsController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/PositionsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/PriceUpdateController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/PriceUpdateController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsAccountController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsAccountController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.h
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/overview/NetWorthController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/overview/NetWorthController.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.h
+    ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/MarketFormat.h
+    ${CMAKE_SOURCE_DIR}/src/market/MarketFormat.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/SavedRates.h
+    ${CMAKE_SOURCE_DIR}/src/market/SavedRates.cpp
 )
 target_include_directories(db_write_test PRIVATE
     ${CMAKE_SOURCE_DIR}/src
@@ -253,6 +275,10 @@ qt_add_executable(calc_test
     ${CMAKE_SOURCE_DIR}/src/calc/SavingsCalc.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/InvestmentCalc.h
     ${CMAKE_SOURCE_DIR}/src/calc/InvestmentCalc.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/InvestorProfile.h
+    ${CMAKE_SOURCE_DIR}/src/calc/InvestorProfile.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/Retrospective.h
+    ${CMAKE_SOURCE_DIR}/src/calc/Retrospective.cpp
     ${CMAKE_SOURCE_DIR}/src/models/Investment.h
     ${CMAKE_SOURCE_DIR}/src/models/Transaction.h
     ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.h
@@ -303,9 +329,10 @@ set_tests_properties(market_test PROPERTIES
 # asset_link_test
 #   The online link of an investment asset: AssetLinkController (search,
 #   choice, link, removal, online prices of a date), CurrencyConversion,
-#   EuroRateController, EuroHistoryController and OnlineHistoryController, with a source of the test in place
-#   of Yahoo Finance (the test defines Market::provider()), the database, and
-#   the rows of InvestmentsController. No network.
+#   EuroRateController, EuroHistoryController, OnlineHistoryController and
+#   RetrospectiveController, with a source of the test in place of Yahoo
+#   Finance (the test defines Market::provider()), the database, and the rows
+#   of InvestmentsController. No network.
 
 qt_add_executable(asset_link_test
     asset_link_test.cpp
@@ -316,12 +343,18 @@ qt_add_executable(asset_link_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetLinkController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/OnlineHistoryController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/OnlineHistoryController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/RetrospectiveController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/RetrospectiveController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroRateController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroRateController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/TradeAmountController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/TradeAmountController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroHistoryController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroHistoryController.cpp
     ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.h
     ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/SavedRates.h
+    ${CMAKE_SOURCE_DIR}/src/market/SavedRates.cpp
     ${CMAKE_SOURCE_DIR}/src/market/MarketDataProvider.h
     ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.h
     ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.cpp
@@ -353,7 +386,8 @@ set_tests_properties(asset_link_test PROPERTIES
 #   of the field, writes the clicked day and keeps the calendar inside the
 #   window; FormDialog and ConfirmDialog stay inside a small window; the two
 #   palettes of Theme have enough contrast; PageHeader puts its buttons under
-#   the title and KpiCard keeps its value inside a narrow page (v0.3.3).
+#   the title and KpiCard keeps its value inside a narrow page; the "i" of
+#   InfoTip opens its tool tip inside the window (v0.3.3).
 #
 #   A test imports the components with `import FinanceDashboard`: a copy of
 #   qml/components/*.qml in the build folder (qml_modules/FinanceDashboard),
@@ -378,7 +412,7 @@ set(fd_test_qmldir "module FinanceDashboard\n")
 foreach(component IN LISTS fd_test_components)
     get_filename_component(type_name "${component}" NAME_WE)
     configure_file("${component}" "${fd_test_module_dir}/${type_name}.qml" COPYONLY)
-    if(type_name STREQUAL "Theme")
+    if(type_name STREQUAL "Theme" OR type_name STREQUAL "ChartFill")
         string(APPEND fd_test_qmldir "singleton ${type_name} 1.0 ${type_name}.qml\n")
     else()
         string(APPEND fd_test_qmldir "${type_name} 1.0 ${type_name}.qml\n")

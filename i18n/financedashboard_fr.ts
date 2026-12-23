@@ -294,12 +294,24 @@
             <translation>Solde actuel</translation>
         </message>
         <message>
+            <source>The balance of the account after its last operation or its last valuation.</source>
+            <translation>Le solde du compte après sa dernière opération ou sa dernière valorisation.</translation>
+        </message>
+        <message>
+            <source>the last balance read at the bank (statement or valuation), plus the credits and minus the debits after it. With none: the balance before the first operation, plus every operation.</source>
+            <translation>le dernier solde lu à la banque (relevé ou valorisation), plus les crédits et moins les débits qui le suivent. Sans aucun : le solde avant la première opération, plus toutes les opérations.</translation>
+        </message>
+        <message>
             <source>as of %1</source>
             <translation>au %1</translation>
         </message>
         <message>
             <source>Transactions</source>
             <translation>Opérations</translation>
+        </message>
+        <message>
+            <source>The number of operations of this account saved in the app, since the first one.</source>
+            <translation>Le nombre d'opérations de ce compte enregistrées dans l'application, depuis la première.</translation>
         </message>
         <message>
             <source>All time</source>
@@ -370,6 +382,14 @@
             <translation>Revenus par catégorie</translation>
         </message>
         <message>
+            <source>Where the money that came into the account comes from, over its whole history. The internal transfers count.</source>
+            <translation>D'où vient l'argent entré sur le compte, sur tout son historique. Les virements internes comptent.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits of each category.</source>
+            <translation>la somme des crédits de chaque catégorie.</translation>
+        </message>
+        <message>
             <source>No income transactions for this account yet.</source>
             <translation>Aucune opération de revenu pour ce compte pour l'instant.</translation>
         </message>
@@ -380,6 +400,14 @@
         <message>
             <source>Expenses by category</source>
             <translation>Dépenses par catégorie</translation>
+        </message>
+        <message>
+            <source>Where the money that left the account went, over its whole history. The internal transfers count.</source>
+            <translation>Où est parti l'argent sorti du compte, sur tout son historique. Les virements internes comptent.</translation>
+        </message>
+        <message>
+            <source>the sum of the debits of each category.</source>
+            <translation>la somme des débits de chaque catégorie.</translation>
         </message>
         <message>
             <source>No expense transactions for this account yet.</source>
@@ -440,156 +468,20 @@
     <context>
         <name>AccountTransactionsPage</name>
         <message>
-            <source>Transactions — %1</source>
-            <translation>Opérations — %1</translation>
-        </message>
-        <message>
-            <source>Transactions</source>
-            <translation>Opérations</translation>
-        </message>
-        <message>
-            <source>%1 row(s)</source>
-            <translation>%1 ligne(s)</translation>
-        </message>
-        <message>
             <source>No accounts yet — add one from Accounts → Manage Accounts.</source>
             <translation>Aucun compte pour l'instant — ajoutez-en un depuis Comptes → Gérer les comptes.</translation>
         </message>
         <message>
-            <source>This account is no longer available.</source>
-            <translation>Ce compte n'est plus disponible.</translation>
+            <source>Operations — %1</source>
+            <translation>Opérations — %1</translation>
         </message>
         <message>
-            <source>All transactions</source>
+            <source>All operations</source>
             <translation>Toutes les opérations</translation>
         </message>
         <message>
-            <source>DATE</source>
-            <translation>DATE</translation>
-        </message>
-        <message>
-            <source>NAME</source>
-            <translation>LIBELLÉ</translation>
-        </message>
-        <message>
-            <source>DESC.</source>
-            <translation>DESC.</translation>
-        </message>
-        <message>
-            <source>DEBIT</source>
-            <translation>DÉBIT</translation>
-        </message>
-        <message>
-            <source>CREDIT</source>
-            <translation>CRÉDIT</translation>
-        </message>
-        <message>
-            <source>BALANCE</source>
-            <translation>SOLDE</translation>
-        </message>
-        <message>
-            <source>CATEGORY</source>
-            <translation>CATÉGORIE</translation>
-        </message>
-        <message>
-            <source>SUBCATEGORY</source>
-            <translation>SOUS-CATÉGORIE</translation>
-        </message>
-        <message>
-            <source>No transactions saved for this account yet.</source>
-            <translation>Aucune opération enregistrée pour ce compte pour l'instant.</translation>
-        </message>
-        <message>
-            <source>⇄ Internal transfer</source>
-            <translation>⇄ Virement interne</translation>
-        </message>
-        <message>
-            <source>✎ Edit</source>
-            <translation>✎ Modifier</translation>
-        </message>
-        <message>
-            <source>Full description</source>
-            <translation>Description complète</translation>
-        </message>
-        <message>
-            <source>Close</source>
-            <translation>Fermer</translation>
-        </message>
-        <message>
-            <source>Edit transaction</source>
-            <translation>Modifier l'opération</translation>
-        </message>
-        <message>
-            <source>Save</source>
-            <translation>Enregistrer</translation>
-        </message>
-        <message>
-            <source>Balance shown in the table is not recalculated after an edit — fix debit/credit here for categorization/bookkeeping, not to correct the bank's own running balance.</source>
-            <translation>Le solde affiché dans le tableau n'est pas recalculé après une modification — corrigez ici le débit/crédit pour la catégorisation ou la comptabilité, pas pour corriger le solde de la banque.</translation>
-        </message>
-        <message>
-            <source>Confirm. date</source>
-            <translation>Date de compta.</translation>
-        </message>
-        <message>
-            <source>yyyy-MM-dd</source>
-            <translation>aaaa-mm-jj</translation>
-        </message>
-        <message>
-            <source>Operation date</source>
-            <translation>Date d'opération</translation>
-        </message>
-        <message>
-            <source>Name</source>
-            <translation>Libellé</translation>
-        </message>
-        <message>
-            <source>Description</source>
-            <translation>Description</translation>
-        </message>
-        <message>
-            <source>Debit</source>
-            <translation>Débit</translation>
-        </message>
-        <message>
-            <source>Credit</source>
-            <translation>Crédit</translation>
-        </message>
-        <message>
-            <source>Category</source>
-            <translation>Catégorie</translation>
-        </message>
-        <message>
-            <source>Subcategory</source>
-            <translation>Sous-catégorie</translation>
-        </message>
-        <message>
-            <source>Internal transfer (not income, not spending)</source>
-            <translation>Virement interne (ni revenu, ni dépense)</translation>
-        </message>
-        <message>
-            <source>＋ New category…</source>
-            <translation>＋ Nouvelle catégorie…</translation>
-        </message>
-        <message>
-            <source>＋ New subcategory…</source>
-            <translation>＋ Nouvelle sous-catégorie…</translation>
-        </message>
-        <message>
-            <source>New category</source>
-            <translation>Nouvelle catégorie</translation>
-        </message>
-        <message>
-            <source>e.g. Health</source>
-            <translation>ex. Santé</translation>
-        </message>
-        <message>
-            <source>New subcategory of “%1”</source>
-            <translation>Nouvelle sous-catégorie de « %1 »</translation>
-        </message>
-        <message>
-            <source>e.g. Pharmacy</source>
-            <translation>ex. Pharmacie</translation>
+            <source>Every account</source>
+            <translation>Tous les comptes</translation>
         </message>
     </context>
     <context>
@@ -952,6 +844,14 @@
             <translation>Depuis le 1er achat</translation>
         </message>
         <message>
+            <source>The money that you put in this line and did not take back.</source>
+            <translation>L'argent mis dans cette ligne et pas encore repris.</translation>
+        </message>
+        <message>
+            <source>buys with their fees − what the sells gave after their fees.</source>
+            <translation>achats avec leurs frais − ce que les ventes ont rapporté après leurs frais.</translation>
+        </message>
+        <message>
             <source>Total gain</source>
             <translation>Gain total</translation>
         </message>
@@ -980,8 +880,48 @@
             <translation>pas encore de cours</translation>
         </message>
         <message>
+            <source>What the units that you hold are worth.</source>
+            <translation>Ce que valent les parts que vous détenez.</translation>
+        </message>
+        <message>
+            <source>units held × last known price.</source>
+            <translation>parts détenues × dernier prix connu.</translation>
+        </message>
+        <message>
             <source>no unit held</source>
             <translation>aucune part détenue</translation>
+        </message>
+        <message>
+            <source>What you would gain or lose if you sold the line at the last known price, before fees and taxes.</source>
+            <translation>Ce que vous gagneriez ou perdriez en vendant la ligne au dernier prix connu, avant frais et impôts.</translation>
+        </message>
+        <message>
+            <source>value − cost of the units held, with the buying fees. In %: gain ÷ this cost.</source>
+            <translation>valeur − prix de revient des parts détenues, frais d'achat compris. En % : gain ÷ ce prix de revient.</translation>
+        </message>
+        <message>
+            <source>What a unit cost you on average. You gain when the price is above it.</source>
+            <translation>Ce que vous a coûté une part en moyenne. Vous êtes gagnant quand le prix est au-dessus.</translation>
+        </message>
+        <message>
+            <source>cost of the units held, with the buying fees ÷ units held. A sell does not change it.</source>
+            <translation>coût des parts détenues, frais d'achat compris ÷ parts détenues. Une vente ne le change pas.</translation>
+        </message>
+        <message>
+            <source>What the sells already made you gain or lose.</source>
+            <translation>Ce que les ventes vous ont déjà fait gagner ou perdre.</translation>
+        </message>
+        <message>
+            <source>for each sell: amount received after the fees − average cost of the units sold.</source>
+            <translation>pour chaque vente : montant reçu après frais − prix de revient moyen des parts vendues.</translation>
+        </message>
+        <message>
+            <source>The rate of a savings account that would have given the same result, with the same payments on the same dates. It lets you compare with a savings account.</source>
+            <translation>Le taux d'un livret qui aurait donné le même résultat, avec les mêmes versements aux mêmes dates. Il permet de comparer avec un livret.</translation>
+        </message>
+        <message>
+            <source>the yearly rate that takes each buy and each sell, from its date, to the value of today. It needs 90 days of history.</source>
+            <translation>le taux annuel qui mène chaque achat et chaque vente, depuis sa date, à la valeur d'aujourd'hui. Il faut 90 jours d'historique.</translation>
         </message>
         <message>
             <source>of %1</source>
@@ -994,6 +934,14 @@
         <message>
             <source>of the portfolio</source>
             <translation>du portefeuille</translation>
+        </message>
+        <message>
+            <source>What the line made you gain or lose since the first buy: the unrealized gain and the realized gain together.</source>
+            <translation>Ce que la ligne vous a fait gagner ou perdre depuis le premier achat : plus-value latente et gain réalisé réunis.</translation>
+        </message>
+        <message>
+            <source>value − net money invested.</source>
+            <translation>valeur − argent net investi.</translation>
         </message>
         <message>
             <source>sells: %1</source>
@@ -1201,6 +1149,22 @@
             <translation>Montant</translation>
         </message>
         <message>
+            <source>How much this line counts in your investments.</source>
+            <translation>Ce que pèse cette ligne dans vos investissements.</translation>
+        </message>
+        <message>
+            <source>value of the line ÷ value of the account, of the category or of the portfolio (your investment accounts in the same currency).</source>
+            <translation>valeur de la ligne ÷ valeur du compte, de la catégorie ou du portefeuille (vos comptes d'investissement dans la même devise).</translation>
+        </message>
+        <message>
+            <source>How much the price of a unit changed over each span, without your buys and sells.</source>
+            <translation>De combien le prix d'une part a changé sur chaque durée, sans tenir compte de vos achats et ventes.</translation>
+        </message>
+        <message>
+            <source>(price today − price at the start of the span) ÷ price at the start.</source>
+            <translation>(prix aujourd'hui − prix au début de la durée) ÷ prix au début.</translation>
+        </message>
+        <message>
             <source>Buy</source>
             <translation>Achat</translation>
         </message>
@@ -1227,10 +1191,6 @@
         <message>
             <source>Edit the line</source>
             <translation>Modifier la ligne</translation>
-        </message>
-        <message>
-            <source>Fees</source>
-            <translation>Frais</translation>
         </message>
         <message>
             <source>Import a history of operations</source>
@@ -1261,10 +1221,6 @@
             <translation>Nom</translation>
         </message>
         <message>
-            <source>No price yet: link the line, or update the values on the Portfolio tab.</source>
-            <translation>Pas encore de cours : liez la ligne, ou mettez à jour les valeurs dans l&apos;onglet Portefeuille.</translation>
-        </message>
-        <message>
             <source>ONLINE PRICE</source>
             <translation>COURS EN LIGNE</translation>
         </message>
@@ -1279,10 +1235,6 @@
         <message>
             <source>Price</source>
             <translation>Prix</translation>
-        </message>
-        <message>
-            <source>Prices</source>
-            <translation>Prix enregistrés</translation>
         </message>
         <message>
             <source>Read the prices</source>
@@ -1365,14 +1317,6 @@
             <translation>à la main</translation>
         </message>
         <message>
-            <source>e.g. 12.3456</source>
-            <translation>ex. 12,3456</translation>
-        </message>
-        <message>
-            <source>e.g. 98.50</source>
-            <translation>ex. 98,50</translation>
-        </message>
-        <message>
             <source>in %1</source>
             <translation>dans %1</translation>
         </message>
@@ -1397,16 +1341,40 @@
             <translation>en ligne</translation>
         </message>
         <message>
-            <source>optional</source>
-            <translation>facultatif</translation>
-        </message>
-        <message>
             <source>sell</source>
             <translation>vente</translation>
         </message>
         <message>
             <source>＋ Buy</source>
             <translation>＋ Acheter</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Fermer</translation>
+        </message>
+        <message>
+            <source>Cost of a unit held</source>
+            <translation>PRU</translation>
+        </message>
+        <message>
+            <source>No price yet: link the line, or type a price on the Update tab.</source>
+            <translation>Pas encore de cours : liez la ligne, ou saisissez un cours dans l&apos;onglet Mettre à jour.</translation>
+        </message>
+        <message>
+            <source>Price history (%1)</source>
+            <translation>Historique des cours (%1)</translation>
+        </message>
+        <message>
+            <source>Price of a unit</source>
+            <translation>Cours</translation>
+        </message>
+        <message>
+            <source>Price of a unit and cost of a unit held (%1)</source>
+            <translation>Cours de la part et prix de revient (%1)</translation>
+        </message>
+        <message>
+            <source>Total: %1</source>
+            <translation>Total : %1</translation>
         </message>
     </context>
     <context>
@@ -1460,10 +1428,6 @@
             <translation>Aucune opération ne correspond aux filtres.</translation>
         </message>
         <message>
-            <source>No operation yet: add an asset on the Portfolio tab, or import the history.</source>
-            <translation>Aucune opération : ajoutez un actif dans l&apos;onglet Portefeuille, ou importez l&apos;historique.</translation>
-        </message>
-        <message>
             <source>Operation</source>
             <translation>Opération</translation>
         </message>
@@ -1502,6 +1466,209 @@
         <message>
             <source>online prices count</source>
             <translation>les cours en ligne comptent</translation>
+        </message>
+        <message>
+            <source>Account: %1</source>
+            <translation>Compte : %1</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>Buy</source>
+            <translation>Achat</translation>
+        </message>
+        <message>
+            <source>New operation</source>
+            <translation>Nouvelle opération</translation>
+        </message>
+        <message>
+            <source>Price update</source>
+            <translation>Mise à jour du cours</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vente</translation>
+        </message>
+        <message>
+            <source>Units held today: %1</source>
+            <translation>Parts détenues aujourd&apos;hui : %1</translation>
+        </message>
+        <message>
+            <source>＋ Buy</source>
+            <translation>＋ Achat</translation>
+        </message>
+        <message>
+            <source>＋ Operation</source>
+            <translation>＋ Opération</translation>
+        </message>
+        <message>
+            <source>＋ Price</source>
+            <translation>＋ Cours</translation>
+        </message>
+        <message>
+            <source>＋ Sell</source>
+            <translation>＋ Vente</translation>
+        </message>
+        <message>
+            <source>No operation yet: add a line on the My positions tab, or import the history.</source>
+            <translation>Aucune opération : ajoutez une ligne dans l&apos;onglet Mes positions, ou importez l&apos;historique.</translation>
+        </message>
+        <message>
+            <source>Total: %1</source>
+            <translation>Total : %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>InvestmentUpdatePage</name>
+        <message>
+            <source>%1 of %2</source>
+            <translation>%1 sur %2</translation>
+        </message>
+        <message>
+            <source>%1 of %2 up to date</source>
+            <translation>%1 sur %2 à jour</translation>
+        </message>
+        <message>
+            <source>%1 price(s) saved.</source>
+            <translation>%1 prix enregistré(s).</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;%1&lt;/b&gt; · by hand</source>
+            <translation>&lt;b&gt;%1&lt;/b&gt; · à la main</translation>
+        </message>
+        <message>
+            <source>A line linked to an online price updates with &quot;Read the prices&quot;.</source>
+            <translation>Une ligne liée à un cours en ligne se met à jour avec « Lire les cours ».</translation>
+        </message>
+        <message>
+            <source>CHANGE</source>
+            <translation>VARIATION</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Annuler</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Date of the prices</source>
+            <translation>Date des prix</translation>
+        </message>
+        <message>
+            <source>LAST PRICE</source>
+            <translation>DERNIER COURS</translation>
+        </message>
+        <message>
+            <source>LINE</source>
+            <translation>LIGNE</translation>
+        </message>
+        <message>
+            <source>Last prices typed on &lt;b&gt;%1&lt;/b&gt;</source>
+            <translation>Derniers prix saisis le &lt;b&gt;%1&lt;/b&gt;</translation>
+        </message>
+        <message>
+            <source>Link online</source>
+            <translation>Lier en ligne</translation>
+        </message>
+        <message>
+            <source>NEW VALUE OF THE PORTFOLIO</source>
+            <translation>NOUVELLE VALEUR DU PORTEFEUILLE</translation>
+        </message>
+        <message>
+            <source>No investment account yet. Give an account the kind &quot;Investment&quot; in Accounts → Manage Accounts.</source>
+            <translation>Aucun compte d&apos;investissement. Donnez la nature « Investissement » à un compte dans Comptes → Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>No line held yet. Add one on the My positions tab.</source>
+            <translation>Aucune ligne détenue. Ajoutez-en une dans l&apos;onglet Mes positions.</translation>
+        </message>
+        <message>
+            <source>ONLINE CODE</source>
+            <translation>CODE EN LIGNE</translation>
+        </message>
+        <message>
+            <source>ONLINE PRICES · %1 LINKED LINE(S)</source>
+            <translation>COURS EN LIGNE · %1 LIGNE(S) LIÉE(S)</translation>
+        </message>
+        <message>
+            <source>Online prices</source>
+            <translation>Cours en ligne</translation>
+        </message>
+        <message>
+            <source>PREVIOUS UPDATES</source>
+            <translation>MISES À JOUR PRÉCÉDENTES</translation>
+        </message>
+        <message>
+            <source>PRICE OF A UNIT</source>
+            <translation>PRIX D&apos;UNE PART</translation>
+        </message>
+        <message>
+            <source>Read the prices</source>
+            <translation>Lire les cours</translation>
+        </message>
+        <message>
+            <source>Reading %1…</source>
+            <translation>Lecture de %1…</translation>
+        </message>
+        <message>
+            <source>SAVED PRICE</source>
+            <translation>PRIX ENREGISTRÉ</translation>
+        </message>
+        <message>
+            <source>STATE</source>
+            <translation>ÉTAT</translation>
+        </message>
+        <message>
+            <source>Save %1 price(s)</source>
+            <translation>Enregistrer %1 prix</translation>
+        </message>
+        <message>
+            <source>TO TYPE BY HAND · %1 LINE(S)</source>
+            <translation>À SAISIR À LA MAIN · %1 LIGNE(S)</translation>
+        </message>
+        <message>
+            <source>The charts of Investments use the new prices after the save.</source>
+            <translation>Les graphiques d&apos;Investissements prennent les nouveaux prix après l&apos;enregistrement.</translation>
+        </message>
+        <message>
+            <source>The prices come from %1 and are saved with each reading. A price in another currency is converted with the rate of its day.</source>
+            <translation>Les cours viennent de %1 et sont enregistrés à chaque lecture. Un cours dans une autre devise est converti au taux de son jour.</translation>
+        </message>
+        <message>
+            <source>Type</source>
+            <translation>Saisir</translation>
+        </message>
+        <message>
+            <source>Typed by hand</source>
+            <translation>Saisis à la main</translation>
+        </message>
+        <message>
+            <source>Update the prices</source>
+            <translation>Mettre à jour les prix</translation>
+        </message>
+        <message>
+            <source>VALUE</source>
+            <translation>VALEUR</translation>
+        </message>
+        <message>
+            <source>VALUE OF THE LINE</source>
+            <translation>VALEUR DE LA LIGNE</translation>
+        </message>
+        <message>
+            <source>against the saved prices (%1)</source>
+            <translation>par rapport aux prix enregistrés (%1)</translation>
+        </message>
+        <message>
+            <source>the price of a unit</source>
+            <translation>le prix d&apos;une part</translation>
+        </message>
+        <message>
+            <source>the value of the line</source>
+            <translation>la valeur de la ligne</translation>
         </message>
     </context>
     <context>
@@ -1607,12 +1774,16 @@
     <context>
         <name>CashFlowPage</name>
         <message>
-            <source>No transaction in the accounts of your net worth yet. Import a statement in Transactions → Import Transactions.</source>
-            <translation>Aucune opération dans les comptes de votre patrimoine pour l'instant. Importez un relevé dans Opérations → Importer des opérations.</translation>
-        </message>
-        <message>
             <source>Money flow — %1 (income → budget → spending &amp; savings)</source>
             <translation>Flux d'argent — %1 (revenus → budget → dépenses et épargne)</translation>
+        </message>
+        <message>
+            <source>Where the income of the month goes. Income that you did not spend goes to Savings. Spending above the income comes in as Overspend.</source>
+            <translation>Où vont les revenus du mois. Ce que vous n'avez pas dépensé part en Épargne. Les dépenses au-delà des revenus entrent en Dépassement.</translation>
+        </message>
+        <message>
+            <source>Savings = income − expenses of the month.</source>
+            <translation>Épargne = revenus − dépenses du mois.</translation>
         </message>
         <message>
             <source>Monthly budget</source>
@@ -1623,12 +1794,76 @@
             <translation>Revenus</translation>
         </message>
         <message>
+            <source>What this account holds today.</source>
+            <translation>Ce que contient ce compte aujourd'hui.</translation>
+        </message>
+        <message>
+            <source>the last balance read at the bank, plus the operations after it. With none: the balance before the first operation, plus every operation.</source>
+            <translation>le dernier solde lu à la banque, plus les opérations qui le suivent. Sans aucun : le solde avant la première opération, plus toutes les opérations.</translation>
+        </message>
+        <message>
+            <source>What is left of the income of the month after the expenses. Below 0, you spent more than you received.</source>
+            <translation>Ce qu'il reste des revenus du mois après les dépenses. En dessous de 0, vous avez dépensé plus que vous n'avez reçu.</translation>
+        </message>
+        <message>
+            <source>income − expenses of the month.</source>
+            <translation>revenus − dépenses du mois.</translation>
+        </message>
+        <message>
+            <source>The money that came into the accounts of your net worth during the month. A refund counts as income.</source>
+            <translation>L'argent entré sur les comptes de votre patrimoine pendant le mois. Un remboursement compte comme un revenu.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits, without the internal transfers.</source>
+            <translation>la somme des crédits, sans les virements internes.</translation>
+        </message>
+        <message>
             <source>Expenses</source>
             <translation>Dépenses</translation>
         </message>
         <message>
+            <source>The money that went out of the accounts of your net worth during the month.</source>
+            <translation>L'argent sorti des comptes de votre patrimoine pendant le mois.</translation>
+        </message>
+        <message>
+            <source>the sum of the debits, without the internal transfers.</source>
+            <translation>la somme des débits, sans les virements internes.</translation>
+        </message>
+        <message>
+            <source>The money that moved between this account and your other accounts this month. It is neither income nor spending.</source>
+            <translation>L'argent passé entre ce compte et vos autres comptes ce mois-ci. Ce n'est ni un revenu ni une dépense.</translation>
+        </message>
+        <message>
+            <source>transfers received − transfers sent in the month.</source>
+            <translation>virements reçus − virements envoyés dans le mois.</translation>
+        </message>
+        <message>
+            <source>Your usual spending in a month, with the ups and downs smoothed. For the current month it is too low until the month ends.</source>
+            <translation>Votre dépense habituelle sur un mois, en lissant les hauts et les bas. Pour le mois en cours, elle est trop basse tant que le mois n'est pas fini.</translation>
+        </message>
+        <message>
+            <source>the average of the expenses of this month and of the two months before it.</source>
+            <translation>la moyenne des dépenses de ce mois et des deux mois précédents.</translation>
+        </message>
+        <message>
+            <source>The part of the income of the month that you did not spend.</source>
+            <translation>La part des revenus du mois que vous n'avez pas dépensée.</translation>
+        </message>
+        <message>
+            <source>(income − expenses) ÷ income of the month.</source>
+            <translation>(revenus − dépenses) ÷ revenus du mois.</translation>
+        </message>
+        <message>
             <source>3-month avg</source>
             <translation>Moy. 3 mois</translation>
+        </message>
+        <message>
+            <source>Where the money of the month went.</source>
+            <translation>Où est parti l'argent du mois.</translation>
+        </message>
+        <message>
+            <source>share = spending of the category ÷ all the spending of the month.</source>
+            <translation>part = dépenses de la catégorie ÷ toutes les dépenses du mois.</translation>
         </message>
         <message>
             <source>Biggest expenses — %1</source>
@@ -1651,10 +1886,6 @@
             <translation>Chaque case comparée à la moyenne sur 12 mois de sa catégorie : rouge au-dessus, bleu en dessous.</translation>
         </message>
         <message>
-            <source>Income and expenses per month (€)</source>
-            <translation>Revenus et dépenses par mois (€)</translation>
-        </message>
-        <message>
             <source>Internal transfers excluded</source>
             <translation>Virements internes exclus</translation>
         </message>
@@ -1665,10 +1896,6 @@
         <message>
             <source>Savings rate</source>
             <translation>Taux d&apos;épargne</translation>
-        </message>
-        <message>
-            <source>See the transactions</source>
-            <translation>Voir les opérations</translation>
         </message>
         <message>
             <source>Spending by category — %1</source>
@@ -1687,8 +1914,60 @@
             <translation>+ Compte courant</translation>
         </message>
         <message>
-            <source>Categories</source>
-            <translation>Catégories</translation>
+            <source>Account not found</source>
+            <translation>Compte introuvable</translation>
+        </message>
+        <message>
+            <source>Import a statement</source>
+            <translation>Importer un relevé</translation>
+        </message>
+        <message>
+            <source>not in your net worth</source>
+            <translation>hors de votre patrimoine</translation>
+        </message>
+        <message>
+            <source>No operation in your accounts yet.</source>
+            <translation>Aucune opération dans vos comptes pour l'instant.</translation>
+        </message>
+        <message>
+            <source>Account balance</source>
+            <translation>Solde du compte</translation>
+        </message>
+        <message>
+            <source>today</source>
+            <translation>aujourd'hui</translation>
+        </message>
+        <message>
+            <source>Internal transfers</source>
+            <translation>Virements internes</translation>
+        </message>
+        <message>
+            <source>received − sent, %1</source>
+            <translation>reçus − envoyés, %1</translation>
+        </message>
+        <message>
+            <source>Current accounts</source>
+            <translation>Comptes courants</translation>
+        </message>
+        <message>
+            <source>Account</source>
+            <translation>Compte</translation>
+        </message>
+        <message>
+            <source>Income, %1</source>
+            <translation>Revenus, %1</translation>
+        </message>
+        <message>
+            <source>Expenses, %1</source>
+            <translation>Dépenses, %1</translation>
+        </message>
+        <message>
+            <source>Balance today</source>
+            <translation>Solde actuel</translation>
+        </message>
+        <message>
+            <source>Income and expenses per month (%1)</source>
+            <translation>Revenus et dépenses par mois (%1)</translation>
         </message>
     </context>
     <context>
@@ -2258,6 +2537,18 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
         <message>
             <source>There is no operation to import.</source>
             <translation>Il n'y a aucune opération à importer.</translation>
+        </message>
+        <message>
+            <source>The amount of the operation is 0.</source>
+            <translation>Le montant de l'opération est 0.</translation>
+        </message>
+        <message>
+            <source>An investment account has no transactions.</source>
+            <translation>Un compte d'investissement n'a pas d'opérations.</translation>
+        </message>
+        <message>
+            <source>Could not save the valuation.</source>
+            <translation>Impossible d'enregistrer la valorisation.</translation>
         </message>
     </context>
     <context>
@@ -3598,6 +3889,13 @@ Les données d'avant l'import sont dans :
         </message>
     </context>
     <context>
+        <name>InfoTip</name>
+        <message>
+            <source>Calculation: %1</source>
+            <translation>Calcul : %1</translation>
+        </message>
+    </context>
+    <context>
         <name>InternalTransfersPage</name>
         <message>
             <source>Internal Transfers</source>
@@ -3707,12 +4005,36 @@ Les données d'avant l'import sont dans :
             <translation>Part</translation>
         </message>
         <message>
+            <source>The weight of the line in the total.</source>
+            <translation>Le poids de la ligne dans le total.</translation>
+        </message>
+        <message>
+            <source>value of the line ÷ value of all the lines.</source>
+            <translation>valeur de la ligne ÷ valeur de toutes les lignes.</translation>
+        </message>
+        <message>
             <source>Cost</source>
             <translation>Coût</translation>
         </message>
         <message>
+            <source>What the units that you still hold cost you, with the buying fees.</source>
+            <translation>Ce que vous ont coûté les parts que vous détenez encore, frais d'achat compris.</translation>
+        </message>
+        <message>
+            <source>units held × average cost of a unit.</source>
+            <translation>parts détenues × prix de revient moyen d'une part.</translation>
+        </message>
+        <message>
             <source>Unrealized</source>
             <translation>Latente</translation>
+        </message>
+        <message>
+            <source>What you would gain or lose if you sold the line at the last known price.</source>
+            <translation>Ce que vous gagneriez ou perdriez en vendant la ligne au dernier prix connu.</translation>
+        </message>
+        <message>
+            <source>value − cost. In %: gain ÷ cost.</source>
+            <translation>valeur − coût. En % : gain ÷ coût.</translation>
         </message>
         <message>
             <source>%</source>
@@ -3742,12 +4064,28 @@ Les données d'avant l'import sont dans :
             <translation>%1 actif(s)</translation>
         </message>
         <message>
+            <source>What the assets of these filters are worth today.</source>
+            <translation>Ce que valent aujourd'hui les actifs de ces filtres.</translation>
+        </message>
+        <message>
+            <source>units held × last known price, for each asset.</source>
+            <translation>parts détenues × dernier prix connu, pour chaque actif.</translation>
+        </message>
+        <message>
             <source>Invested</source>
             <translation>Investi</translation>
         </message>
         <message>
             <source>buys and fees, minus sells</source>
             <translation>achats et frais, moins les ventes</translation>
+        </message>
+        <message>
+            <source>The money that you put in and did not take back.</source>
+            <translation>L'argent que vous avez mis et pas encore repris.</translation>
+        </message>
+        <message>
+            <source>buys with their fees − what the sells gave after their fees.</source>
+            <translation>achats avec leurs frais − ce que les ventes ont rapporté après leurs frais.</translation>
         </message>
         <message>
             <source>Gain / Loss</source>
@@ -3758,12 +4096,28 @@ Les données d'avant l'import sont dans :
             <translation>%1 de l'argent investi</translation>
         </message>
         <message>
+            <source>What you gained or lost since the first buy, with the units already sold.</source>
+            <translation>Ce que vous avez gagné ou perdu depuis le premier achat, parts déjà vendues comprises.</translation>
+        </message>
+        <message>
+            <source>current value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.</source>
+            <translation>valeur actuelle − argent investi. En % : gain ÷ argent investi ; pas de % quand les ventes ont rendu plus que le coût des achats.</translation>
+        </message>
+        <message>
             <source>Gain over the period</source>
             <translation>Gain sur la période</translation>
         </message>
         <message>
             <source>new money in the period: %1</source>
             <translation>argent nouveau sur la période : %1</translation>
+        </message>
+        <message>
+            <source>What the assets gained or lost during the period, without the money that you added.</source>
+            <translation>Ce que les actifs ont gagné ou perdu pendant la période, sans l'argent que vous avez ajouté.</translation>
+        </message>
+        <message>
+            <source>change of the value over the period − new money of the period.</source>
+            <translation>variation de la valeur sur la période − argent ajouté pendant la période.</translation>
         </message>
         <message>
             <source>%1 line(s)</source>
@@ -3774,12 +4128,28 @@ Les données d'avant l'import sont dans :
             <translation>Plus grosse ligne</translation>
         </message>
         <message>
+            <source>The weight of your biggest line. A high share means that you depend a lot on it.</source>
+            <translation>Le poids de votre plus grosse ligne. Une part élevée veut dire que vous en dépendez beaucoup.</translation>
+        </message>
+        <message>
+            <source>value of the line ÷ value of all the lines.</source>
+            <translation>valeur de la ligne ÷ valeur de toutes les lignes.</translation>
+        </message>
+        <message>
             <source>Unrealized Gain</source>
             <translation>Plus-value latente</translation>
         </message>
         <message>
             <source>%1 on the units held</source>
             <translation>%1 sur les parts détenues</translation>
+        </message>
+        <message>
+            <source>What you would gain or lose if you sold the units held at the last known price, before fees and taxes.</source>
+            <translation>Ce que vous gagneriez ou perdriez en vendant les parts détenues au dernier prix connu, avant frais et impôts.</translation>
+        </message>
+        <message>
+            <source>value − cost of the units held, with the buying fees. In %: gain ÷ this cost.</source>
+            <translation>valeur − prix de revient des parts détenues, frais d'achat compris. En % : gain ÷ ce prix de revient.</translation>
         </message>
         <message>
             <source>Period performance</source>
@@ -3790,6 +4160,14 @@ Les données d'avant l'import sont dans :
             <translation>%1 gagnés, sans l'argent nouveau</translation>
         </message>
         <message>
+            <source>How your investments did over the period, whatever the money that you added or took out.</source>
+            <translation>Comment vos investissements se sont comportés sur la période, quel que soit l'argent ajouté ou retiré.</translation>
+        </message>
+        <message>
+            <source>the performances of the months, chained one after the other.</source>
+            <translation>les performances des mois, enchaînées les unes après les autres.</translation>
+        </message>
+        <message>
             <source>Average month</source>
             <translation>Mois moyen</translation>
         </message>
@@ -3798,12 +4176,237 @@ Les données d'avant l'import sont dans :
             <translation>%1 mois sur %2 en gain</translation>
         </message>
         <message>
+            <source>The performance of a usual month of the period.</source>
+            <translation>La performance d'un mois habituel de la période.</translation>
+        </message>
+        <message>
+            <source>sum of the performances of the months ÷ number of months with money invested.</source>
+            <translation>somme des performances des mois ÷ nombre de mois avec de l'argent investi.</translation>
+        </message>
+        <message>
             <source>Best month</source>
             <translation>Meilleur mois</translation>
         </message>
         <message>
+            <source>The month of the period with the best performance.</source>
+            <translation>Le mois de la période avec la meilleure performance.</translation>
+        </message>
+        <message>
+            <source>gain of the month ÷ (value at its start + new money of the month, when it is above 0).</source>
+            <translation>gain du mois ÷ (valeur au début du mois + argent ajouté dans le mois, s'il est positif).</translation>
+        </message>
+        <message>
             <source>Worst month</source>
             <translation>Pire mois</translation>
+        </message>
+        <message>
+            <source>The month of the period with the lowest performance.</source>
+            <translation>Le mois de la période avec la performance la plus basse.</translation>
+        </message>
+        <message>
+            <source>Average a month</source>
+            <translation>Moyenne par mois</translation>
+        </message>
+        <message numerus="yes">
+            <source>over %n month(s) since the first buy</source>
+            <translation>
+                <numerusform>sur %n mois depuis le premier achat</numerusform>
+                <numerusform>sur %n mois depuis le premier achat</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>What you invest in an average month, months with no buy included.</source>
+            <translation>Ce que vous investissez en moyenne chaque mois, y compris les mois sans achat.</translation>
+        </message>
+        <message>
+            <source>buys with their fees ÷ months since the first buy of the period. The sells do not count.</source>
+            <translation>achats frais compris ÷ mois depuis le premier achat de la période. Les ventes ne comptent pas.</translation>
+        </message>
+        <message>
+            <source>Buys</source>
+            <translation>Achats</translation>
+        </message>
+        <message>
+            <source>%1 in all, with the fees</source>
+            <translation>%1 en tout, frais compris</translation>
+        </message>
+        <message>
+            <source>How many times you bought during the period.</source>
+            <translation>Le nombre de fois où vous avez acheté sur la période.</translation>
+        </message>
+        <message>
+            <source>each buy of the History tab counts for one, also on the same day.</source>
+            <translation>chaque achat de l'onglet Historique compte pour un, même le même jour.</translation>
+        </message>
+        <message>
+            <source>Typical buy</source>
+            <translation>Achat typique</translation>
+        </message>
+        <message>
+            <source>half of the buys are below</source>
+            <translation>la moitié des achats sont en dessous</translation>
+        </message>
+        <message>
+            <source>The size of your usual buy. One very large buy does not change it, unlike an average.</source>
+            <translation>La taille de votre achat habituel. Un très gros achat ne la change pas, contrairement à une moyenne.</translation>
+        </message>
+        <message>
+            <source>the buys are put in order of size, and the one in the middle is taken (median).</source>
+            <translation>les achats sont rangés par taille, et on prend celui du milieu (médiane).</translation>
+        </message>
+        <message>
+            <source>Largest buy</source>
+            <translation>Plus gros achat</translation>
+        </message>
+        <message>
+            <source>The most money that you put in one buy during the period, and its date.</source>
+            <translation>La plus grosse somme mise dans un seul achat sur la période, et sa date.</translation>
+        </message>
+        <message>
+            <source>units × unit price + fees.</source>
+            <translation>parts × prix unitaire + frais.</translation>
+        </message>
+        <message>
+            <source>Too early to say</source>
+            <translation>Trop tôt pour le dire</translation>
+        </message>
+        <message>
+            <source>A few large buys</source>
+            <translation>Quelques gros achats</translation>
+        </message>
+        <message>
+            <source>Mixed sizes</source>
+            <translation>Tailles variées</translation>
+        </message>
+        <message>
+            <source>Many small buys</source>
+            <translation>Beaucoup de petits achats</translation>
+        </message>
+        <message>
+            <source>Steady</source>
+            <translation>Régulier</translation>
+        </message>
+        <message>
+            <source>Irregular</source>
+            <translation>Irrégulier</translation>
+        </message>
+        <message>
+            <source>Occasional</source>
+            <translation>Occasionnel</translation>
+        </message>
+        <message>
+            <source>You keep</source>
+            <translation>Vous conservez</translation>
+        </message>
+        <message>
+            <source>You move your money</source>
+            <translation>Vous déplacez l'argent</translation>
+        </message>
+        <message>
+            <source>You take out a small part</source>
+            <translation>Vous retirez une petite part</translation>
+        </message>
+        <message>
+            <source>You take out a large part</source>
+            <translation>Vous retirez une grosse part</translation>
+        </message>
+        <message>
+            <source>Concentrated</source>
+            <translation>Concentré</translation>
+        </message>
+        <message>
+            <source>Balanced</source>
+            <translation>Équilibré</translation>
+        </message>
+        <message>
+            <source>Spread out</source>
+            <translation>Réparti</translation>
+        </message>
+        <message>
+            <source>your %1 largest buys are %2 of the money</source>
+            <translation>vos %1 plus gros achats font %2 de l'argent</translation>
+        </message>
+        <message>
+            <source>from %1 buys in the period</source>
+            <translation>à partir de %1 achats sur la période</translation>
+        </message>
+        <message>
+            <source>a buy in %1 of %2 months, longest pause: %3 month(s)</source>
+            <translation>un achat dans %1 mois sur %2, plus longue pause : %3 mois</translation>
+        </message>
+        <message>
+            <source>from %1 months after the first buy</source>
+            <translation>à partir de %1 mois après le premier achat</translation>
+        </message>
+        <message>
+            <source>no sell in the period</source>
+            <translation>aucune vente sur la période</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n sell(s): %1 invested again out of %2</source>
+            <translation>
+                <numerusform>%n vente : %1 réinvestis sur %2</numerusform>
+                <numerusform>%n ventes : %1 réinvestis sur %2</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n sell(s): %1 taken out, %2 of the money of the buys</source>
+            <translation>
+                <numerusform>%n vente : %1 retirés, soit %2 de l'argent des achats</numerusform>
+                <numerusform>%n ventes : %1 retirés, soit %2 de l'argent des achats</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Size of the buys</source>
+            <translation>Taille des achats</translation>
+        </message>
+        <message>
+            <source>Whether your money went in with a few large buys or many small ones.</source>
+            <translation>Dit si votre argent est entré par quelques gros achats ou par beaucoup de petits.</translation>
+        </message>
+        <message>
+            <source>3 largest buys ÷ all the buys. From 50 %: a few large buys. Up to 25 %: many small buys.</source>
+            <translation>3 plus gros achats ÷ tous les achats. À partir de 50 % : quelques gros achats. Jusqu'à 25 % : beaucoup de petits achats.</translation>
+        </message>
+        <message>
+            <source>Rhythm</source>
+            <translation>Rythme</translation>
+        </message>
+        <message>
+            <source>Whether you buy nearly every month or from time to time.</source>
+            <translation>Dit si vous achetez presque chaque mois ou de temps en temps.</translation>
+        </message>
+        <message>
+            <source>months with a buy ÷ months since the first buy of the period. From 75 %: steady. Below 40 %: occasional.</source>
+            <translation>mois avec un achat ÷ mois depuis le premier achat de la période. À partir de 75 % : régulier. Sous 40 % : occasionnel.</translation>
+        </message>
+        <message>
+            <source>Sells</source>
+            <translation>Ventes</translation>
+        </message>
+        <message>
+            <source>What becomes of the money of your sells: invested again in another line, for example to secure a gain, or taken out.</source>
+            <translation>Ce que devient l'argent de vos ventes : réinvesti dans une autre ligne, par exemple pour sécuriser un gain, ou retiré.</translation>
+        </message>
+        <message>
+            <source>a buy in the %1 days after a sell uses its money. From 50 % of the sells invested again: you move your money. Else, the money taken out ÷ the money of the buys: a large part from 25 %.</source>
+            <translation>un achat dans les %1 jours après une vente utilise son argent. À partir de 50 % des ventes réinvestis : vous déplacez l'argent. Sinon, argent retiré ÷ argent des achats : une grosse part à partir de 25 %.</translation>
+        </message>
+        <message>
+            <source>Spread of the lines</source>
+            <translation>Répartition des lignes</translation>
+        </message>
+        <message>
+            <source>%1 is %2 of the value today</source>
+            <translation>%1 fait %2 de la valeur actuelle</translation>
+        </message>
+        <message>
+            <source>How much you depend on one line. An ETF counts as one line, even when it holds many companies.</source>
+            <translation>À quel point vous dépendez d'une seule ligne. Un ETF compte pour une ligne, même s'il contient beaucoup d'entreprises.</translation>
+        </message>
+        <message>
+            <source>value of the largest line ÷ value of all the lines. From 40 %: concentrated. Up to 20 %: spread out.</source>
+            <translation>valeur de la plus grosse ligne ÷ valeur de toutes les lignes. À partir de 40 % : concentré. Jusqu'à 20 % : réparti.</translation>
         </message>
     </context>
     <context>
@@ -3852,8 +4455,16 @@ Les données d'avant l'import sont dans :
             <translation>Aucun actif pour ces filtres. Ajoutez les actifs du compte sur la page Investissements.</translation>
         </message>
         <message>
-            <source>Monthly performance %</source>
-            <translation>Performance mensuelle %</translation>
+            <source>Cumulative performance, month by month (%)</source>
+            <translation>Performance cumulée, mois par mois (%)</translation>
+        </message>
+        <message>
+            <source>How your investments did month after month, without the new money. The last bar ends at the performance of the period.</source>
+            <translation>Le parcours de vos investissements mois après mois, sans l'argent nouveau. La dernière barre arrive à la performance de la période.</translation>
+        </message>
+        <message>
+            <source>each bar starts at the level of the month before and applies the performance of the month: green up, red down.</source>
+            <translation>chaque barre part du niveau du mois précédent et applique la performance du mois : verte si le mois monte, rouge s'il baisse.</translation>
         </message>
         <message>
             <source>Performance</source>
@@ -3876,12 +4487,36 @@ Les données d'avant l'import sont dans :
             <translation>Argent nouveau</translation>
         </message>
         <message>
+            <source>The money that you added during the month. Below 0: money that you took out.</source>
+            <translation>L'argent que vous avez ajouté pendant le mois. En dessous de 0 : l'argent que vous avez retiré.</translation>
+        </message>
+        <message>
+            <source>buys with their fees − sells after their fees.</source>
+            <translation>achats avec leurs frais − ventes après leurs frais.</translation>
+        </message>
+        <message>
             <source>End value</source>
             <translation>Valeur à la fin</translation>
         </message>
         <message>
             <source>Gain / Loss</source>
             <translation>Gain / Perte</translation>
+        </message>
+        <message>
+            <source>What the assets gained or lost during the month.</source>
+            <translation>Ce que les actifs ont gagné ou perdu pendant le mois.</translation>
+        </message>
+        <message>
+            <source>end value − start value − new money.</source>
+            <translation>valeur de fin − valeur de début − argent ajouté.</translation>
+        </message>
+        <message>
+            <source>The gain of the month against the money at work.</source>
+            <translation>Le gain du mois par rapport à l'argent placé.</translation>
+        </message>
+        <message>
+            <source>gain ÷ (start value + new money, when it is above 0).</source>
+            <translation>gain ÷ (valeur de début + argent ajouté, s'il est positif).</translation>
         </message>
     </context>
     <context>
@@ -3901,6 +4536,18 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Money invested</source>
             <translation>Argent investi</translation>
+        </message>
+        <message>
+            <source>portfolio value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.</source>
+            <translation>valeur du portefeuille − argent investi. En % : gain ÷ argent investi ; pas de % quand les ventes ont rendu plus que le coût des achats.</translation>
+        </message>
+        <message>
+            <source>The rate of a savings account that would have given the same result, with the same payments on the same dates. It lets you compare with a savings account.</source>
+            <translation>Le taux d'un livret qui aurait donné le même résultat, avec les mêmes versements aux mêmes dates. Il permet de comparer avec un livret.</translation>
+        </message>
+        <message>
+            <source>the yearly rate that takes each buy and each sell, from its date, to the value of today. It needs 90 days of history.</source>
+            <translation>le taux annuel qui mène chaque achat et chaque vente, depuis sa date, à la valeur d'aujourd'hui. Il faut 90 jours d'historique.</translation>
         </message>
         <message>
             <source>No category</source>
@@ -3935,8 +4582,36 @@ Les données d'avant l'import sont dans :
             <translation>comptes : %1 · lignes détenues : %2</translation>
         </message>
         <message>
+            <source>What the lines of the accounts shown are worth today.</source>
+            <translation>Ce que valent aujourd'hui les lignes des comptes affichés.</translation>
+        </message>
+        <message>
+            <source>units held × last known price, for each line.</source>
+            <translation>parts détenues × dernier prix connu, pour chaque ligne.</translation>
+        </message>
+        <message>
             <source>buys and fees, minus sells</source>
             <translation>achats et frais, moins les ventes</translation>
+        </message>
+        <message>
+            <source>The money that you put in and did not take back.</source>
+            <translation>L'argent que vous avez mis et pas encore repris.</translation>
+        </message>
+        <message>
+            <source>buys with their fees − what the sells gave after their fees.</source>
+            <translation>achats avec leurs frais − ce que les ventes ont rapporté après leurs frais.</translation>
+        </message>
+        <message>
+            <source>What you gained or lost since the first buy, with the units already sold. "Realized" is the part made by selling.</source>
+            <translation>Ce que vous avez gagné ou perdu depuis le premier achat, parts déjà vendues comprises. « Réalisés » est la part obtenue en vendant.</translation>
+        </message>
+        <message>
+            <source>How your investments did over the chosen period, whatever the money that you added or took out.</source>
+            <translation>Comment vos investissements se sont comportés sur la période choisie, quel que soit l'argent ajouté ou retiré.</translation>
+        </message>
+        <message>
+            <source>the performances of the months, chained one after the other. Up to 3 months: gain ÷ (value at the start + new money, when it is above 0).</source>
+            <translation>les performances des mois, enchaînées les unes après les autres. Jusqu'à 3 mois : gain ÷ (valeur au début + argent ajouté, s'il est positif).</translation>
         </message>
         <message>
             <source>from the dates of your buys and sells</source>
@@ -3982,8 +4657,36 @@ Les données d'avant l'import sont dans :
             <translation>Tout</translation>
         </message>
         <message>
+            <source>What each line held adds to your gain, or takes from it, if you sold it at the last known price.</source>
+            <translation>Ce que chaque ligne détenue ajoute à votre gain, ou lui retire, si vous la vendiez au dernier prix connu.</translation>
+        </message>
+        <message>
+            <source>value of the line − cost of the units held, with the buying fees.</source>
+            <translation>valeur de la ligne − coût des parts détenues, frais d'achat compris.</translation>
+        </message>
+        <message>
+            <source>How each month went, whatever the money that you added or took out. "12 M" chains the 12 months.</source>
+            <translation>Comment s'est passé chaque mois, quel que soit l'argent ajouté ou retiré. « 12 M » enchaîne les 12 mois.</translation>
+        </message>
+        <message>
+            <source>gain of the month ÷ (value at its start + new money of the month, when it is above 0).</source>
+            <translation>gain du mois ÷ (valeur au début du mois + argent ajouté dans le mois, s'il est positif).</translation>
+        </message>
+        <message>
             <source>By account</source>
             <translation>Par compte</translation>
+        </message>
+        <message>
+            <source>value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.</source>
+            <translation>valeur − argent investi. En % : gain ÷ argent investi ; pas de % quand les ventes ont rendu plus que le coût des achats.</translation>
+        </message>
+        <message>
+            <source>The weight of the account in the portfolio.</source>
+            <translation>Le poids du compte dans le portefeuille.</translation>
+        </message>
+        <message>
+            <source>value of the account ÷ value of the accounts shown.</source>
+            <translation>valeur du compte ÷ valeur des comptes affichés.</translation>
         </message>
         <message>
             <source>Category › line</source>
@@ -4010,10 +4713,6 @@ Les données d'avant l'import sont dans :
             <translation>Argent investi</translation>
         </message>
         <message>
-            <source>No asset held. Add the assets of the account on the Portfolio tab.</source>
-            <translation>Aucun actif détenu. Ajoutez les actifs du compte dans l&apos;onglet Portefeuille.</translation>
-        </message>
-        <message>
             <source>No investment account yet. Give an account the kind &quot;Investment&quot; in Accounts → Manage Accounts.</source>
             <translation>Aucun compte d&apos;investissement. Donnez à un compte la nature « Investissement » dans Comptes → Gérer les comptes.</translation>
         </message>
@@ -4032,6 +4731,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Prices of %1 · older than a week: %2</source>
             <translation>Cours du %1 · plus vieux qu&apos;une semaine : %2</translation>
+        </message>
+        <message>
+            <source>What the account gained or lost since the first buy, with the units already sold.</source>
+            <translation>Ce que le compte a gagné ou perdu depuis le premier achat, parts déjà vendues comprises.</translation>
         </message>
         <message>
             <source>Share</source>
@@ -4074,40 +4777,12 @@ Les données d'avant l'import sont dans :
             <translation>+ Compte d&apos;investissement</translation>
         </message>
         <message>
-            <source>%1 on %2</source>
-            <translation>%1 le %2</translation>
-        </message>
-        <message>
-            <source>1 EUR</source>
-            <translation>1 EUR</translation>
-        </message>
-        <message>
-            <source>1 month</source>
-            <translation>1 mois</translation>
-        </message>
-        <message>
-            <source>1 week</source>
-            <translation>1 semaine</translation>
-        </message>
-        <message>
-            <source>3 months</source>
-            <translation>3 mois</translation>
-        </message>
-        <message>
-            <source>Euro in dollars</source>
-            <translation>L&apos;euro en dollars</translation>
-        </message>
-        <message>
             <source>Euro rate: not available</source>
             <translation>Cours de l&apos;euro : indisponible</translation>
         </message>
         <message>
             <source>Euro rate: reading…</source>
             <translation>Cours de l&apos;euro : lecture…</translation>
-        </message>
-        <message>
-            <source>Period of the page</source>
-            <translation>Période de la page</translation>
         </message>
         <message>
             <source>low – high: %1</source>
@@ -4124,6 +4799,26 @@ Les données d'avant l'import sont dans :
         <message>
             <source>3 M</source>
             <translation>3 mois</translation>
+        </message>
+        <message>
+            <source>1 m</source>
+            <translation>1 m</translation>
+        </message>
+        <message>
+            <source>3 m</source>
+            <translation>3 m</translation>
+        </message>
+        <message>
+            <source>7 d</source>
+            <translation>7 j</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;%1&lt;/b&gt; over %2 days</source>
+            <translation>&lt;b&gt;%1&lt;/b&gt; sur %2 jours</translation>
+        </message>
+        <message>
+            <source>No asset held. Add the lines of the account on the My positions tab.</source>
+            <translation>Aucune ligne détenue. Ajoutez les lignes du compte dans l&apos;onglet Mes positions.</translation>
         </message>
     </context>
     <context>
@@ -4177,8 +4872,60 @@ Les données d'avant l'import sont dans :
             <translation>Variation</translation>
         </message>
         <message>
+            <source>How much the value changed during the month, with the money that you added or took out.</source>
+            <translation>De combien la valeur a changé pendant le mois, argent ajouté ou retiré compris.</translation>
+        </message>
+        <message>
+            <source>value at the end of the month − value at the end of the month before.</source>
+            <translation>valeur à la fin du mois − valeur à la fin du mois précédent.</translation>
+        </message>
+        <message>
+            <source>The money that you put in since the first buy and did not take back.</source>
+            <translation>L'argent mis depuis le premier achat et pas encore repris.</translation>
+        </message>
+        <message>
+            <source>buys with their fees − sells after their fees.</source>
+            <translation>achats avec leurs frais − ventes après leurs frais.</translation>
+        </message>
+        <message>
+            <source>What you gained or lost since the first buy, not only during the month.</source>
+            <translation>Ce que vous avez gagné ou perdu depuis le premier achat, pas seulement pendant le mois.</translation>
+        </message>
+        <message>
+            <source>value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.</source>
+            <translation>valeur − argent investi. En % : gain ÷ argent investi ; pas de % quand les ventes ont rendu plus que le coût des achats.</translation>
+        </message>
+        <message>
             <source>Gain %</source>
             <translation>Gain %</translation>
+        </message>
+        <message>
+            <source>Money invested each month (%1)</source>
+            <translation>Argent investi par mois (%1)</translation>
+        </message>
+        <message>
+            <source>The money of your buys in each month, and of your sells when there are any.</source>
+            <translation>L'argent de vos achats de chaque mois, et celui de vos ventes s'il y en a.</translation>
+        </message>
+        <message>
+            <source>buys with their fees; sells after their fees. A price update is not money.</source>
+            <translation>achats frais compris ; ventes frais déduits. Une mise à jour de prix n'est pas de l'argent.</translation>
+        </message>
+        <message>
+            <source>Buys</source>
+            <translation>Achats</translation>
+        </message>
+        <message>
+            <source>Sells</source>
+            <translation>Ventes</translation>
+        </message>
+        <message>
+            <source>Your investor style</source>
+            <translation>Votre style d'investisseur</translation>
+        </message>
+        <message>
+            <source>Your habits over the period, from your buys and sells. They are neither good nor bad: an ETF counts as one line, even when it holds hundreds of companies.</source>
+            <translation>Vos habitudes sur la période, d'après vos achats et vos ventes. Elles ne sont ni bonnes ni mauvaises : un ETF compte pour une seule ligne, même s'il contient des centaines d'entreprises.</translation>
         </message>
     </context>
     <context>
@@ -4331,124 +5078,36 @@ Les données d'avant l'import sont dans :
     <context>
         <name>InvestmentsPage</name>
         <message>
-            <source>%1 linked asset(s) follow the prices of %2: they need no update.</source>
-            <translation>%1 actif(s) lié(s) suivent les prix de %2 : rien à mettre à jour pour eux.</translation>
-        </message>
-        <message>
-            <source>Investments</source>
-            <translation>Investissements</translation>
-        </message>
-        <message>
-            <source>Monthly performance %</source>
-            <translation>Performance mensuelle (%)</translation>
-        </message>
-        <message>
-            <source>＋ New asset</source>
-            <translation>＋ Nouvel actif</translation>
-        </message>
-        <message>
-            <source>Buy / Sell</source>
-            <translation>Achat / Vente</translation>
-        </message>
-        <message>
-            <source>Update the values</source>
-            <translation>Mettre à jour les valeurs</translation>
-        </message>
-        <message>
-            <source>No investment account yet. Give an account the category "Investments" (or a type such as PEA or CTO) in Account Management → Manage Accounts.</source>
-            <translation>Aucun compte d'investissement pour l'instant. Donnez à un compte la catégorie « Investissements » (ou un type comme PEA ou CTO) dans Gestion des comptes → Gérer les comptes.</translation>
-        </message>
-        <message>
-            <source>This account has no asset yet. Add the first one with "＋ New asset": its name, and the units that you bought.</source>
-            <translation>Ce compte n'a pas encore d'actif. Ajoutez le premier avec « ＋ Nouvel actif » : son nom, et les parts que vous avez achetées.</translation>
-        </message>
-        <message>
-            <source>The value of this account is the value of its assets: units held × latest price. Its valuations do not count any more.</source>
-            <translation>La valeur de ce compte est la valeur de ses actifs : parts détenues × dernier cours. Ses valorisations ne comptent plus.</translation>
-        </message>
-        <message>
-            <source>Assets</source>
-            <translation>Actifs</translation>
-        </message>
-        <message>
             <source>Asset</source>
             <translation>Actif</translation>
         </message>
         <message>
-            <source>Units</source>
-            <translation>Parts</translation>
-        </message>
-        <message>
-            <source>Avg. cost</source>
-            <translation>PRU</translation>
-        </message>
-        <message>
-            <source>Price</source>
-            <translation>Cours</translation>
-        </message>
-        <message>
-            <source>Value</source>
-            <translation>Valeur</translation>
-        </message>
-        <message>
-            <source>Unrealized</source>
-            <translation>Plus-value latente</translation>
-        </message>
-        <message>
-            <source>Hide</source>
-            <translation>Masquer</translation>
-        </message>
-        <message>
-            <source>Operations</source>
-            <translation>Opérations</translation>
-        </message>
-        <message>
-            <source>Remove</source>
-            <translation>Supprimer</translation>
-        </message>
-        <message>
-            <source>Euro rate: %1 (%2)</source>
-            <translation>Cours de l'euro : %1 (%2)</translation>
-        </message>
-        <message>
-            <source>Euro rate: not available</source>
-            <translation>Cours de l'euro : non disponible</translation>
-        </message>
-        <message>
-            <source>Euro rate: reading…</source>
-            <translation>Cours de l'euro : lecture…</translation>
-        </message>
-        <message>
-            <source>Link</source>
-            <translation>Lier</translation>
-        </message>
-        <message>
-            <source>%1 × %2</source>
-            <translation>%1 × %2</translation>
-        </message>
-        <message>
-            <source>fees %1</source>
-            <translation>frais %1</translation>
-        </message>
-        <message>
-            <source>Value vs money invested (%1) — the gap is the gain</source>
-            <translation>Valeur et argent investi (%1) — l'écart est le gain</translation>
-        </message>
-        <message>
-            <source>Money invested</source>
-            <translation>Argent investi</translation>
-        </message>
-        <message>
-            <source>Allocation by asset — click a slice</source>
-            <translation>Répartition par actif — cliquez sur une part</translation>
-        </message>
-        <message>
-            <source>New asset</source>
-            <translation>Nouvel actif</translation>
-        </message>
-        <message>
             <source>Add</source>
             <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>What a unit cost you on average. You gain when the price is above it.</source>
+            <translation>Ce que vous a coûté une part en moyenne. Vous êtes gagnant quand le prix est au-dessus.</translation>
+        </message>
+        <message>
+            <source>cost of the units held, with the buying fees ÷ units held. A sell does not change it.</source>
+            <translation>coût des parts détenues, frais d'achat compris ÷ parts détenues. Une vente ne le change pas.</translation>
+        </message>
+        <message>
+            <source>How much the line counts in the portfolio: your investment accounts in the same currency.</source>
+            <translation>Ce que pèse la ligne dans le portefeuille : vos comptes d'investissement dans la même devise.</translation>
+        </message>
+        <message>
+            <source>value of the line ÷ value of the portfolio.</source>
+            <translation>valeur de la ligne ÷ valeur du portefeuille.</translation>
+        </message>
+        <message>
+            <source>What you would gain or lose if you sold the line at the last known price, before fees and taxes.</source>
+            <translation>Ce que vous gagneriez ou perdriez en vendant la ligne au dernier prix connu, avant frais et impôts.</translation>
+        </message>
+        <message>
+            <source>value − cost of the units held, with the buying fees. In %: gain ÷ this cost.</source>
+            <translation>valeur − prix de revient des parts détenues, frais d'achat compris. En % : gain ÷ ce prix de revient.</translation>
         </message>
         <message>
             <source>A share, an ETF or a fund of this account, and the units that you bought. For an asset that you already have, enter the units held and their average cost.</source>
@@ -4461,34 +5120,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>e.g. ETF MSCI World</source>
             <translation>ex. ETF MSCI World</translation>
-        </message>
-        <message>
-            <source>Date</source>
-            <translation>Date</translation>
-        </message>
-        <message>
-            <source>e.g. 12.3456</source>
-            <translation>ex. 12,3456</translation>
-        </message>
-        <message>
-            <source>Unit price</source>
-            <translation>Prix unitaire</translation>
-        </message>
-        <message>
-            <source>e.g. 98.50</source>
-            <translation>ex. 98,50</translation>
-        </message>
-        <message>
-            <source>Fees</source>
-            <translation>Frais</translation>
-        </message>
-        <message>
-            <source>optional</source>
-            <translation>facultatif</translation>
-        </message>
-        <message>
-            <source>Buy or sell</source>
-            <translation>Acheter ou vendre</translation>
         </message>
         <message>
             <source>Save</source>
@@ -4511,46 +5142,6 @@ Les données d'avant l'import sont dans :
             <translation>Parts détenues aujourd'hui : %1</translation>
         </message>
         <message>
-            <source>%1 online price(s) filled in. Check them, then save.</source>
-            <translation>%1 prix en ligne rempli(s). Vérifiez-les, puis enregistrez.</translation>
-        </message>
-        <message>
-            <source>No price received for: %1.</source>
-            <translation>Aucun prix reçu pour : %1.</translation>
-        </message>
-        <message>
-            <source>Enter the price of one unit, or the value of the line: the other field follows. Leave a price empty to keep the asset out of this update.</source>
-            <translation>Saisissez le cours d'une part, ou la valeur de la ligne : l'autre champ suit. Laissez un cours vide pour garder l'actif hors de cette mise à jour.</translation>
-        </message>
-        <message>
-            <source>Reading %1…</source>
-            <translation>Lecture de %1…</translation>
-        </message>
-        <message>
-            <source>Fill in the online prices</source>
-            <translation>Remplir avec les prix en ligne</translation>
-        </message>
-        <message>
-            <source>Value of the line</source>
-            <translation>Valeur de la ligne</translation>
-        </message>
-        <message>
-            <source>%1 unit(s)</source>
-            <translation>%1 part(s)</translation>
-        </message>
-        <message>
-            <source>Remove the asset</source>
-            <translation>Supprimer l'actif</translation>
-        </message>
-        <message>
-            <source>Remove "%1" and all its operations? The value of the account changes.</source>
-            <translation>Supprimer « %1 » et toutes ses opérations ? La valeur du compte change.</translation>
-        </message>
-        <message>
-            <source>Edit</source>
-            <translation>Modifier</translation>
-        </message>
-        <message>
             <source>Category</source>
             <translation>Catégorie</translation>
         </message>
@@ -4571,16 +5162,128 @@ Les données d'avant l'import sont dans :
             <translation>ex. Obligations</translation>
         </message>
         <message>
-            <source>Edit the asset</source>
-            <translation>Modifier l'actif</translation>
+            <source>12 MONTHS</source>
+            <translation>12 MOIS</translation>
         </message>
         <message>
-            <source>Performance</source>
-            <translation>Performance</translation>
+            <source>&lt;b&gt;Last price&lt;/b&gt;:</source>
+            <translation>&lt;b&gt;Dernier prix&lt;/b&gt; :</translation>
         </message>
         <message>
-            <source>Details</source>
-            <translation>Détail</translation>
+            <source>&lt;b&gt;Line&lt;/b&gt;: a click opens its page. Under the cursor: Buy and Sell.</source>
+            <translation>&lt;b&gt;Ligne&lt;/b&gt; : un clic ouvre sa fiche. Au survol : Acheter et Vendre.</translation>
+        </message>
+        <message>
+            <source>&lt;b&gt;Weight&lt;/b&gt;: share of the portfolio (accounts in the same currency).</source>
+            <translation>&lt;b&gt;Poids&lt;/b&gt; : part de la ligne dans le portefeuille (comptes de la même devise).</translation>
+        </message>
+        <message>
+            <source>Account</source>
+            <translation>Compte</translation>
+        </message>
+        <message>
+            <source>Account: %1</source>
+            <translation>Compte : %1</translation>
+        </message>
+        <message>
+            <source>COST OF A UNIT</source>
+            <translation>PRU</translation>
+        </message>
+        <message>
+            <source>Category: %1</source>
+            <translation>Catégorie : %1</translation>
+        </message>
+        <message>
+            <source>Group by: %1</source>
+            <translation>Grouper par : %1</translation>
+        </message>
+        <message>
+            <source>Import a history</source>
+            <translation>Importer un historique</translation>
+        </message>
+        <message>
+            <source>LAST PRICE</source>
+            <translation>DERNIER PRIX</translation>
+        </message>
+        <message>
+            <source>LINE</source>
+            <translation>LIGNE</translation>
+        </message>
+        <message>
+            <source>My positions</source>
+            <translation>Mes positions</translation>
+        </message>
+        <message>
+            <source>Name, code…</source>
+            <translation>Nom, code…</translation>
+        </message>
+        <message>
+            <source>New line</source>
+            <translation>Nouvelle ligne</translation>
+        </message>
+        <message>
+            <source>No investment account yet. Give an account the kind &quot;Investment&quot; in Accounts → Manage Accounts.</source>
+            <translation>Aucun compte d&apos;investissement. Donnez la nature « Investissement » à un compte dans Comptes → Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>No line matches the filters.</source>
+            <translation>Aucune ligne ne correspond aux filtres.</translation>
+        </message>
+        <message>
+            <source>No line yet. Add the first one with &quot;＋ Line&quot;: its name, and the units that you bought. Or import the history of an account.</source>
+            <translation>Aucune ligne. Ajoutez la première avec « ＋ Ligne » : son nom et les parts achetées. Ou importez l&apos;historique d&apos;un compte.</translation>
+        </message>
+        <message>
+            <source>UNITS</source>
+            <translation>QUANTITÉ</translation>
+        </message>
+        <message>
+            <source>UNREALIZED GAIN</source>
+            <translation>PLUS-VALUE LATENTE</translation>
+        </message>
+        <message>
+            <source>VALUE</source>
+            <translation>VALEUR</translation>
+        </message>
+        <message>
+            <source>Value &lt;b&gt;%1&lt;/b&gt;</source>
+            <translation>Valeur &lt;b&gt;%1&lt;/b&gt;</translation>
+        </message>
+        <message>
+            <source>WEIGHT</source>
+            <translation>POIDS</translation>
+        </message>
+        <message>
+            <source>account</source>
+            <translation>compte</translation>
+        </message>
+        <message>
+            <source>category</source>
+            <translation>catégorie</translation>
+        </message>
+        <message>
+            <source>nothing</source>
+            <translation>rien</translation>
+        </message>
+        <message>
+            <source>online ·</source>
+            <translation>en ligne ·</translation>
+        </message>
+        <message>
+            <source>prices of %1</source>
+            <translation>cours du %1</translation>
+        </message>
+        <message>
+            <source>typed (in orange after 7 days)</source>
+            <translation>saisi à la main (en orange après 7 jours)</translation>
+        </message>
+        <message>
+            <source>＋ Line</source>
+            <translation>＋ Ligne</translation>
+        </message>
+        <message>
+            <source>Total: %1</source>
+            <translation>Total : %1</translation>
         </message>
     </context>
     <context>
@@ -4627,22 +5330,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Projects</source>
             <translation>Projets</translation>
-        </message>
-        <message>
-            <source>Transactions</source>
-            <translation>Opérations</translation>
-        </message>
-        <message>
-            <source>Import Transactions</source>
-            <translation>Importer des opérations</translation>
-        </message>
-        <message>
-            <source>Categories &amp; Subcategories</source>
-            <translation>Catégories</translation>
-        </message>
-        <message>
-            <source>View &amp; Edit Transactions</source>
-            <translation>Liste des opérations</translation>
         </message>
         <message>
             <source>Internal Transfers</source>
@@ -4709,10 +5396,6 @@ Les données d'avant l'import sont dans :
             <translation>Accueil</translation>
         </message>
         <message>
-            <source>Portfolio</source>
-            <translation>Portefeuille</translation>
-        </message>
-        <message>
             <source>Accounts</source>
             <translation>Comptes</translation>
         </message>
@@ -4723,6 +5406,30 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Line</source>
             <translation>Ligne</translation>
+        </message>
+        <message>
+            <source>All operations</source>
+            <translation>Toutes les opérations</translation>
+        </message>
+        <message>
+            <source>Categories</source>
+            <translation>Catégories</translation>
+        </message>
+        <message>
+            <source>Import a statement</source>
+            <translation>Importer un relevé</translation>
+        </message>
+        <message>
+            <source>My positions</source>
+            <translation>Mes positions</translation>
+        </message>
+        <message>
+            <source>Update</source>
+            <translation>Mettre à jour</translation>
+        </message>
+        <message>
+            <source>Look back</source>
+            <translation>Rétrospective</translation>
         </message>
     </context>
     <context>
@@ -4764,12 +5471,28 @@ Les données d'avant l'import sont dans :
             <translation>de %1 à %2</translation>
         </message>
         <message>
+            <source>How much the price changed between the start and the end of the range.</source>
+            <translation>De combien le prix a changé entre le début et la fin de la période.</translation>
+        </message>
+        <message>
+            <source>(last close − first close) ÷ first close.</source>
+            <translation>(dernière clôture − première clôture) ÷ première clôture.</translation>
+        </message>
+        <message>
             <source>Highest close</source>
             <translation>Plus haute clôture</translation>
         </message>
         <message>
+            <source>The highest closing price of the range, and its date.</source>
+            <translation>Le cours de clôture le plus haut de la période, et sa date.</translation>
+        </message>
+        <message>
             <source>Lowest close</source>
             <translation>Plus basse clôture</translation>
+        </message>
+        <message>
+            <source>The lowest closing price of the range, and its date.</source>
+            <translation>Le cours de clôture le plus bas de la période, et sa date.</translation>
         </message>
         <message>
             <source>Largest fall</source>
@@ -4780,6 +5503,14 @@ Les données d'avant l'import sont dans :
             <translation>d'un sommet à un creux plus tard</translation>
         </message>
         <message>
+            <source>The worst loss of the range: for someone who bought at a peak and sold at the lowest point after it.</source>
+            <translation>La pire perte de la période : celle de quelqu'un qui aurait acheté au plus haut et vendu au point le plus bas qui a suivi.</translation>
+        </message>
+        <message>
+            <source>(low − highest close before it) ÷ that highest close.</source>
+            <translation>(point bas − plus haute clôture avant lui) ÷ cette plus haute clôture.</translation>
+        </message>
+        <message>
             <source>Volatility</source>
             <translation>Volatilité</translation>
         </message>
@@ -4788,12 +5519,24 @@ Les données d'avant l'import sont dans :
             <translation>annuelle, depuis les points de la période</translation>
         </message>
         <message>
+            <source>How much the price moves up and down. The higher it is, the more the price can change in a short time.</source>
+            <translation>L'ampleur des variations du prix. Plus elle est élevée, plus le prix peut changer en peu de temps.</translation>
+        </message>
+        <message>
+            <source>the usual gap between the changes of the price and their average (standard deviation), scaled to one year.</source>
+            <translation>l'écart habituel entre les variations du prix et leur moyenne (écart type), ramené à un an.</translation>
+        </message>
+        <message>
             <source>52 weeks</source>
             <translation>52 semaines</translation>
         </message>
         <message>
             <source>lowest and highest price</source>
             <translation>prix le plus bas et le plus haut</translation>
+        </message>
+        <message>
+            <source>The lowest and the highest price of the last 52 weeks, whatever the range of the chart. Given by the source of the prices.</source>
+            <translation>Le prix le plus bas et le plus haut des 52 dernières semaines, quelle que soit la période du graphique. Donnés par la source des cours.</translation>
         </message>
     </context>
     <context>
@@ -5237,6 +5980,10 @@ Les données d'avant l'import sont dans :
             <translation>%1 compte(s)</translation>
         </message>
         <message>
+            <source>What the accounts of your net worth are worth today, all together.</source>
+            <translation>Ce que valent aujourd'hui tous les comptes de votre patrimoine réunis.</translation>
+        </message>
+        <message>
             <source>This Month</source>
             <translation>Ce mois-ci</translation>
         </message>
@@ -5249,12 +5996,40 @@ Les données d'avant l'import sont dans :
             <translation>Sur 12 mois</translation>
         </message>
         <message>
+            <source>the balances of the current and savings accounts, plus the value of the investments. An account in another currency is converted at the last known rate.</source>
+            <translation>les soldes des comptes courants et d'épargne, plus la valeur des investissements. Un compte dans une autre devise est converti au dernier taux connu.</translation>
+        </message>
+        <message>
+            <source>How much your net worth changed since the end of last month. The money already on an account when its data begins does not count as a gain.</source>
+            <translation>De combien votre patrimoine a changé depuis la fin du mois dernier. L'argent déjà présent sur un compte quand ses données commencent ne compte pas comme un gain.</translation>
+        </message>
+        <message>
+            <source>net worth today − net worth at the end of last month (or the first balance of an account that starts this month). In %: this change ÷ that start value.</source>
+            <translation>patrimoine aujourd'hui − patrimoine à la fin du mois dernier (ou premier solde d'un compte qui commence ce mois-ci). En % : cette variation ÷ cette valeur de départ.</translation>
+        </message>
+        <message>
+            <source>How much your net worth changed in one year. The money already on an account when its data begins does not count as a gain.</source>
+            <translation>De combien votre patrimoine a changé en un an. L'argent déjà présent sur un compte quand ses données commencent ne compte pas comme un gain.</translation>
+        </message>
+        <message>
+            <source>net worth today − net worth one year ago (or the first balance of an account that starts later). In %: this change ÷ that start value.</source>
+            <translation>patrimoine aujourd'hui − patrimoine il y a un an (ou premier solde d'un compte qui commence plus tard). En % : cette variation ÷ cette valeur de départ.</translation>
+        </message>
+        <message>
             <source>Savings Rate</source>
             <translation>Taux d'épargne</translation>
         </message>
         <message>
             <source>saved %1 this month</source>
             <translation>%1 épargnés ce mois-ci</translation>
+        </message>
+        <message>
+            <source>The part of the income of this month that you did not spend. It moves until the end of the month.</source>
+            <translation>La part des revenus de ce mois que vous n'avez pas dépensée. Elle bouge jusqu'à la fin du mois.</translation>
+        </message>
+        <message>
+            <source>(income − spending) ÷ income of the month, without the internal transfers.</source>
+            <translation>(revenus − dépenses) ÷ revenus du mois, sans les virements internes.</translation>
         </message>
         <message>
             <source>Day-to-day</source>
@@ -5297,12 +6072,27 @@ Les données d'avant l'import sont dans :
             <translation>Taux d'épargne</translation>
         </message>
         <message>
+            <source>%1, TO %2</source>
+            <translation>%1, AU %2</translation>
+        </message>
+        <message>
             <source>Uncategorized</source>
             <translation>Sans catégorie</translation>
         </message>
         <message>
             <source>%1 this month</source>
             <translation>%1 ce mois-ci</translation>
+        </message>
+    </context>
+    <context>
+        <name>NetWorthScope</name>
+        <message>
+            <source>Not counted in the totals: %1. The app has no exchange rate for this currency yet. Open the Investments page once to read it.</source>
+            <translation>Non compté dans les totaux : %1. L'application n'a pas encore de taux de change pour cette devise. Ouvrez une fois la page Investissements pour le lire.</translation>
+        </message>
+        <message>
+            <source>Converted in the totals: %1. Rate: %2, of %3.</source>
+            <translation>Converti dans les totaux : %1. Taux : %2, du %3.</translation>
         </message>
     </context>
     <context>
@@ -5398,40 +6188,60 @@ Les données d'avant l'import sont dans :
             <translation>Investissements</translation>
         </message>
         <message>
+            <source>How your net worth is shared today between the day-to-day, the savings and the investments.</source>
+            <translation>Comment votre patrimoine se répartit aujourd'hui entre le quotidien, l'épargne et les investissements.</translation>
+        </message>
+        <message>
+            <source>share = value of the group ÷ total of the groups. A group below 0 is left out.</source>
+            <translation>part = valeur du groupe ÷ total des groupes. Un groupe négatif n'est pas compté.</translation>
+        </message>
+        <message>
             <source>Change of the net worth each month (€)</source>
             <translation>Variation du patrimoine chaque mois (€)</translation>
+        </message>
+        <message>
+            <source>What each month added to your net worth, or took from it: savings, gains and losses together.</source>
+            <translation>Ce que chaque mois a ajouté à votre patrimoine, ou lui a retiré : épargne, gains et pertes confondus.</translation>
+        </message>
+        <message>
+            <source>net worth at the end of the month − net worth at the end of the month before. Each bar starts at the level of the month before: green up, red down.</source>
+            <translation>patrimoine à la fin du mois − patrimoine à la fin du mois précédent. Chaque barre part du niveau du mois précédent : verte si le mois monte, rouge s'il baisse.</translation>
+        </message>
+        <message>
+            <source>What you saved each year, and how your net worth changed. The note under the table explains the lines.</source>
+            <translation>Ce que vous avez épargné chaque année, et l'évolution de votre patrimoine. La note sous le tableau explique les lignes.</translation>
+        </message>
+        <message>
+            <source>savings rate = savings ÷ income of the year.</source>
+            <translation>taux d'épargne = épargne ÷ revenus de l'année.</translation>
         </message>
         <message>
             <source>Savings = income − spending of the accounts of your net worth, without the internal transfers. Savings + gains, losses and other changes = change of the net worth. The other changes are the valuations of the investments, interest that is not in a transaction, a corrected balance, and the opening balance of an account whose first statement is in the year.</source>
             <translation>Épargne = revenus − dépenses des comptes de votre patrimoine, hors virements internes. Épargne + plus et moins-values et autres variations = variation du patrimoine. Les autres variations sont les valorisations des investissements, les intérêts qui ne figurent dans aucune opération, un solde corrigé, et le solde d'ouverture d'un compte dont le premier relevé est dans l'année.</translation>
         </message>
         <message>
-            <source>Spending by category — this year (to date) against last year</source>
-            <translation>Dépenses par catégorie — cette année (à ce jour) par rapport à l'an dernier</translation>
+            <source>Spending by category — since 1 January, against the same period last year</source>
+            <translation>Dépenses par catégorie — depuis le 1er janvier, face à la même période de l'an dernier</translation>
         </message>
         <message>
-            <source>No spending this year or last year.</source>
-            <translation>Aucune dépense cette année ni l'an dernier.</translation>
+            <source>What you spent in each category since 1 January, against the same days of last year.</source>
+            <translation>Ce que vous avez dépensé dans chaque catégorie depuis le 1er janvier, face aux mêmes jours de l'an dernier.</translation>
+        </message>
+        <message>
+            <source>difference = spending from 1 January to today − spending from 1 January to the same date last year, without the internal transfers.</source>
+            <translation>écart = dépenses du 1er janvier à aujourd'hui − dépenses du 1er janvier à la même date l'an dernier, hors virements internes.</translation>
+        </message>
+        <message>
+            <source>No spending since 1 January, or in the same period last year.</source>
+            <translation>Aucune dépense depuis le 1er janvier, ni sur la même période l'an dernier.</translation>
         </message>
         <message>
             <source>CATEGORY</source>
             <translation>CATÉGORIE</translation>
         </message>
         <message>
-            <source>LAST YEAR</source>
-            <translation>L'AN DERNIER</translation>
-        </message>
-        <message>
-            <source>THIS YEAR</source>
-            <translation>CETTE ANNÉE</translation>
-        </message>
-        <message>
             <source>DIFFERENCE</source>
             <translation>ÉCART</translation>
-        </message>
-        <message>
-            <source>Change</source>
-            <translation>Variation</translation>
         </message>
         <message>
             <source>Allocation</source>
@@ -5444,6 +6254,14 @@ Les données d'avant l'import sont dans :
         <message>
             <source>No account is in your net worth yet. Add accounts in Accounts → Manage Accounts, and import their statements.</source>
             <translation>Aucun compte n&apos;est encore dans votre patrimoine. Ajoutez des comptes dans Comptes → Gérer les comptes, et importez leurs relevés.</translation>
+        </message>
+        <message>
+            <source>What your accounts are worth month after month, by group of accounts.</source>
+            <translation>Ce que valent vos comptes mois après mois, par groupe de comptes.</translation>
+        </message>
+        <message>
+            <source>the value at the end of each month, and the value of today for the current month.</source>
+            <translation>la valeur à la fin de chaque mois, et celle d'aujourd'hui pour le mois en cours.</translation>
         </message>
         <message>
             <source>Year by year</source>
@@ -5466,6 +6284,80 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Previous</source>
             <translation>Précédent</translation>
+        </message>
+    </context>
+    <context>
+        <name>PositionsController</name>
+        <message>
+            <source>%1 line(s)</source>
+            <translation>%1 ligne(s)</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Tous</translation>
+        </message>
+        <message>
+            <source>No category</source>
+            <translation>Sans catégorie</translation>
+        </message>
+    </context>
+    <context>
+        <name>PriceUpdateController</name>
+        <message>
+            <source>%1 days ago</source>
+            <translation>il y a %1 j</translation>
+        </message>
+        <message>
+            <source>%1 only</source>
+            <translation>%1 seul</translation>
+        </message>
+        <message>
+            <source>%1 prices</source>
+            <translation>%1 prix</translation>
+        </message>
+        <message>
+            <source>%1 unit(s) · %2</source>
+            <translation>%1 part(s) · %2</translation>
+        </message>
+        <message>
+            <source>%1 · %2 days ago</source>
+            <translation>%1 · il y a %2 jours</translation>
+        </message>
+        <message>
+            <source>Could not save the prices: %1</source>
+            <translation>Impossible d&apos;enregistrer les prix : %1</translation>
+        </message>
+        <message>
+            <source>Could not save the prices: enter at least one price.</source>
+            <translation>Impossible d&apos;enregistrer les prix : saisissez au moins un prix.</translation>
+        </message>
+        <message>
+            <source>Could not save the prices: the date is not valid.</source>
+            <translation>Impossible d&apos;enregistrer les prix : la date n&apos;est pas valide.</translation>
+        </message>
+        <message>
+            <source>Could not save the prices: the price of %1 is not a number.</source>
+            <translation>Impossible d&apos;enregistrer les prix : le prix de %1 n&apos;est pas un nombre.</translation>
+        </message>
+        <message>
+            <source>price of %1</source>
+            <translation>cours du %1</translation>
+        </message>
+        <message>
+            <source>today</source>
+            <translation>aujourd&apos;hui</translation>
+        </message>
+        <message>
+            <source>unchanged</source>
+            <translation>inchangé</translation>
+        </message>
+        <message>
+            <source>up to date</source>
+            <translation>à jour</translation>
+        </message>
+        <message>
+            <source>yesterday</source>
+            <translation>hier</translation>
         </message>
     </context>
     <context>
@@ -5499,6 +6391,14 @@ Les données d'avant l'import sont dans :
             <translation>sur %1</translation>
         </message>
         <message>
+            <source>What you still have to save to reach the target.</source>
+            <translation>Ce qu'il vous reste à épargner pour atteindre l'objectif.</translation>
+        </message>
+        <message>
+            <source>target − amount already saved, never below 0.</source>
+            <translation>objectif − montant déjà épargné, jamais en dessous de 0.</translation>
+        </message>
+        <message>
             <source>Projected Completion</source>
             <translation>Atteinte prévue</translation>
         </message>
@@ -5507,12 +6407,28 @@ Les données d'avant l'import sont dans :
             <translation>à %1 / mois</translation>
         </message>
         <message>
+            <source>The month when you reach the target if you keep the same monthly contribution.</source>
+            <translation>Le mois où vous atteignez l'objectif si vous gardez le même versement mensuel.</translation>
+        </message>
+        <message>
+            <source>amount still needed ÷ monthly contribution, rounded up to a whole number of months.</source>
+            <translation>montant restant ÷ versement mensuel, arrondi au nombre entier de mois supérieur.</translation>
+        </message>
+        <message>
             <source>Gap at Target Date</source>
             <translation>Manque à la date cible</translation>
         </message>
         <message>
             <source>None</source>
             <translation>Aucun</translation>
+        </message>
+        <message>
+            <source>What you will still miss on the target date with the same monthly contribution.</source>
+            <translation>Ce qu'il vous manquera à la date cible avec le même versement mensuel.</translation>
+        </message>
+        <message>
+            <source>target − (amount already saved + monthly contribution × months until the target date).</source>
+            <translation>objectif − (montant déjà épargné + versement mensuel × mois jusqu'à la date cible).</translation>
         </message>
         <message>
             <source>%1 years @ %2 %</source>
@@ -5586,6 +6502,14 @@ Les données d'avant l'import sont dans :
             <translation>Épargne projetée et objectif (€)</translation>
         </message>
         <message>
+            <source>What you will have saved each month until the target date, against the target (red line).</source>
+            <translation>Ce que vous aurez épargné chaque mois jusqu'à la date cible, face à l'objectif (ligne rouge).</translation>
+        </message>
+        <message>
+            <source>amount already saved, plus one contribution each month.</source>
+            <translation>montant déjà épargné, plus un versement chaque mois.</translation>
+        </message>
+        <message>
             <source>Projected savings</source>
             <translation>Épargne projetée</translation>
         </message>
@@ -5614,12 +6538,36 @@ Les données d'avant l'import sont dans :
             <translation>Mensualité</translation>
         </message>
         <message>
+            <source>The fixed amount to pay back each month.</source>
+            <translation>Le montant fixe à rembourser chaque mois.</translation>
+        </message>
+        <message>
+            <source>the payment that clears the loan and its interest in equal monthly amounts, at the annual rate ÷ 12.</source>
+            <translation>la mensualité constante qui rembourse le prêt et ses intérêts, au taux annuel ÷ 12.</translation>
+        </message>
+        <message>
             <source>Total interest</source>
             <translation>Total des intérêts</translation>
         </message>
         <message>
+            <source>What the loan costs you.</source>
+            <translation>Ce que le prêt vous coûte.</translation>
+        </message>
+        <message>
+            <source>total cost − amount borrowed.</source>
+            <translation>coût total − montant emprunté.</translation>
+        </message>
+        <message>
             <source>Total cost</source>
             <translation>Coût total</translation>
+        </message>
+        <message>
+            <source>All that you pay back, the loan and its interest.</source>
+            <translation>Tout ce que vous remboursez, prêt et intérêts.</translation>
+        </message>
+        <message>
+            <source>monthly payment × number of months.</source>
+            <translation>mensualité × nombre de mois.</translation>
         </message>
         <message>
             <source>New project</source>
@@ -5697,6 +6645,121 @@ Les données d'avant l'import sont dans :
         </message>
     </context>
     <context>
+        <name>SavingsAccountController</name>
+        <message>
+            <source>Balance</source>
+            <translation>Solde</translation>
+        </message>
+        <message>
+            <source>from the operations</source>
+            <translation>d'après les opérations</translation>
+        </message>
+        <message>
+            <source>last valuation: %1</source>
+            <translation>dernière valorisation : %1</translation>
+        </message>
+        <message>
+            <source>What the account holds today.</source>
+            <translation>Ce que le compte contient aujourd'hui.</translation>
+        </message>
+        <message>
+            <source>the last valuation, plus the operations after it. With no valuation: the balance before the first operation, plus every operation.</source>
+            <translation>la dernière valorisation, plus les opérations qui la suivent. Sans valorisation : le solde avant la première opération, plus toutes les opérations.</translation>
+        </message>
+        <message>
+            <source>Added This Year</source>
+            <translation>Ajouté cette année</translation>
+        </message>
+        <message>
+            <source>change since 1 January, without the interest</source>
+            <translation>variation depuis le 1er janvier, sans les intérêts</translation>
+        </message>
+        <message>
+            <source>How much the account grew this year without the interest. The money already there when its data begins does not count; the gap between a valuation and your operations does.</source>
+            <translation>De combien le compte a augmenté cette année, hors intérêts. L'argent déjà présent quand ses données commencent ne compte pas ; l'écart entre une valorisation et vos opérations compte.</translation>
+        </message>
+        <message>
+            <source>balance today − balance on 1 January (or the first balance, when it starts later) − interest of the year.</source>
+            <translation>solde aujourd'hui − solde au 1er janvier (ou premier solde, s'il commence plus tard) − intérêts de l'année.</translation>
+        </message>
+        <message>
+            <source>Interest This Year</source>
+            <translation>Intérêts cette année</translation>
+        </message>
+        <message>
+            <source>%1 last year</source>
+            <translation>%1 l'an dernier</translation>
+        </message>
+        <message>
+            <source>The interest that the account received this year.</source>
+            <translation>Les intérêts que le compte a reçus cette année.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits since 1 January whose category, name or description says "interest".</source>
+            <translation>la somme des crédits depuis le 1er janvier dont la catégorie, le nom ou le libellé contient « intérêt ».</translation>
+        </message>
+        <message>
+            <source>Room Under the Ceiling</source>
+            <translation>Reste sous le plafond</translation>
+        </message>
+        <message>
+            <source>%1 % of %2</source>
+            <translation>%1 % de %2</translation>
+        </message>
+        <message>
+            <source>What you can still put in this regulated account before its legal ceiling.</source>
+            <translation>Ce que vous pouvez encore verser sur ce livret réglementé avant son plafond légal.</translation>
+        </message>
+        <message>
+            <source>ceiling − balance, never below 0. In %: balance ÷ ceiling.</source>
+            <translation>plafond − solde, jamais en dessous de 0. En % : solde ÷ plafond.</translation>
+        </message>
+        <message>
+            <source>Interest</source>
+            <translation>Intérêts</translation>
+        </message>
+        <message>
+            <source>Withdrawal</source>
+            <translation>Retrait</translation>
+        </message>
+        <message>
+            <source>Deposit</source>
+            <translation>Versement</translation>
+        </message>
+        <message>
+            <source>The date is not valid: use yyyy-MM-dd.</source>
+            <translation>La date n'est pas valide : utilisez aaaa-MM-jj.</translation>
+        </message>
+        <message>
+            <source>The amount must be a number above 0.</source>
+            <translation>Le montant doit être un nombre supérieur à 0.</translation>
+        </message>
+        <message>
+            <source>This operation is not in the account any more.</source>
+            <translation>Cette opération n'est plus dans le compte.</translation>
+        </message>
+        <message>
+            <source>Put the word "interest" in the name, or choose a category with that word: the app finds the interest by it.</source>
+            <translation>Mettez le mot « intérêts » dans le nom, ou choisissez une catégorie avec ce mot : c'est ainsi que l'application reconnaît les intérêts.</translation>
+        </message>
+        <message>
+            <source>The name or the category of this operation says "interest": change it, or choose Interest.</source>
+            <translation>Le nom ou la catégorie de cette opération dit « intérêts » : changez-le, ou choisissez Intérêts.</translation>
+        </message>
+        <message>
+            <source>A valuation is a balance that you read: its date cannot be after today.</source>
+            <translation>Une valorisation est un solde que vous avez relevé : sa date ne peut pas être après aujourd'hui.</translation>
+        </message>
+        <message>
+            <source>The balance must be a number.</source>
+            <translation>Le solde doit être un nombre.</translation>
+        </message>
+        <message>
+            <source>There is already a valuation on that day: change it instead.</source>
+            <translation>Il y a déjà une valorisation ce jour-là : modifiez-la.</translation>
+        </message>
+    </context>
+    <context>
         <name>SavingsController</name>
         <message>
             <source>Total Savings</source>
@@ -5707,6 +6770,14 @@ Les données d'avant l'import sont dans :
             <translation>%1 compte(s)</translation>
         </message>
         <message>
+            <source>What the savings accounts of your net worth hold today.</source>
+            <translation>Ce que contiennent aujourd'hui les comptes d'épargne de votre patrimoine.</translation>
+        </message>
+        <message>
+            <source>the sum of the balances. A balance is the last valuation of the account, plus the operations after it.</source>
+            <translation>la somme des soldes. Un solde est la dernière valorisation du compte, plus les opérations qui la suivent.</translation>
+        </message>
+        <message>
             <source>Added This Year</source>
             <translation>Ajouté cette année</translation>
         </message>
@@ -5715,12 +6786,329 @@ Les données d'avant l'import sont dans :
             <translation>versements − retraits depuis le 1er janvier</translation>
         </message>
         <message>
+            <source>How much your savings grew this year without the interest. The money already on an account when its data begins does not count; the gap between a valuation and your operations does.</source>
+            <translation>De combien votre épargne a augmenté cette année, hors intérêts. L'argent déjà présent sur un compte quand ses données commencent ne compte pas ; l'écart entre une valorisation et vos opérations compte.</translation>
+        </message>
+        <message>
+            <source>balance today − balance on 1 January (or the first balance of an account that starts later) − interest of the year.</source>
+            <translation>solde aujourd'hui − solde au 1er janvier (ou premier solde d'un compte qui commence plus tard) − intérêts de l'année.</translation>
+        </message>
+        <message>
             <source>Interest This Year</source>
             <translation>Intérêts cette année</translation>
         </message>
         <message>
             <source>the rows of interest</source>
             <translation>les opérations d'intérêts</translation>
+        </message>
+        <message>
+            <source>The interest that your savings accounts received this year.</source>
+            <translation>Les intérêts que vos comptes d'épargne ont reçus cette année.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits since 1 January whose category, name or description says "interest".</source>
+            <translation>la somme des crédits depuis le 1er janvier dont la catégorie, le nom ou le libellé contient « intérêt ».</translation>
+        </message>
+    </context>
+    <context>
+        <name>SavingsAccountPage</name>
+        <message>
+            <source>Valuation of %1: %2</source>
+            <translation>Valorisation du %1 : %2</translation>
+        </message>
+        <message>
+            <source>Account not found</source>
+            <translation>Compte introuvable</translation>
+        </message>
+        <message>
+            <source>＋ Valuation</source>
+            <translation>＋ Valorisation</translation>
+        </message>
+        <message>
+            <source>＋ Operation</source>
+            <translation>＋ Opération</translation>
+        </message>
+        <message>
+            <source>not in your net worth</source>
+            <translation>hors de votre patrimoine</translation>
+        </message>
+        <message>
+            <source>This account is not in your savings accounts any more.</source>
+            <translation>Ce compte n'est plus dans vos comptes d'épargne.</translation>
+        </message>
+        <message>
+            <source>Balance over time (%1)</source>
+            <translation>Solde dans le temps (%1)</translation>
+        </message>
+        <message>
+            <source>3 M</source>
+            <translation>3 mois</translation>
+        </message>
+        <message>
+            <source>6 M</source>
+            <translation>6 mois</translation>
+        </message>
+        <message>
+            <source>1 Y</source>
+            <translation>1 an</translation>
+        </message>
+        <message>
+            <source>2 Y</source>
+            <translation>2 ans</translation>
+        </message>
+        <message>
+            <source>5 Y</source>
+            <translation>5 ans</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Tout</translation>
+        </message>
+        <message>
+            <source>valuation</source>
+            <translation>valorisation</translation>
+        </message>
+        <message>
+            <source>Balance</source>
+            <translation>Solde</translation>
+        </message>
+        <message>
+            <source>No data yet: add a valuation (the balance of today) or an operation.</source>
+            <translation>Aucune donnée pour l'instant : ajoutez une valorisation (le solde d'aujourd'hui) ou une opération.</translation>
+        </message>
+        <message>
+            <source>Operations (%1)</source>
+            <translation>Opérations (%1)</translation>
+        </message>
+        <message>
+            <source>Deposits</source>
+            <translation>Versements</translation>
+        </message>
+        <message>
+            <source>Withdrawals</source>
+            <translation>Retraits</translation>
+        </message>
+        <message>
+            <source>Interest</source>
+            <translation>Intérêts</translation>
+        </message>
+        <message>
+            <source>No operation yet: add one, or import a statement of this account.</source>
+            <translation>Aucune opération pour l'instant : ajoutez-en une, ou importez un relevé de ce compte.</translation>
+        </message>
+        <message>
+            <source>No operation of this kind.</source>
+            <translation>Aucune opération de ce type.</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Operation</source>
+            <translation>Opération</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>Balance after</source>
+            <translation>Solde après</translation>
+        </message>
+        <message>
+            <source>⇄ Internal transfer</source>
+            <translation>⇄ Virement interne</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Supprimer</translation>
+        </message>
+        <message>
+            <source>Edit</source>
+            <translation>Modifier</translation>
+        </message>
+        <message>
+            <source>Show %1 more</source>
+            <translation>Afficher %1 de plus</translation>
+        </message>
+        <message>
+            <source>Valuations (%1)</source>
+            <translation>Valorisations (%1)</translation>
+        </message>
+        <message>
+            <source>The balances that you read at your bank. The gap is what your operations do not explain: interest, or a missing operation.</source>
+            <translation>Les soldes relevés auprès de votre banque. L'écart est ce que vos opérations n'expliquent pas : des intérêts, ou une opération manquante.</translation>
+        </message>
+        <message>
+            <source>Gap</source>
+            <translation>Écart</translation>
+        </message>
+        <message>
+            <source>The part of the balance that your operations do not explain: interest, or a missing operation.</source>
+            <translation>La part du solde que vos opérations n'expliquent pas : des intérêts, ou une opération manquante.</translation>
+        </message>
+        <message>
+            <source>this valuation − (the valuation before it + the operations since).</source>
+            <translation>cette valorisation − (la valorisation précédente + les opérations depuis).</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <translation>aucun</translation>
+        </message>
+        <message>
+            <source>From the operations: %1</source>
+            <translation>D'après les opérations : %1</translation>
+        </message>
+        <message>
+            <source>Remove the operation</source>
+            <translation>Supprimer l'opération</translation>
+        </message>
+        <message>
+            <source>Remove "%1" (%2) of %3?</source>
+            <translation>Supprimer « %1 » (%2) du %3 ?</translation>
+        </message>
+        <message>
+            <source>The other side of the internal transfer goes back to the operations to decide.</source>
+            <translation>L'autre côté du virement interne redevient à confirmer.</translation>
+        </message>
+        <message>
+            <source>It comes from a statement: a new import of this statement adds it again.</source>
+            <translation>Elle vient d'un relevé : un nouvel import de ce relevé l'ajoutera de nouveau.</translation>
+        </message>
+        <message>
+            <source>Remove the valuation</source>
+            <translation>Supprimer la valorisation</translation>
+        </message>
+        <message>
+            <source>Remove the valuation of %1 (%2)? The balance then comes from the valuation before it, or from the operations.</source>
+            <translation>Supprimer la valorisation du %1 (%2) ? Le solde viendra alors de la valorisation précédente, ou des opérations.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SavingsOperationDialog</name>
+        <message>
+            <source>Add an operation</source>
+            <translation>Ajouter une opération</translation>
+        </message>
+        <message>
+            <source>Change the operation</source>
+            <translation>Modifier l'opération</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <source>None</source>
+            <translation>Aucune</translation>
+        </message>
+        <message>
+            <source>Operation</source>
+            <translation>Opération</translation>
+        </message>
+        <message>
+            <source>Deposit</source>
+            <translation>Versement</translation>
+        </message>
+        <message>
+            <source>Withdrawal</source>
+            <translation>Retrait</translation>
+        </message>
+        <message>
+            <source>Interest</source>
+            <translation>Intérêts</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>e.g. 150.00</source>
+            <translation>ex. 150,00</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>optional</source>
+            <translation>facultatif</translation>
+        </message>
+        <message>
+            <source>Category</source>
+            <translation>Catégorie</translation>
+        </message>
+        <message>
+            <source>Subcategory</source>
+            <translation>Sous-catégorie</translation>
+        </message>
+        <message>
+            <source>Internal transfer (not income, not spending)</source>
+            <translation>Virement interne (ni revenu, ni dépense)</translation>
+        </message>
+        <message>
+            <source>Today's balance does not change: it starts from the valuation of %1, which already counts this operation.</source>
+            <translation>Le solde d'aujourd'hui ne change pas : il part de la valorisation du %1, qui compte déjà cette opération.</translation>
+        </message>
+        <message>
+            <source>If the other account has this operation too, leave the box empty and confirm the pair in Cash Flow → Internal Transfers.</source>
+            <translation>Si l'autre compte a aussi cette opération, laissez la case vide et confirmez la paire dans Flux de trésorerie → Virements internes.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SavingsValuationDialog</name>
+        <message>
+            <source>Add a valuation</source>
+            <translation>Ajouter une valorisation</translation>
+        </message>
+        <message>
+            <source>Change the valuation</source>
+            <translation>Modifier la valorisation</translation>
+        </message>
+        <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <source>The balance of the account at the end of a day, as your bank shows it. The operations after that day add to it.</source>
+            <translation>Le solde du compte à la fin d'une journée, tel que votre banque l'affiche. Les opérations des jours suivants s'y ajoutent.</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Balance</source>
+            <translation>Solde</translation>
+        </message>
+        <message>
+            <source>e.g. 8400.00</source>
+            <translation>ex. 8400,00</translation>
+        </message>
+        <message>
+            <source>Note</source>
+            <translation>Note</translation>
+        </message>
+        <message>
+            <source>optional</source>
+            <translation>facultatif</translation>
         </message>
     </context>
     <context>
@@ -5734,12 +7122,32 @@ Les données d'avant l'import sont dans :
             <translation>Aucun compte d'épargne dans votre patrimoine pour l'instant. Donnez à un compte la catégorie « Savings » (ou un type comme Livret A ou LDDS) dans Comptes → Gérer les comptes.</translation>
         </message>
         <message>
+            <source>How much the balance changed this year, with the interest. The money already there when the data of the account begins does not count.</source>
+            <translation>De combien le solde a changé cette année, intérêts compris. L'argent déjà présent quand les données du compte commencent ne compte pas.</translation>
+        </message>
+        <message>
+            <source>balance today − balance on 1 January, or the first balance when the account starts later.</source>
+            <translation>solde aujourd'hui − solde au 1er janvier, ou premier solde quand le compte commence plus tard.</translation>
+        </message>
+        <message>
             <source>Balance over time — per account (€)</source>
             <translation>Solde dans le temps — par compte (€)</translation>
         </message>
         <message>
+            <source>The balance of the four savings accounts of your net worth that hold the most.</source>
+            <translation>Le solde des quatre comptes d'épargne de votre patrimoine les plus remplis.</translation>
+        </message>
+        <message>
+            <source>the balance at the end of each month, and the balance of today for the current month.</source>
+            <translation>le solde à la fin de chaque mois, et celui d'aujourd'hui pour le mois en cours.</translation>
+        </message>
+        <message>
             <source>Progress toward the ceilings</source>
             <translation>Progression vers les plafonds</translation>
+        </message>
+        <message>
+            <source>How full each regulated account is. The interest can take the balance above the ceiling.</source>
+            <translation>À quel point chaque livret réglementé est rempli. Les intérêts peuvent faire passer le solde au-dessus du plafond.</translation>
         </message>
         <message>
             <source>No regulated savings account (Livret A, LDDS, LEP, PEL, CEL, Livret Jeune).</source>
@@ -5752,6 +7160,58 @@ Les données d'avant l'import sont dans :
         <message>
             <source>+ Savings account</source>
             <translation>+ Compte d&apos;épargne</translation>
+        </message>
+        <message>
+            <source>Accounts</source>
+            <translation>Comptes</translation>
+        </message>
+        <message>
+            <source>Account</source>
+            <translation>Compte</translation>
+        </message>
+        <message>
+            <source>Ceiling</source>
+            <translation>Plafond</translation>
+        </message>
+        <message>
+            <source>How full the account is, for a regulated account (Livret A, LDDS…).</source>
+            <translation>À quel point le compte est rempli, pour un livret réglementé (Livret A, LDDS…).</translation>
+        </message>
+        <message>
+            <source>balance ÷ legal ceiling of the type of account.</source>
+            <translation>solde ÷ plafond légal du type de compte.</translation>
+        </message>
+        <message>
+            <source>Interest this year</source>
+            <translation>Intérêts cette année</translation>
+        </message>
+        <message>
+            <source>The interest that the account received this year.</source>
+            <translation>Les intérêts que le compte a reçus cette année.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits since 1 January whose category, name or description says "interest".</source>
+            <translation>la somme des crédits depuis le 1er janvier dont la catégorie, le nom ou le libellé contient « intérêt ».</translation>
+        </message>
+        <message>
+            <source>Change this year</source>
+            <translation>Variation cette année</translation>
+        </message>
+        <message>
+            <source>Balance</source>
+            <translation>Solde</translation>
+        </message>
+        <message>
+            <source>not in your net worth</source>
+            <translation>hors de votre patrimoine</translation>
+        </message>
+        <message>
+            <source>The interest that the same four accounts received each year.</source>
+            <translation>Les intérêts que ces quatre mêmes comptes ont reçus chaque année.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits of the year whose category, name or description says "interest".</source>
+            <translation>la somme des crédits de l'année dont la catégorie, le nom ou le libellé contient « intérêt ».</translation>
         </message>
     </context>
     <context>
@@ -6034,6 +7494,64 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Search a page…</source>
             <translation>Rechercher une page…</translation>
+        </message>
+    </context>
+    <context>
+        <name>TradeAmountController</name>
+        <message>
+            <source>%1 (%2)</source>
+            <translation>%1 (%2)</translation>
+        </message>
+        <message>
+            <source>1 %1 = %2 %3 · rate of %4</source>
+            <translation>1 %1 = %2 %3 · taux du %4</translation>
+        </message>
+        <message>
+            <source>No exchange rate for this date (no connection?). Type the amounts in %1, or try again later.</source>
+            <translation>Pas de taux de change pour cette date (pas de connexion ?). Saisissez les montants en %1, ou réessayez plus tard.</translation>
+        </message>
+        <message>
+            <source>Reading the rate of %1…</source>
+            <translation>Lecture du taux du %1…</translation>
+        </message>
+    </context>
+    <context>
+        <name>TradeAmountFields</name>
+        <message>
+            <source>Amounts in %1. Click for %2.</source>
+            <translation>Montants en %1. Cliquez pour passer en %2.</translation>
+        </message>
+        <message>
+            <source>Currency: %1</source>
+            <translation>Devise : %1</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Fees</source>
+            <translation>Frais</translation>
+        </message>
+        <message>
+            <source>Unit price</source>
+            <translation>Prix unitaire</translation>
+        </message>
+        <message>
+            <source>Units</source>
+            <translation>Parts</translation>
+        </message>
+        <message>
+            <source>e.g. 12.3456</source>
+            <translation>ex. 12,3456</translation>
+        </message>
+        <message>
+            <source>e.g. 98.50</source>
+            <translation>ex. 98,50</translation>
+        </message>
+        <message>
+            <source>optional</source>
+            <translation>facultatif</translation>
         </message>
     </context>
     <context>
@@ -6355,24 +7873,24 @@ Les données d'avant l'import sont dans :
     <context>
         <name>YahooFinanceProvider</name>
         <message>
-            <source>Gold</source>
-            <translation>Or</translation>
+            <source>Gold (XAU)</source>
+            <translation>Or (XAU)</translation>
         </message>
         <message>
             <source>Gold (futures contract)</source>
             <translation>Or (contrat à terme)</translation>
         </message>
         <message>
-            <source>Silver (futures contract)</source>
-            <translation>Argent (contrat à terme)</translation>
+            <source>Silver (XAG, futures contract)</source>
+            <translation>Argent (XAG, contrat à terme)</translation>
         </message>
         <message>
-            <source>Platinum (futures contract)</source>
-            <translation>Platine (contrat à terme)</translation>
+            <source>Platinum (XPT, futures contract)</source>
+            <translation>Platine (XPT, contrat à terme)</translation>
         </message>
         <message>
-            <source>Palladium (futures contract)</source>
-            <translation>Palladium (contrat à terme)</translation>
+            <source>Palladium (XPD, futures contract)</source>
+            <translation>Palladium (XPD, contrat à terme)</translation>
         </message>
         <message>
             <source>This list does not exist.</source>
@@ -6405,6 +7923,718 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Yahoo Finance could not be reached. Check the internet connection.</source>
             <translation>Yahoo Finance est injoignable. Vérifiez la connexion à Internet.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TransactionTable</name>
+        <message>
+            <source>Operations (%1)</source>
+            <translation>Opérations (%1)</translation>
+        </message>
+        <message>
+            <source>Every month</source>
+            <translation>Tous les mois</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Tout</translation>
+        </message>
+        <message>
+            <source>Income</source>
+            <translation>Revenus</translation>
+        </message>
+        <message>
+            <source>Expenses</source>
+            <translation>Dépenses</translation>
+        </message>
+        <message>
+            <source>No category (%1)</source>
+            <translation>Sans catégorie (%1)</translation>
+        </message>
+        <message>
+            <source>Search a name, an amount…</source>
+            <translation>Chercher un nom, un montant…</translation>
+        </message>
+        <message>
+            <source>DATE</source>
+            <translation>DATE</translation>
+        </message>
+        <message>
+            <source>ACCOUNT</source>
+            <translation>COMPTE</translation>
+        </message>
+        <message>
+            <source>NAME</source>
+            <translation>NOM</translation>
+        </message>
+        <message>
+            <source>DESC.</source>
+            <translation>DESC.</translation>
+        </message>
+        <message>
+            <source>DEBIT</source>
+            <translation>DÉBIT</translation>
+        </message>
+        <message>
+            <source>CREDIT</source>
+            <translation>CRÉDIT</translation>
+        </message>
+        <message>
+            <source>BALANCE</source>
+            <translation>SOLDE</translation>
+        </message>
+        <message>
+            <source>CATEGORY</source>
+            <translation>CATÉGORIE</translation>
+        </message>
+        <message>
+            <source>SUBCATEGORY</source>
+            <translation>SOUS-CATÉGORIE</translation>
+        </message>
+        <message>
+            <source>No operation yet: import a statement to add some.</source>
+            <translation>Aucune opération pour l'instant : importez un relevé pour en ajouter.</translation>
+        </message>
+        <message>
+            <source>No operation this month.</source>
+            <translation>Aucune opération ce mois-ci.</translation>
+        </message>
+        <message>
+            <source>No operation for these filters.</source>
+            <translation>Aucune opération pour ces filtres.</translation>
+        </message>
+        <message>
+            <source>⇄ Internal transfer</source>
+            <translation>⇄ Virement interne</translation>
+        </message>
+        <message>
+            <source>✎ Edit</source>
+            <translation>✎ Modifier</translation>
+        </message>
+        <message>
+            <source>Show %1 more</source>
+            <translation>Afficher %1 de plus</translation>
+        </message>
+        <message>
+            <source>Full description</source>
+            <translation>Description complète</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Fermer</translation>
+        </message>
+        <message>
+            <source>Edit transaction</source>
+            <translation>Modifier l'opération</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <source>Balance shown in the table is not recalculated after an edit — fix debit/credit here for categorization/bookkeeping, not to correct the bank's own running balance.</source>
+            <translation>Le solde affiché dans le tableau n'est pas recalculé après une modification — corrigez ici le débit/crédit pour la catégorisation ou la comptabilité, pas pour corriger le solde de la banque.</translation>
+        </message>
+        <message>
+            <source>Confirm. date</source>
+            <translation>Date de compta.</translation>
+        </message>
+        <message>
+            <source>yyyy-MM-dd</source>
+            <translation>aaaa-mm-jj</translation>
+        </message>
+        <message>
+            <source>Operation date</source>
+            <translation>Date d'opération</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Description</source>
+            <translation>Description</translation>
+        </message>
+        <message>
+            <source>Debit</source>
+            <translation>Débit</translation>
+        </message>
+        <message>
+            <source>Credit</source>
+            <translation>Crédit</translation>
+        </message>
+        <message>
+            <source>Category</source>
+            <translation>Catégorie</translation>
+        </message>
+        <message>
+            <source>＋ New category…</source>
+            <translation>＋ Nouvelle catégorie…</translation>
+        </message>
+        <message>
+            <source>Subcategory</source>
+            <translation>Sous-catégorie</translation>
+        </message>
+        <message>
+            <source>＋ New subcategory…</source>
+            <translation>＋ Nouvelle sous-catégorie…</translation>
+        </message>
+        <message>
+            <source>Internal transfer (not income, not spending)</source>
+            <translation>Virement interne (ni revenu, ni dépense)</translation>
+        </message>
+        <message>
+            <source>New category</source>
+            <translation>Nouvelle catégorie</translation>
+        </message>
+        <message>
+            <source>e.g. Health</source>
+            <translation>ex. Santé</translation>
+        </message>
+        <message>
+            <source>New subcategory of “%1”</source>
+            <translation>Nouvelle sous-catégorie de « %1 »</translation>
+        </message>
+        <message>
+            <source>e.g. Pharmacy</source>
+            <translation>ex. Pharmacie</translation>
+        </message>
+    </context>
+    <context>
+        <name>WaterfallChart</name>
+        <message>
+            <source>Since the start</source>
+            <translation>Depuis le début</translation>
+        </message>
+    </context>
+    <context>
+        <name>InvestmentRetrospectivePage</name>
+        <message>
+            <source>Look back</source>
+            <translation>Rétrospective</translation>
+        </message>
+        <message>
+            <source>Compare with</source>
+            <translation>Comparer à</translation>
+        </message>
+        <message>
+            <source>Since the first buy, on %1</source>
+            <translation>Depuis le premier achat, le %1</translation>
+        </message>
+        <message>
+            <source>No investment account yet. Give an account the kind "Investment" in Accounts → Manage Accounts.</source>
+            <translation>Aucun compte d'investissement. Donnez la nature « Investissement » à un compte dans Comptes → Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>No buy yet. Add the buys of the account on the My positions tab.</source>
+            <translation>Aucun achat pour l'instant. Ajoutez les achats du compte dans l'onglet Mes positions.</translation>
+        </message>
+        <message>
+            <source>Reading the prices of the index…</source>
+            <translation>Lecture des cours de l'indice…</translation>
+        </message>
+        <message>
+            <source>Try again</source>
+            <translation>Réessayer</translation>
+        </message>
+        <message>
+            <source>Average age of your money</source>
+            <translation>Ancienneté moyenne de votre argent</translation>
+        </message>
+        <message>
+            <source>Gap of the return a year with the index</source>
+            <translation>Écart de rendement par an avec l'indice</translation>
+        </message>
+        <message>
+            <source>How long your money has been invested, on average. A large buy counts more than a small one.</source>
+            <translation>Depuis combien de temps votre argent est investi, en moyenne. Un gros achat compte plus qu'un petit.</translation>
+        </message>
+        <message>
+            <source>How much more or less than the index your money gave each year.</source>
+            <translation>Ce que votre argent a rapporté de plus ou de moins que l'indice chaque année.</translation>
+        </message>
+        <message>
+            <source>sum of (money of each buy × its days until today) ÷ money of the buys.</source>
+            <translation>somme de (montant de chaque achat × ses jours jusqu'à aujourd'hui) ÷ montant des achats.</translation>
+        </message>
+        <message>
+            <source>your return a year − return a year of the index at your dates. The parts of the scale change at −5, −1, +1 and +5 points.</source>
+            <translation>votre rendement par an − rendement par an de l'indice à vos dates. Les parties de l'échelle changent à −5, −1, +1 et +5 points.</translation>
+        </message>
+        <message>
+            <source>clearly worse</source>
+            <translation>nettement moins bien</translation>
+        </message>
+        <message>
+            <source>as the market</source>
+            <translation>comme le marché</translation>
+        </message>
+        <message>
+            <source>clearly better</source>
+            <translation>nettement mieux</translation>
+        </message>
+        <message>
+            <source>Your money has been invested for %1 on average: this verdict is still fragile. It is more solid from 3 years.</source>
+            <translation>Votre argent est investi depuis %1 en moyenne : ce bilan est encore fragile. Il est plus solide à partir de 3 ans.</translation>
+        </message>
+        <message>
+            <source>Your money has been invested for %1 on average.</source>
+            <translation>Votre argent est investi depuis %1 en moyenne.</translation>
+        </message>
+        <message>
+            <source>%1 out of 12 months</source>
+            <translation>%1 sur 12 mois</translation>
+        </message>
+        <message>
+            <source>The same money, three ways to invest it (%1)</source>
+            <translation>Le même argent, trois façons de l'investir (%1)</translation>
+        </message>
+        <message>
+            <source>What each way was worth over time, with the money of the sells.</source>
+            <translation>Ce que valait chaque façon d'investir au fil du temps, avec l'argent des ventes.</translation>
+        </message>
+        <message>
+            <source>Money invested</source>
+            <translation>Argent investi</translation>
+        </message>
+        <message>
+            <source>Regular investor</source>
+            <translation>Boursier régulier</translation>
+        </message>
+        <message>
+            <source>Index at your dates</source>
+            <translation>Indice à vos dates</translation>
+        </message>
+        <message>
+            <source>You</source>
+            <translation>Vous</translation>
+        </message>
+        <message>
+            <source>Where the gap comes from</source>
+            <translation>D'où vient l'écart</translation>
+        </message>
+        <message>
+            <source>Line by line</source>
+            <translation>Ligne par ligne</translation>
+        </message>
+        <message>
+            <source>What each line gained or lost against the same money in the index.</source>
+            <translation>Ce que chaque ligne a gagné ou perdu face au même argent dans l'indice.</translation>
+        </message>
+        <message>
+            <source>gain of the line − gain of the index bought on the same dates.</source>
+            <translation>gain de la ligne − gain de l'indice acheté aux mêmes dates.</translation>
+        </message>
+        <message>
+            <source>Buy by buy</source>
+            <translation>Achat par achat</translation>
+        </message>
+        <message>
+            <source>What each buy gave from its day to today, also when you sold it later.</source>
+            <translation>Ce que chaque achat a donné de son jour jusqu'à aujourd'hui, même si vous l'avez revendu ensuite.</translation>
+        </message>
+        <message>
+            <source>Buy</source>
+            <translation>Achat</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>Result</source>
+            <translation>Résultat</translation>
+        </message>
+        <message>
+            <source>What the units of this buy gained or lost.</source>
+            <translation>Ce que les parts de cet achat ont gagné ou perdu.</translation>
+        </message>
+        <message>
+            <source>value of these units today ÷ money of the buy, with its fees − 1.</source>
+            <translation>valeur de ces parts aujourd'hui ÷ montant de l'achat, frais compris − 1.</translation>
+        </message>
+        <message>
+            <source>Index</source>
+            <translation>Indice</translation>
+        </message>
+        <message>
+            <source>What the index did from the same day.</source>
+            <translation>Ce que l'indice a fait depuis le même jour.</translation>
+        </message>
+        <message>
+            <source>price of the index today ÷ its price on the day of the buy − 1.</source>
+            <translation>cours de l'indice aujourd'hui ÷ son cours le jour de l'achat − 1.</translation>
+        </message>
+        <message>
+            <source>Gap</source>
+            <translation>Écart</translation>
+        </message>
+        <message>
+            <source>Above zero, this buy did better than the index.</source>
+            <translation>Au-dessus de zéro, cet achat a fait mieux que l'indice.</translation>
+        </message>
+        <message>
+            <source>result − index, in points.</source>
+            <translation>résultat − indice, en points.</translation>
+        </message>
+        <message>
+            <source>Price paid</source>
+            <translation>Prix payé</translation>
+        </message>
+        <message>
+            <source>Below zero, you paid less than the average price of the days around the buy. Only for a line with online prices.</source>
+            <translation>En dessous de zéro, vous avez payé moins cher que le cours moyen des jours autour de l'achat. Seulement pour une ligne avec des cours en ligne.</translation>
+        </message>
+        <message>
+            <source>price paid ÷ average online price of the 30 days before and after − 1. For the first buy of a line, the app knows only the days after.</source>
+            <translation>prix payé ÷ cours en ligne moyen des 30 jours avant et après − 1. Pour le premier achat d'une ligne, l'application ne connaît que les jours d'après.</translation>
+        </message>
+        <message>
+            <source>Show the %1 buys</source>
+            <translation>Voir les %1 achats</translation>
+        </message>
+        <message>
+            <source>To keep in mind</source>
+            <translation>À garder en tête</translation>
+        </message>
+        <message>
+            <source>The dividends</source>
+            <translation>Les dividendes</translation>
+        </message>
+        <message>
+            <source>The index is an ETF that reinvests its dividends. The app does not know the dividends that your lines paid you: your real result is a little better if you had some.</source>
+            <translation>L'indice est un ETF qui réinvestit ses dividendes. L'application ne connaît pas les dividendes que vos lignes vous ont versés : si vous en avez reçu, votre résultat réel est un peu meilleur.</translation>
+        </message>
+        <message>
+            <source>The regular investor</source>
+            <translation>Le boursier régulier</translation>
+        </message>
+        <message>
+            <source>It is a computed reference: the same total, in equal parts each month, in the index. It is not a statistic on real people.</source>
+            <translation>C'est un repère calculé : la même somme totale, versée en parts égales chaque mois dans l'indice. Ce n'est pas une statistique sur les particuliers.</translation>
+        </message>
+        <message>
+            <source>The past is not a promise</source>
+            <translation>Le passé n'est pas une promesse</translation>
+        </message>
+        <message>
+            <source>A gap over one or two years is mostly luck. This page describes what happened. It does not advise any buy.</source>
+            <translation>Un écart sur un ou deux ans tient surtout au hasard. Cette page décrit ce qui s'est passé. Elle ne conseille aucun achat.</translation>
+        </message>
+        <message>
+            <source>Year by year, against the index</source>
+            <translation>Année par année, face à l'indice</translation>
+        </message>
+        <message>
+            <source>A good year for everybody is not a merit: what counts is the gap with the index over the same year.</source>
+            <translation>Une bonne année pour tout le monde n'est pas un mérite : ce qui compte est l'écart avec l'indice sur la même année.</translation>
+        </message>
+        <message>
+            <source>Year</source>
+            <translation>Année</translation>
+        </message>
+        <message>
+            <source>What your lines gave during the year.</source>
+            <translation>Ce que vos lignes ont rapporté pendant l'année.</translation>
+        </message>
+        <message>
+            <source>gain of the year ÷ average money at work in the year.</source>
+            <translation>gain de l'année ÷ argent investi en moyenne dans l'année.</translation>
+        </message>
+        <message>
+            <source>What the index gave during the same year, with the same money as you.</source>
+            <translation>Ce que l'indice a rapporté pendant la même année, avec le même argent que vous.</translation>
+        </message>
+        <message>
+            <source>same value at the start, same buys and sells, ÷ the same average money.</source>
+            <translation>même valeur au départ, mêmes achats et ventes, ÷ le même argent moyen.</translation>
+        </message>
+        <message>
+            <source>Above zero, you did better than the index that year.</source>
+            <translation>Au-dessus de zéro, vous avez fait mieux que l'indice cette année-là.</translation>
+        </message>
+        <message>
+            <source>your result − result of the index, in points.</source>
+            <translation>votre résultat − résultat de l'indice, en points.</translation>
+        </message>
+        <message>
+            <source>Gap in money</source>
+            <translation>Écart en argent</translation>
+        </message>
+        <message>
+            <source>What each way was worth over time, with the money of the sells not invested again.</source>
+            <translation>Ce que valait chaque façon d'investir au fil du temps, avec l'argent des ventes non réinvesti.</translation>
+        </message>
+        <message>
+            <source>money invested: your new money only. Money moved from a line to another counts once.</source>
+            <translation>argent investi : votre argent nouveau seulement. L'argent déplacé d'une ligne à une autre compte une seule fois.</translation>
+        </message>
+    </context>
+    <context>
+        <name>RetrospectiveController</name>
+        <message>
+            <source>All accounts</source>
+            <translation>Tous les comptes</translation>
+        </message>
+        <message>
+            <source>The prices of the index are not available: %1</source>
+            <translation>Les cours de l'indice ne sont pas disponibles : %1</translation>
+        </message>
+        <message>
+            <source>The prices of the index are not available in the currency of the account.</source>
+            <translation>Les cours de l'indice ne sont pas disponibles dans la devise du compte.</translation>
+        </message>
+        <message>
+            <source>This index has no price on your first buy (%1). Its first price is of %2. Choose another index.</source>
+            <translation>Cet indice n'a pas de cours le jour de votre premier achat (%1). Son premier cours date du %2. Choisissez un autre indice.</translation>
+        </message>
+        <message>
+            <source>Too early to judge you</source>
+            <translation>Trop tôt pour vous juger</translation>
+        </message>
+        <message>
+            <source>You do clearly worse than the market, for now</source>
+            <translation>Vous faites nettement moins bien que le marché, pour l'instant</translation>
+        </message>
+        <message>
+            <source>You do a little worse than the market, for now</source>
+            <translation>Vous faites un peu moins bien que le marché, pour l'instant</translation>
+        </message>
+        <message>
+            <source>You do as well as the market</source>
+            <translation>Vous faites aussi bien que le marché</translation>
+        </message>
+        <message>
+            <source>You do a little better than the market, for now</source>
+            <translation>Vous faites un peu mieux que le marché, pour l'instant</translation>
+        </message>
+        <message>
+            <source>You do clearly better than the market, for now</source>
+            <translation>Vous faites nettement mieux que le marché, pour l'instant</translation>
+        </message>
+        <message>
+            <source>Your money has been invested for %1 on average. Over so short a time, a gap with the market is mostly luck. The verdict comes from 12 months on average. Until then, here is what the app can already measure.</source>
+            <translation>Votre argent est investi depuis %1 en moyenne. Sur une durée aussi courte, un écart avec le marché tient surtout au hasard. Le verdict arrive à partir de 12 mois en moyenne. En attendant, voici ce que l'application peut déjà mesurer.</translation>
+        </message>
+        <message>
+            <source>Your %1 of buys gave %2, with the money of your sells.</source>
+            <translation>Vos %1 d'achats ont donné %2, avec l'argent de vos ventes.</translation>
+        </message>
+        <message>
+            <source>Your %1 of buys are worth %2.</source>
+            <translation>Vos %1 d'achats valent %2.</translation>
+        </message>
+        <message>
+            <source>On the same dates in an ETF %1, they would have given %2.</source>
+            <translation>Placés aux mêmes dates dans un ETF %1, ils auraient donné %2.</translation>
+        </message>
+        <message>
+            <source>The line that weighs the most in this gap: %1.</source>
+            <translation>La ligne qui pèse le plus dans cet écart : %1.</translation>
+        </message>
+        <message>
+            <source>Your dates helped you: %1 against an equal amount each month.</source>
+            <translation>Vos dates d'achat vous ont aidé : %1 face à un versement égal chaque mois.</translation>
+        </message>
+        <message>
+            <source>Your dates did not help you: %1 against an equal amount each month.</source>
+            <translation>Vos dates d'achat ne vous ont pas aidé : %1 face à un versement égal chaque mois.</translation>
+        </message>
+        <message>
+            <source>%1 points a year</source>
+            <translation>%1 points par an</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n day(s)</source>
+            <translation>
+                <numerusform>%n jour</numerusform>
+                <numerusform>%n jours</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n month(s)</source>
+            <translation>
+                <numerusform>%n mois</numerusform>
+                <numerusform>%n mois</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Prices older than a week make the comparison wrong: %1. Update them, or link these lines to an online price.</source>
+            <translation>Des cours de plus d'une semaine faussent la comparaison : %1. Mettez-les à jour, ou liez ces lignes à un cours en ligne.</translation>
+        </message>
+        <message>
+            <source>%1 a year</source>
+            <translation>%1 par an</translation>
+        </message>
+        <message>
+            <source>no return a year before 3 months</source>
+            <translation>pas de rendement par an avant 3 mois</translation>
+        </message>
+        <message>
+            <source>You</source>
+            <translation>Vous</translation>
+        </message>
+        <message>
+            <source>your lines, at your dates</source>
+            <translation>vos lignes, à vos dates</translation>
+        </message>
+        <message>
+            <source>What your buys are worth today, with the money that your sells gave.</source>
+            <translation>Ce que valent vos achats aujourd'hui, avec l'argent que vos ventes ont donné.</translation>
+        </message>
+        <message>
+            <source>value today + money of the sells. Gain: this amount − money of the buys. A year: the rate that gives this result from the date of each buy and sell.</source>
+            <translation>valeur aujourd'hui + argent des ventes. Gain : ce montant − montant des achats. Par an : le taux qui donne ce résultat à partir de la date de chaque achat et vente.</translation>
+        </message>
+        <message>
+            <source>Index at your dates</source>
+            <translation>Indice à vos dates</translation>
+        </message>
+        <message>
+            <source>each buy replaced by %1</source>
+            <translation>chaque achat remplacé par du %1</translation>
+        </message>
+        <message>
+            <source>What you would have with the same money, on the same days, in one ETF of the index.</source>
+            <translation>Ce que vous auriez avec le même argent, les mêmes jours, dans un seul ETF de l'indice.</translation>
+        </message>
+        <message>
+            <source>each buy, with its fees, buys the ETF at its price of the day. When you sell a part of a line, the same part of its ETF is sold.</source>
+            <translation>chaque achat, frais compris, achète l'ETF à son cours du jour. Quand vous vendez une partie d'une ligne, la même partie de son ETF est vendue.</translation>
+        </message>
+        <message>
+            <source>Regular investor</source>
+            <translation>Boursier régulier</translation>
+        </message>
+        <message>
+            <source>%1 of %2 each month, same total</source>
+            <translation>%1 de %2 chaque mois, même total</translation>
+        </message>
+        <message>
+            <source>A simple reference for an average investor: no choice of a line, no choice of a date. It is computed, not a statistic on real people.</source>
+            <translation>Un repère simple pour un boursier moyen : aucun choix de ligne, aucun choix de date. Il est calculé, ce n'est pas une statistique sur les particuliers.</translation>
+        </message>
+        <message numerus="yes">
+            <source>your total ÷ %n month(s), in the ETF on the same day of each month. Your sells take the same part out of it as out of your portfolio.</source>
+            <translation>
+                <numerusform>votre total ÷ %n mois, dans l'ETF le même jour de chaque mois. Vos ventes en retirent la même part que de votre portefeuille.</numerusform>
+                <numerusform>votre total ÷ %n mois, dans l'ETF le même jour de chaque mois. Vos ventes en retirent la même part que de votre portefeuille.</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>The choice of the lines</source>
+            <translation>Le choix des lignes</translation>
+        </message>
+        <message>
+            <source>against the index at the same dates</source>
+            <translation>face à l'indice aux mêmes dates</translation>
+        </message>
+        <message>
+            <source>What you gained or lost because you chose these lines and not the index.</source>
+            <translation>Ce que vous avez gagné ou perdu parce que vous avez choisi ces lignes et non l'indice.</translation>
+        </message>
+        <message>
+            <source>your gain − gain of the index at your dates.</source>
+            <translation>votre gain − gain de l'indice à vos dates.</translation>
+        </message>
+        <message>
+            <source>The choice of the dates</source>
+            <translation>Le choix des dates</translation>
+        </message>
+        <message>
+            <source>against an equal amount each month</source>
+            <translation>face à un versement égal chaque mois</translation>
+        </message>
+        <message>
+            <source>What your dates gave. An early buy in a market that goes up counts for a lot.</source>
+            <translation>Ce que vos dates ont apporté. Un achat précoce dans un marché qui monte compte beaucoup.</translation>
+        </message>
+        <message>
+            <source>gain of the index at your dates − gain of the regular investor.</source>
+            <translation>gain de l'indice à vos dates − gain du boursier régulier.</translation>
+        </message>
+        <message>
+            <source>%1 pts</source>
+            <translation>%1 pts</translation>
+        </message>
+        <message>
+            <source>You are ahead of the market, thanks to one line only</source>
+            <translation>Vous êtes devant le marché, grâce à une seule ligne</translation>
+        </message>
+        <message>
+            <source>You are behind the market, because of one line only</source>
+            <translation>Vous êtes derrière le marché, à cause d'une seule ligne</translation>
+        </message>
+        <message>
+            <source>You are ahead of the market, but not for long yet</source>
+            <translation>Vous êtes devant le marché, mais depuis peu</translation>
+        </message>
+        <message>
+            <source>You are behind the market, but not for long yet</source>
+            <translation>Vous êtes derrière le marché, mais depuis peu</translation>
+        </message>
+        <message>
+            <source>The %1 that you invested gave %2, with the money that you took out.</source>
+            <translation>Vos %1 investis ont donné %2, avec l'argent que vous avez retiré.</translation>
+        </message>
+        <message>
+            <source>The %1 that you invested are worth %2.</source>
+            <translation>Vos %1 investis valent %2.</translation>
+        </message>
+        <message>
+            <source>Without %1, you would not be ahead of the index.</source>
+            <translation>Sans %1, vous ne seriez pas devant l'indice.</translation>
+        </message>
+        <message>
+            <source>Without %1, you would not be behind the index.</source>
+            <translation>Sans %1, vous ne seriez pas derrière l'indice.</translation>
+        </message>
+        <message>
+            <source>You are ahead of the index only since %1.</source>
+            <translation>Vous n'êtes devant l'indice que depuis le %1.</translation>
+        </message>
+        <message>
+            <source>You are behind the index only since %1.</source>
+            <translation>Vous n'êtes derrière l'indice que depuis le %1.</translation>
+        </message>
+        <message>
+            <source>What your money became: the value of today, and the money of your sells that you did not invest again.</source>
+            <translation>Ce qu'est devenu votre argent : la valeur d'aujourd'hui, et l'argent de vos ventes que vous n'avez pas réinvesti.</translation>
+        </message>
+        <message>
+            <source>value today + money of the sells not invested again. Gain: this amount − new money. A buy uses the money of your earlier sells first, only the rest is new money. A year: the rate that gives this result from the date of each buy and sell.</source>
+            <translation>valeur aujourd'hui + argent des ventes non réinvesti. Gain : ce montant − argent nouveau. Un achat utilise d'abord l'argent de vos ventes précédentes, seul le reste est de l'argent nouveau. Par an : le taux qui donne ce résultat à partir de la date de chaque achat et vente.</translation>
+        </message>
+        <message>
+            <source>each buy, with its fees, buys the ETF at its price of the day, and each sell sells the ETF for the same amount. So both have the same money at work on each day.</source>
+            <translation>chaque achat, frais compris, achète l'ETF à son cours du jour, et chaque vente vend l'ETF pour le même montant. Les deux ont donc le même argent investi chaque jour.</translation>
+        </message>
+        <message>
+            <source>%1 of %2 each month, same new money</source>
+            <translation>%1 de %2 chaque mois, même argent nouveau</translation>
+        </message>
+        <message numerus="yes">
+            <source>your new money ÷ %n month(s), in the ETF on the same day of each month. Money moved from a line to another counts once. The money that you took out for good goes out of it too.</source>
+            <translation>
+                <numerusform>votre argent nouveau ÷ %n mois, dans l'ETF le même jour de chaque mois. L'argent déplacé d'une ligne à une autre compte une seule fois. L'argent que vous avez retiré pour de bon en sort aussi.</numerusform>
+                <numerusform>votre argent nouveau ÷ %n mois, dans l'ETF le même jour de chaque mois. L'argent déplacé d'une ligne à une autre compte une seule fois. L'argent que vous avez retiré pour de bon en sort aussi.</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Years in which you did better than the index: %1 out of %2.</source>
+            <translation>Années où vous avez fait mieux que l'indice : %1 sur %2.</translation>
+        </message>
+        <message>
+            <source>%1 (to today)</source>
+            <translation>%1 (à ce jour)</translation>
+        </message>
+        <message>
+            <source>%1 (from %2)</source>
+            <translation>%1 (depuis le %2)</translation>
         </message>
     </context>
 </TS>

@@ -207,6 +207,20 @@ public:
     // see TransactionsTable::updateById() for exactly which fields this
     // touches. Returns false if the DB isn't open or the write failed.
     bool updateTransaction(const Data::Transaction& tx);
+    // One transaction typed by hand (the page of a savings account): add,
+    // change, remove. Each is one SQL transaction, and refuses, with a
+    // message in lastError(): no valid booking date, an amount that is not
+    // valid or is 0, an investment account, a row that does not exist.
+    // They keep the balance before the first row of the account (see
+    // keepOpening()), so today's balance moves by the amount that changed.
+    // updateTransaction() above does not: it only corrects a row.
+    // Returns the id of the new row, or -1. `balanceAfter`, `fingerprint` and
+    // `sourceTemplate` of `tx` are ignored; `transferId` > 0 marks the row
+    // as an internal transfer with no other side.
+    int  addTransaction(int accountId, const Data::Transaction& tx);
+    bool changeTransaction(const Data::Transaction& tx);
+    // The other side of an internal transfer becomes not decided again.
+    bool removeTransaction(int transactionId);
     // Deletes every transaction for `accountId` but leaves the account and
     // its hashes/checkpoints in place — the "Clear transactions" action on
     // Database Management,
@@ -258,6 +272,7 @@ public:
     [[nodiscard]] QVector<Data::AccountBalanceCheckpoint> loadBalanceCheckpoints(int accountId) const;
     // Returns the new checkpoint's row id, or -1 on failure.
     int  addBalanceCheckpoint(int accountId, const QDate& date, double balance, const QString& note);
+    bool updateBalanceCheckpoint(int checkpointId, const QDate& date, double balance, const QString& note);
     bool removeBalanceCheckpoint(int checkpointId);
     // Most recent checkpoint for `accountId` on or before `date`, or
     // nullopt if the account has none (or none dated early enough) — see
@@ -491,6 +506,13 @@ private:
     // In the SQL transaction of writeDefaults() or resetAll().
     bool recordDefaults(Defaults set);
     [[nodiscard]] QStringList columnsOf(const QString& table) const;
+    // Why a transaction typed by hand is refused, or an empty text.
+    [[nodiscard]] static QString manualRowError(const Data::Transaction& tx);
+    // The balance of an account with no checkpoint starts from its first row
+    // (its balance_after minus its amount, NetWorthCalc). After a change of
+    // the rows, the first one gets the balance_after that gives
+    // `openingCents` again.
+    bool keepOpening(int accountId, qint64 openingCents);
     // Runs `steps` in one SQL transaction: commit when they return true, roll
     // back otherwise. `what` names the operation in m_lastError and the log;
     // the message keeps what a failed step put in m_lastError. A BEGIN or a

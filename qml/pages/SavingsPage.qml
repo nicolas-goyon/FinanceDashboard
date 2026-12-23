@@ -15,6 +15,8 @@ Item {
 
     // A new account of the kind "savings" (the form of Manage Accounts).
     signal newAccountRequested(string kind)
+    // A click on an account opens its tab (SavingsAccountPage).
+    signal accountRequested(int accountId)
 
     SavingsController { id: controller }
 
@@ -45,6 +47,17 @@ Item {
     Component.onCompleted: page.fill()
     // The page stays loaded in the StackLayout: read the data again each time
     // it is shown.
+    // A new or changed account (the "＋ … account" buttons): read the data again,
+    // so that the new account shows at once.
+    Connections {
+        target: AccountController
+        function onAccountsChanged() {
+            if (page.visible) {
+                controller.reload()
+                page.fill()
+            }
+        }
+    }
     onVisibleChanged: {
         if (visible) {
             controller.reload()
@@ -81,6 +94,11 @@ Item {
                     + "(or a type such as Livret A or LDDS) in Accounts → Manage Accounts.")
             }
 
+            RateNote {
+                Layout.fillWidth: true
+                note: controller.rateNote
+            }
+
             // ── KPI cards ─────────────────────────────────────────────────────
             // A grid, not a row (v0.3.3): as many cards on a line as have 200 px
             // or more, so a narrow window puts them on two lines instead of
@@ -98,7 +116,119 @@ Item {
                         label: modelData.label
                         value: modelData.value
                         sub: modelData.sub
+                        info: modelData.info
+                        method: modelData.method
                         valueColor: modelData.color
+                    }
+                }
+            }
+
+            // ── The accounts ──────────────────────────────────────────────────
+            // Every savings account, also outside the net worth.
+            ChartCard {
+                objectName: "savingsAccounts"
+                visible: controller.accountRows.length > 0
+                Layout.fillWidth: true
+                implicitHeight: accountsCol.implicitHeight + 50
+                title: qsTr("Accounts")
+
+                ColumnLayout {
+                    id: accountsCol
+                    anchors.fill: parent
+                    spacing: 0
+
+                    // A narrow window hides the interest and the ceiling.
+                    readonly property bool wide: width > 780
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 10
+                        Layout.rightMargin: 10
+                        Layout.bottomMargin: 6
+                        spacing: 10
+                        Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 200; text: qsTr("Account"); font.pixelSize: 13; color: Theme.overlay0 }
+                        InfoLabel {
+                            visible: accountsCol.wide
+                            Layout.preferredWidth: 80
+                            Layout.maximumWidth: 80
+                            alignRight: true
+                            text: qsTr("Ceiling")
+                            info: qsTr("How full the account is, for a regulated account (Livret A, LDDS…).")
+                            method: qsTr("balance ÷ legal ceiling of the type of account.")
+                        }
+                        InfoLabel {
+                            visible: accountsCol.wide
+                            Layout.preferredWidth: 180
+                            Layout.maximumWidth: 180
+                            alignRight: true
+                            text: qsTr("Interest this year")
+                            info: qsTr("The interest that the account received this year.")
+                            method: qsTr("the sum of the credits since 1 January whose category, name or description says \"interest\".")
+                        }
+                        InfoLabel {
+                            Layout.preferredWidth: 180
+                            Layout.maximumWidth: 180
+                            alignRight: true
+                            text: qsTr("Change this year")
+                            info: qsTr("How much the balance changed this year, with the interest. The money already there when the data of the account begins does not count.")
+                            method: qsTr("balance today − balance on 1 January, or the first balance when the account starts later.")
+                        }
+                        Text { Layout.preferredWidth: 120; horizontalAlignment: Text.AlignRight; text: qsTr("Balance"); font.pixelSize: 13; color: Theme.overlay0 }
+                        Item { Layout.preferredWidth: 16 }
+                    }
+
+                    Repeater {
+                        model: controller.accountRows
+                        delegate: TableRow {
+                            id: accountRow
+                            required property var modelData
+                            required property int index
+                            objectName: "savingsAccountRow_" + modelData.accountId
+                            rowIndex: index
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 48
+
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
+                            TapHandler {
+                                gesturePolicy: TapHandler.ReleaseWithinBounds
+                                onTapped: page.accountRequested(accountRow.modelData.accountId)
+                            }
+
+                            RowLayout {
+                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                spacing: 10
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    Layout.preferredWidth: 200
+                                    spacing: 0
+                                    Text { Layout.fillWidth: true; text: accountRow.modelData.name; textFormat: Text.PlainText; elide: Text.ElideRight; font.pixelSize: 15; font.bold: true; color: Theme.text }
+                                    Text {
+                                        visible: text.length > 0
+                                        Layout.fillWidth: true
+                                        text: [accountRow.modelData.type,
+                                               accountRow.modelData.inNetWorth ? "" : qsTr("not in your net worth")]
+                                            .filter(function (t) { return t.length > 0 }).join(" · ")
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        font.pixelSize: 12
+                                        color: Theme.overlay0
+                                    }
+                                }
+                                Text { visible: accountsCol.wide; Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.ceilingText.length > 0 ? accountRow.modelData.ceilingText : "—"; font.pixelSize: 14; color: Theme.subtext0 }
+                                Text { visible: accountsCol.wide; Layout.preferredWidth: 180; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.interestText; font.pixelSize: 14; color: Theme.subtext0 }
+                                Text {
+                                    Layout.preferredWidth: 180
+                                    horizontalAlignment: Text.AlignRight
+                                    text: accountRow.modelData.changeText
+                                    font.pixelSize: 14
+                                    color: accountRow.modelData.changeTone > 0 ? Theme.green
+                                         : accountRow.modelData.changeTone < 0 ? Theme.red : Theme.subtext0
+                                }
+                                Text { Layout.preferredWidth: 120; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.balanceText; font.pixelSize: 15; font.bold: true; color: Theme.text }
+                                Text { Layout.preferredWidth: 16; horizontalAlignment: Text.AlignRight; text: "›"; font.pixelSize: 18; color: Theme.overlay0 }
+                            }
+                        }
                     }
                 }
             }
@@ -108,6 +238,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 340
                 title: qsTr("Balance over time — per account (€)")
+                info: qsTr("The balance of the four savings accounts of your net worth that hold the most.")
+                method: qsTr("the balance at the end of each month, and the balance of today for the current month.")
 
                 GraphsView {
                     anchors.fill: parent
@@ -173,6 +305,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: goalsCol.implicitHeight + 50
                 title: qsTr("Progress toward the ceilings")
+                info: qsTr("How full each regulated account is. The interest can take the balance above the ceiling.")
+                method: qsTr("balance ÷ legal ceiling of the type of account.")
 
                 ColumnLayout {
                     id: goalsCol
@@ -229,6 +363,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 320
                 title: qsTr("Interest earned per year (€)")
+                info: qsTr("The interest that the same four accounts received each year.")
+                method: qsTr("the sum of the credits of the year whose category, name or description says \"interest\".")
 
                 GraphsView {
                     anchors.fill: parent

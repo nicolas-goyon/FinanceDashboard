@@ -7,12 +7,14 @@ import QtGraphs
 import FinanceDashboard
 
 // ── The page of one line of an investment account ────────────────────────────
-// Opened from the Portfolio tab (the name of a line, or "Details" in its menu)
-// and from the History tab (the name of an asset). It shows the value of the
-// line, its gains, the cost of a unit and its return a year; the value of the
-// line against the money invested, with its buys and sells; its share of the
-// account, of its category and of the portfolio; the change of its price; its
-// operations (to change or remove), its prices, and a summary. Read by
+// Opened from the My positions tab (a click on a line) and from the History
+// tab (the name of an asset). It shows the value of the line, its gains, the
+// cost of a unit and its return a year; a chart of the value of the line
+// against the money invested, or of the price of a unit against the cost of a
+// unit held (a toggle), with its buys and sells; its share of the account, of
+// its category and of the portfolio; the change of its price; its operations
+// (to change or remove); a summary. Its prices open in a dialog ("Price
+// history"). Read by
 // AssetDetailController. The changes go through InvestmentsController, set to
 // the account of the line: buy, sell, link, rename, removal.
 Item {
@@ -63,6 +65,12 @@ Item {
             invest.currentIndex = index
     }
 
+    // What the chart shows: "value" (the value of the line and the money
+    // invested) or "price" (the price of a unit and the cost of a unit held).
+    property string chartMode: "value"
+    onChartModeChanged: page.fillChart()
+    readonly property bool priceMode: page.chartMode === "price"
+
     function fillChart() {
         page.selectAccount()
         valueLine.clear()
@@ -70,18 +78,23 @@ Item {
         buyPoints.clear()
         sellPoints.clear()
         const t = detail.timestamps()
-        const v = detail.values()
-        const inv = detail.investedValues()
+        const v = page.priceMode ? detail.unitPrices() : detail.values()
+        const inv = page.priceMode ? detail.averageCosts() : detail.investedValues()
         for (let i = 0; i < t.length; ++i) {
-            valueLine.append(t[i], v[i])
-            investedLine.append(t[i], inv[i])
+            // The price mode leaves out the days with no price, and the cost
+            // of a unit when no unit is held.
+            if (!page.priceMode || v[i] > 0)
+                valueLine.append(t[i], ChartFill.areaValue(v[i]))
+            if (!page.priceMode || inv[i] > 0)
+                investedLine.append(t[i], inv[i])
         }
         page.buyRows = detail.trades.filter(function (r) { return !r.sell })
         page.sellRows = detail.trades.filter(function (r) { return r.sell })
+        // A marker on the value of the line after the trade, or on the price of the trade.
         for (const r of page.buyRows)
-            buyPoints.append(r.t, r.value)
+            buyPoints.append(r.t, page.priceMode ? r.price : r.value)
         for (const r of page.sellRows)
-            sellPoints.append(r.t, r.value)
+            sellPoints.append(r.t, page.priceMode ? r.price : r.value)
     }
     property var buyRows: []
     property var sellRows: []
@@ -100,6 +113,91 @@ Item {
     }
 
     // A marker of a buy (green) or a sell (red) on the chart, with its units.
+    // The prices of the line, from the newest: behind a button of the
+    // side column, as they are not of use every day.
+    FormDialog {
+        id: pricesDialog
+        objectName: "linePricesDialog"
+        preferredWidth: 520
+        dialogTitle: qsTr("Price history (%1)").arg(detail.prices.length)
+        saveText: qsTr("Close")
+        cancelVisible: false
+        onSaveClicked: pricesDialog.close()
+
+        ColumnLayout {
+            id: pricesCol
+            Layout.fillWidth: true
+            spacing: 0
+
+            Text {
+                visible: detail.prices.length === 0
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: qsTr("No price yet: link the line, or type a price on the Update tab.")
+                font.pixelSize: 13
+                color: Theme.overlay0
+            }
+            RowLayout {
+                visible: detail.prices.length > 0
+                Layout.fillWidth: true
+                Layout.leftMargin: 8
+                Layout.rightMargin: 8
+                Layout.bottomMargin: 4
+                spacing: 8
+                Text { Layout.preferredWidth: 82; text: qsTr("Date"); font.pixelSize: 12; color: Theme.overlay0 }
+                Text { Layout.preferredWidth: 80; text: qsTr("Source"); font.pixelSize: 12; color: Theme.overlay0 }
+                Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; text: qsTr("Price"); font.pixelSize: 12; color: Theme.overlay0 }
+                Text { Layout.preferredWidth: 100; horizontalAlignment: Text.AlignRight; text: qsTr("Value"); font.pixelSize: 12; color: Theme.overlay0 }
+            }
+            Repeater {
+                model: detail.prices
+                delegate: TableRow {
+                    id: priceRow
+                    required property var modelData
+                    required property int index
+                    rowIndex: index
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 36
+                    RowLayout {
+                        anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                        spacing: 8
+                        Text { Layout.preferredWidth: 82; text: priceRow.modelData.dateText; font.pixelSize: 13; color: Theme.text }
+                        Text {
+                            Layout.preferredWidth: 80
+                            text: priceRow.modelData.online ? qsTr("online") : qsTr("by hand")
+                            font.pixelSize: 12
+                            color: priceRow.modelData.online ? Theme.blue : Theme.peach
+                        }
+                        Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; text: priceRow.modelData.priceText; font.pixelSize: 13; color: Theme.text }
+                        Text { Layout.preferredWidth: 100; horizontalAlignment: Text.AlignRight; text: priceRow.modelData.valueText; font.pixelSize: 13; color: Theme.subtext0 }
+                    }
+                }
+            }
+        }
+    }
+
+    Component { id: moneyAxisLabel; MoneyAxisLabel {} }
+    // The labels of the axis of the unit price: two decimals in the locale of the app.
+    Component {
+        id: priceAxisLabel
+        Item {
+            property string text
+            implicitWidth: priceLabel.implicitWidth
+            implicitHeight: priceLabel.implicitHeight
+            Text {
+                id: priceLabel
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                text: {
+                    const value = Number(parent.text)
+                    return isNaN(value) ? parent.text : value.toLocaleString(Qt.locale(), 'f', 2)
+                }
+                font.pixelSize: 12
+                color: Theme.overlay0
+            }
+        }
+    }
+
     component TradeMarker: Item {
         id: marker
         property color pointColor
@@ -238,7 +336,8 @@ Item {
                         objectName: "lineChart"
                         Layout.fillWidth: true
                         implicitHeight: 380
-                        title: qsTr("Value of the line and money invested (%1)").arg(detail.currencySymbol)
+                        title: page.priceMode ? qsTr("Price of a unit and cost of a unit held (%1)").arg(detail.currencySymbol)
+                                              : qsTr("Value of the line and money invested (%1)").arg(detail.currencySymbol)
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -259,6 +358,16 @@ Item {
                                     current: detail.months
                                     onPicked: (value) => detail.months = value
                                 }
+                                // The value of the line, or the price of a unit.
+                                ChipGroup {
+                                    objectName: "lineChartMode"
+                                    model: [
+                                        { value: "value", label: qsTr("Value") },
+                                        { value: "price", label: qsTr("Unit price") }
+                                    ]
+                                    current: page.chartMode
+                                    onPicked: (value) => page.chartMode = value
+                                }
                                 Row {
                                     height: 30
                                     spacing: 14
@@ -266,13 +375,13 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 6
                                         Rectangle { width: 10; height: 10; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: Theme.blue }
-                                        Text { text: qsTr("Value"); font.pixelSize: 12; color: Theme.overlay0 }
+                                        Text { text: page.priceMode ? qsTr("Price of a unit") : qsTr("Value"); font.pixelSize: 12; color: Theme.overlay0 }
                                     }
                                     Row {
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 6
                                         Rectangle { width: 14; height: 2; anchors.verticalCenter: parent.verticalCenter; color: Theme.overlay0 }
-                                        Text { text: qsTr("Money invested"); font.pixelSize: 12; color: Theme.overlay0 }
+                                        Text { text: page.priceMode ? qsTr("Cost of a unit held") : qsTr("Money invested"); font.pixelSize: 12; color: Theme.overlay0 }
                                     }
                                     Row {
                                         anchors.verticalCenter: parent.verticalCenter
@@ -305,13 +414,15 @@ Item {
                                 axisY: ValueAxis {
                                     subGridVisible: false
                                     lineVisible: false
-                                    min: 0
-                                    max: detail.valueMax
-                                    labelFormat: "%.0f"
-                                    labelDelegate: Component { MoneyAxisLabel {} }
+                                    min: page.priceMode ? detail.priceMin : 0
+                                    max: page.priceMode ? detail.priceMax : detail.valueMax
+                                    // A price can be under 10: two decimals.
+                                    labelFormat: page.priceMode ? "%.2f" : "%.0f"
+                                    labelDelegate: page.priceMode ? priceAxisLabel : moneyAxisLabel
                                 }
 
                                 AreaSeries {
+                                    visible: !page.priceMode
                                     color: Qt.rgba(Theme.blue.r, Theme.blue.g, Theme.blue.b, 0.12)
                                     borderWidth: 0
                                     upperSeries: valueLine
@@ -321,7 +432,12 @@ Item {
                                     color: Theme.blue
                                     width: 2
                                     pointDelegate: Component {
-                                        HoverPoint { seriesName: qsTr("Value"); suffix: " " + detail.currencySymbol; dateFormat: "d MMM yyyy" }
+                                        HoverPoint {
+                                            seriesName: page.priceMode ? qsTr("Price of a unit") : qsTr("Value")
+                                            suffix: " " + detail.currencySymbol
+                                            decimals: page.priceMode ? 2 : 0
+                                            dateFormat: "d MMM yyyy"
+                                        }
                                     }
                                 }
                                 LineSeries {
@@ -329,7 +445,12 @@ Item {
                                     color: Theme.overlay0
                                     width: 1.5
                                     pointDelegate: Component {
-                                        HoverPoint { seriesName: qsTr("Money invested"); suffix: " " + detail.currencySymbol; dateFormat: "d MMM yyyy" }
+                                        HoverPoint {
+                                            seriesName: page.priceMode ? qsTr("Cost of a unit held") : qsTr("Money invested")
+                                            suffix: " " + detail.currencySymbol
+                                            decimals: page.priceMode ? 2 : 0
+                                            dateFormat: "d MMM yyyy"
+                                        }
                                     }
                                 }
                                 ScatterSeries {
@@ -346,11 +467,10 @@ Item {
                         }
                     }
 
-                    // ── Operations and prices ─────────────────────────────
+                    // ── Operations ────────────────────────────────────────
                     GridLayout {
                         Layout.fillWidth: true
-                        columns: width > 760 ? 2 : 1
-                        columnSpacing: 20
+                        columns: 1
                         rowSpacing: 20
 
                         ChartCard {
@@ -438,64 +558,6 @@ Item {
                             }
                         }
 
-                        ChartCard {
-                            objectName: "linePrices"
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignTop
-                            implicitHeight: pricesCol.implicitHeight + 50
-                            title: qsTr("Prices")
-
-                            ColumnLayout {
-                                id: pricesCol
-                                anchors.fill: parent
-                                spacing: 0
-
-                                Text {
-                                    visible: detail.prices.length === 0
-                                    Layout.fillWidth: true
-                                    wrapMode: Text.WordWrap
-                                    text: qsTr("No price yet: link the line, or update the values on the Portfolio tab.")
-                                    font.pixelSize: 13
-                                    color: Theme.overlay0
-                                }
-                                RowLayout {
-                                    visible: detail.prices.length > 0
-                                    Layout.fillWidth: true
-                                    Layout.leftMargin: 8
-                                    Layout.rightMargin: 8
-                                    Layout.bottomMargin: 4
-                                    spacing: 8
-                                    Text { Layout.preferredWidth: 82; text: qsTr("Date"); font.pixelSize: 12; color: Theme.overlay0 }
-                                    Text { Layout.preferredWidth: 80; text: qsTr("Source"); font.pixelSize: 12; color: Theme.overlay0 }
-                                    Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; text: qsTr("Price"); font.pixelSize: 12; color: Theme.overlay0 }
-                                    Text { Layout.preferredWidth: 100; horizontalAlignment: Text.AlignRight; text: qsTr("Value"); font.pixelSize: 12; color: Theme.overlay0 }
-                                }
-                                Repeater {
-                                    model: detail.prices
-                                    delegate: TableRow {
-                                        id: priceRow
-                                        required property var modelData
-                                        required property int index
-                                        rowIndex: index
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 36
-                                        RowLayout {
-                                            anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
-                                            spacing: 8
-                                            Text { Layout.preferredWidth: 82; text: priceRow.modelData.dateText; font.pixelSize: 13; color: Theme.text }
-                                            Text {
-                                                Layout.preferredWidth: 80
-                                                text: priceRow.modelData.online ? qsTr("online") : qsTr("by hand")
-                                                font.pixelSize: 12
-                                                color: priceRow.modelData.online ? Theme.blue : Theme.peach
-                                            }
-                                            Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; text: priceRow.modelData.priceText; font.pixelSize: 13; color: Theme.text }
-                                            Text { Layout.preferredWidth: 100; horizontalAlignment: Text.AlignRight; text: priceRow.modelData.valueText; font.pixelSize: 13; color: Theme.subtext0 }
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
 
@@ -573,6 +635,14 @@ Item {
                                     fontSize: 13
                                     onClicked: linkDialog.openFor(invest.assets[page.assetIndex])
                                 }
+                                PillButton {
+                                    objectName: "linePricesButton"
+                                    height: 32
+                                    text: qsTr("Price history (%1)").arg(detail.prices.length)
+                                    variant: "neutral"
+                                    fontSize: 13
+                                    onClicked: pricesDialog.open()
+                                }
                             }
                         }
                     }
@@ -580,6 +650,8 @@ Item {
                     // Its share of the account, of its category, of the portfolio.
                     SideBlock {
                         title: qsTr("Weight of the line")
+                        info: qsTr("How much this line counts in your investments.")
+                        method: qsTr("value of the line ÷ value of the account, of the category or of the portfolio (your investment accounts in the same currency).")
                         visible: detail.weights.length > 0
                         Repeater {
                             model: detail.weights
@@ -631,6 +703,8 @@ Item {
                     // The change of the price over each span.
                     SideBlock {
                         title: qsTr("Change of the price")
+                        info: qsTr("How much the price of a unit changed over each span, without your buys and sells.")
+                        method: qsTr("(price today − price at the start of the span) ÷ price at the start.")
                         GridLayout {
                             Layout.fillWidth: true
                             columns: 3
@@ -693,7 +767,13 @@ Item {
                                 id: summaryRow
                                 required property var modelData
                                 Layout.fillWidth: true
-                                Text { Layout.fillWidth: true; text: summaryRow.modelData.label; font.pixelSize: 13; color: Theme.subtext0 }
+                                InfoLabel {
+                                    Layout.fillWidth: true
+                                    text: summaryRow.modelData.label
+                                    info: summaryRow.modelData.info || ""
+                                    method: summaryRow.modelData.method || ""
+                                    color: Theme.subtext0
+                                }
                                 Text {
                                     text: summaryRow.modelData.value
                                     font.pixelSize: 13
@@ -715,11 +795,15 @@ Item {
     component SideBlock: ColumnLayout {
         id: block
         property string title: ""
+        property alias info: blockTitle.info
+        property alias method: blockTitle.method
         default property alias content: blockBody.data
         Layout.fillWidth: true
         spacing: 10
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.surface0 }
-        Text {
+        InfoLabel {
+            id: blockTitle
+            Layout.fillWidth: true
             text: block.title.toUpperCase()
             font.pixelSize: 11
             font.bold: true
@@ -739,6 +823,8 @@ Item {
         dialogTitle: sell ? qsTr("Sell") : qsTr("Buy")
         saveText: qsTr("Save")
         preferredWidth: 420
+        headerText: tradeFields.totalText.length > 0 ? qsTr("Total: %1").arg(tradeFields.totalText) : ""
+        saveEnabled: tradeFields.canSave
 
         property bool sell: false
         property string message: ""
@@ -746,10 +832,7 @@ Item {
         function openFor(isSell) {
             sell = isSell
             message = ""
-            tradeDateRow.text = invest.todayIso()
-            tradeUnitsRow.text = ""
-            tradePriceRow.text = ""
-            tradeFeesRow.text = ""
+            tradeFields.reset(invest.todayIso())
             open()
         }
 
@@ -762,10 +845,12 @@ Item {
             font.bold: true
             color: Theme.text
         }
-        DateField { id: tradeDateRow; label: qsTr("Date"); labelWidth: 90 }
-        FormRow { id: tradeUnitsRow; label: qsTr("Units"); labelWidth: 90; placeholderText: qsTr("e.g. 12.3456") }
-        FormRow { id: tradePriceRow; label: qsTr("Unit price"); labelWidth: 90; placeholderText: qsTr("e.g. 98.50") }
-        FormRow { id: tradeFeesRow; label: qsTr("Fees"); labelWidth: 90; placeholderText: qsTr("optional") }
+        TradeAmountFields {
+            id: tradeFields
+            Layout.fillWidth: true
+            accountCurrency: invest.currencyCode
+            sell: tradeDialog.sell
+        }
         Text {
             visible: tradeDialog.message.length > 0
             Layout.fillWidth: true
@@ -776,8 +861,8 @@ Item {
         }
 
         onSaveClicked: {
-            if (invest.addTrade(page.assetIndex, tradeDialog.sell, tradeDateRow.text,
-                                tradeUnitsRow.text, tradePriceRow.text, tradeFeesRow.text))
+            if (invest.addTrade(page.assetIndex, tradeDialog.sell, tradeFields.dateText,
+                                tradeFields.unitsText, tradeFields.price(), tradeFields.fees()))
                 close()
             else
                 message = invest.error

@@ -1,6 +1,7 @@
 #include "AssetDetailController.h"
 
 #include "calc/InvestmentCalc.h"
+#include "controllers/common/KpiHelp.h"
 #include "db/Database.h"
 #include "models/Account.h"
 #include "utils/Formatter.h"
@@ -15,10 +16,14 @@
 #include <cmath>
 #include <limits>
 
+using KpiHelp::explained;
+
 namespace {
 
 constexpr double kPercent = 100.0;
 constexpr double kValueAxisHeadroom = 1.1; // 10 % above the highest value
+constexpr double kPriceMargin = 0.1;        // the unit price chart: a tenth of the range
+constexpr double kFlatPriceMargin = 0.05;
 constexpr int kMaxMonths = 240;
 constexpr int kStaleDays = 7;
 constexpr int kWeekDays = 7;
@@ -159,6 +164,10 @@ void AssetDetailController::compute()
     m_timestamps.clear();
     m_values.clear();
     m_invested.clear();
+    m_unitPrices.clear();
+    m_averageCosts.clear();
+    m_priceMin = 0;
+    m_priceMax = 1;
     m_trades.clear();
     m_weights.clear();
     m_weightNote.clear();
@@ -212,24 +221,34 @@ void AssetDetailController::compute()
         }
     }
     m_kpis = {
-        kpi(tr("Value of the line"), money(now.valueCents),
+        explained(kpi(tr("Value of the line"), money(now.valueCents),
             now.priceDate.isValid()
                 ? tr("%1 units × %2 · price of %3")
                       .arg(number(units, InvestmentCalc::kQuantityDecimals), unitPrice, Fmt::dateOrDash(now.priceDate))
                 : tr("no price yet"),
             0),
-        kpi(tr("Unrealized gain"), now.units > 0 ? money(now.unrealizedCents(), true) : QStringLiteral("—"),
+                  tr("What the units that you hold are worth."),
+                  tr("units held × last known price.")),
+        explained(kpi(tr("Unrealized gain"), now.units > 0 ? money(now.unrealizedCents(), true) : QStringLiteral("—"),
             now.units > 0 ? percentText(ratioPercent(now.unrealizedCents(), now.costCents)) : tr("no unit held"),
             now.units > 0 ? toneOf(static_cast<double>(now.unrealizedCents())) : 0),
-        kpi(tr("Cost of a unit"),
+                  tr("What you would gain or lose if you sold the line at the last known price, before fees and taxes."),
+                  tr("value − cost of the units held, with the buying fees. In %: gain ÷ this cost.")),
+        explained(kpi(tr("Cost of a unit"),
             now.units > 0 ? Fmt::money(now.averageCost(), Fmt::currencyFromCode(m_currency)) : QStringLiteral("—"),
             tr("%1 in all, with the fees").arg(money(now.costCents)), 0),
-        kpi(tr("Realized gain"), money(now.realizedCents, true), tr("sells: %1").arg(sells),
+                  tr("What a unit cost you on average. You gain when the price is above it."),
+                  tr("cost of the units held, with the buying fees ÷ units held. A sell does not change it.")),
+        explained(kpi(tr("Realized gain"), money(now.realizedCents, true), tr("sells: %1").arg(sells),
             toneOf(static_cast<double>(now.realizedCents))),
-        kpi(tr("Return a year"), percentText(annual, false),
+                  tr("What the sells already made you gain or lose."),
+                  tr("for each sell: amount received after the fees − average cost of the units sold.")),
+        explained(kpi(tr("Return a year"), percentText(annual, false),
             std::isfinite(annual) ? tr("since the first buy (%1)").arg(QLocale().toString(firstBuy, QStringLiteral("MMM yyyy")))
                                   : tr("after 90 days of history"),
             std::isfinite(annual) ? toneOf(annual) : 0),
+                  tr("The rate of a savings account that would have given the same result, with the same payments on the same dates. It lets you compare with a savings account."),
+                  tr("the yearly rate that takes each buy and each sell, from its date, to the value of today. It needs 90 days of history.")),
     };
 
     // ── Chart: one point a week, the buys and the sells ─────────────────────
@@ -238,6 +257,8 @@ void AssetDetailController::compute()
         start = firstBuy.isValid() ? firstBuy : today;
     }
     double highest = 0;
+    double lowestPrice = std::numeric_limits<double>::max();
+    double highestPrice = 0;
     auto addPoint = [&](const QDate& date) {
         const InvestmentCalc::Position at = InvestmentCalc::positionAt(m_asset, date);
         const double value = Money::fromCents(at.valueCents);
@@ -246,14 +267,53 @@ void AssetDetailController::compute()
         m_values.append(value);
         m_invested.append(invested);
         highest = std::max({highest, value, invested});
+        const double price = at.priceDate.isValid() ? at.unitPrice : 0.0;
+        const double cost = at.units > 0 ? at.averageCost() : 0.0;
+        m_unitPrices.append(price);
+        m_averageCosts.append(cost);
+        for (const double p : {price, cost}) {
+            if (p > 0) {
+                lowestPrice = std::min(lowestPrice, p);
+                highestPrice = std::max(highestPrice, p);
+            }
+        }
     };
+    // One point a week, and a point on the day of each buy or sell and on the
+    // day before: the line steps on the day of the trade, under its marker.
+    // Before, the line went from one week to the next, and the marker of a
+    // trade in the middle of a week was above it.
+    QVector<QDate> days;
     for (QDate day = start; day < today; day = day.addDays(kWeekDays)) {
+        days.append(day);
+    }
+    for (const Data::AssetOperation& op : sorted) {
+        if (op.kind != Data::AssetOperationKind::Price && op.date > start && op.date < today) {
+            days.append(op.date.addDays(-1));
+            days.append(op.date);
+        }
+    }
+    days.append(today);
+    std::sort(days.begin(), days.end());
+    days.erase(std::unique(days.begin(), days.end()), days.end());
+    for (const QDate& day : std::as_const(days)) {
         addPoint(day);
     }
-    addPoint(today);
     m_minTimeMs = msOf(start);
     m_maxTimeMs = std::max(msOf(today), m_minTimeMs + msOf(QDate(1970, 1, 2)) - msOf(QDate(1970, 1, 1)));
     m_valueMax = highest > 0 ? highest * kValueAxisHeadroom : 1.0;
+    for (const Data::AssetOperation& op : sorted) {
+        if (op.kind != Data::AssetOperationKind::Price && op.date >= start && op.unitPrice > 0) {
+            lowestPrice = std::min(lowestPrice, op.unitPrice);
+            highestPrice = std::max(highestPrice, op.unitPrice);
+        }
+    }
+    if (highestPrice > 0) {
+        // A margin of a tenth of the range (or 5 % of the price when it does not move).
+        const double margin = highestPrice > lowestPrice ? (highestPrice - lowestPrice) * kPriceMargin
+                                                         : highestPrice * kFlatPriceMargin;
+        m_priceMin = std::max(0.0, lowestPrice - margin);
+        m_priceMax = highestPrice + margin;
+    }
     for (const Data::AssetOperation& op : sorted) {
         if (op.kind == Data::AssetOperationKind::Price || op.date < start) {
             continue;
@@ -262,6 +322,7 @@ void AssetDetailController::compute()
             {"t", msOf(op.date)},
             {"value", Money::fromCents(InvestmentCalc::positionAt(m_asset, op.date).valueCents)},
             {"sell", op.kind == Data::AssetOperationKind::Sell},
+            {"price", op.unitPrice},
             {"unitsText", number(op.quantity, InvestmentCalc::kQuantityDecimals)},
         });
     }
@@ -380,8 +441,12 @@ void AssetDetailController::compute()
         QVariantMap{{"label", tr("Units held")}, {"value", number(units, InvestmentCalc::kQuantityDecimals)}, {"tone", 0}},
         QVariantMap{{"label", tr("Buys")}, {"value", QStringLiteral("%1 · %2").arg(buys).arg(money(boughtCents))}, {"tone", 0}},
         QVariantMap{{"label", tr("Sells")}, {"value", QStringLiteral("%1 · %2").arg(sells).arg(money(soldCents))}, {"tone", 0}},
-        QVariantMap{{"label", tr("Net money invested")}, {"value", money(now.investedCents)}, {"tone", 0}},
-        QVariantMap{{"label", tr("Total gain")}, {"value", money(totalGain, true)}, {"tone", toneOf(static_cast<double>(totalGain))}},
+        explained(QVariantMap{{"label", tr("Net money invested")}, {"value", money(now.investedCents)}, {"tone", 0}},
+                  tr("The money that you put in this line and did not take back."),
+                  tr("buys with their fees − what the sells gave after their fees.")),
+        explained(QVariantMap{{"label", tr("Total gain")}, {"value", money(totalGain, true)}, {"tone", toneOf(static_cast<double>(totalGain))}},
+                  tr("What the line made you gain or lose since the first buy: the unrealized gain and the realized gain together."),
+                  tr("value − net money invested.")),
     };
     emit changed();
 }

@@ -176,6 +176,10 @@ set(FD_CORE_SOURCES
     src/calc/SavingsCalc.cpp
     src/calc/InvestmentCalc.h
     src/calc/InvestmentCalc.cpp
+    src/calc/InvestorProfile.h
+    src/calc/InvestorProfile.cpp
+    src/calc/Retrospective.h
+    src/calc/Retrospective.cpp
     src/utils/StatusMessage.h
     src/utils/StatusMessage.cpp
     # Category prediction. UI-independent
@@ -247,6 +251,8 @@ qt_add_executable(FinanceDashboard
 # ── QML module — controllers (QML_ELEMENT) + QML UI ───────────────────────────
 # Theme.qml is a QML singleton (`pragma Singleton`): every colour of the QML (#79).
 set_source_files_properties(qml/components/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# ChartFill.qml too: the value of a point under an AreaSeries.
+set_source_files_properties(qml/components/ChartFill.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(FinanceDashboard
     URI FinanceDashboard
@@ -254,6 +260,7 @@ qt_add_qml_module(FinanceDashboard
     SOURCES
         # PROJECT.md pages (mock data — UI pass)
         # One subfolder per page/domain under src/controllers/ (see ARCHITECTURE.MD § Directory map).
+        src/controllers/common/KpiHelp.h
         src/controllers/common/NetWorthScope.h
         src/controllers/common/NetWorthScope.cpp
         src/controllers/overview/NetWorthController.h
@@ -262,15 +269,27 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/cashflow/CashFlowController.cpp
         src/controllers/savings/SavingsController.h
         src/controllers/savings/SavingsController.cpp
+        # The page of one savings account.
+        src/controllers/savings/SavingsAccountController.h
+        src/controllers/savings/SavingsAccountController.cpp
         src/controllers/investments/InvestmentsController.h
         src/controllers/investments/InvestmentsController.cpp
         # The three pages of the Investments sub-menu (read only).
         src/controllers/investments/InvestmentAnalysisController.h
         src/controllers/investments/InvestmentAnalysisController.cpp
+        src/controllers/investments/RetrospectiveController.h
+        src/controllers/investments/RetrospectiveController.cpp
         src/controllers/investments/InvestmentOverviewController.h
         src/controllers/investments/InvestmentOverviewController.cpp
         src/controllers/investments/AssetDetailController.h
         src/controllers/investments/AssetDetailController.cpp
+        # The "My positions" and "Update" tabs of Investments.
+        src/controllers/investments/PositionsController.h
+        src/controllers/investments/PositionsController.cpp
+        src/controllers/investments/PriceUpdateController.h
+        src/controllers/investments/PriceUpdateController.cpp
+        src/controllers/investments/TradeAmountController.h
+        src/controllers/investments/TradeAmountController.cpp
         # The link of an asset to an asset of the market data source.
         src/controllers/investments/AssetLinkController.h
         src/controllers/investments/AssetLinkController.cpp
@@ -303,6 +322,8 @@ qt_add_qml_module(FinanceDashboard
         src/market/YahooFinanceProvider.cpp
         src/market/Watchlist.h
         src/market/Watchlist.cpp
+        src/market/SavedRates.h
+        src/market/SavedRates.cpp
         src/controllers/projects/ProjectsController.h
         src/controllers/projects/ProjectsController.cpp
         src/controllers/dataentry/SnapshotImportController.h
@@ -333,8 +354,12 @@ qt_add_qml_module(FinanceDashboard
         qml/Main.qml
         qml/StartupErrorWindow.qml
         qml/components/KpiCard.qml
+        qml/components/InfoTip.qml
+        qml/components/RateNote.qml
+        qml/components/InfoLabel.qml
         qml/components/ChartCard.qml
         qml/components/ChartTheme.qml
+        qml/components/ChartFill.qml
         qml/components/DonutChart.qml
         qml/components/HoverPoint.qml
         qml/components/HoverBar.qml
@@ -343,6 +368,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/Dock.qml
         qml/components/SectionTabs.qml
         qml/components/TopBar.qml
+        qml/components/WaterfallChart.qml
         qml/components/CommandPalette.qml
         qml/components/ColorComboBox.qml
         qml/components/AddOptionPopup.qml
@@ -379,17 +405,25 @@ qt_add_qml_module(FinanceDashboard
         qml/components/TableRow.qml
         qml/components/PeriodStepper.qml
         qml/components/OperationEditDialog.qml
+        qml/components/TransactionTable.qml
+        qml/components/Sparkline.qml
+        qml/components/TradeAmountFields.qml
+        qml/components/SavingsOperationDialog.qml
+        qml/components/SavingsValuationDialog.qml
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
         qml/pages/CashFlowPage.qml
         qml/pages/SavingsPage.qml
+        qml/pages/SavingsAccountPage.qml
         qml/pages/InvestmentsPage.qml
         qml/pages/InvestmentOverviewPage.qml
         qml/pages/InvestmentHistoryPage.qml
+        qml/pages/InvestmentUpdatePage.qml
         qml/pages/InvestmentAssetPage.qml
         qml/pages/InvestmentPerformancePage.qml
         qml/pages/InvestmentAllocationPage.qml
         qml/pages/InvestmentMonthlyPage.qml
+        qml/pages/InvestmentRetrospectivePage.qml
         qml/pages/MarketExplorerPage.qml
         qml/pages/MarketAssetView.qml
         qml/pages/ProjectsPage.qml

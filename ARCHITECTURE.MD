@@ -29,22 +29,27 @@ database").
 
 ```
 qml/Main.qml          The window (top bar, tabs, page, dock), the sections and their pages, and the
-                      navigation (currentViewId). The section Accounts holds the accounts and the
+                      navigation (currentViewId). The section Cash Flow holds the current accounts,
+                      the operations, their categories, the internal transfers and the import.
+                      The section Accounts holds the accounts and the
                       lists that classify them. The section Settings holds the app settings.
 qml/pages/            One file for each page. Display only.
-qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, PillButton, FormDialog, HoverPoint, …).
+qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, WaterfallChart, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`), dark and light. See
                       § Theme rule.
 qml/components/Dock.qml  The navigation (Orbite, v0.3.3): a floating bar at the bottom, one entry
                       for each section and "+" (import a statement). Icons only when the labels do
                       not fit. SectionTabs.qml: the pages of the current section, as pills under
-                      the top bar. TopBar.qml: the name of the app, the search (Ctrl+K) and
+                      the top bar (it scrolls to keep the current tab in view). TopBar.qml: the name of the app, the search (Ctrl+K) and
                       dark ↔ light. CommandPalette.qml: Ctrl+K, open a page by its name (or id).
                       Icon.qml: the line icons, drawn from SVG paths (QtQuick.Shapes).
 qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
                       import review ("＋ New account…" in the target account list) use it.
                       openForNew(name, kind) sets the kind first: Main.qml opens it so for the
                       "+ … account" buttons of Cash Flow, Savings and the Investments Overview.
+                      A new account gets the type and the category that the accounts of its kind
+                      use most (suggestFor()). The user can change them. These pages read their
+                      data again on AccountController.accountsChanged, so the new account shows.
 qml/components/SelectBox.qml  The drop-down list of the app: a ComboBox in the colours of Theme (see
                       § Drop-down lists). Chevron.qml is its arrow.
 qml/components/RowActionsMenu.qml  The "⋯" button at the end of a table row: the actions of the row in a
@@ -74,6 +79,13 @@ qml/components/ChipGroup.qml  A row of chips, one of them chosen (a period, a ki
                       is the TextField of FormRow without its label.
 qml/components/DatabaseSyncCard.qml  The export and the import of a sync file (see § Sync between two
                       computers).
+qml/components/TransactionTable.qml  The saved operations of one or more accounts, with filters and
+                      the form that changes a row. "All operations" and the tab of a current
+                      account use it.
+qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms of an operation and of
+                      a valuation of a savings account (SavingsAccountPage).
+qml/components/InfoTip.qml, InfoLabel.qml  The "i" that explains a figure, and the name of a figure
+                      with its "i" (see § Explanations of the figures).
 qml/components/AssetLinkDialog.qml  Links an investment asset to an online asset (see
                       § Investment assets).
 src/controllers/      One subfolder for each domain. One controller class for each page.
@@ -84,7 +96,8 @@ src/models/           Plain data structs (Account, Transaction, Category, Invest
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
 src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, NetWorthCalc,
-                      CashFlowCalc, SavingsCalc, InvestmentCalc). calc_test checks them.
+                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective).
+                      calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
 src/market/           The market data of "Explore the markets" (see § Market data): the types, the
                       figures of a price history (MarketStats), the addresses and answers of Yahoo
@@ -140,6 +153,16 @@ of an import (`SnapshotImportController`, `QtConcurrent::run`, #52):
 4. Before the rows get the result, the controller emits `predictionsAboutToBeApplied()`. The
    page then gives the text of a focused NAME field to `setRowName()`. This is necessary because
    the new rows replace the field.
+
+### Buttons and dialogs
+
+A button of a component (`PillButton`, `GhostButton`, a chip, a tab…) takes its click with a
+`TapHandler` that has `gesturePolicy: TapHandler.ReleaseWithinBounds`. This policy takes the
+press for the button alone. With the default policy, a click on a button of a dialog also went
+to a `TapHandler` of the page under the dialog (Cancel over a line opened the page of the line).
+`tests/qml/tst_modalclicks.qml` checks the clicks, the hover and the wheel over a dialog. A
+`TapHandler` of a page (a click on a whole row) keeps the default policy: a button in the row
+then takes its own click, and the row does not open.
 
 ### Drop-down lists
 
@@ -374,8 +397,8 @@ file on another computer. The user carries the file. The app sends nothing.
   - investment: assets, buys and sells, price updates, valuations (§ Investment assets). No
     statement import: `Database::saveImport()` and `SnapshotImportController::save()` refuse
     it, and the import review turns Save off.
-  - savings: works as a current account for now. The Savings page shows it. A lighter way to
-    follow a savings account (deposits, interest, ceiling) is for later.
+  - savings: imports statements as a current account, and has its own page, a tab of Savings
+    (§ Net worth): the user adds, changes and removes its operations and valuations by hand.
 - The type (CCP, PEA…) and the category (Day-to-day, Savings…) of an account are labels only.
   No code reads their names to decide a behaviour. Use `Data::isInvestment()` and
   `Data::isSavings()`, which read the kind.
@@ -410,7 +433,14 @@ file on another computer. The user carries the file. The app sends nothing.
 - `NetWorthCalc` (`src/calc/`) calculates in whole cents, with no database (#208):
   - The value of an account at the end of a day: the latest balance checkpoint on or before the
     day, plus the rows booked after it. With no checkpoint: the balance before the first row,
-    plus the rows.
+    plus the rows. `AccountController::accountBalanceHistory()` (Account details) uses this rule
+    too.
+  - A bank statement gives its balance at the start of its first day. When a checkpoint has the
+    balance before the first row of its day, the rows of that day count after it.
+  - The start value of a change (`startCents()`): the value before the period. When the data of
+    the account starts in the period, it is the balance before its first row, or its first
+    valuation: that money was already there. "Added this year", "This month" and "Over 12
+    months" use it. The yearly summary does not: its "other changes" show that opening balance.
   - On an investment account (`Data::isInvestment()`), a checkpoint is a valuation, from the
     statement of the bank. The UI calls it "Valuation".
   - An account with investment assets is the exception: its value is the value of its assets
@@ -420,21 +450,46 @@ file on another computer. The user carries the file. The app sends nothing.
   - The change of the net worth = the savings + the gains. The gains are the rest: valuations,
     interest that is not in a row, corrections, a transfer with one side only.
 - `NetWorthScope` (`src/controllers/common/`) reads the accounts of the net worth, with their
-  rows and checkpoints, in one pass. It puts each account in a group from its kind
+  rows and checkpoints, in one pass. It gives each account in another currency its `rate`, for all
+  dates, from `SavedRates` (`src/market/`): the last euro rate that the Investments pages read,
+  kept in the settings of the computer. With no saved rate, the totals leave the account out
+  (`counted()`), and `RateNote.qml` names it on the page. It puts each account in a group from its kind
   (§ Account kinds): day-to-day, savings (`Data::isSavings()`), investments
   (`Data::isInvestment()`).
 - `CashFlowCalc` (`src/calc/`) gives the figures of the Cash Flow page (#210): income and
   spending of the last 12 months, by category, without the internal transfers. The heat map of
   the page ("Categories month by month") shows the 5 categories with the most spending and
   "Other": each cell against the 12-month average of its category.
+- Each current account has a tab of Cash Flow, also when it is outside the net worth. `Main.qml`
+  makes the tabs from `AccountController.accounts` (`accountViews()`): the view id is
+  `currentAccount_<accounts.id>`. The tab is `CashFlowPage` with an `accountId`, which
+  `CashFlowController` uses to count the rows of this account only. It shows the net internal
+  transfers of the month apart (`CashFlowCalc::Result::transferCents`), and a `TransactionTable`
+  in place of the heat map, the biggest expenses and the money flow.
 - The Savings page (#211) shows the accounts of the savings group. `SavingsCalc` gives the
   ceiling of a regulated account from its type, and finds the rows of interest (a credit with
   "interest" or "intérêts" in its category, name or description). A chart has 4 fixed series:
   the 4 accounts with the highest balance. A series with no account has an empty name and is
   hidden.
+- Each savings account has a tab of Savings, also when it is outside the net worth
+  (`SavingsAccountPage.qml`, `SavingsAccountController`). `Main.qml` makes the tabs from
+  `AccountController.accounts`: the view id is `savingsAccount_<accounts.id>`.
+  - Its operations are the rows of `transactions`. Its valuations are the balance checkpoints
+    (one a day, none after today). The gap of a valuation (`SavingsCalc::expectedCents()`) is
+    what no row explains.
+  - `Database::addTransaction()`, `changeTransaction()` and `removeTransaction()` write a row
+    typed by hand. With no checkpoint, the balance of an account starts from its first row, so
+    these methods keep the balance before that row (`keepOpening()`, which can write
+    `balance_after`): today's balance then moves by the amount that changed.
+    `updateTransaction()` (`TransactionTable`) does not do this.
+  - An operation on or before the day of the last valuation does not change today's balance.
+    The form tells it.
+  - A row typed by hand has an empty `source_template` and a fingerprint `manual-<uuid>`: an
+    import never matches it, so a later import of the same operation adds a second row.
 - The yearly summary of the Overview (#212) shows this year (to date) and the 2 years before:
   income, spending, savings, savings rate, gains and other changes, change of the net worth,
-  and the spending by category against last year (`NetWorthController::buildYearSummary()`).
+  and the spending by category, from 1 January to today, against the same days of last year
+  (`NetWorthController::buildYearSummary()`).
 - A page on real data reads the database again when it is shown (`onVisibleChanged` →
   `reload()`): the pages stay loaded in the StackLayout. It clears its series before it fills
   them again.
@@ -467,18 +522,45 @@ file on another computer. The user carries the file. The app sends nothing.
   an asset or an account removes its operations.
 - The dividends are not operations: they arrive on another account as a transaction.
 - The page of a line (`InvestmentAssetPage.qml`, `AssetDetailController`) opens from the name
-  of a line on the Portfolio tab ("Details" in its menu too) and from the History tab. It shows
+  of a line on the My positions tab and from the History tab. It shows
   the value, the gains, the cost of a unit and the return a year of the line, its value against
   the money invested with its buys and sells (a `ScatterSeries` for each), its share of the
   account, of its category and of the portfolio (the investment accounts in its currency), the
-  change of its price, its operations and its last 30 prices. The changes (buy, sell, edit, link,
+  change of its price and its operations. A toggle sets the chart to the price of a unit and the
+  cost of a unit held (`unitPrices()`, `averageCosts()`, axis `priceMin` to `priceMax`). The
+  markers then show the price of each trade. The chart has a point on each trade date and on the
+  day before, so a marker is on the line. The last 30 prices open in a dialog ("Price history"). The changes (buy, sell, edit, link,
   rename, removal) go through `InvestmentsController`, set to the account of the line
   (`indexOfAccount()`, `indexOfAsset()`). The back arrow returns to the tab that opened it.
+- The My positions tab (`InvestmentsPage.qml`, `PositionsController`) lists the lines held in
+  every investment account, in groups (by account, by category, or none), with filters. In a
+  group by account, an account with lines of more than one category has a `subgroup` row for
+  each category, the biggest first. The weight
+  of a line is its share of the investment accounts in its currency. The 12-month line of a row is a
+  `Sparkline` (QtQuick.Shapes, not Qt Graphs: one chart a row would be heavy). Buy, Sell and
+  "＋ Line" go through `InvestmentsController`, set to the account of the line.
+- The Update tab (`InvestmentUpdatePage.qml`, `PriceUpdateController`) shows the linked lines and
+  their last online price (`OnlineHistoryController` reads and saves them), and the other lines with
+  two fields: the price of a unit and the value of the line. `preview()` gives the new value of the
+  portfolio, and `save()` writes one price a line on one date (`setAssetPrices()`). The tab shows
+  `dueCount` (typed prices older than 7 days) as a badge: `SectionTabs.badges` in `Main.qml`.
+- The euro in dollars is a one-line banner at the top of the Overview (`EuroHistoryController`,
+  7 days, 1 month or 3 months, with a `Sparkline`).
 - The History tab (`InvestmentHistoryPage.qml`) lists every operation of the account
   (`InvestmentsController::accountOperations()`). Its form changes one operation
   (`updateOperation()`, `Database::updateAssetOperation()`): a trade stays a trade, a price stays
   a price, and a sell of more units than held is refused. The page then reads the online prices
   again (`OnlineHistoryController::refresh()`), because a new date can need earlier prices.
+  "＋ Operation" adds a buy, a sell or a price. Its form starts with the asset and the kind of
+  the filters (`addTrade()` or `setPrices()` with one price).
+- The forms of a buy, a sell, a price and a new line share `TradeAmountFields.qml` (date, units,
+  price, fees). A button next to the price and the fees sets their currency: the currency of the
+  account or one other (the dollar, or the euro for an account in dollars).
+  `TradeAmountController` then reads the rate of the date of the operation
+  (`requestDayPrice()` of the rate symbol) and converts the amounts. `price()` and `fees()` give
+  them in the currency of the account, so the database does not change. With no rate,
+  `canSave` is false and the dialog does not save. `totalText` goes to `FormDialog.headerText`,
+  at the right of the title.
 - "Import the history" (Investments → History, `AssetHistoryImportDialog`) adds many operations in one
   step from a CSV file (maintainer choice: a file in a simple format, no paste field). `AssetHistoryImport`
   (`src/import/`, Qt Core only) reads the text. Each line has a date, an asset, an operation
@@ -517,6 +599,52 @@ file on another computer. The user carries the file. The app sends nothing.
   each month, the unrealized gain of each line today, and the performance of each month
   (`performancePercent()`). A month with no money at work has no performance: the figures of
   the period (cumulative, average, best and worst month) leave it out.
+- "Portfolio vs Deposits" also shows the money of each month and the investor style
+  (`InvestorProfile`, `src/calc/`), for the same filters. A bar is the buys of the month with their
+  fees. A second bar shows what the sells gave, only when the period has a sell. The labels under
+  the bars are thinned to the width of the chart (`flowLabelStep`), and the tooltip gives the month
+  (`HoverBar.titles`). The style has four words, and the thresholds are in `InvestorProfile.cpp`:
+  the size of the buys (the share of the 3 largest), the rhythm (the share of the months with a
+  buy, from the first buy of the period), the sells (below)
+  and the spread (the share of the largest line today). With fewer than 5 buys, or fewer than 3
+  months, the size or the rhythm is "Too early to say". The style describes habits. It does not
+  judge them.
+- The style of the sells says what becomes of their money, not how often the user sells (asked by
+  the maintainer on 2026-12-23). `movedCents()` matches each sell with the buys of the 30 days after
+  it, in any line of the account(s), also a line that the category filter hides. The money of a buy
+  counts once. From half of the money invested again, the style is "You move your money". Else it
+  compares the money taken out with the money of the buys. The app does not know where the money of
+  a buy comes from: a usual buy just after a sell counts as moved money.
+- "Look back" (`InvestmentRetrospectivePage.qml`, `RetrospectiveController`) compares the buys and
+  the sells with an index (asked by the maintainer on 2026-12-22). The calculation is
+  `Retrospective::compare()` (`src/calc/`), with three ways to invest the same money:
+  - You: the lines and the dates of the user.
+  - The index at your dates: each buy, with its fees, buys the index on the same day, and each sell
+    sells the index for the same amount. So the two ways have the same money at work on each day.
+    When the index holds less than a sell, it sells all, and the next buys are smaller by the
+    missing amount.
+  - The regular investor: the same new money in equal parts, one part a month from the first buy.
+    The money that the user takes out for good goes out of it too. This is a computed reference,
+    not a statistic.
+- New money: a buy takes the money of the earlier sells first. Money moved from a line to another
+  counts once in the money invested, in the average age and in the regular investor.
+- "Year by year" (`Result::years`) compares each calendar year. The index starts the year with the
+  value of the portfolio, then has the same buys and sells. The app divides the two results by the same
+  average money at work, so the gap in points and the gap in money agree.
+- The verdict does not say "clearly" when the place against the index is fragile
+  (`Result::isFragile()`): it is younger than 6 months (`kSteadyLeadDays`), or it comes from one
+  line only (`decisiveLine`). The page then gives the reason.
+- "You − index" is the effect of the lines, and "index − regular" is the effect of the dates. The
+  verdict is the gap of the return a year with the index, with limits at 1 and 5 points
+  (`verdictOf()`). There is no verdict when the money has an average age of less than 12 months
+  (`kMinAgeDays`). Under 3 years, the page says that the verdict is fragile.
+- An index is an accumulating ETF in euros: `EUNL.DE` (MSCI World), `SXR8.DE` (S&P 500) or
+  `CACC.PA` (CAC 40). Its price contains its dividends. The app does not know the dividends of the
+  user, and the page says so. The controller reads the prices each time the page opens, and
+  converts them to the currency of the account. The app does not save them. With no connection,
+  the page shows a message and "Try again".
+- The range of a `DateTimeAxis` must never be a few milliseconds: Qt Graphs 6.11 divides by zero,
+  and the app stops. `RetrospectiveController::maxTimeMs()` keeps at least 7 days.
 - An asset can have a link to an asset of the market data source (below): the columns
   `market_symbol`, `market_name` and `market_currency` of `investment_assets` (schema step 14,
   `Data::MarketLink`). An empty code is no link. The link changes neither the name, the category
@@ -596,6 +724,9 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
 - Yahoo has no price of gold itself. The app uses PAX Gold, a token for one ounce of gold, and
   also gives the futures. Silver, platinum and palladium have only the futures, whose price can
   be a little above the price of the metal.
+- The results of the link dialog show the price in the currency of the account, with the rate of
+  today. The price of the source is beside the unit, in its own currency. With no rate, the
+  dialog shows only the price of the source. The currency of each result comes from spark.
 - A price for one gram or one ounce shows its unit in the link dialog and in "Update the values".
 - A search of one kind (`requestSearchOf()`, the link dialog) uses the lookup of Yahoo. It gives
   25 rows of this kind with their prices, but it cuts the names. A normal search of the same text
@@ -677,6 +808,21 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   are shown).
 - A date that the user sees uses `QLocale().toString(date, format)`, so the month names follow
   the language.
+
+## Explanations of the figures
+
+A figure of a dashboard or of a detail page has a small "i" next to its name (v0.3.3). Its tool
+tip has two parts: `info`, the meaning of the figure, and `method`, how the app computes it, in a
+few words. For a plain ratio, `method` is the formula.
+
+- `InfoTip` is the "i". `InfoLabel` is a name with its "i". `KpiCard`, `KpiGrid`, `ChartCard` and
+  the columns of `DataTable` take `info` and `method`. With no text, there is no "i".
+- The texts of a figure that C++ gives are next to the code that computes it:
+  `KpiHelp::explained(kpi(...), tr("info"), tr("method"))` (`src/controllers/common/KpiHelp.h`). The
+  texts of a figure of QML are in the page.
+- A text describes the code, not a general definition. Change it when the calculation changes.
+- Do not put an "i" on every line of a table: one on the header of the column is enough.
+- `tst_infotip.qml` checks the tool tip.
 
 ## Theme rule
 
@@ -821,7 +967,10 @@ The market data (`YahooFinanceProvider`):
   2026-12-22). The Investments overview reads the euro rate of each day of the chosen period
   when it opens and when the period changes (asked by the maintainer on 2026-12-22). It also reads the price history of the linked assets, with their codes and the date
   of the first operation of each code. The page of an asset reads its history when the user opens it.
-- They send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
+  "Look back" reads the prices of the chosen index, with its code and the date of the first buy.
+- The Overview, Cash Flow and Savings pages send nothing. They convert an account in another
+  currency with the last rate that the Investments pages read (`SavedRates`).
+- The calls send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
   address of the computer, the texts that the user searches, the codes of the assets of the
   lists and of the assets that the user opens or links, the currencies to convert and the date
   of the prices. The search field of the link dialog
@@ -864,10 +1013,13 @@ The charts are light: the data is what you see first.
 - `HoverBar` draws rounded bars (radius 4 px, at most half the width of the bar).
   `HoverPoint` shows its dot only under the cursor. Set `markerVisible: true` where a series can
   have one point (Qt Graphs draws no line for one point).
-- Monthly gains and losses are one `BarSet` of signed values with `HoverBar { colorBySign: true
-  }`: green above zero, red below. Two sets (gains, losses) put two bars side by side each month,
-  one of them empty. `BarSeries.BarsType.Stacked` does not work for this: Qt Graphs 6.10 stacks
-  the negative values on top of the positive ones.
+- Changes in a row (the performance or the change of the net worth of each month) are a
+  `WaterfallChart` (`qml/components/WaterfallChart.qml`): give it `labels` and `values`. Each
+  bar floats: it starts at the level that the bar before it reached. It is green up and red
+  down. With `compounded: true` the values are percentages that apply one after the other, so
+  the last level is the performance of the period (the KPI of the page). It computes its axis,
+  shows only the month labels that have room, and writes the value next to each bar when the
+  bars are wide enough.
 - A pie is a `DonutChart` (`qml/components/DonutChart.qml`): give it the slices with
   `setSlices([{ label, value, color }])` (without `color`, a colour of its palette). It shows a
   thin ring with a gap of the card colour between the slices, the total in the centre, and a
@@ -884,12 +1036,27 @@ reason.
 | Series | Feedback |
 |---|---|
 | `LineSeries` | Hover tooltip through `pointDelegate` (`qml/components/HoverPoint.qml`). |
-| `BarSeries` | Hover tooltip through `barDelegate` (`qml/components/HoverBar.qml`). |
+| `BarSeries` | Hover tooltip through `barDelegate` (`qml/components/HoverBar.qml`, or the bar of `WaterfallChart.qml`). |
 | `AreaSeries` | It has no `pointDelegate`. Put a `LineSeries` on each layer border, with a `pointDelegate`. `HoverPoint.overrideValues` shows the value of the layer. |
 | `PieSeries` | Click (`clicked(slice)`). Qt Graphs has no hover signal for pies. `DonutChart` shows the clicked slice in the centre of the ring. |
 
 ### Known Qt Graphs behaviour
 
+- A `BarCategoryAxis` drops a category that it already has. The bars then go out of line with
+  their labels. Give it unique categories, and hide or change a label in its `labelDelegate`
+  (`WaterfallChart` gives the index of each bar).
+- The start of a bar of a `BarSeries` depends on the version of Qt. In Qt Graphs 6.10, each
+  bar starts at the bottom of the plot area: with values below 0 on the axis, a loss is a bar
+  that goes up. In 6.11, a bar starts at 0. `WaterfallChart` works with both: its delegate
+  places the floating part from the levels, `GraphsView.plotArea` and the axis, not from its
+  own height. `tst_waterfallchart.qml` checks it. `BarSeries.BarsType.Stacked` does not help:
+  it stacks the negative values on top of the positive ones. `CustomSeries`, made for such
+  charts, needs Qt 6.11.
+- In Qt Graphs 6.10, an `AreaSeries` whose upper series has points at exactly 0 fills the wrong
+  shape: large triangles (seen after a line is sold out). A lower series or a negative axis
+  minimum does not help. Append each value of an area through `ChartFill.areaValue()`
+  (`qml/components/ChartFill.qml`): it puts 0.001 in place of 0. `tests/qml/tst_chartfill.qml`
+  checks a pixel under the line.
 - A `PieSeries` must set `selectable: true`. The default is `false`, and then Qt Graphs emits no
   `clicked` signal.
 - In Qt Graphs 6.10, the hit test of a click ignores `holeSize`. A click in the hole of a donut
@@ -936,9 +1103,11 @@ reason.
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
 | Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `AssetOnlinePricesTable.h`, `src/controllers/investments/InvestmentsController.h`, `OnlineHistoryController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
+| My positions, Update tabs | `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
 | Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
+| Look back (the investments against an index) | `src/calc/Retrospective.h`, `src/controllers/investments/RetrospectiveController.h`, `qml/pages/InvestmentRetrospectivePage.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
 | Sync between two computers | `src/controllers/sync/DatabaseSyncController.h`, `src/sync/SyncFile.h`, `qml/components/DatabaseSyncCard.qml`, § Sync between two computers |

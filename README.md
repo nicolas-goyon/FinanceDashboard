@@ -7,7 +7,11 @@ investment account, enter the buys, the sells and the prices of its assets, each
 (ETF, stocks, crypto, metals, or your own), one at a time or all your history at once ("Import the
 history": open a CSV file, see the preview, then import). Then follow the value against the money
 invested, the allocation and the performance of each month on their own pages, with filters
-(account, category, period). **Explore the markets** browses stocks, ETFs, funds, indices and
+(account, category, period). **Portfolio vs Deposits** also shows the money that you invest each
+month and your investor style: large or small buys, steady or occasional, and what
+becomes of the money of your sells.
+**Look back** compares your investments with the same money in an index (MSCI World, S&P 500 or
+CAC 40), and with an investor who buys the index each month. **Explore the markets** browses stocks, ETFs, funds, indices and
 crypto from Yahoo Finance: lists, search on every market, filters, the price history of each
 asset, a list of the assets that you follow, and a link to the page of each asset on Yahoo
 Finance. **Link** links one of your assets to its page on Yahoo Finance. The value of this
@@ -19,7 +23,8 @@ bank connectivity.
 The app connects to GitHub: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below). It connects to Yahoo Finance only when you open
-the **Investments** pages (euro rate, prices of your linked assets) or **Explore the markets**, link an asset or ask for the online
+the **Investments** pages (euro rate, prices of your linked assets,
+prices of the index of **Look back**) or **Explore the markets**, link an asset or ask for the online
 prices (see "Market data" below).
 
 The app is in English and in French: choose the language on the **Settings** page ("System
@@ -27,18 +32,27 @@ language" follows the language of your computer). The same page has the theme: d
 default), light, or "System theme", which follows the setting of your computer.
 The button at the top right switches between dark and light at once.
 
+A small "i" next to a figure explains it: put the cursor on it, or click it, to read what the
+figure means and how the app computes it.
+
 The pages are in sections: the dock at the bottom of the window opens a section (Home, Cash
-Flow, Savings, Investments, Projects, Transactions, Accounts, Settings), its "+" button imports a statement,
+Flow, Savings, Investments, Projects, Accounts, Settings), its "+" button imports a statement,
 and the tabs under the top bar open the other pages of the section. **Ctrl+K** (or the search
-field at the top) opens any page by its name. **Accounts** holds the accounts, the categories of
-the transactions, and the account types and asset categories. **Settings** holds the language,
+field at the top) opens any page by its name. **Accounts** holds the accounts, the account types
+and the asset categories. **Settings** holds the language,
 the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
-adds an account of their kind, and Cash Flow has a button that opens the categories. Investments opens on its Overview: the value of
+adds an account of their kind. Cash Flow has an overview and one tab for each current account: its
+balance, its income, expenses and internal transfers of a month, and its operations, to filter and
+change. Its other tabs are the operations of every account (savings too), the categories, the
+internal transfers and the import of a statement. Savings has an
+overview and one tab for each savings account: its balance over time, its operations and its
+valuations (the balances that you read at your bank), to add, change or remove. Investments opens on its Overview: the value of
 each account against the money invested, where the gain comes from, the composition (click a box
-to see what is in it), the performance of each month and the accounts. Its History tab lists every buy, sell and price of an account, and changes or removes each one.
-A click on the name of a line (Portfolio or History) opens the page of the line: its value, its
-gains, its chart with the buys and sells, its share of the portfolio, the change of its price,
-its operations and its prices, and the buttons to buy, sell, link, rename or remove it. The light theme shows the big numbers and the titles in Caladea, a
+to see what is in it), the performance of each month and the accounts. Its My positions tab lists the lines of every account, grouped by account, and by category in each account. Each line shows its last price, its price over 12 months, its weight and its gain. Its Update tab reads the online prices and takes the prices that you type for the other lines. A banner at the top of the Overview shows the euro in dollars and its change. Its History tab lists every buy, sell and price of an account, and changes or removes each one. Its "＋ Operation" button adds one, with the asset and the kind of the filters already chosen. In the form of a buy or a sell, a button next to the price sets the amounts in dollars. The app converts them to the currency of the account with the rate of the date, and shows the total next to the title.
+A click on a line (My positions or History) opens the page of the line: its value, its
+gains, its chart with the buys and sells (the value of the line, or the price of a unit), its
+share of the portfolio, the change of its price, its operations, a button for its price history,
+and the buttons to buy, sell, link, rename or remove it. The light theme shows the big numbers and the titles in Caladea, a
 font that the app carries (SIL Open Font License 1.1, `assets/fonts/caladea/OFL.txt`).
 
 For what the app is trying to do product-wise, see `PROJECT.md`. For how it's built, see
@@ -104,7 +118,8 @@ work in the same way.
 
 **Link**, on the row of an asset of the Investments page, links it to an asset of Yahoo
 Finance. Search its name, its code or its ISIN, choose the kind (ETF, stock,
-fund, crypto, metal) for more results, click a result, then click **Link** again.
+fund, crypto, metal) for more results, click a result, then click **Link** again. The results show
+each price in the currency of your account, and the original price below the name.
 
 The value of a linked asset then follows its online price since your first buy, in the charts and in
 the net worth. The app reads these prices each time you open the **Investments** page. A price in
@@ -122,6 +137,10 @@ The **Investments** page shows the euro rate in dollars, and reads it from Yahoo
 open the page. The **Overview** of Investments shows a small chart of the euro in dollars, one point
 a day, for one week, one month, three months or the period of the page, with its change and its
 lowest and highest rate.
+
+The totals of the **Overview**, **Cash Flow** and **Savings** pages are in euros. They convert an account
+in dollars with the last euro rate that the Investments page read, and the page shows this rate. If
+the app has no rate yet, the totals leave the account out, and a message gives its name.
 
 ### Updates
 
@@ -294,7 +313,7 @@ ctest --test-dir build -C Release --output-on-failure
 `ctest` runs `predictor_selftest` (category prediction), `import_save_test` (the statement
 import, saved to a temporary database), `db_migration_test` (the schema upgrades),
 `db_write_test` (the writes of the table classes, the renames, the default data and its resets, the mock data,
-the balance history, the currency of an account, the checked database results, the amounts
+the balance history, the currency of an account, the figures of the net worth, the checked database results, the amounts
 rounded to the cent, the account tags, the investment assets and the import of their history), `db_copy_test`
 (the copy of the prod database in the Test app), `sync_test` (the encrypted file and the sync of
 two computers), `update_test` (the versions, the update check and
@@ -426,5 +445,6 @@ python tools/ste-lint/ste-lint.py README.md
 Chart patterns come from [QtGraphsExamples](https://github.com/nicolas-goyon/QtGraphsExamples)
 — always check that project and https://doc.qt.io/qt-6/qtgraphs-index.html before adding a new
 chart property.
-A new chart takes `theme: ChartTheme {}`, and a pie is a `DonutChart`: see ARCHITECTURE.MD
+A new chart takes `theme: ChartTheme {}`, and a pie is a `DonutChart`, and
+changes in a row (monthly performance) are a `WaterfallChart`: see ARCHITECTURE.MD
 § Charts → Chart style.

@@ -44,6 +44,8 @@ inline constexpr double kMaxQuantity = 1e9;
 // `quantity` in whole 10^-8 units, rounded half away from zero.
 [[nodiscard]] qint64 toUnits(double quantity);
 [[nodiscard]] double fromUnits(qint64 units);
+// units × price, in whole cents.
+[[nodiscard]] qint64 amountCents(qint64 units, double price);
 [[nodiscard]] double roundQuantity(double quantity);
 [[nodiscard]] double roundPrice(double price);
 // A quantity of a buy or a sell: more than 0 (after the rounding), not
@@ -99,6 +101,11 @@ struct Totals {
     [[nodiscard]] qint64 gainCents() const { return valueCents - investedCents; }
     [[nodiscard]] qint64 unrealizedCents() const { return valueCents - costCents; }
 };
+
+// The gain against the money invested, in percent. NaN (the pages show a dash)
+// when the money invested is not more than 0: the sells gave back all the money
+// or more, and a gain against it would be infinite or have the wrong sign.
+[[nodiscard]] double gainPercent(qint64 gainCents, qint64 investedCents);
 
 [[nodiscard]] Totals totalsAt(const QVector<Data::InvestmentAsset>& assets, const QDate& date);
 [[nodiscard]] qint64 valueCentsAt(const QVector<Data::InvestmentAsset>& assets, const QDate& date);

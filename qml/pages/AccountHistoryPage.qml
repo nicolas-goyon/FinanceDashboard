@@ -346,6 +346,8 @@ Item {
                         Layout.preferredWidth: kpiRow.cardWidth
                         Layout.fillWidth: true
                         label: qsTr("Current balance")
+                        info: qsTr("The balance of the account after its last operation or its last valuation.")
+                        method: qsTr("the last balance read at the bank (statement or valuation), plus the credits and minus the debits after it. With none: the balance before the first operation, plus every operation.")
                         value: page.summary.currentBalanceText ? page.summary.currentBalanceText : "—"
                         sub: page.summary.asOfDateText ? qsTr("as of %1").arg(page.summary.asOfDateText) : ""
                     }
@@ -353,6 +355,7 @@ Item {
                         Layout.preferredWidth: kpiRow.cardWidth
                         Layout.fillWidth: true
                         label: qsTr("Transactions")
+                        info: qsTr("The number of operations of this account saved in the app, since the first one.")
                         value: page.summary.transactionCount !== undefined ? String(page.summary.transactionCount) : "0"
                         // A non-empty sub line, not "" — KpiCard hides an empty sub Text
                         // (visible: root.sub.length > 0), and QtQuick Layouts excludes
@@ -543,6 +546,8 @@ Item {
                         Layout.fillWidth: true
                         implicitHeight: 320
                         title: qsTr("Income by category")
+                        info: qsTr("Where the money that came into the account comes from, over its whole history. The internal transfers count.")
+                        method: qsTr("the sum of the credits of each category.")
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -618,6 +623,8 @@ Item {
                         Layout.fillWidth: true
                         implicitHeight: 320
                         title: qsTr("Expenses by category")
+                        info: qsTr("Where the money that left the account went, over its whole history. The internal transfers count.")
+                        method: qsTr("the sum of the debits of each category.")
 
                         ColumnLayout {
                             anchors.fill: parent

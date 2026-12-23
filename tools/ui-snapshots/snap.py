@@ -29,14 +29,21 @@ PAGES = {
     "overview": "overview",
     "accountDetails": "accountDetails",
     "cashflow": "cashflow",
+    # The tab of a current account: its id has the id of the account, so its
+    # name (seed.py).
+    "currentAccount": "Compte joint",
     "savings": "savings",
+    # The tab of a savings account: its id has the id of the account, so its
+    # name (seed.py).
+    "savingsAccount": "Livret A",
     "investmentOverview": "investmentOverview",
     "investmentHistory": "investmentHistory",
+    "investmentUpdate": "investmentUpdate",
     "investments": "investments",
     "portfolioVsDeposits": "portfolioVsDeposits",
     "assetAllocation": "assetAllocation",
     "monthlyPerformance": "monthlyPerformance",
-    # Not "Explore the markets": it calls Yahoo Finance.
+    # Not "Explore the markets" and "Look back": they call Yahoo Finance.
     "projects": "projects",
     "viewEditTransactions": "accountTransactions",
     "import": "importTransactions",

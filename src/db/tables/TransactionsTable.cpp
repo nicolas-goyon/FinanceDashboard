@@ -418,6 +418,52 @@ bool TransactionsTable::clearTransfer(int transferId)
     return true;
 }
 
+bool TransactionsTable::reopenTransfer(int transferId)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("UPDATE transactions SET transfer_id = 0 WHERE transfer_id = ?;"))) {
+        Sql::logPrepareError(query, "[TransactionsTable] reopenTransfer");
+        return false;
+    }
+    query.addBindValue(transferId);
+    if (!query.exec()) {
+        qWarning() << "[TransactionsTable] reopenTransfer error:" << query.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+bool TransactionsTable::removeById(int transactionId)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("DELETE FROM transactions WHERE id = ?;"))) {
+        Sql::logPrepareError(query, "[TransactionsTable] removeById");
+        return false;
+    }
+    query.addBindValue(transactionId);
+    if (!query.exec() || query.numRowsAffected() != 1) {
+        qWarning() << "[TransactionsTable] removeById error:" << query.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+bool TransactionsTable::setBalanceAfter(int transactionId, double balanceAfter)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("UPDATE transactions SET balance_after = ? WHERE id = ?;"))) {
+        Sql::logPrepareError(query, "[TransactionsTable] setBalanceAfter");
+        return false;
+    }
+    query.addBindValue(Money::roundToCents(balanceAfter)); // #33
+    query.addBindValue(transactionId);
+    if (!query.exec() || query.numRowsAffected() != 1) {
+        qWarning() << "[TransactionsTable] setBalanceAfter error:" << query.lastError().text();
+        return false;
+    }
+    return true;
+}
+
 int TransactionsTable::countForAccount(int accountId) const
 {
     QSqlQuery query(db());

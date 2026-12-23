@@ -68,6 +68,16 @@ Item {
         page.fill()
         onlineHistory.refresh()
     }
+    // A new or changed account (the "＋ … account" buttons): read the data again,
+    // so that the new account shows at once.
+    Connections {
+        target: AccountController
+        function onAccountsChanged() {
+            if (page.visible) {
+                controller.reload()
+            }
+        }
+    }
     onVisibleChanged: {
         if (visible) {
             page.importMessage = ""
@@ -146,6 +156,19 @@ Item {
                     currentIndex: page.assetFilter + 1
                     onActivated: page.assetFilter = currentIndex - 1
                 }
+                // A new buy, sell or price, with the account, the asset and
+                // the kind of the filters already chosen in the form.
+                PillButton {
+                    objectName: "addOperation"
+                    visible: controller.hasAssets
+                    height: 36
+                    text: page.kindFilter === "buy" ? qsTr("＋ Buy")
+                        : page.kindFilter === "sell" ? qsTr("＋ Sell")
+                        : page.kindFilter === "price" ? qsTr("＋ Price")
+                        : qsTr("＋ Operation")
+                    fontSize: 14
+                    onClicked: addDialog.openFromFilters()
+                }
             }
 
             // The linked assets with no online price, or a buy far from it.
@@ -196,7 +219,7 @@ Item {
                         Layout.topMargin: 8
                         wrapMode: Text.WordWrap
                         text: controller.hasAssets ? qsTr("No operation matches the filters.")
-                                                   : qsTr("No operation yet: add an asset on the Portfolio tab, or import the history.")
+                                                   : qsTr("No operation yet: add a line on the My positions tab, or import the history.")
                         font.pixelSize: 14
                         color: Theme.overlay0
                     }
@@ -332,6 +355,93 @@ Item {
     }
 
     // ── Change one operation ──────────────────────────────────────────────────
+    // ── A new operation: buy, sell or price of one asset, on one date ───────
+    FormDialog {
+        id: addDialog
+        dialogTitle: qsTr("New operation")
+        saveText: qsTr("Add")
+        preferredWidth: 440
+        headerText: addFields.totalText.length > 0 ? qsTr("Total: %1").arg(addFields.totalText) : ""
+        saveEnabled: addFields.canSave
+
+        property string message: ""
+        // "buy", "sell" or "price".
+        readonly property var kinds: ["buy", "sell", "price"]
+        readonly property string kind: kinds[Math.max(0, addKindBox.currentIndex)]
+
+        // The kind and the asset of the filters ("All": a buy of the first asset).
+        function openFromFilters() {
+            message = ""
+            addAssetBox.currentIndex = Math.max(0, page.assetFilter)
+            addKindBox.currentIndex = Math.max(0, kinds.indexOf(page.kindFilter))
+            addFields.reset(controller.todayIso())
+            open()
+        }
+
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
+            text: qsTr("Account: %1").arg(controller.accountNames[controller.currentIndex] || "")
+            font.pixelSize: 13
+            color: Theme.overlay0
+        }
+        RowLayout {
+            spacing: 10
+            Text { Layout.preferredWidth: 90; text: qsTr("Asset"); font.pixelSize: 15; color: Theme.overlay0 }
+            SelectBox {
+                id: addAssetBox
+                objectName: "addOperationAsset"
+                Layout.fillWidth: true
+                model: controller.assets
+                textRole: "name"
+            }
+        }
+        RowLayout {
+            spacing: 10
+            Text { Layout.preferredWidth: 90; text: qsTr("Operation"); font.pixelSize: 15; color: Theme.overlay0 }
+            SelectBox {
+                id: addKindBox
+                objectName: "addOperationKind"
+                Layout.fillWidth: true
+                model: [qsTr("Buy"), qsTr("Sell"), qsTr("Price update")]
+            }
+        }
+        Text {
+            Layout.fillWidth: true
+            text: addAssetBox.currentIndex >= 0 && addAssetBox.currentIndex < controller.assets.length
+                ? qsTr("Units held today: %1").arg(controller.assets[addAssetBox.currentIndex].unitsText) : ""
+            font.pixelSize: 13
+            color: Theme.overlay0
+        }
+        TradeAmountFields {
+            id: addFields
+            Layout.fillWidth: true
+            accountCurrency: controller.currencyCode
+            sell: addDialog.kind === "sell"
+            priceOnly: addDialog.kind === "price"
+        }
+        Text {
+            visible: addDialog.message.length > 0
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: addDialog.message
+            font.pixelSize: 13
+            color: Theme.red
+        }
+
+        onSaveClicked: {
+            var ok = addDialog.kind === "price"
+                ? controller.setPrices(addFields.dateText, [{ assetIndex: addAssetBox.currentIndex, price: addFields.price() }])
+                : controller.addTrade(addAssetBox.currentIndex, addDialog.kind === "sell", addFields.dateText,
+                                      addFields.unitsText, addFields.price(), addFields.fees())
+            if (ok)
+                close()
+            else
+                message = controller.error
+        }
+    }
+
     OperationEditDialog {
         id: editDialog
         investments: controller

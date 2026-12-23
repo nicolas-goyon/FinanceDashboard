@@ -184,8 +184,7 @@ void InvestmentsController::compute()
 
     // ── KPIs ──────────────────────────────────────────────────────────────────
     const InvestmentCalc::Totals totals = InvestmentCalc::totalsAt(m_assets, today);
-    const double gainPct = totals.investedCents > 0
-        ? static_cast<double>(totals.gainCents()) / static_cast<double>(totals.investedCents) * kPercent : 0.0;
+    const double gainPct = InvestmentCalc::gainPercent(totals.gainCents(), totals.investedCents);
     const double unrealizedPct = totals.costCents > 0
         ? static_cast<double>(totals.unrealizedCents()) / static_cast<double>(totals.costCents) * kPercent : 0.0;
     m_kpis = {

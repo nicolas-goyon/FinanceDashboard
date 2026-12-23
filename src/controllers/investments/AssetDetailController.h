@@ -48,6 +48,10 @@ class AssetDetailController : public QObject
     Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
     // The chart: the axes, and the buys and sells [{ t, value, sell, unitsText }].
     Q_PROPERTY(double valueMax READ valueMax NOTIFY changed)
+    // The axis of the chart of the unit price: the lowest and highest price
+    // or cost of a unit of the period, with a margin.
+    Q_PROPERTY(double priceMin READ priceMin NOTIFY changed)
+    Q_PROPERTY(double priceMax READ priceMax NOTIFY changed)
     Q_PROPERTY(double minTimeMs READ minTimeMs NOTIFY changed)
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
     Q_PROPERTY(QVariantList trades READ trades NOTIFY changed)
@@ -88,6 +92,8 @@ public:
 
     [[nodiscard]] QVariantList kpis() const { return m_kpis; }
     [[nodiscard]] double valueMax() const { return m_valueMax; }
+    [[nodiscard]] double priceMin() const { return m_priceMin; }
+    [[nodiscard]] double priceMax() const { return m_priceMax; }
     [[nodiscard]] double minTimeMs() const { return m_minTimeMs; }
     [[nodiscard]] double maxTimeMs() const { return m_maxTimeMs; }
     [[nodiscard]] QVariantList trades() const { return m_trades; }
@@ -102,6 +108,10 @@ public:
     Q_INVOKABLE [[nodiscard]] QVariantList timestamps() const { return m_timestamps; }
     Q_INVOKABLE [[nodiscard]] QVariantList values() const { return m_values; }
     Q_INVOKABLE [[nodiscard]] QVariantList investedValues() const { return m_invested; }
+    // The price of a unit at each point (0 before the first price), and the
+    // average cost of a unit held (0 with no unit).
+    Q_INVOKABLE [[nodiscard]] QVariantList unitPrices() const { return m_unitPrices; }
+    Q_INVOKABLE [[nodiscard]] QVariantList averageCosts() const { return m_averageCosts; }
 
     // Reads the line and the other lines of the portfolio again.
     Q_INVOKABLE void reload();
@@ -132,7 +142,11 @@ private:
     QVariantList m_timestamps;
     QVariantList m_values;
     QVariantList m_invested;
+    QVariantList m_unitPrices;
+    QVariantList m_averageCosts;
     double m_valueMax = 1;
+    double m_priceMin = 0;
+    double m_priceMax = 1;
     double m_minTimeMs = 0;
     double m_maxTimeMs = 0;
     QVariantList m_trades;

@@ -3,31 +3,20 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtGraphs
 import FinanceDashboard
 
 // ── Investments → Monthly Performance ───────────────────────────────────────
 // The performance of each month in %: the change of the value that is not
 // new money, against the money at work (InvestmentCalc::performancePercent),
 // for an account, a category of assets and a period
-// (InvestmentAnalysisController). One bar a month, green or red by its sign.
-// Read only.
+// (InvestmentAnalysisController). One floating bar a month (WaterfallChart): it
+// starts at the performance reached the month before. Read only.
 Item {
     id: page
 
     signal closeRequested()
 
-    InvestmentAnalysisController {
-        id: analysis
-        onChanged: page.fill()
-    }
-
-    function fill() {
-        perfAxis.categories = analysis.monthLabels
-        perfSet.values = analysis.monthlyPerformance
-    }
-
-    Component.onCompleted: page.fill()
+    InvestmentAnalysisController { id: analysis }
 
     ScrollView {
         anchors.fill: parent
@@ -83,31 +72,18 @@ Item {
                 visible: analysis.hasAssets
                 Layout.fillWidth: true
                 implicitHeight: 340
-                title: qsTr("Monthly performance %")
+                title: qsTr("Cumulative performance, month by month (%)")
+                info: qsTr("How your investments did month after month, without the new money. The last bar ends at the performance of the period.")
+                method: qsTr("each bar starts at the level of the month before and applies the performance of the month: green up, red down.")
 
-                GraphsView {
+                WaterfallChart {
                     anchors.fill: parent
-                    theme: ChartTheme {}
-
-                    axisY: ValueAxis {
-                        subGridVisible: false
-                        lineVisible: false
-                        min: analysis.perfMin
-                        max: analysis.perfMax
-                        labelFormat: "%.1f %%"
-                    }
-
-                    BarSeries {
-                        barDelegate: Component { HoverBar { suffix: " %"; decimals: 1; colorBySign: true } }
-
-                        // Filled by page.fill().
-                        axisX: BarCategoryAxis { id: perfAxis; gridVisible: false; subGridVisible: false }
-                        BarSet {
-                            id: perfSet
-                            label: qsTr("Performance")
-                            color: Theme.green
-                        }
-                    }
+                    labels: analysis.monthLabels
+                    values: analysis.monthlyPerformance
+                    compounded: true
+                    suffix: " %"
+                    decimals: 1
+                    axisLabelFormat: "%.0f %%"
                 }
             }
 
@@ -124,10 +100,16 @@ Item {
                     columns: [
                         { title: qsTr("Month"), role: "monthText", width: 0 },
                         { title: qsTr("Start value"), role: "startText", width: 120, align: "right", muted: true },
-                        { title: qsTr("New money"), role: "flowText", width: 120, align: "right", muted: true },
+                        { title: qsTr("New money"), role: "flowText", width: 140, align: "right", muted: true,
+                          info: qsTr("The money that you added during the month. Below 0: money that you took out."),
+                          method: qsTr("buys with their fees − sells after their fees.") },
                         { title: qsTr("End value"), role: "endText", width: 120, align: "right" },
-                        { title: qsTr("Gain / Loss"), role: "gainText", width: 120, align: "right", toneRole: "tone" },
-                        { title: qsTr("Performance"), role: "perfText", width: 100, align: "right", toneRole: "tone", bold: true }
+                        { title: qsTr("Gain / Loss"), role: "gainText", width: 120, align: "right", toneRole: "tone",
+                          info: qsTr("What the assets gained or lost during the month."),
+                          method: qsTr("end value − start value − new money.") },
+                        { title: qsTr("Performance"), role: "perfText", width: 125, align: "right", toneRole: "tone", bold: true,
+                          info: qsTr("The gain of the month against the money at work."),
+                          method: qsTr("gain ÷ (start value + new money, when it is above 0).") }
                     ]
                     fillMinimum: 140
                 }

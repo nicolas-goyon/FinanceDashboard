@@ -1,5 +1,6 @@
 #include "AccountController.h"
 
+#include "calc/NetWorthCalc.h"
 #include "db/Database.h"
 #include "utils/AccountHashing.h"
 #include "utils/Formatter.h"
@@ -24,6 +25,8 @@
 
 #include <algorithm>
 #include <optional>
+#include <set>
+#include <utility>
 
 namespace {
 constexpr int kStatusClearDelayMs = 3000; // how long a status message stays visible
@@ -751,72 +754,41 @@ QVariantList AccountController::accountBalanceHistory(int accountIndex) const
     if (accountIndex < 0 || accountIndex >= m_accounts.size()) {
         return points;
     }
-    const int accountId = m_accounts.at(accountIndex).id;
-
-    // The bank's running balance (balanceAfter) follows the booking order:
-    // the confirmation date, not the operation date. A card payment made on
-    // 02/27 and booked on 03/02 comes after a transfer booked on 03/01. So the
-    // replay goes in booking order, and each point is a booking date (#36). A
-    // row with no confirmation date uses its operation date
-    // (Data::bookingDate()).
-
-    QVector<Data::Transaction> txs = Database::instance().transactionsForAccount(accountId);
-    QVector<Data::Transaction> dated;
-    dated.reserve(txs.size());
-    for (const Data::Transaction& tx : txs) {
+    // The rules of the net worth (NetWorthCalc), so the balance is the same on
+    // every page: the last balance read at the bank, plus the rows booked after
+    // it. The days are booking dates (#36): the running balance of the bank
+    // follows them, not the operation dates. The page shows the operations, so
+    // the assets of an investment account do not count here.
+    NetWorthCalc::AccountHistory history;
+    history.accountId = m_accounts.at(accountIndex).id;
+    history.rows = Database::instance().transactionsForAccount(history.accountId);
+    history.checkpoints = Database::instance().loadBalanceCheckpoints(history.accountId);
+    std::set<QDate> days;
+    for (const Data::Transaction& tx : std::as_const(history.rows)) {
         if (Data::bookingDate(tx).isValid()) {
-            dated.append(tx);
+            days.insert(Data::bookingDate(tx));
         }
     }
-    if (dated.isEmpty()) {
+    if (days.empty()) {
         return points;
     }
-    // Database::transactionsForAccount()/TransactionsTable::allForAccount()
-    // orders most-recent-first (for the read-only tables); a running-balance
-    // walk needs booking order instead. On one day, the rows keep the order
-    // of the statement (the order in which they were saved, so the id).
-    std::sort(dated.begin(), dated.end(), [](const Data::Transaction& a, const Data::Transaction& b) {
-        const QDate dateA = Data::bookingDate(a);
-        const QDate dateB = Data::bookingDate(b);
-        return dateA != dateB ? dateA < dateB : a.id < b.id;
-    });
-
-    // The running balance in whole cents (#33): a sum of thousands of doubles
-    // drifts away from the cents.
-    qint64 runningCents = 0;
-    const std::optional<Data::AccountBalanceCheckpoint> checkpoint =
-        Database::instance().latestCheckpointOnOrBefore(accountId, Data::bookingDate(dated.first()));
-    if (checkpoint.has_value()) {
-        runningCents = Money::toCents(checkpoint->balance);
-    } else {
-        // No checkpoint at or before the first transaction — infer the
-        // balance just before it from its own declared balanceAfter, rather
-        // than starting the line at a misleading 0 (product decision).
-        const Data::Transaction& first = dated.first();
-        runningCents = Money::toCents(first.balanceAfter) - (Money::toCents(first.credit) - Money::toCents(first.debit));
+    for (const Data::AccountBalanceCheckpoint& checkpoint : std::as_const(history.checkpoints)) {
+        if (checkpoint.date.isValid()) {
+            days.insert(checkpoint.date);
+        }
     }
 
     const Fmt::Currency unit = currencyOf(accountIndex);
-    auto pushPoint = [&points, unit](const QDate& date, double balance) {
+    for (const QDate& day : days) {
+        const double balance = Money::fromCents(NetWorthCalc::valueCentsAt(history, day));
         points.append(QVariantMap{
-            { "dateIso",     date.toString(Qt::ISODate) },
-            { "dateText",    Fmt::dateOrDash(date) },
-            { "timeMs",      static_cast<double>(date.startOfDay().toMSecsSinceEpoch()) },
+            { "dateIso",     day.toString(Qt::ISODate) },
+            { "dateText",    Fmt::dateOrDash(day) },
+            { "timeMs",      static_cast<double>(day.startOfDay().toMSecsSinceEpoch()) },
             { "balance",     balance },
             { "balanceText", Fmt::money(balance, unit) },
         });
-    };
-
-    QDate day = Data::bookingDate(dated.first());
-    for (const Data::Transaction& tx : dated) {
-        if (Data::bookingDate(tx) != day) {
-            pushPoint(day, Money::fromCents(runningCents));
-            day = Data::bookingDate(tx);
-        }
-        runningCents += Money::toCents(tx.credit) - Money::toCents(tx.debit);
     }
-    pushPoint(day, Money::fromCents(runningCents)); // last day's cumulative balance
-
     return points;
 }
 

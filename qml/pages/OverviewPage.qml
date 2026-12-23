@@ -32,16 +32,6 @@ Item {
     property var savingsOwn: []
     property var tradingOwn: []
 
-    // One value a month from the gains (0 or more) and the losses (0 or
-    // less) of the controller: one bar a month, coloured by its sign
-    // (HoverBar.colorBySign).
-    function signedValues(gains, losses) {
-        var values = []
-        for (var i = 0; i < gains.length; i++)
-            values.push(gains[i] + (i < losses.length ? losses[i] : 0))
-        return values
-    }
-
     // Fills the series from the controller. Also after a reload: the series
     // are cleared first.
     function fill() {
@@ -57,7 +47,7 @@ Item {
         var b3 = controller.investmentsBound()
         var own1 = [], own2 = [], own3 = []
         for (var i = 0; i < t.length; i++) {
-            checkingBound.append(t[i], b1[i])
+            checkingBound.append(t[i], ChartFill.areaValue(b1[i]))
             savingsBound.append(t[i], b2[i])
             tradingBound.append(t[i], b3[i])
             hoverChecking.append(t[i], b1[i])
@@ -72,8 +62,6 @@ Item {
         tradingOwn = own3
 
         allocation.setSlices(page.groupSlices())
-        monthAxis.categories = controller.monthLabels
-        changeSet.values = page.signedValues(controller.netGains, controller.netLosses)
     }
 
     // Hover-carrier lines are children of the GraphsView: they complete before
@@ -106,7 +94,7 @@ Item {
     // The 4 KPIs of the controller: net worth, this month, 12 months, savings
     // rate. Empty texts until the controller has them.
     function kpi(index) {
-        return index < controller.kpis.length ? controller.kpis[index] : { label: "", value: "", sub: "", color: "" }
+        return index < controller.kpis.length ? controller.kpis[index] : { label: "", value: "", sub: "", color: "", info: "", method: "" }
     }
 
     ScrollView {
@@ -126,6 +114,11 @@ Item {
                     + "Accounts, and import their statements.")
             }
 
+            RateNote {
+                Layout.fillWidth: true
+                note: controller.rateNote
+            }
+
             // ── The net worth, and its chart (Orbite) ─────────────────────────
             // Side by side in a wide window, one above the other in a narrow one.
             GridLayout {
@@ -141,10 +134,11 @@ Item {
                     Layout.alignment: Qt.AlignTop
                     spacing: 10
 
-                    Text {
+                    InfoLabel {
                         Layout.fillWidth: true
                         text: page.kpi(0).label + (page.kpi(0).sub.length > 0 ? "  ·  " + page.kpi(0).sub : "")
-                        elide: Text.ElideRight
+                        info: page.kpi(0).info
+                        method: page.kpi(0).method
                         font.pixelSize: 13
                         color: Theme.overlay0
                     }
@@ -186,10 +180,13 @@ Item {
                                     color: changeRow.negative ? Theme.red : Theme.green
                                 }
                             }
-                            Text {
+                            InfoLabel {
                                 Layout.fillWidth: true
                                 text: changeRow.kpiData.label.toLowerCase() + " · " + changeRow.kpiData.sub
-                                elide: Text.ElideRight
+                                info: changeRow.kpiData.info
+                                method: changeRow.kpiData.method
+                                // The date goes to a second line in a narrow column.
+                                wrapMode: Text.WordWrap
                                 font.pixelSize: 13
                                 color: Theme.overlay0
                             }
@@ -201,6 +198,8 @@ Item {
                         label: page.kpi(3).label
                         value: page.kpi(3).value
                         sub: page.kpi(3).sub
+                        info: page.kpi(3).info
+                        method: page.kpi(3).method
                         valueColor: page.kpi(3).color || Theme.text
                     }
                 }
@@ -211,6 +210,8 @@ Item {
                     Layout.alignment: Qt.AlignTop
                     implicitHeight: 360
                     title: qsTr("Net worth over time")
+                    info: qsTr("What your accounts are worth month after month, by group of accounts.")
+                    method: qsTr("the value at the end of each month, and the value of today for the current month.")
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -367,6 +368,8 @@ Item {
                     Layout.preferredWidth: 1
                     implicitHeight: 300
                     title: qsTr("Allocation")
+                    info: qsTr("How your net worth is shared today between the day-to-day, the savings and the investments.")
+                    method: qsTr("share = value of the group ÷ total of the groups. A group below 0 is left out.")
 
                     // Filled by page.fill(): label, value and colour of each
                     // group (controller.allocation).
@@ -382,31 +385,14 @@ Item {
                     Layout.preferredWidth: 1
                     implicitHeight: 300
                     title: qsTr("Change of the net worth each month (€)")
+                    info: qsTr("What each month added to your net worth, or took from it: savings, gains and losses together.")
+                    method: qsTr("net worth at the end of the month − net worth at the end of the month before. Each bar starts at the level of the month before: green up, red down.")
 
-                    GraphsView {
+                    WaterfallChart {
                         anchors.fill: parent
-                        theme: ChartTheme {}
-
-                        axisY: ValueAxis {
-                            subGridVisible: false
-                            lineVisible: false
-                            min: controller.netChangeMin
-                            max: controller.netChangeMax
-                            labelFormat: "%.0f"
-                            labelDelegate: Component { MoneyAxisLabel {} }
-                        }
-
-                        BarSeries {
-                            barDelegate: Component { HoverBar { colorBySign: true } }
-
-                            // Filled by page.fill().
-                            axisX: BarCategoryAxis { id: monthAxis; gridVisible: false; subGridVisible: false }
-                            BarSet {
-                                id: changeSet
-                                label: qsTr("Change")
-                                color: Theme.green
-                            }
-                        }
+                        labels: controller.monthLabels
+                        values: controller.netChanges
+                        axisLabelDelegate: Component { MoneyAxisLabel {} }
                     }
                 }
 
@@ -420,6 +406,8 @@ Item {
                     Layout.columnSpan: bottomGrid.columns === 2 ? 2 : 1
                     implicitHeight: Math.max(300, yearCol.implicitHeight + 56)
                     title: qsTr("Year by year")
+                    info: qsTr("What you saved each year, and how your net worth changed. The note under the table explains the lines.")
+                    method: qsTr("savings rate = savings ÷ income of the year.")
 
                     ColumnLayout {
                         id: yearCol
@@ -509,7 +497,9 @@ Item {
             ChartCard {
                 Layout.fillWidth: true
                 implicitHeight: categoryCol.implicitHeight + 50
-                title: qsTr("Spending by category — this year (to date) against last year")
+                title: qsTr("Spending by category — since 1 January, against the same period last year")
+                info: qsTr("What you spent in each category since 1 January, against the same days of last year.")
+                method: qsTr("difference = spending from 1 January to today − spending from 1 January to the same date last year, without the internal transfers.")
 
                 ColumnLayout {
                     id: categoryCol
@@ -518,7 +508,7 @@ Item {
 
                     EmptyState {
                         visible: controller.categoryComparison.length === 0
-                        message: qsTr("No spending this year or last year.")
+                        message: qsTr("No spending since 1 January, or in the same period last year.")
                     }
                     RowLayout {
                         visible: controller.categoryComparison.length > 0
@@ -526,8 +516,8 @@ Item {
                         Layout.preferredHeight: 30
                         spacing: 10
                         Text { Layout.fillWidth: true; text: qsTr("CATEGORY"); font.pixelSize: 13; font.bold: true; color: Theme.overlay0 }
-                        Text { Layout.preferredWidth: 140; text: qsTr("LAST YEAR"); font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
-                        Text { Layout.preferredWidth: 140; text: qsTr("THIS YEAR"); font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
+                        Text { Layout.preferredWidth: 140; text: controller.lastYearLabel; font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
+                        Text { Layout.preferredWidth: 140; text: controller.thisYearLabel; font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
                         Text { Layout.preferredWidth: 140; text: qsTr("DIFFERENCE"); font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
                     }
                     Repeater {

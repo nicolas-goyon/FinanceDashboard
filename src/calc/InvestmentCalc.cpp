@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <limits>
 
 namespace InvestmentCalc {
 
@@ -23,12 +24,6 @@ int kindOrder(Data::AssetOperationKind kind)
     return 2;
 }
 
-// units × price in whole cents.
-qint64 amountCents(qint64 units, double price)
-{
-    return Money::toCents(fromUnits(units) * price);
-}
-
 } // namespace
 
 qint64 toUnits(double quantity)
@@ -43,6 +38,11 @@ qint64 toUnits(double quantity)
 double fromUnits(qint64 units)
 {
     return static_cast<double>(units) / static_cast<double>(kUnitsPerUnit);
+}
+
+qint64 amountCents(qint64 units, double price)
+{
+    return Money::toCents(fromUnits(units) * price);
 }
 
 double roundQuantity(double quantity)
@@ -161,6 +161,14 @@ Position positionAt(const Data::InvestmentAsset& asset, const QDate& date)
     }
     position.valueCents = amountCents(position.units, position.unitPrice);
     return position;
+}
+
+double gainPercent(qint64 gainCents, qint64 investedCents)
+{
+    if (investedCents <= 0) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    return static_cast<double>(gainCents) / static_cast<double>(investedCents) * 100.0;
 }
 
 Totals totalsAt(const QVector<Data::InvestmentAsset>& assets, const QDate& date)
