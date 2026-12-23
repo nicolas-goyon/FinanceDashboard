@@ -28,17 +28,22 @@ Result compute(const QVector<Data::Transaction>& rows, const QDate& today)
     }
     result.incomeCents.fill(0, kMonths);
     result.spendingCents.fill(0, kMonths);
+    result.transferCents.fill(0, kMonths);
     result.byCategory.resize(kMonths);
     result.biggest.resize(kMonths);
 
     QHash<QString, qint64> yearByCategory;
     for (const Data::Transaction& row : rows) {
         const QDate booked = Data::bookingDate(row);
-        if (!booked.isValid() || booked < firstMonth || Data::isInternalTransfer(row)) {
+        if (!booked.isValid() || booked < firstMonth) {
             continue;
         }
         const int m = ((booked.year() - firstMonth.year()) * 12) + booked.month() - firstMonth.month();
         if (m < 0 || m >= kMonths) {
+            continue;
+        }
+        if (Data::isInternalTransfer(row)) {
+            result.transferCents[m] += Money::toCents(row.credit) - Money::toCents(row.debit);
             continue;
         }
         result.incomeCents[m] += Money::toCents(row.credit);

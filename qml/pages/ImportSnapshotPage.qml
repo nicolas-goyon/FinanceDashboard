@@ -9,7 +9,7 @@ import QtGraphs
 import FinanceDashboard
 
 // ── Import Transactions — statement import ────────────────────────────────────
-// Reached from the sidebar: Transactions → "Import Transactions" action
+// Reached from "+" of the dock, or Cash Flow → "Import a statement"
 // (renamed from "New Monthly Snapshot" / "Data Entry"; category renamed from
 // "Transactions Management" 2026-07-18).
 // Step 1: pick a template + file → real parsing (SnapshotImportController,

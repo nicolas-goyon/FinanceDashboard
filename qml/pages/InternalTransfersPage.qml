@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import FinanceDashboard
 
-// ── Internal Transfers — Transactions → "Internal Transfers" (#207) ─────────
+// ── Internal Transfers — Cash Flow → "Internal Transfers" (#207) ─────────
 // A move of money between two accounts of the net worth (checking → Livret A)
 // is not income and not spending. This page shows the pairs that the app
 // finds (a debit and a credit of the same amount on two accounts of the net

@@ -168,6 +168,19 @@ builds, source archives). Then CI opens a pull request that merges the release b
   SavingsOperationDialog, SavingsValuationDialog, Database::addTransaction(),
   changeTransaction(), removeTransaction() and updateBalanceCheckpoint(), calc_test,
   db_write_test).
+- Cash Flow has sub-tabs: an overview, one tab for each current account, then all operations,
+  the categories, the internal transfers and the import of a statement. The overview gets the
+  list of the current accounts (income and expenses of the month, balance). The tab of an
+  account shows its balance, its income, expenses and internal transfers of the month, its
+  spending by category and its operations. The operations have filters (month, income,
+  expenses, no category) and a search by name or amount, and "All operations" shows every
+  account at once, savings too.
+- The forms of a buy, a sell, a price and a new line (Investments): a button next to the unit
+  price and the fees sets them in dollars (in euros for an account in dollars). The app reads
+  the exchange rate of the date of the operation, shows it under the fields, and saves the
+  amounts in the currency of the account. With no rate (no connection), the form does not save.
+  The total of the operation (units × price + fees, or − fees for a sell) shows next to the
+  title as you type (TradeAmountFields, TradeAmountController, FormDialog.headerText).
 - A small "i" next to the figures of the Overview, Cash Flow, Savings, Projects, Account
   details, the Investments pages (overview, my positions, page of a line, analysis) and the
   page of a market asset: under the cursor or after a click, it says what the figure means and
@@ -184,12 +197,6 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the value of the three ways over time, what comes from your lines and from your dates, and
   each buy against the index. There is no verdict before 12 months of average age. The prices
   of the index come from Yahoo Finance when the page opens.
-- The forms of a buy, a sell, a price and a new line (Investments): a button next to the unit
-  price and the fees sets them in dollars (in euros for an account in dollars). The app reads
-  the exchange rate of the date of the operation, shows it under the fields, and saves the
-  amounts in the currency of the account. With no rate (no connection), the form does not save.
-  The total of the operation (units × price + fees, or − fees for a sell) shows next to the
-  title as you type (TradeAmountFields, TradeAmountController, FormDialog.headerText).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
@@ -230,12 +237,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   colour), a card for each account of the net worth (balance, change this month and a small
   line of its last 12 months: NetWorthController.accountCards), then the allocation, the change
   of each month and the years side by side.
-- The Cash Flow page in the Orbite layout: a month chooser (‹ month ›) and "See the
-  transactions"; the KPIs of the month (balance, income, spending, 3-month average, savings
-  rate); income and spending bars with the rolling 3-month average on the same chart; the
-  spending of the month by category as bars with their share; each category month by month as a
-  heat map (red above its 12-month average, blue below) instead of stacked bars; the biggest
-  expenses with their date; the money flow of the month stays at the end.
+- The Cash Flow page in the Orbite layout: a month chooser (‹ month ›); the KPIs of the month
+  (balance, income, spending, 3-month average, savings rate); income and spending bars with the
+  rolling 3-month average on the same chart; the spending of the month by category as bars with
+  their share; each category month by month as a heat map (red above its 12-month average, blue
+  below) instead of stacked bars; the biggest expenses with their date; the money flow of the
+  month stays at the end.
 - The drop-down lists (new component SelectBox), the text fields, the check boxes, the scroll
   bars and the menus take the colours of the theme: before, the lists stayed dark grey in the
   light theme too (Investments account list, asset dialogs…). The dialogs put a veil on the
@@ -244,16 +251,18 @@ builds, source archives). Then CI opens a pull request that merges the release b
   and a soft fill under the value line of the investment charts.
 - Every table lights the line under the cursor, with a bar on its left edge, so that the eye
   can follow the line across the columns (`TableRow`, `Theme.rowHover`).
-- The dock splits Admin in two: Accounts (the accounts, the categories of the transactions, the
-  account types and asset categories) and Settings (the language, the updates, the database).
-  Cash Flow, Savings and the Investments Overview get a button that adds an account of their
-  kind, and Cash Flow and the Investments Overview get a button to their categories. The form
-  of a new account starts with the kind of the page, and with the type and the category that
-  the accounts of this kind use most (else PEA, Livret A, CCP and the default categories); you
-  can change them, and a change of the kind picks them again. After a save, the page shows the
-  new account at once.
+- The dock splits Admin in two: Accounts (the accounts, the account types and asset categories)
+  and Settings (the language, the updates, the database). Cash Flow, Savings and the
+  Investments Overview get a button that adds an account of their kind, and the Investments
+  Overview gets a button to its categories. The form of a new account starts with the kind of
+  the page, and with the type and the category that the accounts of this kind use most (else
+  PEA, Livret A, CCP and the default categories); you can change them, and a change of the kind
+  picks them again. After a save, the page shows the new account at once.
 - The month picker of Cash Flow is one pill with round arrows, without the square boxes around
   them. A faint arrow cannot move (new PeriodStepper component, tst_periodstepper).
+- The "Transactions" section leaves the dock: its pages are tabs of Cash Flow, with the
+  categories (before in Accounts). With no operation yet, Cash Flow shows an "Import a
+  statement" button in place of a text that sends to another section.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

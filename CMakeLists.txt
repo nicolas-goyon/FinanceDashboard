@@ -383,6 +383,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/TableRow.qml
         qml/components/PeriodStepper.qml
         qml/components/OperationEditDialog.qml
+        qml/components/TransactionTable.qml
         qml/components/Sparkline.qml
         qml/components/TradeAmountFields.qml
         qml/components/SavingsOperationDialog.qml

@@ -468,156 +468,20 @@
     <context>
         <name>AccountTransactionsPage</name>
         <message>
-            <source>Transactions — %1</source>
-            <translation>Opérations — %1</translation>
-        </message>
-        <message>
-            <source>Transactions</source>
-            <translation>Opérations</translation>
-        </message>
-        <message>
-            <source>%1 row(s)</source>
-            <translation>%1 ligne(s)</translation>
-        </message>
-        <message>
             <source>No accounts yet — add one from Accounts → Manage Accounts.</source>
             <translation>Aucun compte pour l'instant — ajoutez-en un depuis Comptes → Gérer les comptes.</translation>
         </message>
         <message>
-            <source>This account is no longer available.</source>
-            <translation>Ce compte n'est plus disponible.</translation>
+            <source>Operations — %1</source>
+            <translation>Opérations — %1</translation>
         </message>
         <message>
-            <source>All transactions</source>
+            <source>All operations</source>
             <translation>Toutes les opérations</translation>
         </message>
         <message>
-            <source>DATE</source>
-            <translation>DATE</translation>
-        </message>
-        <message>
-            <source>NAME</source>
-            <translation>LIBELLÉ</translation>
-        </message>
-        <message>
-            <source>DESC.</source>
-            <translation>DESC.</translation>
-        </message>
-        <message>
-            <source>DEBIT</source>
-            <translation>DÉBIT</translation>
-        </message>
-        <message>
-            <source>CREDIT</source>
-            <translation>CRÉDIT</translation>
-        </message>
-        <message>
-            <source>BALANCE</source>
-            <translation>SOLDE</translation>
-        </message>
-        <message>
-            <source>CATEGORY</source>
-            <translation>CATÉGORIE</translation>
-        </message>
-        <message>
-            <source>SUBCATEGORY</source>
-            <translation>SOUS-CATÉGORIE</translation>
-        </message>
-        <message>
-            <source>No transactions saved for this account yet.</source>
-            <translation>Aucune opération enregistrée pour ce compte pour l'instant.</translation>
-        </message>
-        <message>
-            <source>⇄ Internal transfer</source>
-            <translation>⇄ Virement interne</translation>
-        </message>
-        <message>
-            <source>✎ Edit</source>
-            <translation>✎ Modifier</translation>
-        </message>
-        <message>
-            <source>Full description</source>
-            <translation>Description complète</translation>
-        </message>
-        <message>
-            <source>Close</source>
-            <translation>Fermer</translation>
-        </message>
-        <message>
-            <source>Edit transaction</source>
-            <translation>Modifier l'opération</translation>
-        </message>
-        <message>
-            <source>Save</source>
-            <translation>Enregistrer</translation>
-        </message>
-        <message>
-            <source>Balance shown in the table is not recalculated after an edit — fix debit/credit here for categorization/bookkeeping, not to correct the bank's own running balance.</source>
-            <translation>Le solde affiché dans le tableau n'est pas recalculé après une modification — corrigez ici le débit/crédit pour la catégorisation ou la comptabilité, pas pour corriger le solde de la banque.</translation>
-        </message>
-        <message>
-            <source>Confirm. date</source>
-            <translation>Date de compta.</translation>
-        </message>
-        <message>
-            <source>yyyy-MM-dd</source>
-            <translation>aaaa-mm-jj</translation>
-        </message>
-        <message>
-            <source>Operation date</source>
-            <translation>Date d'opération</translation>
-        </message>
-        <message>
-            <source>Name</source>
-            <translation>Libellé</translation>
-        </message>
-        <message>
-            <source>Description</source>
-            <translation>Description</translation>
-        </message>
-        <message>
-            <source>Debit</source>
-            <translation>Débit</translation>
-        </message>
-        <message>
-            <source>Credit</source>
-            <translation>Crédit</translation>
-        </message>
-        <message>
-            <source>Category</source>
-            <translation>Catégorie</translation>
-        </message>
-        <message>
-            <source>Subcategory</source>
-            <translation>Sous-catégorie</translation>
-        </message>
-        <message>
-            <source>Internal transfer (not income, not spending)</source>
-            <translation>Virement interne (ni revenu, ni dépense)</translation>
-        </message>
-        <message>
-            <source>＋ New category…</source>
-            <translation>＋ Nouvelle catégorie…</translation>
-        </message>
-        <message>
-            <source>＋ New subcategory…</source>
-            <translation>＋ Nouvelle sous-catégorie…</translation>
-        </message>
-        <message>
-            <source>New category</source>
-            <translation>Nouvelle catégorie</translation>
-        </message>
-        <message>
-            <source>e.g. Health</source>
-            <translation>ex. Santé</translation>
-        </message>
-        <message>
-            <source>New subcategory of “%1”</source>
-            <translation>Nouvelle sous-catégorie de « %1 »</translation>
-        </message>
-        <message>
-            <source>e.g. Pharmacy</source>
-            <translation>ex. Pharmacie</translation>
+            <source>Every account</source>
+            <translation>Tous les comptes</translation>
         </message>
     </context>
     <context>
@@ -1285,6 +1149,22 @@
             <translation>Montant</translation>
         </message>
         <message>
+            <source>How much this line counts in your investments.</source>
+            <translation>Ce que pèse cette ligne dans vos investissements.</translation>
+        </message>
+        <message>
+            <source>value of the line ÷ value of the account, of the category or of the portfolio (your investment accounts in the same currency).</source>
+            <translation>valeur de la ligne ÷ valeur du compte, de la catégorie ou du portefeuille (vos comptes d'investissement dans la même devise).</translation>
+        </message>
+        <message>
+            <source>How much the price of a unit changed over each span, without your buys and sells.</source>
+            <translation>De combien le prix d'une part a changé sur chaque durée, sans tenir compte de vos achats et ventes.</translation>
+        </message>
+        <message>
+            <source>(price today − price at the start of the span) ÷ price at the start.</source>
+            <translation>(prix aujourd'hui − prix au début de la durée) ÷ prix au début.</translation>
+        </message>
+        <message>
             <source>Buy</source>
             <translation>Achat</translation>
         </message>
@@ -1435,22 +1315,6 @@
         <message>
             <source>by hand</source>
             <translation>à la main</translation>
-        </message>
-        <message>
-            <source>How much this line counts in your investments.</source>
-            <translation>Ce que pèse cette ligne dans vos investissements.</translation>
-        </message>
-        <message>
-            <source>value of the line ÷ value of the account, of the category or of the portfolio (your investment accounts in the same currency).</source>
-            <translation>valeur de la ligne ÷ valeur du compte, de la catégorie ou du portefeuille (vos comptes d'investissement dans la même devise).</translation>
-        </message>
-        <message>
-            <source>How much the price of a unit changed over each span, without your buys and sells.</source>
-            <translation>De combien le prix d'une part a changé sur chaque durée, sans tenir compte de vos achats et ventes.</translation>
-        </message>
-        <message>
-            <source>(price today − price at the start of the span) ÷ price at the start.</source>
-            <translation>(prix aujourd'hui − prix au début de la durée) ÷ prix au début.</translation>
         </message>
         <message>
             <source>in %1</source>
@@ -1910,10 +1774,6 @@
     <context>
         <name>CashFlowPage</name>
         <message>
-            <source>No transaction in the accounts of your net worth yet. Import a statement in Transactions → Import Transactions.</source>
-            <translation>Aucune opération dans les comptes de votre patrimoine pour l'instant. Importez un relevé dans Opérations → Importer des opérations.</translation>
-        </message>
-        <message>
             <source>Money flow — %1 (income → budget → spending &amp; savings)</source>
             <translation>Flux d'argent — %1 (revenus → budget → dépenses et épargne)</translation>
         </message>
@@ -1932,6 +1792,14 @@
         <message>
             <source>Income</source>
             <translation>Revenus</translation>
+        </message>
+        <message>
+            <source>What this account holds today.</source>
+            <translation>Ce que contient ce compte aujourd'hui.</translation>
+        </message>
+        <message>
+            <source>the last balance read at the bank, plus the operations after it. With none: the balance before the first operation, plus every operation.</source>
+            <translation>le dernier solde lu à la banque, plus les opérations qui le suivent. Sans aucun : le solde avant la première opération, plus toutes les opérations.</translation>
         </message>
         <message>
             <source>What is left of the income of the month after the expenses. Below 0, you spent more than you received.</source>
@@ -1960,6 +1828,14 @@
         <message>
             <source>the sum of the debits, without the internal transfers.</source>
             <translation>la somme des débits, sans les virements internes.</translation>
+        </message>
+        <message>
+            <source>The money that moved between this account and your other accounts this month. It is neither income nor spending.</source>
+            <translation>L'argent passé entre ce compte et vos autres comptes ce mois-ci. Ce n'est ni un revenu ni une dépense.</translation>
+        </message>
+        <message>
+            <source>transfers received − transfers sent in the month.</source>
+            <translation>virements reçus − virements envoyés dans le mois.</translation>
         </message>
         <message>
             <source>Your usual spending in a month, with the ups and downs smoothed. For the current month it is too low until the month ends.</source>
@@ -2010,10 +1886,6 @@
             <translation>Chaque case comparée à la moyenne sur 12 mois de sa catégorie : rouge au-dessus, bleu en dessous.</translation>
         </message>
         <message>
-            <source>Income and expenses per month (€)</source>
-            <translation>Revenus et dépenses par mois (€)</translation>
-        </message>
-        <message>
             <source>Internal transfers excluded</source>
             <translation>Virements internes exclus</translation>
         </message>
@@ -2024,10 +1896,6 @@
         <message>
             <source>Savings rate</source>
             <translation>Taux d&apos;épargne</translation>
-        </message>
-        <message>
-            <source>See the transactions</source>
-            <translation>Voir les opérations</translation>
         </message>
         <message>
             <source>Spending by category — %1</source>
@@ -2046,8 +1914,60 @@
             <translation>+ Compte courant</translation>
         </message>
         <message>
-            <source>Categories</source>
-            <translation>Catégories</translation>
+            <source>Account not found</source>
+            <translation>Compte introuvable</translation>
+        </message>
+        <message>
+            <source>Import a statement</source>
+            <translation>Importer un relevé</translation>
+        </message>
+        <message>
+            <source>not in your net worth</source>
+            <translation>hors de votre patrimoine</translation>
+        </message>
+        <message>
+            <source>No operation in your accounts yet.</source>
+            <translation>Aucune opération dans vos comptes pour l'instant.</translation>
+        </message>
+        <message>
+            <source>Account balance</source>
+            <translation>Solde du compte</translation>
+        </message>
+        <message>
+            <source>today</source>
+            <translation>aujourd'hui</translation>
+        </message>
+        <message>
+            <source>Internal transfers</source>
+            <translation>Virements internes</translation>
+        </message>
+        <message>
+            <source>received − sent, %1</source>
+            <translation>reçus − envoyés, %1</translation>
+        </message>
+        <message>
+            <source>Current accounts</source>
+            <translation>Comptes courants</translation>
+        </message>
+        <message>
+            <source>Account</source>
+            <translation>Compte</translation>
+        </message>
+        <message>
+            <source>Income, %1</source>
+            <translation>Revenus, %1</translation>
+        </message>
+        <message>
+            <source>Expenses, %1</source>
+            <translation>Dépenses, %1</translation>
+        </message>
+        <message>
+            <source>Balance today</source>
+            <translation>Solde actuel</translation>
+        </message>
+        <message>
+            <source>Income and expenses per month (%1)</source>
+            <translation>Revenus et dépenses par mois (%1)</translation>
         </message>
     </context>
     <context>
@@ -4929,6 +4849,10 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Actif</translation>
         </message>
         <message>
+            <source>Add</source>
+            <translation>Ajouter</translation>
+        </message>
+        <message>
             <source>What a unit cost you on average. You gain when the price is above it.</source>
             <translation>Ce que vous a coûté une part en moyenne. Vous êtes gagnant quand le prix est au-dessus.</translation>
         </message>
@@ -4951,10 +4875,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>value − cost of the units held, with the buying fees. In %: gain ÷ this cost.</source>
             <translation>valeur − prix de revient des parts détenues, frais d'achat compris. En % : gain ÷ ce prix de revient.</translation>
-        </message>
-        <message>
-            <source>Add</source>
-            <translation>Ajouter</translation>
         </message>
         <message>
             <source>A share, an ETF or a fund of this account, and the units that you bought. For an asset that you already have, enter the units held and their average cost.</source>
@@ -5179,22 +5099,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Projets</translation>
         </message>
         <message>
-            <source>Transactions</source>
-            <translation>Opérations</translation>
-        </message>
-        <message>
-            <source>Import Transactions</source>
-            <translation>Importer des opérations</translation>
-        </message>
-        <message>
-            <source>Categories &amp; Subcategories</source>
-            <translation>Catégories</translation>
-        </message>
-        <message>
-            <source>View &amp; Edit Transactions</source>
-            <translation>Liste des opérations</translation>
-        </message>
-        <message>
             <source>Internal Transfers</source>
             <translation>Virements internes</translation>
         </message>
@@ -5269,6 +5173,18 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Line</source>
             <translation>Ligne</translation>
+        </message>
+        <message>
+            <source>All operations</source>
+            <translation>Toutes les opérations</translation>
+        </message>
+        <message>
+            <source>Categories</source>
+            <translation>Catégories</translation>
+        </message>
+        <message>
+            <source>Import a statement</source>
+            <translation>Importer un relevé</translation>
         </message>
         <message>
             <source>My positions</source>
@@ -6908,12 +6824,12 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Virement interne (ni revenu, ni dépense)</translation>
         </message>
         <message>
-            <source>If the other account has this operation too, leave the box empty and confirm the pair in Transactions → Internal Transfers.</source>
-            <translation>Si l'autre compte a aussi cette opération, laissez la case vide et confirmez la paire dans Opérations → Virements internes.</translation>
-        </message>
-        <message>
             <source>Today's balance does not change: it starts from the valuation of %1, which already counts this operation.</source>
             <translation>Le solde d'aujourd'hui ne change pas : il part de la valorisation du %1, qui compte déjà cette opération.</translation>
+        </message>
+        <message>
+            <source>If the other account has this operation too, leave the box empty and confirm the pair in Cash Flow → Internal Transfers.</source>
+            <translation>Si l'autre compte a aussi cette opération, laissez la case vide et confirmez la paire dans Flux de trésorerie → Virements internes.</translation>
         </message>
     </context>
     <context>
@@ -7771,6 +7687,181 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Yahoo Finance could not be reached. Check the internet connection.</source>
             <translation>Yahoo Finance est injoignable. Vérifiez la connexion à Internet.</translation>
+        </message>
+    </context>
+    <context>
+        <name>TransactionTable</name>
+        <message>
+            <source>Operations (%1)</source>
+            <translation>Opérations (%1)</translation>
+        </message>
+        <message>
+            <source>Every month</source>
+            <translation>Tous les mois</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Tout</translation>
+        </message>
+        <message>
+            <source>Income</source>
+            <translation>Revenus</translation>
+        </message>
+        <message>
+            <source>Expenses</source>
+            <translation>Dépenses</translation>
+        </message>
+        <message>
+            <source>No category (%1)</source>
+            <translation>Sans catégorie (%1)</translation>
+        </message>
+        <message>
+            <source>Search a name, an amount…</source>
+            <translation>Chercher un nom, un montant…</translation>
+        </message>
+        <message>
+            <source>DATE</source>
+            <translation>DATE</translation>
+        </message>
+        <message>
+            <source>ACCOUNT</source>
+            <translation>COMPTE</translation>
+        </message>
+        <message>
+            <source>NAME</source>
+            <translation>NOM</translation>
+        </message>
+        <message>
+            <source>DESC.</source>
+            <translation>DESC.</translation>
+        </message>
+        <message>
+            <source>DEBIT</source>
+            <translation>DÉBIT</translation>
+        </message>
+        <message>
+            <source>CREDIT</source>
+            <translation>CRÉDIT</translation>
+        </message>
+        <message>
+            <source>BALANCE</source>
+            <translation>SOLDE</translation>
+        </message>
+        <message>
+            <source>CATEGORY</source>
+            <translation>CATÉGORIE</translation>
+        </message>
+        <message>
+            <source>SUBCATEGORY</source>
+            <translation>SOUS-CATÉGORIE</translation>
+        </message>
+        <message>
+            <source>No operation yet: import a statement to add some.</source>
+            <translation>Aucune opération pour l'instant : importez un relevé pour en ajouter.</translation>
+        </message>
+        <message>
+            <source>No operation this month.</source>
+            <translation>Aucune opération ce mois-ci.</translation>
+        </message>
+        <message>
+            <source>No operation for these filters.</source>
+            <translation>Aucune opération pour ces filtres.</translation>
+        </message>
+        <message>
+            <source>⇄ Internal transfer</source>
+            <translation>⇄ Virement interne</translation>
+        </message>
+        <message>
+            <source>✎ Edit</source>
+            <translation>✎ Modifier</translation>
+        </message>
+        <message>
+            <source>Show %1 more</source>
+            <translation>Afficher %1 de plus</translation>
+        </message>
+        <message>
+            <source>Full description</source>
+            <translation>Description complète</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Fermer</translation>
+        </message>
+        <message>
+            <source>Edit transaction</source>
+            <translation>Modifier l'opération</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>Enregistrer</translation>
+        </message>
+        <message>
+            <source>Balance shown in the table is not recalculated after an edit — fix debit/credit here for categorization/bookkeeping, not to correct the bank's own running balance.</source>
+            <translation>Le solde affiché dans le tableau n'est pas recalculé après une modification — corrigez ici le débit/crédit pour la catégorisation ou la comptabilité, pas pour corriger le solde de la banque.</translation>
+        </message>
+        <message>
+            <source>Confirm. date</source>
+            <translation>Date de compta.</translation>
+        </message>
+        <message>
+            <source>yyyy-MM-dd</source>
+            <translation>aaaa-mm-jj</translation>
+        </message>
+        <message>
+            <source>Operation date</source>
+            <translation>Date d'opération</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Description</source>
+            <translation>Description</translation>
+        </message>
+        <message>
+            <source>Debit</source>
+            <translation>Débit</translation>
+        </message>
+        <message>
+            <source>Credit</source>
+            <translation>Crédit</translation>
+        </message>
+        <message>
+            <source>Category</source>
+            <translation>Catégorie</translation>
+        </message>
+        <message>
+            <source>＋ New category…</source>
+            <translation>＋ Nouvelle catégorie…</translation>
+        </message>
+        <message>
+            <source>Subcategory</source>
+            <translation>Sous-catégorie</translation>
+        </message>
+        <message>
+            <source>＋ New subcategory…</source>
+            <translation>＋ Nouvelle sous-catégorie…</translation>
+        </message>
+        <message>
+            <source>Internal transfer (not income, not spending)</source>
+            <translation>Virement interne (ni revenu, ni dépense)</translation>
+        </message>
+        <message>
+            <source>New category</source>
+            <translation>Nouvelle catégorie</translation>
+        </message>
+        <message>
+            <source>e.g. Health</source>
+            <translation>ex. Santé</translation>
+        </message>
+        <message>
+            <source>New subcategory of “%1”</source>
+            <translation>Nouvelle sous-catégorie de « %1 »</translation>
+        </message>
+        <message>
+            <source>e.g. Pharmacy</source>
+            <translation>ex. Pharmacie</translation>
         </message>
     </context>
     <context>

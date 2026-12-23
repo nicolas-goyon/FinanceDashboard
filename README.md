@@ -35,12 +35,15 @@ A small "i" next to a figure explains it: put the cursor on it, or click it, to 
 figure means and how the app computes it.
 
 The pages are in sections: the dock at the bottom of the window opens a section (Home, Cash
-Flow, Savings, Investments, Projects, Transactions, Accounts, Settings), its "+" button imports a statement,
+Flow, Savings, Investments, Projects, Accounts, Settings), its "+" button imports a statement,
 and the tabs under the top bar open the other pages of the section. **Ctrl+K** (or the search
-field at the top) opens any page by its name. **Accounts** holds the accounts, the categories of
-the transactions, and the account types and asset categories. **Settings** holds the language,
+field at the top) opens any page by its name. **Accounts** holds the accounts, the account types
+and the asset categories. **Settings** holds the language,
 the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
-adds an account of their kind, and Cash Flow has a button that opens the categories. Savings has an
+adds an account of their kind. Cash Flow has an overview and one tab for each current account: its
+balance, its income, expenses and internal transfers of a month, and its operations, to filter and
+change. Its other tabs are the operations of every account (savings too), the categories, the
+internal transfers and the import of a statement. Savings has an
 overview and one tab for each savings account: its balance over time, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. Investments opens on its Overview: the value of
 each account against the money invested, where the gain comes from, the composition (click a box

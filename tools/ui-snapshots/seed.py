@@ -1,5 +1,5 @@
 """Fills a Finance Dashboard database with a year of sample data for the
-screenshots of snap.py: 5 accounts (checking, 2 livrets, a PEA and an
+screenshots of snap.py: 6 accounts (2 checking, 2 livrets, a PEA and an
 assurance vie), 8 categories, ~240 transactions, balance checkpoints and the
 assets of the 2 investment accounts. Long names on purpose, to show the text
 that does not fit.
@@ -24,7 +24,7 @@ for n,(col,subs) in cats.items():
 # worth: day-to-day, savings or investments.
 accts=[("Compte courant Banque Populaire principal","CCP","Day-to-day","current"),("Livret A","Livret A","Savings","savings"),
  ("LDDS","LDDS","Urgent savings","savings"),("PEA Boursorama","PEA","Investments","investment"),
- ("Assurance Vie Linxea Spirit 2","Assurance Vie","Investments","investment")]
+ ("Assurance Vie Linxea Spirit 2","Assurance Vie","Investments","investment"),("Compte joint","CCP","Day-to-day","current")]
 ids={}
 for n,t,cat,kind in accts:
     c.execute("insert into accounts(name,type,category,kind) values(?,?,?,?)",(n,t,cat,kind)); ids[n]=c.lastrowid
@@ -50,6 +50,16 @@ la=ids["Livret A"]; b=5000
 for m in range(13):
     y,mo=2025+(11+m)//12,(11+m)%12+1; b+=300; fp+=1
     c.execute("insert into transactions(account_id,confirmation_date,operation_date,name,debit,credit,balance_after,fingerprint) values(?,?,?,?,0,300,?,?)",(la,"%d-%02d-05"%(y,mo),"%d-%02d-05"%(y,mo),"VIR DEPUIS COMPTE COURANT",b,"fp%d"%fp))
+# The joint account: money received each month, marked as an internal transfer,
+# then its spending. Some rows have no category.
+cj=ids["Compte joint"]; b=400.0
+for m in range(13):
+    y,mo=2025+(11+m)//12,(11+m)%12+1
+    for day,n,deb,cre,cat,sub in [(3,"VIR COMMUN",0,600.0,"",""),(6,"PRLV SEPA FREE TELECOM",39.99,0,"Utilities","Internet"),
+      (9,"CARTE BIOCOOP CROIX ROUSSE",round(random.uniform(80,240),2),0,"Groceries","Supermarket"),(11,"CARTE SNCF CONNECT",round(random.uniform(20,160),2),0,"","")]:
+        b=round(b-deb+cre,2); fp+=1; iso="%d-%02d-%02d"%(y,mo,day)
+        c.execute("insert into transactions(account_id,confirmation_date,operation_date,name,description,debit,credit,balance_after,category,subcategory,fingerprint) values(?,?,?,?,?,?,?,?,?,?,?)",(cj,iso,iso,n,n,deb,cre,b,cat,sub,"fp%d"%fp))
+        if cre: c.execute("update transactions set transfer_id=id where id=?",(c.lastrowid,))
 c.execute("insert into account_balance_checkpoints(account_id,date,balance) values(?,?,?)",(ids["LDDS"],"2026-01-01",8000))
 c.execute("insert into account_balance_checkpoints(account_id,date,balance) values(?,?,?)",(ids["LDDS"],"2026-12-01",8400))
 for acc,assets in [("PEA Boursorama",[("Amundi MSCI World UCITS ETF Acc (CW8)","ETF"),("Air Liquide","Stocks"),("TotalEnergies","Stocks")]),("Assurance Vie Linxea Spirit 2",[("Fonds euros Suravenir Rendement 2","Euro fund")])]:
