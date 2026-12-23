@@ -294,6 +294,9 @@ double annualizedReturnPercent(const QVector<CashFlow>& flows, const QDate& endD
     }
     for (int i = 0; i < kSteps; ++i) {
         const double middle = (low + high) / 2;
+        if (middle == low || middle == high) {
+            break; // no number between the two
+        }
         const double gapMiddle = gap(middle);
         if ((gapMiddle > 0) == (gapLow > 0)) {
             low = middle;

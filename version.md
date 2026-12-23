@@ -197,9 +197,13 @@ builds, source archives). Then CI opens a pull request that merges the release b
   and your sells with the same money in an index (MSCI World, S&P 500 or CAC 40) at the same
   dates, and with a regular investor who buys the index each month. It shows the gap a year,
   each calendar year against the index, the value of the three ways over time, what comes from
-  your lines and from your dates, and each buy against the index. There is no verdict before 12
-  months of average age, and a careful one when the lead is recent or comes from one line only.
-  The prices of the index come from Yahoo Finance when the page opens.
+  your lines and from your dates, and each buy against the index. You can choose the period (1,
+  2 or 3 years, or from a date): what you already held counts as invested on the first day. A
+  chart shows your return a year against the market on each date. Under the index and the
+  regular investor, the page says how much more or less than you they have, and a click shows
+  the detail. There is no verdict before 12 months of average age, and a careful one when the
+  lead is recent or comes from one line only. The prices of the index come from Yahoo Finance
+  when the page opens.
 - Investments → Portfolio vs Deposits: the gain chart has a second view, "Month by month". It
   shows the gain or the loss of each month, without the money added in the month, as floating
   bars: each bar starts at the level of the month before, green up and red down, and the last
