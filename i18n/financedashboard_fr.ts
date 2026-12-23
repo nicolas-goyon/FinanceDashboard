@@ -6990,6 +6990,13 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
+        <name>SectionTabs</name>
+        <message>
+            <source>Other pages</source>
+            <translation>Autres pages</translation>
+        </message>
+    </context>
+    <context>
         <name>SettingsPage</name>
         <message>
             <source>Settings</source>

@@ -224,8 +224,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - A new look and a new navigation ("Orbite", first part of the redesign): a dock at the bottom
   of the window opens the sections (Home, Cash Flow, Savings, Investments, Projects,
   Transactions, Admin), and its "+" button imports a statement; the tabs under the top bar open
-  the other pages of the section; **Ctrl+K** (or the search field of the top bar) opens any
-  page by its name; a button of the top bar switches between dark and light. The sidebar, its
+  the other pages of the section, and those that do not fit in the window are in the menu of a
+  round "⋯" button at the right; **Ctrl+K** (or the search field of the top bar) opens any page
+  by its name; a button of the top bar switches between dark and light. The sidebar, its
   actions that opened no page and the two landing pages (Transactions, Account Management) are
   gone. New palettes: dark "Orbite" (night blue-black, lavender accent, rounded panels) and
   light "Carnet" (paper, black ink buttons, serif numbers and titles in Caladea, a font that

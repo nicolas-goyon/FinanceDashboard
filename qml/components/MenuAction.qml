@@ -20,6 +20,7 @@ MenuItem {
     contentItem: Text {
         text: control.text
         font: control.font
+        textFormat: Text.PlainText
         color: !control.enabled ? Theme.overlay0 : (control.danger ? Theme.red : Theme.text)
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter

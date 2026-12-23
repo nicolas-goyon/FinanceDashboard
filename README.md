@@ -36,7 +36,8 @@ figure means and how the app computes it.
 
 The pages are in sections: the dock at the bottom of the window opens a section (Home, Cash
 Flow, Savings, Investments, Projects, Accounts, Settings), its "+" button imports a statement,
-and the tabs under the top bar open the other pages of the section. **Ctrl+K** (or the search
+and the tabs under the top bar open the other pages of the section. In a narrow window, the tabs
+that do not fit are in the menu of the round "⋯" button at the right. **Ctrl+K** (or the search
 field at the top) opens any page by its name. **Accounts** holds the accounts, the account types
 and the asset categories. **Settings** holds the language,
 the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
