@@ -184,6 +184,26 @@ over the old folder (your data is not in it); with the `.deb`,
 `sudo apt install ./finance-dashboard_<version>_amd64.deb`; with the `.tar.gz`, extract it over
 the old folder.
 
+### Sync two computers
+
+**Settings → Database Management → Sync two computers** moves your data from one computer to
+another in an encrypted file:
+
+1. On the first computer, click **Export…**. Choose a password (8 characters or more), then where
+   to save the `.fdsync` file.
+2. Copy the file to the other computer (USB key, cloud folder…).
+3. On the other computer, click **Import…**. Choose the file and enter the password.
+4. The app compares the file with the data of this computer. Click **Replace the data**.
+
+The import replaces all the data. It does not merge the changes of the two computers. So export
+after your changes, and import before you continue on the other computer. If this computer has
+changes that the file does not have, the app tells you before it replaces them. It also keeps the
+data from before the import in a file next to the database (the last 5 imports).
+
+The app does not keep the password. Without it, nobody can read the file. The two computers need
+the same version of the app, or a newer one on the computer that imports. The language, the theme
+and the assets that you follow in **Explore the markets** stay on each computer.
+
 ### Import the history of an investment account
 
 On the **History** tab of **Investments**, **Import the history** adds many buys, sells and prices at once.
@@ -306,7 +326,8 @@ import, saved to a temporary database), `db_migration_test` (the schema upgrades
 `db_write_test` (the writes of the table classes, the renames, the default data and its resets, the mock data,
 the balance history, the currency of an account, the figures of the net worth, the checked database results, the amounts
 rounded to the cent, the account tags, the investment assets and the import of their history), `db_copy_test`
-(the copy of the prod database in the Test app), `update_test` (the versions, the update check and
+(the copy of the prod database in the Test app), `sync_test` (the encrypted file and the sync of
+two computers), `update_test` (the versions, the update check and
 the installation, with a local test server instead of GitHub, and the QML engine that reads no
 file from the network), `calc_test` (the calculations behind the texts and charts of the pages,
 the units, costs and values of the investment assets, the money format and the whole cents of

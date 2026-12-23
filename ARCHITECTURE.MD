@@ -77,6 +77,8 @@ qml/components/PeriodStepper.qml  "‹ period ›" in one pill, with round arrow
 qml/components/ChipGroup.qml  A row of chips, one of them chosen (a period, a kind of asset, a
                       filter with a few values). KpiGrid.qml is a grid of KpiCard. InputField.qml
                       is the TextField of FormRow without its label.
+qml/components/DatabaseSyncCard.qml  The export and the import of a sync file (see § Sync between two
+                      computers).
 qml/components/TransactionTable.qml  The saved operations of one or more accounts, with filters and
                       the form that changes a row. "All operations" and the tab of a current
                       account use it.
@@ -109,6 +111,9 @@ src/market/           The market data of "Explore the markets" (see § Market da
                       the watchlist (QSettings). market_test checks the parts with no network.
                       asset_link_test checks the link of an investment asset, the conversion and the
                       euro rate and its history with a test source.
+src/sync/             The encrypted file of "Sync two computers" (SyncFile), with no database and no UI.
+src/third_party/      Code of other projects, not changed, each with its licence and its source
+                      (monocypher: the encryption of SyncFile).
 src/startup/          Start-up checks (StartupChecks) and the QML network block (LocalOnlyNetwork).
 src/utils/            Money, AccountHashing and other helpers.
 tests/                The CTest suites. tests/CMakeLists.txt has one comment for each test.
@@ -349,6 +354,43 @@ the Test file comes back. If another connection uses the Test file (the Test app
 times), the app does not replace it (`tests/db_copy_test.cpp`). The read-only connection can
 leave an empty `-wal` file and a `-shm` file next to the prod file. The prod app removes them
 when it closes.
+
+### Sync between two computers
+
+"Sync two computers" (Database Management page, `DatabaseSyncCard.qml`,
+`DatabaseSyncController`) exports the database to an encrypted `.fdsync` file, and imports this
+file on another computer. The user carries the file. The app sends nothing.
+
+- An import replaces the database. It does not merge: the ids and the names of the two databases
+  have no common origin.
+- The file (`src/sync/SyncFile.h` has its layout): the key is Argon2id (64 MiB, 3 passes) of the
+  password, and XChaCha20-Poly1305 encrypts and authenticates the content. The content is a
+  summary (computer, date, counts, digests) and the SQLite file. Without the password, only the
+  size is visible.
+- Qt has no public cipher. The code is Monocypher, two files in `src/third_party/monocypher/`,
+  not changed. `sync_test` checks it against values of two other libraries.
+- The password is never stored or logged. The unencrypted copy is in a temporary folder next to
+  the database, only during the export or the import.
+- `Database::contentDigest()` is a hash of the rows of the user. The settings and the online
+  prices (downloaded by the app) are not in it. `Database::recordSync()` adds the digest to the
+  history (`sync.history` in the `settings` table) at each export and import. The history travels
+  with the data.
+- Before the import, the digests tell what it does, without the clocks of the computers. The
+  digest of this computer is in the history of the file: the file continues its data, and
+  nothing is lost. In the other cases (an older file, changes that the file does not have, a
+  first sync), a red text says what is lost.
+- The digest leaves out the empty values. So a schema step that only adds columns or tables does
+  not change it. After a step that changes rows, the first import can say that this computer has
+  other changes when it has none.
+- Two versions of the app: a computer with a newer schema imports an older file, and upgrades the
+  data. A computer with an older schema refuses a newer file before any change, and asks for an
+  update of the app.
+- The import uses `Database::replaceWithCopyOf()` (see above): a failure puts the database back,
+  and an older schema is upgraded. A newer schema or a newer file format is refused.
+- The replaced database stays as `finance_dashboard.before-import-<date>.db`. The app keeps the
+  last 5 of them.
+- The settings of the computer (language, theme, followed assets) are not in the database, so
+  they are not in the file.
 
 ### Schema upgrades
 
@@ -1164,6 +1206,7 @@ reason.
 | Forecast (scenarios for the next years) | `src/calc/Forecast.h`, `src/controllers/investments/ForecastController.h`, `qml/pages/InvestmentForecastPage.qml`, `qml/components/SliderField.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
+| Sync between two computers | `src/controllers/sync/DatabaseSyncController.h`, `src/sync/SyncFile.h`, `qml/components/DatabaseSyncCard.qml`, § Sync between two computers |
 | Update check and installation | `src/controllers/updates/UpdateController.h`, `UpdateInstaller.h`, `src/update/`, `packaging/windows/update-restart.iss`, `README.md` § Updates |
 | Start-up checks and the launcher | `src/startup/StartupChecks.h`, `launcher/` |
 | Docker build and requirement check | `README.md` § Building with Docker, `.env.example` |

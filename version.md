@@ -231,6 +231,14 @@ builds, source archives). Then CI opens a pull request that merges the release b
   again on each month of the MSCI World since 1985. "The same" is the long-term return of this
   index plus a part of your lead on it, and the page shows the calculation. The prices of the
   index come from Yahoo Finance when the page opens.
+- Sync two computers (Settings → Database Management): **Export…** writes all the data to a
+  `.fdsync` file encrypted with a password, and **Import…** on the other computer replaces its
+  data with those of the file. Before the import, the app compares the file with the data of
+  the computer (accounts, transactions, investment operations, last operation), and says in red
+  when changes that are not in the file are lost: it replaces, it does not merge. The data from
+  before the last 5 imports stay in files next to the database. The encryption is Argon2id and
+  XChaCha20-Poly1305 (Monocypher 4.0.3, in src/third_party/monocypher); the password is never
+  stored. New src/sync/SyncFile, DatabaseSyncController, DatabaseSyncCard.qml, test sync_test.
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

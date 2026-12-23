@@ -20,6 +20,8 @@
 //   seeded.categories  "1" when the default categories were written once (#37)
 //   seeded.accounts    "1" when the default account types, account categories
 //                      and demo accounts were written once (#37)
+//   sync.history       the digests of the data at each export and import of a
+//                      sync file (Database::syncHistory())
 
 class SettingsTable
 {
