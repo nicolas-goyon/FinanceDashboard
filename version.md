@@ -186,8 +186,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   page of a market asset: under the cursor or after a click, it says what the figure means and
   how the app computes it (the formula for a ratio). New components InfoTip and InfoLabel.
 - Investments → Portfolio vs Deposits: a bar chart of the money invested each month (and of the
-  sells, when there are any), with the average a month, the number of buys, the typical buy and
-  the largest buy. Below, "Your investor style": the size of the buys (a few large ones or many
+  sells, when there are any), with the average of new money a month (buys minus sells, so money
+  that you invest again does not count twice), the number of buys, the typical buy and the
+  largest buy. Below, "Your investor style": the size of the buys (a few large ones or many
   small ones), their rhythm, what becomes of the money of your sells (invested again within 30
   days, or taken out), and the weight of the largest line. With too few buys or months, it says
   that it is too early. The figures follow the filters of the page (InvestorProfile,
@@ -203,6 +204,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the detail. There is no verdict before 12 months of average age, and a careful one when the
   lead is recent or comes from one line only. The prices of the index come from Yahoo Finance
   when the page opens.
+- Investments → Portfolio vs Deposits: the gain chart has a second view, "Month by month". It
+  shows the gain or the loss of each month, without the money added in the month, as floating
+  bars: each bar starts at the level of the month before, green up and red down, and the last
+  bar ends at the gain over the period (InvestmentCalc::monthlyGainCents, calc_test).
 - Select and copy any text or amount, in the pages and in the dialogs: drag over a text,
   double-click a word or an amount, triple-click the whole text, then Ctrl+C. A right click
   opens "Copy", which also copies the end of a text cut by "…". A click on the line of a table
