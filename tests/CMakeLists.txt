@@ -371,7 +371,12 @@ set_tests_properties(asset_link_test PROPERTIES
 
 find_package(Qt6 REQUIRED COMPONENTS QuickTest)
 
-qt_add_executable(qml_test qml_test_main.cpp)
+qt_add_executable(qml_test qml_test_main.cpp
+    # The C++ half of TextSelectionLayer.qml, registered by qml_test_main.cpp.
+    ${CMAKE_SOURCE_DIR}/src/controllers/ui/TextPicker.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/ui/TextPicker.cpp
+)
+target_include_directories(qml_test PRIVATE ${CMAKE_SOURCE_DIR}/src/controllers/ui)
 target_link_libraries(qml_test PRIVATE Qt6::QuickTest Qt6::Quick)
 set_target_properties(qml_test PROPERTIES WIN32_EXECUTABLE OFF)
 

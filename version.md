@@ -208,6 +208,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   shows the gain or the loss of each month, without the money added in the month, as floating
   bars: each bar starts at the level of the month before, green up and red down, and the last
   bar ends at the gain over the period (InvestmentCalc::monthlyGainCents, calc_test).
+- Select and copy any text or amount, in the pages and in the dialogs: drag over a text,
+  double-click a word or an amount, triple-click the whole text, then Ctrl+C. A right click
+  opens "Copy", which also copies the end of a text cut by "…". A click on the line of a table
+  still opens its page (new component TextSelectionLayer).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
