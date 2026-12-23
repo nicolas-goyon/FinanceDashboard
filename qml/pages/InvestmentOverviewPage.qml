@@ -633,6 +633,7 @@ Item {
                                 model: page.layout(page.boxes, treemap.width, treemap.height)
                                 delegate: Rectangle {
                                     id: box
+                                    property bool selectableText: true // see TextSelectionLayer
                                     required property var modelData
                                     readonly property var info: modelData.box
                                     objectName: "box_" + info.name

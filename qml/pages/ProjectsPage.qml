@@ -83,6 +83,7 @@ Item {
                     model: controller.projectCards
                     delegate: Rectangle {
                         id: projectCard
+                        property bool selectableText: true // see TextSelectionLayer
                         required property var modelData
                         required property int index
 

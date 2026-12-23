@@ -199,6 +199,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   your lines and from your dates, and each buy against the index. There is no verdict before 12
   months of average age, and a careful one when the lead is recent or comes from one line only.
   The prices of the index come from Yahoo Finance when the page opens.
+- Select and copy any text or amount, in the pages and in the dialogs: drag over a text,
+  double-click a word or an amount, triple-click the whole text, then Ctrl+C. A right click
+  opens "Copy", which also copies the end of a text cut by "…". A click on the line of a table
+  still opens its page (new component TextSelectionLayer).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
