@@ -8,8 +8,9 @@ import FinanceDashboard
 
 // ── Investments → Look back ──────────────────────────────────────────────────
 // The investments against an index with the same money (RetrospectiveController,
-// calc/Retrospective.h): a verdict, the three ways to invest, their value over
-// time, where the gap comes from, and each buy. Under 12 months of average age
+// calc/Retrospective.h), over the whole history or a chosen period: a verdict,
+// the three ways to invest, their value and their return over time, each year,
+// where the gap comes from, and each buy. Under 12 months of average age
 // the page gives no verdict. Read only. It reads the prices of the index each
 // time it opens.
 Item {
@@ -22,6 +23,9 @@ Item {
 
     // You, the index, the regular investor: also the colours of the lines.
     readonly property var wayColors: [Theme.groupDayToDay, Theme.groupSavings, Theme.groupInvestments]
+
+    readonly property var wayEntries:
+        controller.ways.map((way, i) => ({ label: way.name, color: page.wayColors[i] }))
 
     // The buys in the table before "Show all the buys".
     readonly property int fewBuys: 8
@@ -53,6 +57,31 @@ Item {
             indexLine.append(point.time, point.index)
             yourLine.append(point.time, point.you)
         }
+        regularReturnLine.clear()
+        indexReturnLine.clear()
+        yourReturnLine.clear()
+        for (const point of controller.returnPoints()) {
+            regularReturnLine.append(point.time, point.regular)
+            indexReturnLine.append(point.time, point.index)
+            yourReturnLine.append(point.time, point.you)
+        }
+    }
+
+    // Goes down to the chart of the returns.
+    function showReturns() {
+        const view = scrollMove.view
+        const place = returnCard.mapToItem(view.contentItem, 0, 0).y
+        scrollMove.to = Math.max(0, Math.min(place - 12, view.contentHeight - view.height))
+        scrollMove.restart()
+    }
+
+    NumberAnimation {
+        id: scrollMove
+        readonly property Flickable view: scroll.contentItem as Flickable
+        target: view
+        property: "contentY"
+        duration: 350
+        easing.type: Easing.OutCubic
     }
 
     Component.onCompleted: {
@@ -63,6 +92,34 @@ Item {
     component ChartPoint: HoverPoint {
         suffix: " " + controller.currencySymbol
         dateFormat: "d MMM yyyy"
+    }
+
+    component ReturnPoint: HoverPoint {
+        suffix: " %"
+        decimals: 1
+        dateFormat: "d MMM yyyy"
+    }
+
+    // The names and the colours of the lines of a chart: [{ label, color }].
+    component Legend: Flow {
+        id: legend
+        property var entries: []
+        Layout.fillWidth: true
+        spacing: 16
+        Repeater {
+            model: legend.entries
+            delegate: Row {
+                id: legendItem
+                required property var modelData
+                spacing: 6
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 14; height: 4; radius: 2
+                    color: legendItem.modelData.color
+                }
+                Text { text: legendItem.modelData.label; font.pixelSize: 13; color: Theme.overlay0 }
+            }
+        }
     }
 
     component Note: ColumnLayout {
@@ -87,6 +144,59 @@ Item {
             text: note.text
             font.pixelSize: 14
             color: Theme.subtext0
+        }
+    }
+
+    // The index or the regular investor against the user, and what it bought.
+    FormDialog {
+        id: wayDialog
+        objectName: "wayDialog"
+        property int wayIndex: 1
+        readonly property var way: controller.ways[wayDialog.wayIndex] ?? null
+        preferredWidth: 720
+        dialogTitle: way ? qsTr("%1, against you").arg(way.name) : ""
+        cancelVisible: false
+        saveText: qsTr("Close")
+        onSaveClicked: close()
+
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: wayDialog.way ? wayDialog.way.info : ""
+            font.pixelSize: 14
+            color: Theme.subtext0
+        }
+        DataTable {
+            objectName: "compareTable"
+            Layout.fillWidth: true
+            rows: wayDialog.way?.compareRows ?? []
+            columns: [
+                { title: "", role: "label", width: 0 },
+                { title: wayDialog.way?.name ?? "", role: "theirText", width: 150, align: "right" },
+                { title: qsTr("You"), role: "yourText", width: 120, align: "right" },
+                { title: qsTr("Difference"), role: "gapText", width: 120, align: "right", bold: true }
+            ]
+            fillMinimum: 170
+        }
+        Text {
+            Layout.fillWidth: true
+            Layout.topMargin: 6
+            text: qsTr("What it bought")
+            font.pixelSize: 15
+            font.bold: true
+            color: Theme.text
+        }
+        DataTable {
+            objectName: "stepTable"
+            Layout.fillWidth: true
+            rows: wayDialog.way?.stepRows ?? []
+            columns: [
+                { title: qsTr("Date"), role: "dateText", width: 0 },
+                { title: qsTr("Amount"), role: "amountText", width: 120, align: "right" },
+                { title: qsTr("Price of the index"), role: "priceText", width: 140, align: "right", muted: true },
+                { title: qsTr("Worth today"), role: "todayText", width: 130, align: "right" }
+            ]
+            fillMinimum: 100
         }
     }
 
@@ -132,14 +242,45 @@ Item {
                     current: controller.indexIndex
                     onPicked: (value) => controller.indexIndex = value
                 }
+            }
+            Flow {
+                visible: controller.hasBuys
+                Layout.fillWidth: true
+                spacing: 12
+
                 Text {
-                    visible: controller.hasBuys
                     height: Theme.controlHeight
                     verticalAlignment: Text.AlignVCenter
-                    text: qsTr("Since the first buy, on %1").arg(controller.firstBuyText)
+                    text: qsTr("Period")
                     font.pixelSize: 14
                     color: Theme.overlay0
                 }
+                ChipGroup {
+                    objectName: "periodChips"
+                    topPadding: 7
+                    model: controller.periodOptions
+                    current: controller.period
+                    onPicked: (value) => controller.period = value
+                }
+                DateField {
+                    objectName: "startField"
+                    visible: controller.ownPeriod
+                    width: 190
+                    labelWidth: 0
+                    onVisibleChanged: if (visible) text = controller.startText
+                    // A date that is not complete changes nothing.
+                    onTextChanged: if (visible) controller.startText = text
+                }
+            }
+            Text {
+                objectName: "periodText"
+                visible: controller.hasBuys
+                Layout.fillWidth: true
+                Layout.topMargin: -8
+                wrapMode: Text.WordWrap
+                text: controller.periodText
+                font.pixelSize: 14
+                color: Theme.overlay0
             }
 
             EmptyState {
@@ -303,8 +444,16 @@ Item {
                             }
                         }
                         Text {
+                            objectName: "gapNote"
                             Layout.fillWidth: true
                             Layout.topMargin: 6
+                            wrapMode: Text.WordWrap
+                            text: controller.gapNote
+                            font.pixelSize: 14
+                            color: Theme.subtext0
+                        }
+                        Text {
+                            Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             text: controller.fragile
                                 ? qsTr("Your money has been invested for %1 on average: this verdict is still fragile. It is more solid from 3 years.").arg(controller.ageText)
@@ -323,6 +472,16 @@ Item {
                         text: controller.cautionText
                         font.pixelSize: 14
                         color: Theme.yellow
+                    }
+
+                    PillButton {
+                        objectName: "returnButton"
+                        visible: !controller.tooEarly
+                        Layout.topMargin: 6
+                        text: qsTr("See this return over time")
+                        variant: "neutral"
+                        fontSize: 14
+                        onClicked: page.showReturns()
                     }
 
                     ColumnLayout {
@@ -374,12 +533,25 @@ Item {
                     model: controller.ways
                     delegate: ColumnLayout {
                         id: way
+                        property bool selectableText: true // see TextSelectionLayer
                         required property var modelData
                         required property int index
+                        // The index and the regular investor: against the user.
+                        readonly property bool isReference: way.modelData.gapText !== undefined
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.alignment: Qt.AlignTop
                         spacing: 4
+
+                        HoverHandler { enabled: way.isReference; cursorShape: Qt.PointingHandCursor }
+                        TapHandler {
+                            enabled: way.isReference
+                            gesturePolicy: TapHandler.ReleaseWithinBounds
+                            onTapped: {
+                                wayDialog.wayIndex = way.index
+                                wayDialog.open()
+                            }
+                        }
 
                         RowLayout {
                             Layout.fillWidth: true
@@ -410,9 +582,11 @@ Item {
                             Layout.fillWidth: true
                             spacing: 6
                             Text {
-                                text: way.modelData.gain
+                                text: way.isReference ? way.modelData.gapText : way.modelData.gain
                                 font.pixelSize: 14
-                                color: page.toneColor(way.modelData.tone)
+                                font.bold: way.isReference
+                                // Less than the user is not a loss: no colour.
+                                color: way.isReference ? Theme.text : page.toneColor(way.modelData.tone)
                             }
                             Text {
                                 visible: !controller.tooEarly
@@ -427,6 +601,13 @@ Item {
                             text: way.modelData.detail
                             font.pixelSize: 14
                             color: Theme.overlay0
+                        }
+                        Text {
+                            visible: way.isReference
+                            text: qsTr("See the detail")
+                            font.pixelSize: 14
+                            font.bold: true
+                            color: Theme.blue
                         }
                     }
                 }
@@ -444,24 +625,8 @@ Item {
                     anchors.fill: parent
                     spacing: 4
 
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: 16
-                        Repeater {
-                            model: controller.ways.map((way, i) => ({ label: way.name, color: page.wayColors[i] }))
-                                .concat([{ label: qsTr("Money invested"), color: Theme.overlay0 }])
-                            delegate: Row {
-                                id: legendItem
-                                required property var modelData
-                                spacing: 6
-                                Rectangle {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 14; height: 4; radius: 2
-                                    color: legendItem.modelData.color
-                                }
-                                Text { text: legendItem.modelData.label; font.pixelSize: 13; color: Theme.overlay0 }
-                            }
-                        }
+                    Legend {
+                        entries: page.wayEntries.concat([{ label: qsTr("Money invested"), color: Theme.overlay0 }])
                     }
 
                     GraphsView {
@@ -525,9 +690,98 @@ Item {
                 }
             }
 
+            // ── The return over time ─────────────────────────────────────────
+            ChartCard {
+                id: returnCard
+                objectName: "returnCard"
+                visible: controller.hasResult
+                Layout.fillWidth: true
+                implicitHeight: 440
+                title: qsTr("Your return against the market, over time")
+                info: qsTr("Where your line is above the one of the index, your lines did better than the index bought "
+                    + "on the same days.")
+                method: qsTr("return a year: the rate that gives the value of the date, from the date of each buy and "
+                    + "sell. Gain for 100: gain up to the date ÷ money put in up to the date.")
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 6
+
+                    ChipGroup {
+                        objectName: "returnChips"
+                        visible: controller.hasAnnualReturns
+                        Layout.fillWidth: true
+                        model: [
+                            { value: true, label: qsTr("Return a year") },
+                            { value: false, label: qsTr("Gain for 100 %1 put in").arg(controller.currencySymbol) }
+                        ]
+                        current: controller.annualReturns
+                        onPicked: (value) => controller.annualReturns = value
+                    }
+                    Text {
+                        objectName: "returnText"
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: controller.returnText
+                        font.pixelSize: 14
+                        color: Theme.subtext0
+                    }
+                    Legend { entries: page.wayEntries }
+
+                    GraphsView {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        theme: ChartTheme {}
+
+                        axisX: DateTimeAxis {
+                            gridVisible: false
+                            subGridVisible: false
+                            min: new Date(controller.returnMinTimeMs)
+                            max: new Date(controller.maxTimeMs)
+                            labelFormat: "yyyy-MM-dd"
+                            labelDelegate: Component {
+                                DateAxisLabel {
+                                    displayFormat: controller.maxTimeMs - controller.returnMinTimeMs < 90 * 86400000 ? "d MMM" : "MMM yy"
+                                }
+                            }
+                        }
+                        axisY: ValueAxis {
+                            subGridVisible: false
+                            lineVisible: false
+                            min: controller.returnMin
+                            max: controller.returnMax
+                            labelFormat: "%.0f %%"
+                        }
+
+                        LineSeries {
+                            id: regularReturnLine
+                            name: qsTr("Regular investor")
+                            color: page.wayColors[2]
+                            width: 1.5
+                            pointDelegate: Component { ReturnPoint { seriesName: qsTr("Regular investor") } }
+                        }
+                        LineSeries {
+                            id: indexReturnLine
+                            name: qsTr("Index at your dates")
+                            color: page.wayColors[1]
+                            width: 2
+                            pointDelegate: Component { ReturnPoint { seriesName: qsTr("Index at your dates") } }
+                        }
+                        LineSeries {
+                            id: yourReturnLine
+                            name: qsTr("You")
+                            color: page.wayColors[0]
+                            width: 3
+                            pointDelegate: Component { ReturnPoint { seriesName: qsTr("You") } }
+                        }
+                    }
+                }
+            }
+
             // ── Year by year ─────────────────────────────────────────────────
             ChartCard {
-                visible: controller.hasResult && !controller.tooEarly && controller.yearRows.length > 0
+                visible: controller.hasResult && (!controller.tooEarly || controller.period !== 0)
+                    && controller.yearRows.length > 0
                 Layout.fillWidth: true
                 implicitHeight: yearColumn.implicitHeight + 60
                 title: qsTr("Year by year, against the index")
@@ -555,15 +809,22 @@ Item {
                             { title: qsTr("You"), role: "yourText", width: 90, align: "right",
                               info: qsTr("What your lines gave during the year."),
                               method: qsTr("gain of the year ÷ average money at work in the year.") },
-                            { title: qsTr("Index"), role: "indexText", width: 90, align: "right",
-                              info: qsTr("What the index gave during the same year, with the same money as you."),
+                            { title: qsTr("Index, your dates"), role: "indexText", width: 160, align: "right",
+                              info: qsTr("What the index would have given to you during the year: your payments, on "
+                                  + "your dates. It is not the performance of the market."),
                               method: qsTr("same value at the start, same buys and sells, ÷ the same average money.") },
+                            { title: qsTr("Index alone"), role: "marketText", width: 105, align: "right", muted: true,
+                              info: qsTr("The performance of the market over the year, with no payment."),
+                              method: qsTr("price of the index at the end ÷ its price at the start − 1.") },
                             { title: qsTr("Gap"), role: "gapText", width: 100, align: "right", bold: true, toneRole: "tone",
                               info: qsTr("Above zero, you did better than the index that year."),
-                              method: qsTr("your result − result of the index, in points.") },
-                            { title: qsTr("Gap in money"), role: "gapMoneyText", width: 120, align: "right", toneRole: "tone" }
+                              method: qsTr("your result − result of the index at your dates, in points.") },
+                            { title: qsTr("Gap in money"), role: "gapMoneyText", width: 130, align: "right", toneRole: "tone",
+                              info: qsTr("The years do not add up to the total gap. Each year starts again from the "
+                                  + "value of your portfolio, so a past lead no longer grows with the index."),
+                              method: qsTr("your gain of the year − gain of the index at your dates.") }
                         ]
-                        fillMinimum: 170
+                        fillMinimum: 150
                     }
                 }
             }
