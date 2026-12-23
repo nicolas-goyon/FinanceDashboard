@@ -40,7 +40,9 @@ qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`),
 qml/components/Dock.qml  The navigation (Orbite, v0.3.3): a floating bar at the bottom, one entry
                       for each section and "+" (import a statement). Icons only when the labels do
                       not fit. SectionTabs.qml: the pages of the current section, as pills under
-                      the top bar (it scrolls to keep the current tab in view). TopBar.qml: the name of the app, the search (Ctrl+K) and
+                      the top bar. The tabs that do not fit go to the menu of a round "⋯" button
+                      at the right end (a RowActionsMenu), and the current tab always stays in the
+                      row (updateOverflow()). TopBar.qml: the name of the app, the search (Ctrl+K) and
                       dark ↔ light. CommandPalette.qml: Ctrl+K, open a page by its name (or id).
                       Icon.qml: the line icons, drawn from SVG paths (QtQuick.Shapes).
 qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
@@ -52,8 +54,8 @@ qml/components/AccountFormDialog.qml  The form of an account (add, edit). The ac
                       data again on AccountController.accountsChanged, so the new account shows.
 qml/components/SelectBox.qml  The drop-down list of the app: a ComboBox in the colours of Theme (see
                       § Drop-down lists). Chevron.qml is its arrow.
-qml/components/RowActionsMenu.qml  The "⋯" button at the end of a table row: the actions of the row in a
-                      menu. MenuAction.qml is one entry of the menu.
+qml/components/RowActionsMenu.qml  The "⋯" button of a list of actions in a menu, at the end of a table row
+                      or of the tabs (SectionTabs). MenuAction.qml is one entry of the menu.
 qml/components/MoneyAxisLabel.qml  The label of a ValueAxis of amounts: "12 k", "1,2 M".
 qml/components/AddOptionComboBox.qml  A SelectBox with a last row "＋ New…" (see § Drop-down lists).
                       AddOptionPopup.qml is its popup; ColorComboBox uses it too.

@@ -403,7 +403,7 @@ set_tests_properties(asset_link_test PROPERTIES
 #   wheel over a wide table scroll the page; AddOptionComboBox and
 #   ColorComboBox have a last row "＋ New…" (#237); the Dock shows its icons
 #   only when its labels do not fit, and SectionTabs opens the clicked page
-#   (Orbite, v0.3.3); DateField opens its calendar on the month
+#   and puts the tabs that do not fit in its "⋯" menu (Orbite, v0.3.3); DateField opens its calendar on the month
 #   of the field, writes the clicked day and keeps the calendar inside the
 #   window; FormDialog and ConfirmDialog stay inside a small window; the two
 #   palettes of Theme have enough contrast; PageHeader puts its buttons under

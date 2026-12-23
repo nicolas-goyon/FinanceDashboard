@@ -3,8 +3,8 @@ import QtQuick.Controls
 
 // ── RowActionsMenu ───────────────────────────────────────────────────────────
 // The "⋯" button at the end of a table row, which opens the actions of the
-// row in a menu (v0.3.3 redesign). It replaces a row of buttons that did not
-// fit in a narrow card. Put MenuAction items in it:
+// row in a menu. SectionTabs uses it for the tabs that do not fit. Put
+// MenuAction items in it:
 //
 //   RowActionsMenu {
 //       MenuAction { text: qsTr("Edit"); onTriggered: … }
@@ -18,6 +18,9 @@ Rectangle {
 
     // The MenuAction items of the menu.
     default property alias actions: menu.contentData
+    // The menu itself, for a list of actions made at run time (SectionTabs).
+    readonly property alias menu: menu
+    property int menuWidth: 200
     // Text read by a screen reader and shown as a tooltip.
     property string toolTipText: qsTr("Actions")
 
@@ -48,8 +51,10 @@ Rectangle {
     Menu {
         id: menu
         padding: 4
+        // Not on a press on the button: its click closes the menu.
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
         background: Rectangle {
-            implicitWidth: 200
+            implicitWidth: root.menuWidth
             color: Theme.elevatedBg
             radius: Theme.radiusControl
             border.color: Theme.surface0

@@ -2,11 +2,12 @@ import QtQuick
 import QtTest
 import FinanceDashboard
 
-// SectionTabs: the current tab stays in view in a narrow window, a long name
-// is cut, and a click sends the id of the tab.
+// SectionTabs: the tabs that do not fit go to the menu of the "⋯" button, the
+// current tab stays in the row, a long name is cut, and a click (on a tab or
+// in the menu) sends the id of the page.
 Item {
-    width: 400
-    height: 100
+    width: 1000
+    height: 300
 
     SectionTabs {
         id: tabs
@@ -29,23 +30,82 @@ Item {
 
         function inView(id) {
             const tab = findChild(tabs, "sectionTab_" + id)
-            return tab.x >= tabs.contentX && tab.x + tab.width <= tabs.contentX + tabs.width
+            const more = findChild(tabs, "sectionTabsMore")
+            return tab.visible && tab.x + tab.width <= (more.visible ? more.x : tabs.width)
+        }
+        // The ids of the pages in the menu.
+        function menuIds() { return tabs.overflowViews.map((view) => view.id).join() }
+
+        function init() {
+            tabs.width = 400
+            tabs.badges = {}
+            tabs.currentViewId = "a"
+            spy.clear()
         }
 
-        function test_currentTabInView() {
+        function test_allTabsFit() {
+            tabs.width = 1000
+            tryVerify(() => menuIds() === "")
+            verify(!findChild(tabs, "sectionTabsMore").visible)
+            verify(["a", "b", "c", "d", "e"].every(inView))
+        }
+
+        function test_lastTabsInTheMenu() {
+            tryVerify(() => menuIds() === "c,d,e")
+            verify(findChild(tabs, "sectionTabsMore").visible)
+            verify(inView("a") && inView("b"))
+            verify(!findChild(tabs, "sectionTab_c").visible)
+        }
+
+        function test_currentTabStaysInTheRow() {
             tabs.currentViewId = "e"
-            tryVerify(() => inView("e"))
-            verify(tabs.contentX > 0)
-            tabs.currentViewId = "a"
-            tryCompare(tabs, "contentX", 0)
+            tryVerify(() => menuIds() === "b,c,d")
+            tryVerify(() => inView("a") && inView("e"))
         }
 
         function test_narrowerWindow() {
             tabs.width = 1000
             tabs.currentViewId = "e"
-            tryVerify(() => inView("e"))
+            tryVerify(() => menuIds() === "" && inView("e"))
             tabs.width = 400
-            tryVerify(() => inView("e"))
+            tryVerify(() => menuIds() === "b,c,d" && inView("e"))
+        }
+
+        function test_otherSection() {
+            const views = tabs.views
+            tabs.views = [{ id: "x", label: "One" }, { id: "y", label: "Two" }]
+            tryVerify(() => menuIds() === "")
+            tabs.views = views
+            tryVerify(() => menuIds() === "c,d,e")
+        }
+
+        function test_badgeInTheMenu() {
+            const dot = findChild(tabs, "sectionTabsMoreDot")
+            tryVerify(() => menuIds() === "c,d,e")
+            verify(!dot.visible)
+            tabs.badges = { d: 3 }
+            verify(dot.visible)
+            compare(findChild(tabs, "sectionTabsMore").menu.itemAt(1).text, "Internal transfers (3)")
+        }
+
+        function test_menu() {
+            const more = findChild(tabs, "sectionTabsMore")
+            tryVerify(() => menuIds() === "c,d,e")
+            mouseClick(more)
+            tryVerify(() => more.menu.opened)
+            compare(more.menu.count, 3)
+            // A second click on the button closes the menu.
+            mouseClick(more)
+            tryVerify(() => !more.menu.visible)
+            mouseClick(more)
+            tryVerify(() => more.menu.opened)
+            // The entry gets a click only when the menu is drawn.
+            const entry = more.menu.itemAt(1)
+            waitForRendering(entry)
+            mouseClick(entry)
+            tryCompare(spy, "count", 1)
+            compare(spy.signalArguments[0][0], "d")
+            tryVerify(() => !more.menu.visible)
         }
 
         function test_longNameIsCut() {
@@ -53,8 +113,7 @@ Item {
         }
 
         function test_click() {
-            tabs.currentViewId = "a"
-            tryCompare(tabs, "contentX", 0)
+            tryVerify(() => inView("b"))
             mouseClick(findChild(tabs, "sectionTab_b"))
             compare(spy.count, 1)
             compare(spy.signalArguments[0][0], "b")
