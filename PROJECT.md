@@ -49,6 +49,7 @@ Landing page — "how am I doing overall?"
 - Donut or horizontal bars: spending by category for a selected month
 - Stacked bars: category spending across months (spot category drift)
 - Table: biggest expenses of the month
+- One tab for each current account: its balance, the same figures for this account, its internal transfers, and its operations
 
 ### 3. Savings (livrets, assurance vie)
 
@@ -100,10 +101,11 @@ Per project:
   - "Save longer vs borrow now" comparison: cost of waiting N more months vs interest paid by borrowing today
 - Rates are **entered manually** (no market data fetching)
 
-### 6. Transactions
+### 6. Operations (tabs of Cash Flow)
 
-- **Import Transactions**: choose a statement file, review each row (name, category, subcategory, keep or not), choose the account, then save. The import removes the bank identifiers of each row before it shows or saves it. A check compares the balances of the statement with the balances of the account. A report shows the income, the spending and the categories of the import.
-- **View & Edit Transactions**: the saved transactions of an account — **editable**, including **re-categorizing past transactions**.
+- **Import a statement**: choose a statement file, review each row (name, category, subcategory, keep or not), choose the account, then save. The import removes the bank identifiers of each row before it shows or saves it. A check compares the balances of the statement with the balances of the account. A report shows the income, the spending and the categories of the import.
+- **All operations**: the saved transactions of every account or of one, with filters (income, expenses, no category, a text). They are **editable**, including **re-categorizing past transactions**.
+- **Categories**: add, rename, recolour, remove (see Category System).
 - **Internal Transfers**: find, confirm and mark the moves of money between two accounts of the net worth.
 
 The yearly summary (savings and net worth, year by year) is on the Overview.
@@ -111,9 +113,8 @@ The yearly summary (savings and net worth, year by year) is on the Overview.
 ### 7. Accounts
 
 - **Manage Accounts**: the accounts (name, type, category, currency, part of the net worth or not), their link to the bank account of a statement, their balance checkpoints and valuations.
-- **Categories & Subcategories**: add, rename, recolour, remove (see Category System).
 - **Account types & categories**: the two lists that classify the accounts, and the asset categories.
-- Cash Flow, Savings and the Investments Overview each have a button that adds an account of their kind. It opens the same form, with the kind set. Cash Flow also has a button to the categories.
+- Cash Flow, Savings and the Investments Overview each have a button that adds an account of their kind. It opens the same form, with the kind set.
 
 ### 8. Settings
 
