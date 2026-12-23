@@ -26,6 +26,9 @@ import FinanceDashboard
 // top: it replaces the Test data with a copy of the prod database. The card is
 // there only when prodDatabasePath is set (main.cpp → Main.qml, Test app only).
 //
+// The first card exports the data to an encrypted file and imports it on
+// another computer (DatabaseSyncCard).
+//
 // Built from the shared qml/components/ (PageHeader, StatusBadge,
 // PillButton, ConfirmDialog).
 
@@ -73,6 +76,15 @@ Item {
                     visible: controller.statusText.length > 0
                     text: controller.statusText
                     variant: controller.statusLevel
+                }
+            }
+
+            // ── Sync with another computer (DatabaseSyncController) ──────────────
+            DatabaseSyncCard {
+                Layout.fillWidth: true
+                onDatabaseReset: {
+                    CategoryController.reload()
+                    AccountController.reload()
                 }
             }
 
@@ -138,8 +150,8 @@ Item {
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Both actions wipe every table in the local SQLite database. Useful when the schema "
-                    + "changes during development, or to start over. Neither action can be undone.")
+                text: qsTr("The two reset actions below wipe every table in the local SQLite database. Useful when "
+                    + "the schema changes during development, or to start over. Neither action can be undone.")
                 font.pixelSize: 15
                 color: Theme.overlay0
             }

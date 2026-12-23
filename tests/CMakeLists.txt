@@ -48,6 +48,10 @@ set_tests_properties(predictor_selftest PROPERTIES
 
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
+if(NOT MSVC)
+    set_source_files_properties("${FD_MONOCYPHER_SOURCE}" PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
+endif()
+
 qt_add_executable(import_save_test
     import_save_test.cpp
     ${FD_CORE_SOURCES}
@@ -178,6 +182,32 @@ target_link_libraries(db_copy_test PRIVATE Qt6::Core Qt6::Sql Qt6::Qml Qt6::Test
 set_target_properties(db_copy_test PROPERTIES WIN32_EXECUTABLE OFF)
 add_test(NAME db_copy_test COMMAND db_copy_test)
 set_tests_properties(db_copy_test PROPERTIES
+    TIMEOUT 120
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)
+
+# sync_test
+#   "Sync two computers": SyncFile (the encryption against the values of two
+#   other libraries, a wrong password, a changed byte) and
+#   DatabaseSyncController with the databases of two computers in a temporary
+#   folder: an export and its import, the comparison before the import (newer,
+#   older, diverged, first sync, the same data), the kept databases, the
+#   refused files. It compiles the core sources plus the controller.
+qt_add_executable(sync_test
+    sync_test.cpp
+    ${FD_CORE_SOURCES}
+    ${CMAKE_SOURCE_DIR}/src/controllers/sync/DatabaseSyncController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/sync/DatabaseSyncController.cpp
+)
+target_include_directories(sync_test PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/src/controllers/sync
+)
+# Qt6::Qml for the QML_ELEMENT macro in the controller header.
+target_link_libraries(sync_test PRIVATE Qt6::Core Qt6::Sql Qt6::Qml Qt6::Test)
+set_target_properties(sync_test PROPERTIES WIN32_EXECUTABLE OFF)
+add_test(NAME sync_test COMMAND sync_test)
+set_tests_properties(sync_test PROPERTIES
     TIMEOUT 120
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
@@ -425,7 +455,7 @@ set_tests_properties(qml_test PROPERTIES
 
 # Every test target, so that CI and a local build need one target name:
 #   cmake --build build --target fd_tests
-add_custom_target(fd_tests DEPENDS predictor_selftest import_save_test db_migration_test db_write_test db_copy_test update_test calc_test market_test asset_link_test qml_test)
+add_custom_target(fd_tests DEPENDS predictor_selftest import_save_test db_migration_test db_write_test db_copy_test sync_test update_test calc_test market_test asset_link_test qml_test)
 
 # translations_test
 #   Every text of the app has a French translation: lupdate reads the sources

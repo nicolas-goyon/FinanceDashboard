@@ -3086,8 +3086,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Remplace les données de cette application de test par une copie des données de Finance Dashboard. La base de production est seulement lue : elle n'est pas modifiée. Si la copie a un schéma plus ancien, l'application de test le met à jour, comme le ferait une nouvelle version de l'application de production. Les données de test d'avant la copie sont conservées dans un fichier.</translation>
         </message>
         <message>
-            <source>Both actions wipe every table in the local SQLite database. Useful when the schema changes during development, or to start over. Neither action can be undone.</source>
-            <translation>Ces deux actions vident toutes les tables de la base de données SQLite locale. Utile quand le schéma change pendant le développement, ou pour repartir de zéro. Aucune de ces actions ne peut être annulée.</translation>
+            <source>The two reset actions below wipe every table in the local SQLite database. Useful when the schema changes during development, or to start over. Neither action can be undone.</source>
+            <translation>Les deux réinitialisations ci-dessous effacent toutes les tables de la base SQLite locale. Utile quand le schéma change pendant le développement, ou pour repartir de zéro. Aucune des deux ne peut être annulée.</translation>
         </message>
         <message>
             <source>Reset actions</source>
@@ -3296,6 +3296,220 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Every account category is deleted, and no account has a category after that. Accounts and transactions stay. This cannot be undone.</source>
             <translation>Toutes les catégories de compte seront supprimées, et plus aucun compte n'aura de catégorie. Les comptes et les opérations sont conservés. Cette action est irréversible.</translation>
+        </message>
+    </context>
+    <context>
+        <name>DatabaseSyncController</name>
+        <message>
+            <source>Use at least %1 characters.</source>
+            <translation>Utilisez au moins %1 caractères.</translation>
+        </message>
+        <message>
+            <source>The two passwords are not the same.</source>
+            <translation>Les deux mots de passe sont différents.</translation>
+        </message>
+        <message>
+            <source>Could not export the data: choose a file and a password.</source>
+            <translation>Impossible d'exporter les données : choisissez un fichier et un mot de passe.</translation>
+        </message>
+        <message>
+            <source>Could not export the data: this file is the database of the app.</source>
+            <translation>Impossible d'exporter les données : ce fichier est la base de l'application.</translation>
+        </message>
+        <message>
+            <source>Could not export the data: %1</source>
+            <translation>Impossible d'exporter les données : %1</translation>
+        </message>
+        <message>
+            <source>Could not export the data: there is not enough memory.</source>
+            <translation>Impossible d'exporter les données : il n'y a pas assez de mémoire.</translation>
+        </message>
+        <message>
+            <source>Could not write the file: %1</source>
+            <translation>Impossible d'écrire le fichier : %1</translation>
+        </message>
+        <message>
+            <source>Your data are in the encrypted file:
+%1
+
+Copy this file to the other computer. Then use "Import…" there, with the same password.</source>
+            <translation>Vos données sont dans le fichier chiffré :
+%1
+
+Copiez ce fichier sur l'autre ordinateur. Utilisez ensuite « Importer… » là-bas, avec le même mot de passe.</translation>
+        </message>
+        <message>
+            <source>Could not read the file: %1</source>
+            <translation>Impossible de lire le fichier : %1</translation>
+        </message>
+        <message>
+            <source>This file is not a sync file of Finance Dashboard.</source>
+            <translation>Ce fichier n'est pas un fichier de synchronisation de Finance Dashboard.</translation>
+        </message>
+        <message>
+            <source>A newer version of the app wrote this file. Update the app on this computer first.</source>
+            <translation>Une version plus récente de l'application a écrit ce fichier. Mettez d'abord à jour l'application sur cet ordinateur.</translation>
+        </message>
+        <message>
+            <source>The password is wrong, or the file is damaged.</source>
+            <translation>Le mot de passe est incorrect, ou le fichier est endommagé.</translation>
+        </message>
+        <message>
+            <source>The content of the file cannot be read.</source>
+            <translation>Le contenu du fichier est illisible.</translation>
+        </message>
+        <message>
+            <source>There is not enough memory to read the file.</source>
+            <translation>Il n'y a pas assez de mémoire pour lire le fichier.</translation>
+        </message>
+        <message>
+            <source>Computer</source>
+            <translation>Ordinateur</translation>
+        </message>
+        <message>
+            <source>Data of</source>
+            <translation>Données du</translation>
+        </message>
+        <message>
+            <source>now</source>
+            <translation>maintenant</translation>
+        </message>
+        <message>
+            <source>Accounts</source>
+            <translation>Comptes</translation>
+        </message>
+        <message>
+            <source>Transactions</source>
+            <translation>Opérations</translation>
+        </message>
+        <message>
+            <source>Investment operations</source>
+            <translation>Opérations d'investissement</translation>
+        </message>
+        <message>
+            <source>Last operation</source>
+            <translation>Dernière opération</translation>
+        </message>
+        <message>
+            <source>This computer already has the data of this file. There is nothing to import.</source>
+            <translation>Cet ordinateur a déjà les données de ce fichier. Il n'y a rien à importer.</translation>
+        </message>
+        <message>
+            <source>This file continues the data of this computer. No change is lost.</source>
+            <translation>Ce fichier est la suite des données de cet ordinateur. Aucune modification n'est perdue.</translation>
+        </message>
+        <message>
+            <source>This file is older than the data of this computer. The import goes back to the old data.</source>
+            <translation>Ce fichier est plus ancien que les données de cet ordinateur. L'import revient aux anciennes données.</translation>
+        </message>
+        <message>
+            <source>This is the first sync of this computer. The file replaces all the data of this computer. The two are not merged.</source>
+            <translation>C'est la première synchronisation de cet ordinateur. Le fichier remplace toutes les données de cet ordinateur. Les deux ne sont pas fusionnées.</translation>
+        </message>
+        <message>
+            <source>This computer has changes that are not in this file. The import replaces them. The two are not merged.</source>
+            <translation>Cet ordinateur a des modifications qui ne sont pas dans ce fichier. L'import les remplace. Les deux ne sont pas fusionnées.</translation>
+        </message>
+        <message>
+            <source>Could not import the data: %1</source>
+            <translation>Impossible d'importer les données : %1</translation>
+        </message>
+        <message>
+            <source>This computer now has the data of the file.
+
+The data from before the import are in:
+%1</source>
+            <translation>Cet ordinateur a maintenant les données du fichier.
+
+Les données d'avant l'import sont dans :
+%1</translation>
+        </message>
+    </context>
+    <context>
+        <name>DatabaseSyncCard</name>
+        <message>
+            <source>Sync two computers</source>
+            <translation>Synchroniser deux ordinateurs</translation>
+        </message>
+        <message>
+            <source>Show the password</source>
+            <translation>Afficher le mot de passe</translation>
+        </message>
+        <message>
+            <source>Export your data to an encrypted file, copy the file to your other computer, then import it there. An import replaces all the data: it does not merge the changes of the two computers. So export after your changes, and import before you continue on the other computer.</source>
+            <translation>Exportez vos données dans un fichier chiffré, copiez ce fichier sur votre autre ordinateur, puis importez-le là-bas. Un import remplace toutes les données : il ne fusionne pas les modifications des deux ordinateurs. Exportez donc après vos modifications, et importez avant de continuer sur l'autre ordinateur.</translation>
+        </message>
+        <message>
+            <source>Export…</source>
+            <translation>Exporter…</translation>
+        </message>
+        <message>
+            <source>Import…</source>
+            <translation>Importer…</translation>
+        </message>
+        <message>
+            <source>Export the data</source>
+            <translation>Exporter les données</translation>
+        </message>
+        <message>
+            <source>Choose the file…</source>
+            <translation>Choisir le fichier…</translation>
+        </message>
+        <message>
+            <source>The password encrypts the file. The other computer asks for it. The app does not keep it: without it, nobody can read the file, not even you.</source>
+            <translation>Le mot de passe chiffre le fichier. L'autre ordinateur le demandera. L'application ne le conserve pas : sans lui, personne ne peut lire le fichier, pas même vous.</translation>
+        </message>
+        <message>
+            <source>Password</source>
+            <translation>Mot de passe</translation>
+        </message>
+        <message>
+            <source>Password again</source>
+            <translation>Mot de passe, une seconde fois</translation>
+        </message>
+        <message>
+            <source>Sync files (*.fdsync)</source>
+            <translation>Fichiers de synchronisation (*.fdsync)</translation>
+        </message>
+        <message>
+            <source>Choose the sync file</source>
+            <translation>Choisir le fichier de synchronisation</translation>
+        </message>
+        <message>
+            <source>All files (*)</source>
+            <translation>Tous les fichiers (*)</translation>
+        </message>
+        <message>
+            <source>Import the data</source>
+            <translation>Importer les données</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Ouvrir</translation>
+        </message>
+        <message>
+            <source>Password of the file</source>
+            <translation>Mot de passe du fichier</translation>
+        </message>
+        <message>
+            <source>Replace the data of this computer?</source>
+            <translation>Remplacer les données de cet ordinateur ?</translation>
+        </message>
+        <message>
+            <source>Replace the data</source>
+            <translation>Remplacer les données</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Cet ordinateur</translation>
+        </message>
+        <message>
+            <source>The file</source>
+            <translation>Le fichier</translation>
+        </message>
+        <message>
+            <source>The data of this computer from before the import are kept in a file next to the database.</source>
+            <translation>Les données de cet ordinateur d'avant l'import sont conservées dans un fichier à côté de la base.</translation>
         </message>
     </context>
     <context>
