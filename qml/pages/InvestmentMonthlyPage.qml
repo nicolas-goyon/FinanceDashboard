@@ -73,6 +73,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 340
                 title: qsTr("Cumulative performance, month by month (%)")
+                info: qsTr("How your investments did month after month, without the new money. The last bar ends at the performance of the period.")
+                method: qsTr("each bar starts at the level of the month before and applies the performance of the month: green up, red down.")
 
                 WaterfallChart {
                     anchors.fill: parent

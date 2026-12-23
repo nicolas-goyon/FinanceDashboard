@@ -381,7 +381,7 @@ Item {
                     implicitHeight: 300
                     title: qsTr("Change of the net worth each month (€)")
                     info: qsTr("What each month added to your net worth, or took from it: savings, gains and losses together.")
-                    method: qsTr("net worth at the end of the month − net worth at the end of the month before.")
+                    method: qsTr("net worth at the end of the month − net worth at the end of the month before. Each bar starts at the level of the month before: green up, red down.")
 
                     WaterfallChart {
                         anchors.fill: parent
