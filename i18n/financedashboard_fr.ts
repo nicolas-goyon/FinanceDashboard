@@ -7308,6 +7308,13 @@ Les données de test d'avant la copie se trouvent dans :
         </message>
     </context>
     <context>
+        <name>TextSelectionLayer</name>
+        <message>
+            <source>Copy</source>
+            <translation>Copier</translation>
+        </message>
+    </context>
+    <context>
         <name>TopBar</name>
         <message>
             <source>Search a page…</source>

@@ -58,6 +58,10 @@ share of the portfolio, the change of its price, its operations, a button for it
 and the buttons to buy, sell, link, rename or remove it. The light theme shows the big numbers and the titles in Caladea, a
 font that the app carries (SIL Open Font License 1.1, `assets/fonts/caladea/OFL.txt`).
 
+Every text and amount can be copied. Drag over a text to select it, or double-click an amount to
+select all of it, then press **Ctrl+C**. A right click on a text opens "Copy". In a table, a click on
+a line still opens its page.
+
 For what the app is trying to do product-wise, see `PROJECT.md`. For how it's built, see
 `ARCHITECTURE.MD`. For how it's tested, packaged and released, see `CI-CD.md`. For the current
 backlog, see the [issues](https://github.com/nicolas-goyon/FinanceDashboard/issues). For the
@@ -307,7 +311,8 @@ price history, with no network) and `asset_link_test` (the online link of an inv
 conversion of its price, the euro rate and its history, with a test source instead of Yahoo Finance).
 `qml_test` tests the QML components with Qt Quick Test: the wheel over a wide table, the
 "＋ New…" row of a drop-down list and its dialog, and the calendar of a date field. It also tests
-the dock, the tabs of a section, the dialogs in a small window, and the contrast of the two palettes.
+the dock, the tabs of a section, the dialogs in a small window, the contrast of the two
+palettes, and the selection of the texts.
 `translations_test` checks that every text has a French translation.
 `cmake --build build --target fd_tests` builds only the tests. The release tools have their own
 tests: `python -m unittest discover -s tools -p "test_*.py"`.

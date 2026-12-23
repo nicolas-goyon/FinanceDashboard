@@ -13,6 +13,9 @@ Rectangle {
 
     property int rowIndex: 0
     property bool striped: true
+    // Its texts can be selected, also when a click on the line opens a page
+    // (TextSelectionLayer).
+    property bool selectableText: true
     readonly property alias hovered: hover.hovered
 
     color: hover.hovered ? Theme.rowHover

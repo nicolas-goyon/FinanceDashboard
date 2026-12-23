@@ -267,6 +267,7 @@ Item {
                                 delegate: Rectangle {
                                     id: choice
                                     required property var modelData
+                                    property bool selectableText: true // see TextSelectionLayer
                                     readonly property bool selected: choice.modelData.key === controller.scenario
                                     objectName: "scenario_" + choice.modelData.key
                                     Layout.fillWidth: true

@@ -84,11 +84,14 @@ qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms
                       a valuation of a savings account (SavingsAccountPage).
 qml/components/InfoTip.qml, InfoLabel.qml  The "i" that explains a figure, and the name of a figure
                       with its "i" (see § Explanations of the figures).
+qml/components/TextSelectionLayer.qml  Makes every text of the window selectable (see § Text selection
+                      and copy).
 qml/components/AssetLinkDialog.qml  Links an investment asset to an online asset (see
                       § Investment assets).
 src/controllers/      One subfolder for each domain. One controller class for each page.
 src/controllers/ui/   QML singletons with no page: Fonts (the fixed-pitch font), Language and Appearance
-                      (the language and the theme of the Settings page).
+                      (the language and the theme of the Settings page). TextPicker is a plain QML
+                      type: it finds the text under the pointer for TextSelectionLayer.
 src/db/               Database (connection, transactions, upgrades) and tables/ (one class per table).
 src/models/           Plain data structs (Account, Transaction, Category, InvestmentAsset, …).
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
@@ -159,6 +162,28 @@ to a `TapHandler` of the page under the dialog (Cancel over a line opened the pa
 `tests/qml/tst_modalclicks.qml` checks the clicks, the hover and the wheel over a dialog. A
 `TapHandler` of a page (a click on a whole row) keeps the default policy: a button in the row
 then takes its own click, and the row does not open.
+
+### Text selection and copy
+
+The user can select and copy every text of the app, in the pages and in the dialogs. A QML `Text`
+has no selection, so `Main.qml` and `StartupErrorWindow.qml` have one `TextSelectionLayer` over the
+window. A page has nothing to do: use a plain `Text`.
+
+- A drag selects a part of one text. A double click selects a word or a whole amount, and a triple
+  click selects the whole text. Ctrl+C copies the selection. A right click opens "Copy", which
+  copies the selection, or the whole text (also the part that "…" hides).
+- During a selection, a read-only `TextEdit` with transparent letters is over the `Text`. A new
+  text, or a click, ends the selection. The selection stays in one text.
+- `TextPicker` (`src/controllers/ui/TextPicker.h`) gives the text under the pointer. It filters the
+  events of the application, because it must know the text before the pointer handlers get the press.
+- The texts of a click area (a `TapHandler`, a `MouseArea` or a button) are not selectable, so a
+  small move during a click stays a click. A click area that shows data sets
+  `property bool selectableText: true`: a click still does its action, and a drag selects.
+  `TableRow` has it.
+- While a popup is open, only its own texts are selectable: a press outside must close a menu.
+- The copy has plain spaces and a plain "-", not the no-break spaces and the minus sign of the
+  screen.
+- `tests/qml/tst_textselection.qml` checks it.
 
 ### Drop-down lists
 

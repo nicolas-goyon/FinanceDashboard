@@ -208,6 +208,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   shows the gain or the loss of each month, without the money added in the month, as floating
   bars: each bar starts at the level of the month before, green up and red down, and the last
   bar ends at the gain over the period (InvestmentCalc::monthlyGainCents, calc_test).
+- Select and copy any text or amount, in the pages and in the dialogs: drag over a text,
+  double-click a word or an amount, triple-click the whole text, then Ctrl+C. A right click
+  opens "Copy", which also copies the end of a text cut by "…". A click on the line of a table
+  still opens its page (new component TextSelectionLayer).
 - Investments → "Forecast": what you put in and gained over the last 3, 6 or 12 months, this
   year or since the start, then what your portfolio can become in 1 to 15 years. Three
   scenarios (worse, the same, better) and three sliders (payment a month, return a year, time)

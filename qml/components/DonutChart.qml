@@ -188,6 +188,7 @@ Item {
 
                 delegate: Rectangle {
                     id: row
+                    property bool selectableText: true // see TextSelectionLayer
                     required property int index
                     readonly property var entry: root._rows[index]
                     readonly property bool selected: root.selectedSlice !== null
