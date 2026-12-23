@@ -94,7 +94,8 @@ src/models/           Plain data structs (Account, Transaction, Category, Invest
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
 src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, NetWorthCalc,
-                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective).
+                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective,
+                      Allocation).
                       calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
 src/market/           The market data of "Explore the markets" (see § Market data): the types, the
@@ -552,13 +553,13 @@ when it closes.
   back. The return a year is `annualizedReturnPercent()`: the money-weighted rate (as XIRR) of
   the buys and the sells (`cashFlows()`) and the value of today, found by bisection. It needs
   90 days of history.
-- The sub-menu of Investments opens three read-only pages: "Portfolio vs Deposits", "Asset
-  Allocation" and "Monthly Performance" (overlays of `Main.qml`). Each page has its own
-  `InvestmentAnalysisController`, with the same filters (`InvestmentFilterBar.qml`): the account,
+- The sub-menu of Investments opens two read-only pages with the same filters: "Portfolio vs
+  Deposits" and "Monthly Performance" (overlays of `Main.qml`). Each page has its own
+  `InvestmentAnalysisController`, with its filters in `InvestmentFilterBar.qml`: the account,
   the category of the assets and the period. "All accounts" sums the investment accounts, and
   the list shows it only when every account has the same currency. The figures come from
   `InvestmentCalc`, as on the Investments page: the value and the money invested at the end of
-  each month, the unrealized gain of each line today, and the performance of each month
+  each month, and the performance of each month
   (`performancePercent()`). A month with no money at work has no performance: the figures of
   the period (cumulative, average, best and worst month) leave it out.
 - "Portfolio vs Deposits" also shows the money of each month and the investor style
@@ -577,6 +578,28 @@ when it closes.
   counts once. From half of the money invested again, the style is "You move your money". Else it
   compares the money taken out with the money of the buys. The app does not know where the money of
   a buy comes from: a usual buy just after a sell counts as moved money.
+- "Asset Allocation" (`InvestmentAllocationPage.qml`, `AllocationController`) shows how the value
+  is shared today (asked by the maintainer on 2026-12-23). The calculation is `Allocation`
+  (`src/calc/`):
+  - A line has a type (its asset category), a region, a sector and two currencies. The currency of
+    the price comes from the online link, or from the account. The risk currency is the one of the
+    companies that the asset holds: an ETF of American stocks with a price in euros has a risk in
+    dollars. The region, the sector and the risk currency are keys (`models/AssetProfile.h`,
+    schema step 16), and `AssetProfileText` gives their names.
+  - "Real diversification" is the inverse of the Herfindahl index: 1 ÷ the sum of the squares of
+    the shares. 2.5 lines means: as concentrated as 2.5 lines of the same size.
+  - "If the euro moves" keeps the price of the assets in their own currency. For a value V in euros,
+    a euro x % higher gives V ÷ (1 + x) − V, and a euro x % lower gives V ÷ (1 − x) − V. The effect
+    already passed is V × (1 − rate now ÷ rate at the start), as if the same units were held from
+    the start. Each currency has its own rate. The lines with no currency (gold, crypto), with
+    several currencies or not classified are left out, and a note says so. An account in dollars
+    does not show this part.
+- `AssetProfileDialog.qml` (`AssetProfileController`) fills the region, the sector and the risk
+  currency, for every line or for one line (from its page). For a linked asset with an empty value,
+  it asks the source for its code and proposes: the region of the market of a stock (`.PA` is
+  France), its sector and the currency of its price, and "none" for a metal or a cryptocurrency.
+  Yahoo gives the country of a company and the content of an ETF only with a session cookie, which
+  the app does not use. So the user chooses the values of an ETF. Nothing is written before "Save".
 - "Look back" (`InvestmentRetrospectivePage.qml`, `RetrospectiveController`) compares the buys and
   the sells with an index (asked by the maintainer on 2026-12-22). The calculation is
   `Retrospective::compare()` (`src/calc/`), with three ways to invest the same money:
@@ -943,6 +966,8 @@ The market data (`YahooFinanceProvider`):
   2026-12-22). The Investments overview reads the euro rate of each day of the chosen period
   when it opens and when the period changes (asked by the maintainer on 2026-12-22). It also reads the price history of the linked assets, with their codes and the date
   of the first operation of each code. The page of an asset reads its history when the user opens it.
+  "Asset Allocation" reads the euro rates of the last year for the risk currencies of the lines.
+  Its dialog "Classify the lines" searches the codes of the linked assets that are not classified.
   "Look back" reads the prices of the chosen index, with its code and the date of the first buy.
 - The Overview, Cash Flow and Savings pages send nothing. They convert an account in another
   currency with the last rate that the Investments pages read (`SavedRates`).
@@ -1082,7 +1107,8 @@ reason.
 | My positions, Update tabs | `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
 | Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
-| Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
+| Asset Allocation (groups, concentration, risk of the euro, classification of the lines) | `src/calc/Allocation.h`, `src/models/AssetProfile.h`, `src/controllers/investments/AllocationController.h`, `AssetProfileController.h`, `qml/pages/InvestmentAllocationPage.qml`, `qml/components/AllocationCard.qml`, `AssetProfileDialog.qml` |
+| Investments sub-pages (Portfolio vs Deposits, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
 | Look back (the investments against an index) | `src/calc/Retrospective.h`, `src/controllers/investments/RetrospectiveController.h`, `qml/pages/InvestmentRetrospectivePage.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |

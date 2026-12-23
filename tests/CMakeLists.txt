@@ -228,7 +228,8 @@ set_tests_properties(update_test PROPERTIES
 #   The calculations behind the texts and charts of the pages: the Projects page
 #   (#41), the money flow, the rolling average and the figures of the Cash Flow page
 #   (#42, #56, #210), the units, costs, values and performance of the investment
-#   assets (InvestmentCalc), the money format
+#   assets (InvestmentCalc), the allocation and the effect of the euro
+#   (Allocation), the money format
 #   (#48), the whole cents of Money (#33) and the internal transfers that
 #   TransferMatcher finds (#207). No database. It compiles the page
 #   controllers that it tests.
@@ -249,6 +250,13 @@ qt_add_executable(calc_test
     ${CMAKE_SOURCE_DIR}/src/calc/InvestorProfile.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/Retrospective.h
     ${CMAKE_SOURCE_DIR}/src/calc/Retrospective.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/Allocation.h
+    ${CMAKE_SOURCE_DIR}/src/calc/Allocation.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.h
+    ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.h
+    ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.cpp
+    ${CMAKE_SOURCE_DIR}/src/models/AssetProfile.h
     ${CMAKE_SOURCE_DIR}/src/models/Investment.h
     ${CMAKE_SOURCE_DIR}/src/models/Transaction.h
     ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.h
@@ -299,8 +307,8 @@ set_tests_properties(market_test PROPERTIES
 # asset_link_test
 #   The online link of an investment asset: AssetLinkController (search,
 #   choice, link, removal, online prices of a date), CurrencyConversion,
-#   EuroRateController, EuroHistoryController, OnlineHistoryController and
-#   RetrospectiveController, with a source of the test in place of Yahoo
+#   EuroRateController, EuroHistoryController, OnlineHistoryController,
+#   AssetProfileController, AllocationController and RetrospectiveController, with a source of the test in place of Yahoo
 #   Finance (the test defines Market::provider()), the database, and the rows
 #   of InvestmentsController. No network.
 
@@ -311,6 +319,14 @@ qt_add_executable(asset_link_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetLinkController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetLinkController.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/Allocation.h
+    ${CMAKE_SOURCE_DIR}/src/calc/Allocation.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AllocationController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AllocationController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileText.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileText.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/OnlineHistoryController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/OnlineHistoryController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/RetrospectiveController.h

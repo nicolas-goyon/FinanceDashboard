@@ -130,6 +130,7 @@ set(FD_CORE_SOURCES
     src/models/DefaultAccounts.cpp
     src/models/Transaction.h
     src/models/CategoryRule.h
+    src/models/AssetProfile.h
     src/models/Investment.h
     src/db/tables/CategoriesTable.h
     src/db/tables/CategoriesTable.cpp
@@ -260,9 +261,18 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/savings/SavingsAccountController.cpp
         src/controllers/investments/InvestmentsController.h
         src/controllers/investments/InvestmentsController.cpp
-        # The three pages of the Investments sub-menu (read only).
+        # "Portfolio vs Deposits" and "Monthly Performance" (read only).
         src/controllers/investments/InvestmentAnalysisController.h
         src/controllers/investments/InvestmentAnalysisController.cpp
+        # "Asset Allocation", and the form that classifies the lines.
+        src/calc/Allocation.h
+        src/calc/Allocation.cpp
+        src/controllers/investments/AllocationController.h
+        src/controllers/investments/AllocationController.cpp
+        src/controllers/investments/AssetProfileController.h
+        src/controllers/investments/AssetProfileController.cpp
+        src/controllers/investments/AssetProfileText.h
+        src/controllers/investments/AssetProfileText.cpp
         src/controllers/investments/RetrospectiveController.h
         src/controllers/investments/RetrospectiveController.cpp
         src/controllers/investments/InvestmentOverviewController.h
@@ -378,6 +388,9 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ConfirmDialog.qml
         qml/components/AssetHistoryImportDialog.qml
         qml/components/AssetLinkDialog.qml
+        qml/components/AssetProfileDialog.qml
+        qml/components/AllocationCard.qml
+        qml/components/ValueSlider.qml
         qml/components/EmptyState.qml
         qml/components/ChipGroup.qml
         qml/components/KpiGrid.qml

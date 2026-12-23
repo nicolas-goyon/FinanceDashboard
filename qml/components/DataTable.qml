@@ -20,6 +20,7 @@ import QtQuick.Layouts
 //     muted:    the secondary text colour
 //     info, method: the texts of the "i" of the header (InfoTip)
 //   sortKey / sortDescending: the column of the order, to show an arrow
+//   rowDimmed: a function (row) → true for a line to put in the background
 //   clickable: a hand cursor and rowClicked(index, row) on a click
 Item {
     id: root
@@ -29,6 +30,7 @@ Item {
     property string sortKey: ""
     property bool sortDescending: true
     property bool clickable: false
+    property var rowDimmed: null
     property real rowHeight: 34
     property real fillMinimum: 180
     // The most rows shown; the others are left out (the caller says so).
@@ -111,6 +113,7 @@ Item {
                     width: table.width
                     height: root.rowHeight
                     rowIndex: line.index
+                    opacity: root.rowDimmed !== null && root.rowDimmed(line.modelData) ? 0.35 : 1
 
                     RowLayout {
                         anchors.fill: parent

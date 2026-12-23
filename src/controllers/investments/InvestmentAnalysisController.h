@@ -12,9 +12,8 @@
 
 // ── InvestmentAnalysisController ──────────────────────────────────────────────
 //
-// Backs the three pages of the Investments sub-menu (v0.3.3):
+// Backs two pages of the Investments sub-menu (v0.3.3):
 //   - qml/pages/InvestmentPerformancePage.qml  "Portfolio vs Deposits (P&L)"
-//   - qml/pages/InvestmentAllocationPage.qml   "Asset Allocation"
 //   - qml/pages/InvestmentMonthlyPage.qml      "Monthly Performance"
 // Each page has its own instance. Read only: the operations are entered on
 // the Investments page (InvestmentsController).
@@ -38,8 +37,6 @@ class InvestmentAnalysisController : public QObject
     Q_PROPERTY(QVariantList categoryOptions READ categoryOptions NOTIFY changed)
     Q_PROPERTY(QString category READ category WRITE setCategory NOTIFY changed)
     Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
-    // "asset" or "category": the slices of the allocation.
-    Q_PROPERTY(QString groupBy READ groupBy WRITE setGroupBy NOTIFY changed)
     Q_PROPERTY(bool hasAssets READ hasAssets NOTIFY changed)
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
 
@@ -67,14 +64,6 @@ class InvestmentAnalysisController : public QObject
     // and the rhythm of the buys, what is sold, the weight of the largest line.
     Q_PROPERTY(QVariantList profileKpis READ profileKpis NOTIFY changed)
 
-    // ── Allocation ────────────────────────────────────────────────────────────
-    // [{ label, value }] for the donut, largest first
-    Q_PROPERTY(QVariantList allocationSlices READ allocationSlices NOTIFY changed)
-    // [{ name, detail, valueText, shareText, share, costText, gainText,
-    //    gainPctText, tone }], largest first
-    Q_PROPERTY(QVariantList allocationRows READ allocationRows NOTIFY changed)
-    Q_PROPERTY(QVariantList allocationKpis READ allocationKpis NOTIFY changed)
-
     // ── Monthly performance ───────────────────────────────────────────────────
     Q_PROPERTY(QStringList monthLabels READ monthLabels NOTIFY changed)
     // The performance of each month, in %, oldest first (one bar a month).
@@ -98,8 +87,6 @@ public:
     void setCategory(const QString& category);
     [[nodiscard]] int months() const { return m_months; }
     void setMonths(int months);
-    [[nodiscard]] QString groupBy() const { return m_groupBy; }
-    void setGroupBy(const QString& groupBy);
     [[nodiscard]] bool hasAssets() const { return !m_filtered.isEmpty(); }
     [[nodiscard]] QString currencySymbol() const { return m_currencySymbol; }
 
@@ -118,10 +105,6 @@ public:
     [[nodiscard]] double flowMax() const { return m_flowMax; }
     [[nodiscard]] QVariantList flowKpis() const { return m_flowKpis; }
     [[nodiscard]] QVariantList profileKpis() const { return m_profileKpis; }
-
-    [[nodiscard]] QVariantList allocationSlices() const { return m_allocationSlices; }
-    [[nodiscard]] QVariantList allocationRows() const { return m_allocationRows; }
-    [[nodiscard]] QVariantList allocationKpis() const { return m_allocationKpis; }
 
     [[nodiscard]] QStringList monthLabels() const { return m_monthLabels; }
     [[nodiscard]] QVariantList monthlyPerformance() const { return m_monthlyPerformance; }
@@ -149,7 +132,6 @@ private:
     void compute();
     void computePerformance(const QDate& firstMonth, const QDate& today);
     void computeFlows(const QDate& firstMonth, const QDate& today);
-    void computeAllocation(const QDate& today);
     void computeMonthly(const QDate& firstMonth, const QDate& today);
     [[nodiscard]] QString money(qint64 cents, bool plus = false) const;
 
@@ -159,7 +141,6 @@ private:
     int m_accountIndex = -1;
     QString m_category;
     int m_months = kDefaultMonths;
-    QString m_groupBy = QStringLiteral("asset");
     QString m_currency;
     QString m_currencySymbol;
 
@@ -175,7 +156,6 @@ private:
     QVariantList m_monthlyBuys, m_monthlySells, m_flowKpis, m_profileKpis;
     bool m_hasSells = false;
     double m_flowMax = 1;
-    QVariantList m_allocationSlices, m_allocationRows, m_allocationKpis;
     QStringList m_monthLabels;
     QVariantList m_monthlyPerformance, m_monthlyRows, m_monthlyKpis;
 };

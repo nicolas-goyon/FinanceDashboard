@@ -519,6 +519,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 13: ok = migrateTo13(); break;
         case 14: ok = migrateTo14(); break;
         case 15: ok = migrateTo15(); break;
+        case 16: ok = migrateTo16(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -824,6 +825,25 @@ bool Database::migrateTo15()
         m_lastError = QStringLiteral("Cannot create the table of the online prices (the application log has the "
                                      "SQLite error).");
         return false;
+    }
+    return true;
+}
+
+// Version 16 — the region, the sector and the risk currency of an investment
+// asset (maintainer request of 2026-12-23): three columns. They are empty
+// after the upgrade. The user fills them on the "Asset Allocation" page.
+bool Database::migrateTo16()
+{
+    const QStringList existing = columnsOf(QStringLiteral("investment_assets"));
+    for (const QString& column : {QStringLiteral("region"), QStringLiteral("sector"), QStringLiteral("risk_currency")}) {
+        if (existing.contains(column)) {
+            continue;
+        }
+        QSqlQuery alter(m_db);
+        if (!alter.exec(QStringLiteral("ALTER TABLE investment_assets ADD COLUMN %1 TEXT NOT NULL DEFAULT '';").arg(column))) {
+            m_lastError = sqlText(alter.lastError());
+            return false;
+        }
     }
     return true;
 }
@@ -2276,6 +2296,29 @@ bool Database::setInvestmentAssetMarketLink(int assetId, const Data::MarketLink&
     });
     if (!ok) {
         m_lastError = QCoreApplication::translate("Database", "Could not change the online link of the asset.");
+    }
+    return ok;
+}
+
+bool Database::setAssetProfiles(const QHash<int, Data::AssetProfile>& profiles)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    for (const Data::AssetProfile& profile : profiles) {
+        if (!Data::isValidProfile(profile)) {
+            m_lastError = QStringLiteral("A region, a sector or a currency is not a known key.");
+            return false;
+        }
+    }
+    const bool ok = inTransaction(QStringLiteral("setAssetProfiles"), [&]() {
+        for (auto it = profiles.cbegin(); it != profiles.cend(); ++it) {
+            if (!m_investmentAssetsTable.setProfile(it.key(), it.value())) {
+                return false;
+            }
+        }
+        return true;
+    });
+    if (!ok) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the location, the sector and the currency of the assets.");
     }
     return ok;
 }
