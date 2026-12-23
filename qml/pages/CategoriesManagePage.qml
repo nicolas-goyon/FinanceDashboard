@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import FinanceDashboard
 
-// ── Categories Management — Transactions → "Categories & Subcategories" ──────
+// ── Categories Management — Cash Flow → "Categories" ───────────
 // (category renamed from "Transactions Management", action renamed from
 // "Manage Categories", both 2026-07-18)
 // Add/rename/recolor/remove categories and their subcategories. Backed by

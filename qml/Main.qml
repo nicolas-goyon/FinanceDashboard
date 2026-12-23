@@ -83,16 +83,14 @@ ApplicationWindow {
     // AccountTransactionsPage overlay should show — set right before
     // currentViewId becomes "accountTransactions" (see the accountsPage
     // Loader's onViewTransactionsRequested below, and openView()
-    // onActionTriggered handler). -1 lets the page itself fall back to the
-    // first account (see AccountTransactionsPage.qml's own default), which is
-    // what happens when it's reached directly from the tabs rather than
-    // via a specific account's "Transactions" button.
+    // onActionTriggered handler). -1: every account, when the page is opened
+    // from its tab or Ctrl+K.
     property int accountTransactionsIndex: -1
 
     // Where the back arrow on AccountTransactionsPage returns to:
     // "manageAccounts" when the page was opened from the "Transactions" button
     // of an account there; empty (no back arrow) when it was opened from the
-    // Transactions tabs, the dock or Ctrl+K (openView()).
+    // tabs of Cash Flow or Ctrl+K (openView()).
     property string accountTransactionsReturnViewId: ""
 
     // Set by main.cpp when this start upgraded the database
@@ -128,17 +126,24 @@ ApplicationWindow {
         "investmentOverview", "investmentUpdate", "investmentHistory", "investmentAsset", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
     ]
     readonly property bool isOverlayView: root.overlayViewIds.indexOf(root.currentViewId) !== -1
-                                          || root.savingsAccountId >= 0
+                                          || root.savingsAccountId >= 0 || root.currentAccountId >= 0
 
-    // The tabs of the savings accounts: "savingsAccount_<accounts.id>". They
-    // follow the list of the accounts (a new one, a new name).
+    // The tabs of the current accounts (Cash Flow) and of the savings accounts
+    // (Savings): "currentAccount_<accounts.id>", "savingsAccount_<accounts.id>".
+    // They follow the list of the accounts (a new one, a new name).
+    readonly property string currentAccountPrefix: "currentAccount_"
     readonly property string savingsAccountPrefix: "savingsAccount_"
-    readonly property var savingsAccountViews: AccountController.accounts
-        .filter((account) => account.kind === "savings")
-        .map((account) => ({ id: root.savingsAccountPrefix + account.id, label: account.name }))
-    // The account of the tab on screen, -1 on another page.
-    readonly property int savingsAccountId: root.currentViewId.startsWith(root.savingsAccountPrefix)
-        ? Number(root.currentViewId.slice(root.savingsAccountPrefix.length)) : -1
+    function accountViews(kind, prefix) {
+        return AccountController.accounts
+            .filter((account) => account.kind === kind)
+            .map((account) => ({ id: prefix + account.id, label: account.name }))
+    }
+    // The account of a tab, -1 when the view is not a tab with this prefix.
+    function accountOfView(viewId, prefix) {
+        return viewId.startsWith(prefix) ? Number(viewId.slice(prefix.length)) : -1
+    }
+    readonly property int currentAccountId: root.accountOfView(root.currentViewId, root.currentAccountPrefix)
+    readonly property int savingsAccountId: root.accountOfView(root.currentViewId, root.savingsAccountPrefix)
 
     // The sections of the dock, and the pages of each section (its tabs).
     // The first page of a section opens when its dock entry is clicked. The
@@ -149,13 +154,21 @@ ApplicationWindow {
             { id: "overview", label: qsTr("Overview") },
             { id: "accountDetails", label: qsTr("Account Details") }
         ] },
+        // The overview, one tab for each current account, then the operations
+        // of every account (savings too), their categories and their import.
         { id: "cashflow", label: qsTr("Cash Flow"), icon: "flow", views: [
-            { id: "cashflow", label: qsTr("Cash Flow") }
-        ] },
+            { id: "cashflow", label: qsTr("Overview") }
+        ].concat(root.accountViews("current", root.currentAccountPrefix), [
+            { id: "accountTransactions", label: qsTr("All operations") },
+            { id: "manageCategories", label: qsTr("Categories") },
+            // #207: the moves between two accounts of the net worth.
+            { id: "internalTransfers", label: qsTr("Internal Transfers") },
+            { id: "importTransactions", label: qsTr("Import a statement") }
+        ]) },
         // The overview, and one tab for each savings account.
         { id: "savings", label: qsTr("Savings"), icon: "savings", views: [
             { id: "savings", label: qsTr("Overview") }
-        ].concat(root.savingsAccountViews) },
+        ].concat(root.accountViews("savings", root.savingsAccountPrefix)) },
         { id: "investments", label: qsTr("Investments"), icon: "invest", views: [
             { id: "investmentOverview", label: qsTr("Overview") },
             // The lines of every account, by account (InvestmentsPage).
@@ -174,16 +187,9 @@ ApplicationWindow {
         { id: "projects", label: qsTr("Projects"), icon: "projects", views: [
             { id: "projects", label: qsTr("Projects") }
         ] },
-        { id: "transactions", label: qsTr("Transactions"), icon: "list", views: [
-            { id: "accountTransactions", label: qsTr("View & Edit Transactions") },
-            { id: "importTransactions", label: qsTr("Import Transactions") },
-            // #207: the moves between two accounts of the net worth.
-            { id: "internalTransfers", label: qsTr("Internal Transfers") }
-        ] },
-        // The accounts and the categories, apart from the settings of the app.
+        // The accounts and their lists, apart from the settings of the app.
         { id: "accounts", label: qsTr("Accounts"), icon: "wallet", views: [
             { id: "manageAccounts", label: qsTr("Manage Accounts") },
-            { id: "manageCategories", label: qsTr("Categories & Subcategories") },
             { id: "accountTypes", label: qsTr("Account types & categories") }
         ] },
         { id: "admin", label: qsTr("Settings"), icon: "settings", views: [
@@ -230,8 +236,8 @@ ApplicationWindow {
         root.currentViewId = "investmentAsset"
     }
 
-    // Opens a page. "View & Edit Transactions" opened from the tabs, the dock
-    // or Ctrl+K takes its default account and shows no back arrow.
+    // Opens a page. "All operations" opened from the tabs or Ctrl+K shows
+    // every account, and no back arrow.
     function openView(viewId) {
         if (viewId === "accountTransactions") {
             root.accountTransactionsIndex = -1
@@ -412,8 +418,8 @@ ApplicationWindow {
 
         OverviewPage                  {}
         CashFlowPage {
-            onTransactionsRequested: root.openView("accountTransactions")
-            onCategoriesRequested: root.openView("manageCategories")
+            onImportRequested: root.openView("importTransactions")
+            onAccountRequested: (accountId) => root.openView(root.currentAccountPrefix + accountId)
             onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
         }
         SavingsPage {
@@ -506,11 +512,8 @@ ApplicationWindow {
         }
     }
 
-    // ── Overlay — View & Edit Transactions (Transactions category's own
-    //    tab *and* reachable from Manage Accounts' per-row
-    //    "Transactions" button — see openView()
-    //    and accountsPageComponent's onViewTransactionsRequested above).
-    //    Lazily loaded/unloaded via Loader.active. ───────────────────────────
+    // ── Overlay — All operations (a tab of Cash Flow, and "Transactions" on a
+    //    row of Manage Accounts). Lazily loaded/unloaded via Loader.active. ──
     Loader {
         anchors {
             top: pageTop.bottom; bottom: dockStrip.top
@@ -566,6 +569,21 @@ ApplicationWindow {
         id: accountTypesPageComponent
         AccountTypesCategoriesPage {
             onCloseRequested: root.currentViewId = "manageAccounts"
+        }
+    }
+
+    // ── Overlay — one current account (a tab of Cash Flow): the Cash Flow
+    //    page of this account, with its operations. ──────────────────────────
+    Loader {
+        anchors {
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
+        }
+        active: root.currentAccountId >= 0
+        visible: active
+        sourceComponent: CashFlowPage {
+            accountId: root.currentAccountId
+            onImportRequested: root.openView("importTransactions")
         }
     }
 

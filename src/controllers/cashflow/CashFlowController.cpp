@@ -1,5 +1,6 @@
 #include "CashFlowController.h"
 
+#include "calc/NetWorthCalc.h"
 #include "controllers/common/NetWorthScope.h"
 #include "db/Database.h"
 #include "utils/Formatter.h"
@@ -38,12 +39,30 @@ void CashFlowController::reload()
         m_colors.insert(category.name, category.color);
     }
     QVector<Data::Transaction> rows;
-    const QVector<NetWorthScope::ScopeAccount> scope = NetWorthScope::load();
+    const QDate today = QDate::currentDate();
+    m_account = Data::Account();
+    m_balanceCents = 0;
+    m_accountFlows.clear();
+    const QVector<NetWorthScope::ScopeAccount> scope = NetWorthScope::load(true);
     for (const NetWorthScope::ScopeAccount& account : scope) {
-        rows += account.history.rows;
+        if (m_accountId >= 0) {
+            if (account.account.id == m_accountId) {
+                m_account = account.account;
+                m_balanceCents = NetWorthCalc::valueCentsAt(account.history, today);
+                rows = account.history.rows;
+            }
+            continue;
+        }
+        if (account.account.inNetWorth) {
+            rows += account.history.rows;
+        }
+        if (account.group == NetWorthScope::Group::DayToDay) {
+            m_accountFlows.append(AccountFlow{account.account, NetWorthCalc::valueCentsAt(account.history, today),
+                                              CashFlowCalc::compute(account.history.rows, today)});
+        }
     }
     m_hasData = !rows.isEmpty();
-    m_result = CashFlowCalc::compute(rows, QDate::currentDate());
+    m_result = CashFlowCalc::compute(rows, today);
 
     m_monthLabels.clear();
     m_incomeValues.clear();
@@ -78,6 +97,60 @@ void CashFlowController::reload()
     }
     emit changed();
     emit monthChanged();
+}
+
+void CashFlowController::setAccountId(int accountId)
+{
+    if (accountId == m_accountId) {
+        return;
+    }
+    m_accountId = accountId;
+    reload();
+}
+
+QString CashFlowController::accountDetails() const
+{
+    QStringList parts{m_account.type, m_account.category};
+    parts.removeAll(QString());
+    return parts.join(QStringLiteral(" · "));
+}
+
+double CashFlowController::balance() const
+{
+    return Money::fromCents(m_balanceCents);
+}
+
+QString CashFlowController::currencySymbol() const
+{
+    return Fmt::currencySymbol(m_account.id >= 0 ? Fmt::currencyFromCode(m_account.currency) : Fmt::currency());
+}
+
+QString CashFlowController::selectedMonthIso() const
+{
+    return m_result.months.at(m_selectedMonth).toString(QStringLiteral("yyyy-MM"));
+}
+
+double CashFlowController::monthTransfers() const
+{
+    return Money::fromCents(m_result.transferCents.at(m_selectedMonth));
+}
+
+QVariantList CashFlowController::accountRows() const
+{
+    QVariantList rows;
+    for (const AccountFlow& flow : m_accountFlows) {
+        const Fmt::Currency unit = Fmt::currencyFromCode(flow.account.currency);
+        rows.append(QVariantMap{
+            {"accountId", flow.account.id},
+            {"name", flow.account.name},
+            {"type", flow.account.type},
+            {"inNetWorth", flow.account.inNetWorth},
+            {"balanceText", Fmt::money(Money::fromCents(flow.balanceCents), unit)},
+            {"incomeText", Fmt::money(Money::fromCents(flow.result.incomeCents.at(m_selectedMonth)), unit)},
+            {"spendingText", Fmt::money(Money::fromCents(flow.result.spendingCents.at(m_selectedMonth)), unit)},
+        });
+    }
+    return rows;
 }
 
 QString CashFlowController::colorOf(const QString& category) const

@@ -28,6 +28,9 @@ Rectangle {
         color: Theme.surface0
     }
     implicitHeight: col.implicitHeight + 24
+    // The cards of a line start at the same height: a value with a group
+    // separator (U+202F, from another font) makes its card taller.
+    Layout.alignment: Qt.AlignTop
 
     ColumnLayout {
         id: col
