@@ -152,6 +152,13 @@ inline constexpr int kDayPriceSpan = 10;
 // CRYPTOCURRENCY…).
 [[nodiscard]] Market::AssetClass assetClassFromQuoteType(const QString& quoteType);
 
+// The region of the market of a stock (models/AssetProfile.h), from the end of
+// its code: ".PA" is France, no end is the United States. Empty for a market
+// that the app does not know.
+[[nodiscard]] QString regionOfStock(const QString& symbol);
+// The key of models/AssetProfile.h for a sector of Yahoo ("Industrials"), or
+// empty.
+[[nodiscard]] QString sectorKey(const QString& sector);
 [[nodiscard]] bool parseSearch(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error);
 [[nodiscard]] bool parseLookup(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error);
 // Gives to `quotes` the names and the markets of `named`, for the same codes:

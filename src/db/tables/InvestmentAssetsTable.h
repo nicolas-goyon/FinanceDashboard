@@ -22,6 +22,8 @@
 //   of an asset category).
 //   Later columns: market_symbol, market_name, market_currency TEXT NOT NULL
 //   DEFAULT '' (schema step 14, the linked asset of the market data source).
+//   Later columns: region, sector, risk_currency TEXT NOT NULL DEFAULT ''
+//   (schema step 16, the keys of models/AssetProfile.h).
 //   CREATE INDEX idx_investment_assets_account ON investment_assets(account_id);
 //
 // No foreign key, as in the other tables: Database::removeAccount() and
@@ -40,6 +42,7 @@ public:
     bool setCategory(int assetId, const QString& category);
     // A link with an empty symbol removes the link.
     bool setMarketLink(int assetId, const Data::MarketLink& link);
+    bool setProfile(int assetId, const Data::AssetProfile& profile);
     // Database::renameAssetCategory()/removeAssetCategory() call these in the
     // same SQL transaction as the change of the list.
     bool renameCategory(const QString& oldName, const QString& newName);

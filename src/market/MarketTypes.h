@@ -59,6 +59,11 @@ struct Quote {
     AssetClass assetClass = AssetClass::Other;
     QString exchange;      // the name of the market, e.g. "Paris", "XETRA"
     QString currency;      // e.g. "EUR"; empty when unknown
+    // The keys of models/AssetProfile.h that the search of the source gives:
+    // empty when unknown. The region comes from the market of the stock, so it
+    // is a proposal: a company can have its shares in another country.
+    QString region;
+    QString sector;
     double price = kNoValue;           // the last price
     double changePercent = kNoValue;   // the change of the day, in %
     double volume = kNoValue;          // the units traded today

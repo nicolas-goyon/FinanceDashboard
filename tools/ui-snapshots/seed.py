@@ -71,4 +71,15 @@ for acc,assets in [("PEA Boursorama",[("Amundi MSCI World UCITS ETF Acc (CW8)","
             p*=random.uniform(0.95,1.07)
             c.execute("insert into asset_operations(asset_id,date,kind,quantity,unit_price) values(?,?,?,?,?)",(aid,"2026-%02d-01"%mo,"price",0,round(p,2)))
         c.execute("insert into asset_operations(asset_id,date,kind,quantity,unit_price,fees) values(?,?,?,?,?,?)",(aid,"2026-06-15","buy",5,round(p,2),1.99))
+# The page "Asset Allocation": the location, the sector and the risk currency
+# (models/AssetProfile.h). One line stays to classify.
+profiles={"Amundi MSCI World UCITS ETF Acc (CW8)":("world","diversified","several"),"Air Liquide":("france","materials","EUR"),"TotalEnergies":("france","energy","EUR")}
+for an,acat,price,cost,profile in [("PayPal","Stocks",412.0,560.0,("united_states","financial","USD")),("ETF S&P 500","ETF",1380.0,1100.0,("united_states","diversified","USD")),
+  ("Nestlé","Stocks",655.0,700.0,("europe","consumer_defensive","CHF")),("Gold","Metals",890.0,700.0,("none","none","none")),("Bitcoin","Crypto",310.0,420.0,("none","none","none"))]:
+    c.execute("insert into investment_assets(account_id,name,category) values(?,?,?)",(ids["Assurance Vie Linxea Spirit 2"],an,acat)); aid=c.lastrowid
+    c.execute("insert into asset_operations(asset_id,date,kind,quantity,unit_price,fees) values(?,?,?,?,?,?)",(aid,"2026-02-10","buy",1,cost,0))
+    c.execute("insert into asset_operations(asset_id,date,kind,quantity,unit_price) values(?,?,?,?,?)",(aid,"2026-12-01","price",0,price))
+    profiles[an]=profile
+for an,profile in profiles.items():
+    c.execute("update investment_assets set region=?,sector=?,risk_currency=? where name=?",(*profile,an))
 db.commit(); print("seeded", fp, "transactions")

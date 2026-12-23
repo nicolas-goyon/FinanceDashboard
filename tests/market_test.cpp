@@ -126,6 +126,26 @@ private slots:
         QVERIFY(!error.isEmpty());
     }
 
+    void profileOfAStock()
+    {
+        QCOMPARE(YahooFinance::regionOfStock(QStringLiteral("AM.PA")), QStringLiteral("france"));
+        QCOMPARE(YahooFinance::regionOfStock(QStringLiteral("NESN.SW")), QStringLiteral("europe"));
+        QCOMPARE(YahooFinance::regionOfStock(QStringLiteral("PYPL")), QStringLiteral("united_states"));
+        QVERIFY(YahooFinance::regionOfStock(QStringLiteral("AB.XX")).isEmpty());
+
+        QVector<Market::Quote> quotes;
+        QString error;
+        QVERIFY(YahooFinance::parseSearch(
+            R"({"quotes":[{"symbol":"AM.PA","quoteType":"EQUITY","sector":"Industrials"},)"
+            R"({"symbol":"CW8.PA","quoteType":"ETF"},{"symbol":"X.PA","quoteType":"EQUITY","sector":"New"}]})",
+            quotes, error));
+        QCOMPARE(quotes.at(0).region, QStringLiteral("france"));
+        QCOMPARE(quotes.at(0).sector, QStringLiteral("industrials"));
+        // An ETF of Paris can hold American stocks: no region.
+        QVERIFY(quotes.at(1).region.isEmpty() && quotes.at(1).sector.isEmpty());
+        QVERIFY(quotes.at(2).sector.isEmpty()); // a sector that the app does not know
+    }
+
     void brokerCodes()
     {
         const auto searched = [](const char* text) { return YahooFinance::searchText(QString::fromUtf8(text)); };

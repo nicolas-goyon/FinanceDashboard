@@ -62,15 +62,14 @@ builds, source archives). Then CI opens a pull request that merges the release b
   create the assets, and everything is saved in one SQL transaction
   (`src/import/AssetHistoryImport`, `Database::importAssetOperations()`,
   `AssetHistoryImportDialog.qml`).
-- Investments sub-menu: "Portfolio vs Deposits", "Asset Allocation" and "Monthly Performance"
-  open their own read-only page, with filters (account, category of the assets, period of 6
-  months to all; "All accounts" when the investment accounts have the same currency). Portfolio
-  vs Deposits: the value and the money invested month by month, the gain over time, and a table
-  by month. Asset Allocation: a donut by asset or by category and a table (value, share, cost,
-  unrealized gain). Monthly Performance: one bar a month, the performance of the period, the
-  average, best and worst month, and a table (start value, new money, end value, gain,
-  performance). New controller InvestmentAnalysisController, new components DataTable,
-  ChipGroup, KpiGrid, InputField, InvestmentFilterBar.
+- Investments sub-menu: "Portfolio vs Deposits" and "Monthly Performance" open their own
+  read-only page, with filters (account, category of the assets, period of 6 months to all;
+  "All accounts" when the investment accounts have the same currency). Portfolio vs Deposits:
+  the value and the money invested month by month, the gain over time, and a table by month.
+  Monthly Performance: one bar a month, the performance of the period, the average, best and
+  worst month, and a table (start value, new money, end value, gain, performance). New
+  controller InvestmentAnalysisController, new components DataTable, ChipGroup, KpiGrid,
+  InputField, InvestmentFilterBar.
 - Investments → Explore the markets: stocks, ETFs, funds, indices and cryptocurrencies of Yahoo
   Finance. Lists by kind (European ETFs, large European stocks, world indices, and the Yahoo
   lists: most active, day gainers and losers, top funds, all cryptocurrencies…), a search on
@@ -204,6 +203,18 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the detail. There is no verdict before 12 months of average age, and a careful one when the
   lead is recent or comes from one line only. The prices of the index come from Yahoo Finance
   when the page opens.
+- Investments → Asset Allocation: a full dashboard. Every line is in one bar, by weight and by
+  type. Four cards show the shares by type, location, sector and currency (the currency of the
+  risk or of the price, by value or by number of lines), with the gain of each group: a click
+  on a group shows its lines. The page gives the real diversification (the number of equal
+  lines with the same concentration) and what a fall of 20 % of the largest line would take.
+  "If the euro moves" shows, for each currency, what you lose or gain for a move of the euro of
+  1 to 25 %, and the effect that already passed over 1 month, 3 months or 1 year, with a chart
+  of the euro. "Classify the lines" sets the location, the sector and the risk currency of each
+  line: the app proposes them for the stocks, metals and cryptocurrencies linked online, and
+  you choose them for the ETFs and the funds (schema step 16, columns region, sector and
+  risk_currency of investment_assets; AllocationController, AssetProfileController,
+  calc/Allocation).
 - Investments → Portfolio vs Deposits: the gain chart has a second view, "Month by month". It
   shows the gain or the loss of each month, without the money added in the month, as floating
   bars: each bar starts at the level of the month before, green up and red down, and the last
@@ -258,8 +269,8 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - The Overview in the Orbite layout: the net worth in big with its change this month and over
   12 months, the savings rate, the net worth chart by group of accounts (each group in its own
   colour), a card for each account of the net worth (balance, change this month and a small
-  line of its last 12 months: NetWorthController.accountCards), then the allocation, the change
-  of each month and the years side by side.
+  line of its last 12 months right after the balance: NetWorthController.accountCards), then
+  the allocation, the change of each month and the years side by side.
 - The Cash Flow page in the Orbite layout: a month chooser (‹ month ›); the KPIs of the month
   (balance, income, spending, 3-month average, savings rate); income and spending bars with the
   rolling 3-month average on the same chart; the spending of the month by category as bars with
