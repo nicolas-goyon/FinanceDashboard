@@ -250,8 +250,8 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - The Overview in the Orbite layout: the net worth in big with its change this month and over
   12 months, the savings rate, the net worth chart by group of accounts (each group in its own
   colour), a card for each account of the net worth (balance, change this month and a small
-  line of its last 12 months: NetWorthController.accountCards), then the allocation, the change
-  of each month and the years side by side.
+  line of its last 12 months right after the balance: NetWorthController.accountCards), then
+  the allocation, the change of each month and the years side by side.
 - The Cash Flow page in the Orbite layout: a month chooser (‹ month ›); the KPIs of the month
   (balance, income, spending, 3-month average, savings rate); income and spending bars with the
   rolling 3-month average on the same chart; the spending of the month by category as bars with

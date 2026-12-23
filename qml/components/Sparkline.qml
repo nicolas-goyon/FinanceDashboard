@@ -3,7 +3,8 @@ import QtQuick.Shapes
 
 // ── Sparkline ────────────────────────────────────────────────────────────────
 // A small line of values with no axis: the price of a line over 12 months in
-// the table of the positions (InvestmentsPage.qml). Drawn with
+// the table of the positions (InvestmentsPage.qml), the balance of an account
+// in its card (OverviewPage.qml). Drawn with
 // QtQuick.Shapes (PathPolyline), as Icon: a chart of Qt Graphs in each row
 // of a table would be heavy.
 //
