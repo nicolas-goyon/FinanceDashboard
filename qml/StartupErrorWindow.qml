@@ -128,4 +128,7 @@ ApplicationWindow {
             onClicked: Qt.quit()
         }
     }
+
+    // The errors can be selected and copied.
+    TextSelectionLayer {}
 }

@@ -107,16 +107,6 @@ void InvestmentAnalysisController::setMonths(int months)
     compute();
 }
 
-void InvestmentAnalysisController::setGroupBy(const QString& groupBy)
-{
-    const QString value = groupBy == QLatin1String("category") ? groupBy : QStringLiteral("asset");
-    if (value == m_groupBy) {
-        return;
-    }
-    m_groupBy = value;
-    compute();
-}
-
 void InvestmentAnalysisController::reload()
 {
     const int selectedId = m_accountIndex >= 0 && m_accountIndex < m_accountIds.size()
@@ -223,7 +213,6 @@ void InvestmentAnalysisController::compute()
 
     computePerformance(firstMonth, today);
     computeFlows(firstMonth, today);
-    computeAllocation(today);
     computeMonthly(firstMonth, today);
     emit changed();
 }
@@ -234,6 +223,7 @@ void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, c
     m_portfolioValues.clear();
     m_investedValues.clear();
     m_gainValues.clear();
+    m_monthlyGains.clear();
     m_performanceRows.clear();
     m_valueMax = 0;
     double gainMin = 0;
@@ -264,6 +254,9 @@ void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, c
             {"tone", toneOf(static_cast<double>(at.gainCents()))},
         });
         previousValue = at.valueCents;
+    }
+    for (const qint64 cents : InvestmentCalc::monthlyGainCents(m_filtered, firstMonth, today)) {
+        m_monthlyGains.append(Money::fromCents(cents));
     }
     m_valueMax = m_valueMax > 0 ? m_valueMax * kValueAxisHeadroom : 1.0;
     const double gainSpan = qMax(1.0, gainMax - gainMin);
@@ -317,10 +310,10 @@ void InvestmentAnalysisController::computeFlows(const QDate& firstMonth, const Q
     const QString none = QStringLiteral("—");
     const bool bought = habits.buys > 0;
     m_flowKpis = {
-        explained(kpi(tr("Average a month"), bought ? money(habits.boughtCents / habits.months) : none,
-            bought ? tr("over %n month(s) since the first buy", nullptr, habits.months) : QString(), 0),
-                  tr("What you invest in an average month, months with no buy included."),
-                  tr("buys with their fees ÷ months since the first buy of the period. The sells do not count.")),
+        explained(kpi(tr("Average a month"), bought ? money(habits.newMoneyCents() / habits.months) : none,
+            bought ? tr("%1 over %n month(s) since the first buy", nullptr, habits.months).arg(money(habits.newMoneyCents())) : QString(), 0),
+                  tr("The new money that you put in in an average month, months with no buy included. Money of a sell that you invest again is not new money."),
+                  tr("(buys with their fees − sells after their fees) ÷ months since the first buy of the period.")),
         explained(kpi(tr("Buys"), QLocale().toString(habits.buys),
             tr("%1 in all, with the fees").arg(money(habits.boughtCents)), 0),
                   tr("How many times you bought during the period."),
@@ -410,81 +403,6 @@ void InvestmentAnalysisController::computeFlows(const QDate& firstMonth, const Q
                   tr("How much you depend on one line. An ETF counts as one line, even when it holds many companies."),
                   tr("value of the largest line ÷ value of all the lines. From 40 %: concentrated. "
                      "Up to 20 %: spread out.")),
-    };
-}
-
-void InvestmentAnalysisController::computeAllocation(const QDate& today)
-{
-    struct Line {
-        QString name;
-        QString detail;
-        qint64 valueCents = 0;
-        qint64 costCents = 0;
-        int assets = 0;
-    };
-    QVector<Line> lines;
-    QHash<QString, int> byCategory;
-    const bool grouped = m_groupBy == QLatin1String("category");
-    qint64 total = 0;
-    qint64 totalCost = 0;
-    for (const Data::InvestmentAsset& asset : std::as_const(m_filtered)) {
-        const InvestmentCalc::Position position = InvestmentCalc::positionAt(asset, today);
-        if (position.valueCents <= 0) {
-            continue;
-        }
-        total += position.valueCents;
-        totalCost += position.costCents;
-        if (!grouped) {
-            lines.append(Line{asset.name, asset.category.isEmpty() ? tr("No category") : asset.category,
-                              position.valueCents, position.costCents, 1});
-            continue;
-        }
-        const QString name = asset.category.isEmpty() ? tr("No category") : asset.category;
-        const QString key = name.toLower();
-        if (!byCategory.contains(key)) {
-            byCategory.insert(key, static_cast<int>(lines.size()));
-            lines.append(Line{name, QString(), 0, 0, 0});
-        }
-        Line& line = lines[byCategory.value(key)];
-        line.valueCents += position.valueCents;
-        line.costCents += position.costCents;
-        ++line.assets;
-    }
-    std::sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) { return a.valueCents > b.valueCents; });
-
-    m_allocationSlices.clear();
-    m_allocationRows.clear();
-    for (const Line& line : std::as_const(lines)) {
-        const double share = ratioPercent(line.valueCents, total);
-        const qint64 gain = line.valueCents - line.costCents;
-        m_allocationSlices.append(QVariantMap{{"label", line.name}, {"value", Money::fromCents(line.valueCents)}});
-        m_allocationRows.append(QVariantMap{
-            {"name", line.name},
-            {"detail", grouped ? tr("%1 asset(s)").arg(line.assets) : line.detail},
-            {"valueText", money(line.valueCents)},
-            {"share", share},
-            {"shareText", shareText(share)},
-            {"costText", money(line.costCents)},
-            {"gainText", money(gain, true)},
-            {"gainPctText", percentText(ratioPercent(gain, line.costCents))},
-            {"tone", toneOf(static_cast<double>(gain))},
-        });
-    }
-    const qint64 unrealized = total - totalCost;
-    m_allocationKpis = {
-        explained(kpi(tr("Current Value"), money(total), tr("%1 line(s)").arg(lines.size()), 0),
-                  tr("What the assets of these filters are worth today."),
-                  tr("units held × last known price, for each asset.")),
-        explained(kpi(tr("Largest line"),
-            lines.isEmpty() ? QStringLiteral("—") : shareText(ratioPercent(lines.first().valueCents, total)),
-            lines.isEmpty() ? QString() : lines.first().name, 0),
-                  tr("The weight of your biggest line. A high share means that you depend a lot on it."),
-                  tr("value of the line ÷ value of all the lines.")),
-        explained(kpi(tr("Unrealized Gain"), money(unrealized, true),
-            tr("%1 on the units held").arg(percentText(ratioPercent(unrealized, totalCost))),
-            toneOf(static_cast<double>(unrealized))),
-                  tr("What you would gain or lose if you sold the units held at the last known price, before fees and taxes."),
-                  tr("value − cost of the units held, with the buying fees. In %: gain ÷ this cost.")),
     };
 }
 

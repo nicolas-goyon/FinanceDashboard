@@ -91,6 +91,8 @@ QtObject {
     readonly property color groupDayToDay: dark ? "#8b78f2" : "#3355cc"
     readonly property color groupSavings: dark ? "#1fa894" : "#0e8a74"
     readonly property color groupInvestments: dark ? "#d08a1e" : "#d4762a"
+    // The fourth colour of a chart with these three (types of assets, currencies).
+    readonly property color categoryFour: dark ? "#e0577e" : "#b0437a"
 
     // ── Area fills (chart colour, alpha 0x6e in dark, 0x55 in light) ─────────
     readonly property color blueArea: dark ? "#6e8b78f2" : "#553355cc"

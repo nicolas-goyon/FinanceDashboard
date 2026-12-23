@@ -314,7 +314,7 @@ bool DatabaseSyncController::importOpened()
             return setReport(true, tr("Could not import the data: %1").arg(database.lastError()));
         }
     }
-    // The digest is another one when open() upgraded the schema.
+    // The digest can be another one when open() upgraded the schema.
     if (!database.recordSync()) {
         qWarning().noquote() << "[DatabaseSyncController] sync history not written:" << database.lastError();
     }

@@ -82,14 +82,18 @@ The tabs: Overview, My positions, Update, History, and the analysis pages.
 - The app keeps every price with its date, so the value has a history. The History tab lists every operation of the account. The page of a line shows its value, gains, chart, share of the portfolio, price changes and operations. The chart shows the value of the line, or the price of a unit and the cost of a unit held. A button opens the price history. The user can change or remove each operation there.
 - Table of the assets: units, average cost (PRU), latest price and its date, value, unrealized gain (€ and %).
 - Line chart, two series: **value vs money invested** (buys and fees, minus sells). The gap is the real gain.
-- Donut: allocation by asset
+- Gain chart: the total gain as a line, or the gain of each month as a waterfall.
+- Asset allocation: one bar with every line, and the shares by type, location, sector and currency (of the risk or of the price). Real diversification, and a fall of 20 % of the largest line. A click on a group shows its lines
+- Risk of the euro: the exposed part, and the gain and the loss for a move of 1 to 25 %. The effect already passed over 1 month, 3 months or 1 year, for each currency
 - Bar: money invested each month, and the money of the sells
 - Investor style: size of the buys, rhythm, sells, weight of the largest line (habits, not a judgement)
-- Look back: the user against an index at the same dates, and against a regular investor (equal monthly parts of the index). A verdict from 12 months of average age. The result of each year against the index. The effect of the lines and of the dates, and each buy against the index. The verdict is careful when the lead is recent or comes from one line
+- Look back: the user against an index at the same dates, and against a regular investor (equal monthly parts of the index). A verdict from 12 months of average age. The choice of the period. The return over time against the index. The detail of each reference. The result of each year against the index. The effect of the lines and of the dates, and each buy against the index. The verdict is careful when the lead is recent or comes from one line
+- Forecast: what was put in and gained over the last months, this year or since the start. Then the value in 1 to 15 years, with three scenarios (worse, the same, better) and three sliders (payment a month, return a year, time). The amounts can be in the money of today. Each year has its own line, next year first. The page is not a promise, and says it
+  - Later: saved goals (a payment a year, an amount on a date, a performance against the index)
 - Waterfall: monthly performance % (the change of the value without the new money of the month). Each bar starts at the level of the month before.
 - KPIs: current value, money invested, gain / loss (€ and % of the money invested), unrealized gain
 - Dividends are not entered here: they arrive on another account as a transaction.
-- Later: allocation by asset class.
+- Later: the content of the ETFs (countries, sectors, currencies), when a source gives it.
 
 ### 5. Projects (mid/long-term goals)
 

@@ -748,6 +748,11 @@ Item {
                             onClicked: renameDialog.openFor()
                         }
                         GhostButton {
+                            objectName: "classifyLine"
+                            text: qsTr("Location, sector and currency")
+                            onClicked: profileDialog.openFor(page.assetId)
+                        }
+                        GhostButton {
                             text: qsTr("Import a history of operations")
                             onClicked: page.historyRequested()
                         }
@@ -887,6 +892,8 @@ Item {
         }
         onConfirmed: page.message = invest.removeOperation(removeOperationDialog.operationId) ? "" : invest.error
     }
+
+    AssetProfileDialog { id: profileDialog }
 
     AssetLinkDialog {
         id: linkDialog

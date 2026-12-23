@@ -43,7 +43,7 @@ PAGES = {
     "portfolioVsDeposits": "portfolioVsDeposits",
     "assetAllocation": "assetAllocation",
     "monthlyPerformance": "monthlyPerformance",
-    # Not "Explore the markets" and "Look back": they call Yahoo Finance.
+    # Not "Explore the markets", "Look back" and "Forecast": they call Yahoo Finance.
     "projects": "projects",
     "viewEditTransactions": "accountTransactions",
     "import": "importTransactions",

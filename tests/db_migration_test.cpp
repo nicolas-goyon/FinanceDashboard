@@ -150,6 +150,7 @@ private slots:
     void version11AccountsGetTheirKind();
     void version12AssetCategoriesAreAdded();
     void version13AssetsHaveNoOnlineLink();
+    void version15GetsTheAssetProfile();
     void version14OnlinePricesAreAdded();
 
 private:
@@ -1078,6 +1079,41 @@ void DbMigrationTest::version13AssetsHaveNoOnlineLink()
     QVERIFY(db.setInvestmentAssetMarketLink(assets.first().id,
                                             {QStringLiteral("CW8.PA"), QStringLiteral("Amundi"), QStringLiteral("EUR")}));
     QCOMPARE(db.loadInvestmentAssets(1).first().market.symbol, QStringLiteral("CW8.PA"));
+}
+
+void DbMigrationTest::version15GetsTheAssetProfile()
+{
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v15.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    db.close();
+    execOn(path, {
+        QStringLiteral("ALTER TABLE investment_assets DROP COLUMN region;"),
+        QStringLiteral("ALTER TABLE investment_assets DROP COLUMN sector;"),
+        QStringLiteral("ALTER TABLE investment_assets DROP COLUMN risk_currency;"),
+        QStringLiteral("INSERT INTO accounts (id, name, type, category, currency, notes, kind)"
+                       " VALUES (1, 'PEA', 'PEA', '', 'EUR', '', 'investment');"),
+        QStringLiteral("INSERT INTO investment_assets (account_id, name, category, market_symbol)"
+                       " VALUES (1, 'Orange', 'Stocks', 'ORA.PA');"),
+        QStringLiteral("PRAGMA user_version = 15;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    const QVector<Data::InvestmentAsset> assets = db.loadInvestmentAssets(1);
+    QCOMPARE(assets.size(), 1);
+    QCOMPARE(assets.first().market.symbol, QStringLiteral("ORA.PA"));
+    QVERIFY(assets.first().profile == Data::AssetProfile{});
+
+    // The new columns work at once. A value that is not a key is refused, for
+    // every asset of the call.
+    const Data::AssetProfile profile{QStringLiteral("france"), QStringLiteral("communication"), QStringLiteral("EUR")};
+    QVERIFY(db.setAssetProfiles({{assets.first().id, profile}}));
+    QVERIFY(db.loadInvestmentAssets(1).first().profile == profile);
+    QVERIFY(!db.setAssetProfiles({{assets.first().id, {QStringLiteral("Mars"), QString(), QString()}}}));
+    QVERIFY(!db.setAssetProfiles({{assets.first().id, {}}, {assets.first().id + 1, {}}}));
+    QVERIFY(db.loadInvestmentAssets(1).first().profile == profile);
 }
 
 QTEST_GUILESS_MAIN(DbMigrationTest)

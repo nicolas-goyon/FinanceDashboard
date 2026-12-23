@@ -6,12 +6,19 @@ track accounts and see net worth, cash flow, savings, and investment trends over
 investment account, enter the buys, the sells and the prices of its assets, each in a category
 (ETF, stocks, crypto, metals, or your own), one at a time or all your history at once ("Import the
 history": open a CSV file, see the preview, then import). Then follow the value against the money
-invested, the allocation and the performance of each month on their own pages, with filters
+invested, the gain in total or month by month, the allocation and the performance of each month on their own pages, with filters
 (account, category, period). **Portfolio vs Deposits** also shows the money that you invest each
 month and your investor style: large or small buys, steady or occasional, and what
 becomes of the money of your sells.
+**Asset Allocation** shows the shares of your portfolio by type, location, sector and currency, how
+much it depends on a few lines, and what you gain or lose if the euro moves. **Classify the lines**
+sets the location, the sector and the risk currency of each line: the app proposes them for the
+stocks with an online link, and you choose them for the ETFs.
 **Look back** compares your investments with the same money in an index (MSCI World, S&P 500 or
-CAC 40), and with an investor who buys the index each month. **Explore the markets** browses stocks, ETFs, funds, indices and
+CAC 40), and with an investor who buys the index each month. You choose the period, and a chart shows
+your return against the market over time. **Forecast** shows what you put in and gained over the last
+months, then what your portfolio can become in 1 to 15 years: the same, worse or better, with sliders
+for the monthly payment, the return and the time. **Explore the markets** browses stocks, ETFs, funds, indices and
 crypto from Yahoo Finance: lists, search on every market, filters, the price history of each
 asset, a list of the assets that you follow, and a link to the page of each asset on Yahoo
 Finance. **Link** links one of your assets to its page on Yahoo Finance. The value of this
@@ -23,8 +30,8 @@ bank connectivity.
 The app connects to GitHub: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below). It connects to Yahoo Finance only when you open
-the **Investments** pages (euro rate, prices of your linked assets,
-prices of the index of **Look back**) or **Explore the markets**, link an asset or ask for the online
+the **Investments** pages (euro rates, prices and sectors of your linked assets,
+prices of the index of **Look back** and **Forecast**) or **Explore the markets**, link an asset or ask for the online
 prices (see "Market data" below).
 
 The app is in English and in French: choose the language on the **Settings** page ("System
@@ -54,6 +61,10 @@ gains, its chart with the buys and sells (the value of the line, or the price of
 share of the portfolio, the change of its price, its operations, a button for its price history,
 and the buttons to buy, sell, link, rename or remove it. The light theme shows the big numbers and the titles in Caladea, a
 font that the app carries (SIL Open Font License 1.1, `assets/fonts/caladea/OFL.txt`).
+
+Every text and amount can be copied. Drag over a text to select it, or double-click an amount to
+select all of it, then press **Ctrl+C**. A right click on a text opens "Copy". In a table, a click on
+a line still opens its page.
 
 For what the app is trying to do product-wise, see `PROJECT.md`. For how it's built, see
 `ARCHITECTURE.MD`. For how it's tested, packaged and released, see `CI-CD.md`. For the current
@@ -325,7 +336,8 @@ price history, with no network) and `asset_link_test` (the online link of an inv
 conversion of its price, the euro rate and its history, with a test source instead of Yahoo Finance).
 `qml_test` tests the QML components with Qt Quick Test: the wheel over a wide table, the
 "＋ New…" row of a drop-down list and its dialog, and the calendar of a date field. It also tests
-the dock, the tabs of a section, the dialogs in a small window, and the contrast of the two palettes.
+the dock, the tabs of a section, the dialogs in a small window, the contrast of the two
+palettes, and the selection of the texts.
 `translations_test` checks that every text has a French translation.
 `cmake --build build --target fd_tests` builds only the tests. The release tools have their own
 tests: `python -m unittest discover -s tools -p "test_*.py"`.

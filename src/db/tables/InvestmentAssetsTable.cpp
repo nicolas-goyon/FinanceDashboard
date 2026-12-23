@@ -108,6 +108,25 @@ bool InvestmentAssetsTable::setMarketLink(int assetId, const Data::MarketLink& l
     return success;
 }
 
+bool InvestmentAssetsTable::setProfile(int assetId, const Data::AssetProfile& profile)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral(
+            "UPDATE investment_assets SET region = ?, sector = ?, risk_currency = ? WHERE id = ?;"))) {
+        Sql::logPrepareError(query, "[InvestmentAssetsTable] setProfile");
+        return false;
+    }
+    query.addBindValue(Sql::text(profile.region));
+    query.addBindValue(Sql::text(profile.sector));
+    query.addBindValue(Sql::text(profile.riskCurrency));
+    query.addBindValue(assetId);
+    const bool success = query.exec() && query.numRowsAffected() == 1;
+    if (!success) {
+        qWarning() << "[InvestmentAssetsTable] setProfile error:" << query.lastError().text();
+    }
+    return success;
+}
+
 bool InvestmentAssetsTable::renameCategory(const QString& oldName, const QString& newName)
 {
     QSqlQuery query(db());
@@ -174,7 +193,8 @@ QVector<Data::InvestmentAsset> InvestmentAssetsTable::allForAccount(int accountI
     QVector<Data::InvestmentAsset> result;
     QSqlQuery query(db());
     if (!query.prepare(QStringLiteral(
-            "SELECT id, account_id, name, category, market_symbol, market_name, market_currency"
+            "SELECT id, account_id, name, category, market_symbol, market_name, market_currency,"
+            " region, sector, risk_currency"
             " FROM investment_assets WHERE account_id = ? ORDER BY id ASC;"))) {
         Sql::logPrepareError(query, "[InvestmentAssetsTable] allForAccount");
         return result;
@@ -193,6 +213,9 @@ QVector<Data::InvestmentAsset> InvestmentAssetsTable::allForAccount(int accountI
         asset.market.symbol = query.value(4).toString();
         asset.market.name = query.value(5).toString();
         asset.market.currency = query.value(6).toString();
+        asset.profile.region = query.value(7).toString();
+        asset.profile.sector = query.value(8).toString();
+        asset.profile.riskCurrency = query.value(9).toString();
         result.append(asset);
     }
     return result;

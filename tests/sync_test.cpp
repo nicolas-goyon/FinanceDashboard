@@ -14,6 +14,7 @@
 #include <QFileInfo>
 #include <QSignalSpy>
 #include <QSqlQuery>
+#include <QSqlRecord>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimeZone>
@@ -52,6 +53,8 @@ private slots:
     void changesExportedOnBothSidesAreReported();
     void failuresChangeNothing();
     void newerSchemaIsRefused();
+    void olderSchemaIsUpgraded();
+    void everyColumnTravels();
     void keepsTheLastReplacedDatabases();
     void passwordRules();
 
@@ -409,6 +412,73 @@ void SyncTest::newerSchemaIsRefused()
     out.close();
     QVERIFY(m_sync->openFile(file(QStringLiteral("newer.fdsync")), kPassword).contains(QLatin1String("Update the app")));
     QVERIFY(!m_sync->canImport());
+}
+
+// The laptop has the app of schema version 15, the desktop the current one.
+void SyncTest::olderSchemaIsUpgraded()
+{
+    Database& db = Database::instance();
+    QSqlQuery query(db.sqlDatabase());
+    QVERIFY(query.exec(QStringLiteral("INSERT INTO investment_assets (account_id, name) VALUES (1, 'ETF World');")));
+    // The same data in the older schema have the same digest.
+    const QByteArray current = db.contentDigest();
+    for (const char* column : {"region", "sector", "risk_currency"}) {
+        QVERIFY(query.exec(QStringLiteral("ALTER TABLE investment_assets DROP COLUMN %1;").arg(QLatin1String(column))));
+    }
+    QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 15;")));
+    query.finish();
+    query = QSqlQuery();
+    QCOMPARE(db.contentDigest(), current);
+    exportAs(QStringLiteral("old-schema.fdsync"));
+
+    // The desktop updates its app: the data are still the same.
+    use(m_desktop);
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    QCOMPARE(db.contentDigest(), current);
+    openAs(QStringLiteral("old-schema.fdsync"), State::Same, false);
+
+    // A computer with the current schema imports the older file.
+    use(m_laptop);
+    openAs(QStringLiteral("old-schema.fdsync"), State::FirstSync, true);
+    QVERIFY2(m_sync->importOpened(), qPrintable(m_sync->report()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    QCOMPARE(categories(), QStringList{QStringLiteral("Desktop")});
+    QCOMPARE(db.contentDigest(), current);
+}
+
+// The import gives the same rows in every table, with the columns of the last
+// schema steps too.
+void SyncTest::everyColumnTravels()
+{
+    const auto rows = []() {
+        QStringList all;
+        QSqlQuery query(Database::instance().sqlDatabase());
+        const bool ok = query.exec(QStringLiteral("SELECT * FROM investment_assets ORDER BY id;"));
+        while (ok && query.next()) {
+            const QSqlRecord record = query.record();
+            for (int i = 0; i < record.count(); ++i) {
+                all.append(record.fieldName(i) + QLatin1Char('=') + record.value(i).toString());
+            }
+        }
+        return all;
+    };
+    {
+        QSqlQuery query(Database::instance().sqlDatabase());
+        QVERIFY(query.exec(QStringLiteral("INSERT INTO investment_assets (account_id, name, region, sector, risk_currency) "
+                                          "VALUES (1, 'ETF World', 'world', 'technology', 'USD');")));
+    }
+    const QStringList before = rows();
+    QVERIFY(before.contains(QStringLiteral("region=world")));
+    QVERIFY(before.contains(QStringLiteral("sector=technology")));
+    QVERIFY(before.contains(QStringLiteral("risk_currency=USD")));
+    const QByteArray digest = Database::instance().contentDigest();
+    exportAs(QStringLiteral("a.fdsync"));
+
+    use(m_laptop);
+    QCOMPARE(m_sync->openFile(file(QStringLiteral("a.fdsync")), kPassword), QString());
+    QVERIFY(m_sync->importOpened());
+    QCOMPARE(rows(), before);
+    QCOMPARE(Database::instance().contentDigest(), digest);
 }
 
 void SyncTest::keepsTheLastReplacedDatabases()

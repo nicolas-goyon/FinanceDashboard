@@ -130,6 +130,7 @@ set(FD_CORE_SOURCES
     src/models/DefaultAccounts.cpp
     src/models/Transaction.h
     src/models/CategoryRule.h
+    src/models/AssetProfile.h
     src/models/Investment.h
     src/db/tables/CategoriesTable.h
     src/db/tables/CategoriesTable.cpp
@@ -180,6 +181,8 @@ set(FD_CORE_SOURCES
     src/calc/InvestorProfile.cpp
     src/calc/Retrospective.h
     src/calc/Retrospective.cpp
+    src/calc/Forecast.h
+    src/calc/Forecast.cpp
     src/utils/StatusMessage.h
     src/utils/StatusMessage.cpp
     # Category prediction. UI-independent
@@ -274,11 +277,22 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/savings/SavingsAccountController.cpp
         src/controllers/investments/InvestmentsController.h
         src/controllers/investments/InvestmentsController.cpp
-        # The three pages of the Investments sub-menu (read only).
+        # "Portfolio vs Deposits" and "Monthly Performance" (read only).
         src/controllers/investments/InvestmentAnalysisController.h
         src/controllers/investments/InvestmentAnalysisController.cpp
+        # "Asset Allocation", and the form that classifies the lines.
+        src/calc/Allocation.h
+        src/calc/Allocation.cpp
+        src/controllers/investments/AllocationController.h
+        src/controllers/investments/AllocationController.cpp
+        src/controllers/investments/AssetProfileController.h
+        src/controllers/investments/AssetProfileController.cpp
+        src/controllers/investments/AssetProfileText.h
+        src/controllers/investments/AssetProfileText.cpp
         src/controllers/investments/RetrospectiveController.h
         src/controllers/investments/RetrospectiveController.cpp
+        src/controllers/investments/ForecastController.h
+        src/controllers/investments/ForecastController.cpp
         src/controllers/investments/InvestmentOverviewController.h
         src/controllers/investments/InvestmentOverviewController.cpp
         src/controllers/investments/AssetDetailController.h
@@ -350,6 +364,9 @@ qt_add_qml_module(FinanceDashboard
         # The light or dark theme of the Settings page (Theme.qml has the colours).
         src/controllers/ui/Appearance.h
         src/controllers/ui/Appearance.cpp
+        # The Text under the pointer, for TextSelectionLayer.qml.
+        src/controllers/ui/TextPicker.h
+        src/controllers/ui/TextPicker.cpp
     QML_FILES
         qml/Main.qml
         qml/StartupErrorWindow.qml
@@ -396,8 +413,12 @@ qt_add_qml_module(FinanceDashboard
         qml/components/AssetHistoryImportDialog.qml
         qml/components/AssetLinkDialog.qml
         qml/components/DatabaseSyncCard.qml
+        qml/components/AssetProfileDialog.qml
+        qml/components/AllocationCard.qml
+        qml/components/ValueSlider.qml
         qml/components/EmptyState.qml
         qml/components/ChipGroup.qml
+        qml/components/SliderField.qml
         qml/components/KpiGrid.qml
         qml/components/InputField.qml
         qml/components/InvestmentFilterBar.qml
@@ -410,6 +431,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/TradeAmountFields.qml
         qml/components/SavingsOperationDialog.qml
         qml/components/SavingsValuationDialog.qml
+        qml/components/TextSelectionLayer.qml
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
         qml/pages/CashFlowPage.qml
@@ -424,6 +446,7 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/InvestmentAllocationPage.qml
         qml/pages/InvestmentMonthlyPage.qml
         qml/pages/InvestmentRetrospectivePage.qml
+        qml/pages/InvestmentForecastPage.qml
         qml/pages/MarketExplorerPage.qml
         qml/pages/MarketAssetView.qml
         qml/pages/ProjectsPage.qml

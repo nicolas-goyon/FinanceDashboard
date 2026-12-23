@@ -519,6 +519,47 @@ Market::AssetClass assetClassFromQuoteType(const QString& quoteType)
     return Market::AssetClass::Other;
 }
 
+QString regionOfStock(const QString& symbol)
+{
+    static const QHash<QString, QString> kRegions = [] {
+        const QHash<QString, QStringList> markets = {
+            {QStringLiteral("france"), {"PA"}},
+            {QStringLiteral("europe"), {"AS", "BR", "LS", "IR", "DE", "F", "MU", "SG", "DU", "HM", "HA", "BE", "MI", "MC",
+                                        "SW", "L", "CO", "ST", "OL", "HE", "VI", "AT", "IC", "WA", "PR", "BD"}},
+            {QStringLiteral("asia"), {"T", "HK", "KS", "KQ", "TW", "TWO", "SI", "AX", "NZ"}},
+            {QStringLiteral("emerging"), {"SS", "SZ", "NS", "BO", "JK", "KL", "BK", "SA", "MX", "BA", "SN", "JO", "IS", "SR", "QA"}},
+            {QStringLiteral("other"), {"TO", "V", "CN", "NE", "TA"}},
+        };
+        QHash<QString, QString> regions;
+        for (auto it = markets.cbegin(); it != markets.cend(); ++it) {
+            for (const QString& market : it.value()) {
+                regions.insert(market, it.key());
+            }
+        }
+        return regions;
+    }();
+    const qsizetype dot = symbol.lastIndexOf(QLatin1Char('.'));
+    return dot < 0 ? QStringLiteral("united_states") : kRegions.value(symbol.mid(dot + 1).toUpper());
+}
+
+QString sectorKey(const QString& sector)
+{
+    static const QHash<QString, QString> kSectors = {
+        {QStringLiteral("Technology"), QStringLiteral("technology")},
+        {QStringLiteral("Financial Services"), QStringLiteral("financial")},
+        {QStringLiteral("Healthcare"), QStringLiteral("healthcare")},
+        {QStringLiteral("Consumer Cyclical"), QStringLiteral("consumer_cyclical")},
+        {QStringLiteral("Consumer Defensive"), QStringLiteral("consumer_defensive")},
+        {QStringLiteral("Industrials"), QStringLiteral("industrials")},
+        {QStringLiteral("Energy"), QStringLiteral("energy")},
+        {QStringLiteral("Utilities"), QStringLiteral("utilities")},
+        {QStringLiteral("Communication Services"), QStringLiteral("communication")},
+        {QStringLiteral("Basic Materials"), QStringLiteral("materials")},
+        {QStringLiteral("Real Estate"), QStringLiteral("real_estate")},
+    };
+    return kSectors.value(sector);
+}
+
 bool parseSearch(const QByteArray& json, QVector<Market::Quote>& quotes, QString& error)
 {
     QJsonObject root;
@@ -545,6 +586,10 @@ bool parseSearch(const QByteArray& json, QVector<Market::Quote>& quotes, QString
         }
         quote.assetClass = assetClassFromQuoteType(textOf(object, QStringLiteral("quoteType")));
         quote.exchange = firstText(object, {"exchDisp", "exchange"});
+        if (quote.assetClass == Market::AssetClass::Stock) {
+            quote.region = regionOfStock(quote.symbol);
+            quote.sector = sectorKey(textOf(object, QStringLiteral("sector")));
+        }
         quotes.append(quote);
     }
     return true;
