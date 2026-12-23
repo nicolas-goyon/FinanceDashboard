@@ -123,7 +123,8 @@ ApplicationWindow {
         "importTransactions", "manageCategories",
         "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers",
         // The pages of the Investments sub-menu, and the market explorer.
-        "investmentOverview", "investmentUpdate", "investmentHistory", "investmentAsset", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance", "exploreMarkets"
+        "investmentOverview", "investmentUpdate", "investmentHistory", "investmentAsset", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance",
+        "investmentRetrospective", "exploreMarkets"
     ]
     readonly property bool isOverlayView: root.overlayViewIds.indexOf(root.currentViewId) !== -1
                                           || root.savingsAccountId >= 0 || root.currentAccountId >= 0
@@ -182,6 +183,7 @@ ApplicationWindow {
             { id: "portfolioVsDeposits", label: qsTr("Portfolio vs Deposits (P&L)") },
             { id: "assetAllocation", label: qsTr("Asset Allocation") },
             { id: "monthlyPerformance", label: qsTr("Monthly Performance") },
+            { id: "investmentRetrospective", label: qsTr("Look back") },
             { id: "exploreMarkets", label: qsTr("Explore the markets") }
         ] },
         { id: "projects", label: qsTr("Projects"), icon: "projects", views: [
@@ -682,6 +684,15 @@ ApplicationWindow {
         sourceComponent: InvestmentMonthlyPage {
             onCloseRequested: root.currentViewId = "investments"
         }
+    }
+    Loader {
+        anchors {
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
+        }
+        active: root.currentViewId === "investmentRetrospective"
+        visible: active
+        sourceComponent: InvestmentRetrospectivePage {}
     }
 
     // ── Overlay — Explore the markets. Loaded the first time it is shown,

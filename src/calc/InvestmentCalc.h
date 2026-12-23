@@ -44,6 +44,8 @@ inline constexpr double kMaxQuantity = 1e9;
 // `quantity` in whole 10^-8 units, rounded half away from zero.
 [[nodiscard]] qint64 toUnits(double quantity);
 [[nodiscard]] double fromUnits(qint64 units);
+// units × price, in whole cents.
+[[nodiscard]] qint64 amountCents(qint64 units, double price);
 [[nodiscard]] double roundQuantity(double quantity);
 [[nodiscard]] double roundPrice(double price);
 // A quantity of a buy or a sell: more than 0 (after the rounding), not

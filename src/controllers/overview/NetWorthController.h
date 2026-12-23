@@ -37,11 +37,8 @@ class NetWorthController : public QObject
     Q_PROPERTY(QVariantList allocation READ allocation NOTIFY changed)
     // Month labels for bar categories ("Jul 25", …)
     Q_PROPERTY(QStringList monthLabels READ monthLabels NOTIFY changed)
-    // Monthly change of the net worth, split into two bar sets
-    Q_PROPERTY(QVariantList netGains  READ netGains  NOTIFY changed)
-    Q_PROPERTY(QVariantList netLosses READ netLosses NOTIFY changed)
-    Q_PROPERTY(double netChangeMax READ netChangeMax NOTIFY changed)
-    Q_PROPERTY(double netChangeMin READ netChangeMin NOTIFY changed)
+    // Change of the net worth in each month, oldest first
+    Q_PROPERTY(QVariantList netChanges READ netChanges NOTIFY changed)
     // Stacked area axes
     Q_PROPERTY(double minTotal  READ minTotal  NOTIFY changed)
     Q_PROPERTY(double maxTotal  READ maxTotal  NOTIFY changed)
@@ -76,10 +73,7 @@ public:
     [[nodiscard]] QVariantList kpis()       const { return m_kpis; }
     [[nodiscard]] QVariantList allocation() const { return m_allocation; }
     [[nodiscard]] QStringList  monthLabels() const { return m_monthLabels; }
-    [[nodiscard]] QVariantList netGains()   const { return m_netGains; }
-    [[nodiscard]] QVariantList netLosses()  const { return m_netLosses; }
-    [[nodiscard]] double netChangeMax() const { return m_netChangeMax; }
-    [[nodiscard]] double netChangeMin() const { return m_netChangeMin; }
+    [[nodiscard]] QVariantList netChanges() const { return m_netChanges; }
     [[nodiscard]] double minTotal()  const { return m_minTotal; }
     [[nodiscard]] double maxTotal()  const { return m_maxTotal; }
     [[nodiscard]] double minTimeMs() const { return m_minTimeMs; }
@@ -108,14 +102,13 @@ private:
     void buildYearSummary(const QVector<NetWorthScope::ScopeAccount>& scope, const QDate& today);
 
     bool m_hasData = false;
-    QVariantList m_kpis, m_allocation, m_netGains, m_netLosses;
+    QVariantList m_kpis, m_allocation, m_netChanges;
     QVariantList m_timestamps, m_dayToDayBound, m_savingsBound, m_investmentsBound;
     QStringList  m_monthLabels, m_yearLabels;
     QString m_lastYearLabel, m_thisYearLabel;
     QVariantMap m_rateNote;
     QVariantList m_yearRows, m_categoryComparison, m_accountCards;
     double m_minTotal = 0, m_maxTotal = 0, m_minTimeMs = 0, m_maxTimeMs = 0;
-    double m_netChangeMax = 0, m_netChangeMin = 0;
 };
 
 #endif // FINANCEDASHBOARD_CONTROLLERS_OVERVIEW_NETWORTHCONTROLLER_H

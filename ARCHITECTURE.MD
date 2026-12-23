@@ -34,7 +34,7 @@ qml/Main.qml          The window (top bar, tabs, page, dock), the sections and t
                       The section Accounts holds the accounts and the
                       lists that classify them. The section Settings holds the app settings.
 qml/pages/            One file for each page. Display only.
-qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, PillButton, FormDialog, HoverPoint, …).
+qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, WaterfallChart, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`), dark and light. See
                       § Theme rule.
 qml/components/Dock.qml  The navigation (Orbite, v0.3.3): a floating bar at the bottom, one entry
@@ -94,7 +94,8 @@ src/models/           Plain data structs (Account, Transaction, Category, Invest
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
 src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, NetWorthCalc,
-                      CashFlowCalc, SavingsCalc, InvestmentCalc). calc_test checks them.
+                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective).
+                      calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
 src/market/           The market data of "Explore the markets" (see § Market data): the types, the
                       figures of a price history (MarketStats), the addresses and answers of Yahoo
@@ -560,6 +561,36 @@ when it closes.
   each month, the unrealized gain of each line today, and the performance of each month
   (`performancePercent()`). A month with no money at work has no performance: the figures of
   the period (cumulative, average, best and worst month) leave it out.
+- "Portfolio vs Deposits" also shows the money of each month and the investor style
+  (`InvestorProfile`, `src/calc/`), for the same filters. A bar is the buys of the month with their
+  fees. A second bar shows what the sells gave, only when the period has a sell. The labels under
+  the bars are thinned to the width of the chart (`flowLabelStep`), and the tooltip gives the month
+  (`HoverBar.titles`). The style has four words, and the thresholds are in `InvestorProfile.cpp`:
+  the size of the buys (the share of the 3 largest), the rhythm (the share of the months with a
+  buy, from the first buy of the period), the sells (their money against the money of the buys)
+  and the spread (the share of the largest line today). With fewer than 5 buys, or fewer than 3
+  months, the size or the rhythm is "Too early to say". The style describes habits. It does not
+  judge them.
+- "Look back" (`InvestmentRetrospectivePage.qml`, `RetrospectiveController`) compares the buys and
+  the sells with an index (asked by the maintainer on 2026-12-22). The calculation is
+  `Retrospective::compare()` (`src/calc/`), with three ways to invest the same money:
+  - You: the lines and the dates of the user.
+  - The index at your dates: each buy, with its fees, buys the index on the same day. A sell of a
+    part of a line sells the same part of the index of this line.
+  - The regular investor: the same total in equal parts, one part a month from the first buy. Each
+    sell takes the same part out of it as it takes out of the portfolio. This is a computed
+    reference, not a statistic.
+- "You − index" is the effect of the lines, and "index − regular" is the effect of the dates. The
+  verdict is the gap of the return a year with the index, with limits at 1 and 5 points
+  (`verdictOf()`). There is no verdict when the money has an average age of less than 12 months
+  (`kMinAgeDays`). Under 3 years, the page says that the verdict is fragile.
+- An index is an accumulating ETF in euros: `EUNL.DE` (MSCI World), `SXR8.DE` (S&P 500) or
+  `CACC.PA` (CAC 40). Its price contains its dividends. The app does not know the dividends of the
+  user, and the page says so. The controller reads the prices each time the page opens, and
+  converts them to the currency of the account. The app does not save them. With no connection,
+  the page shows a message and "Try again".
+- The range of a `DateTimeAxis` must never be a few milliseconds: Qt Graphs 6.11 divides by zero,
+  and the app stops. `RetrospectiveController::maxTimeMs()` keeps at least 7 days.
 - An asset can have a link to an asset of the market data source (below): the columns
   `market_symbol`, `market_name` and `market_currency` of `investment_assets` (schema step 14,
   `Data::MarketLink`). An empty code is no link. The link changes neither the name, the category
@@ -882,6 +913,7 @@ The market data (`YahooFinanceProvider`):
   2026-12-22). The Investments overview reads the euro rate of each day of the chosen period
   when it opens and when the period changes (asked by the maintainer on 2026-12-22). It also reads the price history of the linked assets, with their codes and the date
   of the first operation of each code. The page of an asset reads its history when the user opens it.
+  "Look back" reads the prices of the chosen index, with its code and the date of the first buy.
 - The Overview, Cash Flow and Savings pages send nothing. They convert an account in another
   currency with the last rate that the Investments pages read (`SavedRates`).
 - The calls send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
@@ -927,10 +959,13 @@ The charts are light: the data is what you see first.
 - `HoverBar` draws rounded bars (radius 4 px, at most half the width of the bar).
   `HoverPoint` shows its dot only under the cursor. Set `markerVisible: true` where a series can
   have one point (Qt Graphs draws no line for one point).
-- Monthly gains and losses are one `BarSet` of signed values with `HoverBar { colorBySign: true
-  }`: green above zero, red below. Two sets (gains, losses) put two bars side by side each month,
-  one of them empty. `BarSeries.BarsType.Stacked` does not work for this: Qt Graphs 6.10 stacks
-  the negative values on top of the positive ones.
+- Changes in a row (the performance or the change of the net worth of each month) are a
+  `WaterfallChart` (`qml/components/WaterfallChart.qml`): give it `labels` and `values`. Each
+  bar floats: it starts at the level that the bar before it reached. It is green up and red
+  down. With `compounded: true` the values are percentages that apply one after the other, so
+  the last level is the performance of the period (the KPI of the page). It computes its axis,
+  shows only the month labels that have room, and writes the value next to each bar when the
+  bars are wide enough.
 - A pie is a `DonutChart` (`qml/components/DonutChart.qml`): give it the slices with
   `setSlices([{ label, value, color }])` (without `color`, a colour of its palette). It shows a
   thin ring with a gap of the card colour between the slices, the total in the centre, and a
@@ -947,12 +982,21 @@ reason.
 | Series | Feedback |
 |---|---|
 | `LineSeries` | Hover tooltip through `pointDelegate` (`qml/components/HoverPoint.qml`). |
-| `BarSeries` | Hover tooltip through `barDelegate` (`qml/components/HoverBar.qml`). |
+| `BarSeries` | Hover tooltip through `barDelegate` (`qml/components/HoverBar.qml`, or the bar of `WaterfallChart.qml`). |
 | `AreaSeries` | It has no `pointDelegate`. Put a `LineSeries` on each layer border, with a `pointDelegate`. `HoverPoint.overrideValues` shows the value of the layer. |
 | `PieSeries` | Click (`clicked(slice)`). Qt Graphs has no hover signal for pies. `DonutChart` shows the clicked slice in the centre of the ring. |
 
 ### Known Qt Graphs behaviour
 
+- A `BarCategoryAxis` drops a category that it already has. The bars then go out of line with
+  their labels. Give it unique categories, and hide or change a label in its `labelDelegate`
+  (`WaterfallChart` gives the index of each bar).
+- Qt Graphs 6.10 draws each bar of a `BarSeries` from the bottom of the plot area, not from 0.
+  With values below 0 on the axis, a plain bar chart is wrong: a loss is a bar that goes up.
+  `WaterfallChart` uses it: the value of a bar is the top of its floating part, and the
+  delegate draws only that part. `tst_waterfallchart.qml` checks it, so run it when the version
+  of Qt changes. `BarSeries.BarsType.Stacked` does not help: it stacks the negative values on
+  top of the positive ones. `CustomSeries`, made for such charts, needs Qt 6.11.
 - In Qt Graphs 6.10, an `AreaSeries` whose upper series has points at exactly 0 fills the wrong
   shape: large triangles (seen after a line is sold out). A lower series or a negative axis
   minimum does not help. Append each value of an area through `ChartFill.areaValue()`
@@ -1008,6 +1052,7 @@ reason.
 | Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
+| Look back (the investments against an index) | `src/calc/Retrospective.h`, `src/controllers/investments/RetrospectiveController.h`, `qml/pages/InvestmentRetrospectivePage.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
 | Update check and installation | `src/controllers/updates/UpdateController.h`, `UpdateInstaller.h`, `src/update/`, `packaging/windows/update-restart.iss`, `README.md` § Updates |

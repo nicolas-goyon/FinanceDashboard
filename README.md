@@ -7,7 +7,10 @@ investment account, enter the buys, the sells and the prices of its assets, each
 (ETF, stocks, crypto, metals, or your own), one at a time or all your history at once ("Import the
 history": open a CSV file, see the preview, then import). Then follow the value against the money
 invested, the allocation and the performance of each month on their own pages, with filters
-(account, category, period). **Explore the markets** browses stocks, ETFs, funds, indices and
+(account, category, period). **Portfolio vs Deposits** also shows the money that you invest each
+month and your investor style: large or small buys, steady or occasional, kept or sold.
+**Look back** compares your investments with the same money in an index (MSCI World, S&P 500 or
+CAC 40), and with an investor who buys the index each month. **Explore the markets** browses stocks, ETFs, funds, indices and
 crypto from Yahoo Finance: lists, search on every market, filters, the price history of each
 asset, a list of the assets that you follow, and a link to the page of each asset on Yahoo
 Finance. **Link** links one of your assets to its page on Yahoo Finance. The value of this
@@ -19,7 +22,8 @@ bank connectivity.
 The app connects to GitHub: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below). It connects to Yahoo Finance only when you open
-the **Investments** pages (euro rate, prices of your linked assets) or **Explore the markets**, link an asset or ask for the online
+the **Investments** pages (euro rate, prices of your linked assets,
+prices of the index of **Look back**) or **Explore the markets**, link an asset or ask for the online
 prices (see "Market data" below).
 
 The app is in English and in French: choose the language on the **Settings** page ("System
@@ -419,5 +423,6 @@ python tools/ste-lint/ste-lint.py README.md
 Chart patterns come from [QtGraphsExamples](https://github.com/nicolas-goyon/QtGraphsExamples)
 — always check that project and https://doc.qt.io/qt-6/qtgraphs-index.html before adding a new
 chart property.
-A new chart takes `theme: ChartTheme {}`, and a pie is a `DonutChart`: see ARCHITECTURE.MD
+A new chart takes `theme: ChartTheme {}`, and a pie is a `DonutChart`, and
+changes in a row (monthly performance) are a `WaterfallChart`: see ARCHITECTURE.MD
 § Charts → Chart style.
