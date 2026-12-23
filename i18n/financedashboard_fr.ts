@@ -294,12 +294,12 @@
             <translation>Solde actuel</translation>
         </message>
         <message>
-            <source>The balance of the account after its last operation.</source>
-            <translation>Le solde du compte après sa dernière opération.</translation>
+            <source>The balance of the account after its last operation or its last valuation.</source>
+            <translation>Le solde du compte après sa dernière opération ou sa dernière valorisation.</translation>
         </message>
         <message>
-            <source>the balance before the first operation, plus the credits and minus the debits since. A valuation later than the first operation does not count here.</source>
-            <translation>le solde avant la première opération, plus les crédits et moins les débits depuis. Une valorisation postérieure à la première opération ne compte pas ici.</translation>
+            <source>the last balance read at the bank (statement or valuation), plus the credits and minus the debits after it. With none: the balance before the first operation, plus every operation.</source>
+            <translation>le dernier solde lu à la banque (relevé ou valorisation), plus les crédits et moins les débits qui le suivent. Sans aucun : le solde avant la première opération, plus toutes les opérations.</translation>
         </message>
         <message>
             <source>as of %1</source>
@@ -3886,8 +3886,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Ce que vous avez gagné ou perdu depuis le premier achat, parts déjà vendues comprises.</translation>
         </message>
         <message>
-            <source>current value − money invested. In %: gain ÷ money invested.</source>
-            <translation>valeur actuelle − argent investi. En % : gain ÷ argent investi.</translation>
+            <source>current value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.</source>
+            <translation>valeur actuelle − argent investi. En % : gain ÷ argent investi ; pas de % quand les ventes ont rendu plus que le coût des achats.</translation>
         </message>
         <message>
             <source>Gain over the period</source>
@@ -4313,6 +4313,10 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Argent investi</translation>
         </message>
         <message>
+            <source>portfolio value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.</source>
+            <translation>valeur du portefeuille − argent investi. En % : gain ÷ argent investi ; pas de % quand les ventes ont rendu plus que le coût des achats.</translation>
+        </message>
+        <message>
             <source>The rate of a savings account that would have given the same result, with the same payments on the same dates. It lets you compare with a savings account.</source>
             <translation>Le taux d'un livret qui aurait donné le même résultat, avec les mêmes versements aux mêmes dates. Il permet de comparer avec un livret.</translation>
         </message>
@@ -4375,10 +4379,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>What you gained or lost since the first buy, with the units already sold. "Realized" is the part made by selling.</source>
             <translation>Ce que vous avez gagné ou perdu depuis le premier achat, parts déjà vendues comprises. « Réalisés » est la part obtenue en vendant.</translation>
-        </message>
-        <message>
-            <source>portfolio value − money invested. In %: gain ÷ money invested.</source>
-            <translation>valeur du portefeuille − argent investi. En % : gain ÷ argent investi.</translation>
         </message>
         <message>
             <source>How your investments did over the chosen period, whatever the money that you added or took out.</source>
@@ -4452,6 +4452,10 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Par compte</translation>
         </message>
         <message>
+            <source>value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.</source>
+            <translation>valeur − argent investi. En % : gain ÷ argent investi ; pas de % quand les ventes ont rendu plus que le coût des achats.</translation>
+        </message>
+        <message>
             <source>The weight of the account in the portfolio.</source>
             <translation>Le poids du compte dans le portefeuille.</translation>
         </message>
@@ -4506,10 +4510,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>What the account gained or lost since the first buy, with the units already sold.</source>
             <translation>Ce que le compte a gagné ou perdu depuis le premier achat, parts déjà vendues comprises.</translation>
-        </message>
-        <message>
-            <source>value − money invested. In %: gain ÷ money invested.</source>
-            <translation>valeur − argent investi. En % : gain ÷ argent investi.</translation>
         </message>
         <message>
             <source>Share</source>
@@ -4667,8 +4667,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Ce que vous avez gagné ou perdu depuis le premier achat, pas seulement pendant le mois.</translation>
         </message>
         <message>
-            <source>value − money invested. In %: gain ÷ money invested.</source>
-            <translation>valeur − argent investi. En % : gain ÷ argent investi.</translation>
+            <source>value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.</source>
+            <translation>valeur − argent investi. En % : gain ÷ argent investi ; pas de % quand les ventes ont rendu plus que le coût des achats.</translation>
         </message>
         <message>
             <source>Gain %</source>
@@ -5759,10 +5759,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Ce que valent aujourd'hui tous les comptes de votre patrimoine réunis.</translation>
         </message>
         <message>
-            <source>the balances of the current and savings accounts, plus the value of the investments.</source>
-            <translation>les soldes des comptes courants et d'épargne, plus la valeur des investissements.</translation>
-        </message>
-        <message>
             <source>This Month</source>
             <translation>Ce mois-ci</translation>
         </message>
@@ -5771,24 +5767,28 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>depuis le %1</translation>
         </message>
         <message>
-            <source>How much your net worth changed since the end of last month.</source>
-            <translation>De combien votre patrimoine a changé depuis la fin du mois dernier.</translation>
-        </message>
-        <message>
-            <source>net worth today − net worth at the end of last month. In %: this change ÷ the net worth at the end of last month.</source>
-            <translation>patrimoine aujourd'hui − patrimoine à la fin du mois dernier. En % : cette variation ÷ le patrimoine à la fin du mois dernier.</translation>
-        </message>
-        <message>
             <source>Over 12 Months</source>
             <translation>Sur 12 mois</translation>
         </message>
         <message>
-            <source>How much your net worth changed in one year. An account whose data starts during the year counts in full.</source>
-            <translation>De combien votre patrimoine a changé en un an. Un compte dont les données commencent pendant l'année compte en entier.</translation>
+            <source>the balances of the current and savings accounts, plus the value of the investments. An account in another currency is converted at the last known rate.</source>
+            <translation>les soldes des comptes courants et d'épargne, plus la valeur des investissements. Un compte dans une autre devise est converti au dernier taux connu.</translation>
         </message>
         <message>
-            <source>net worth today − net worth one year ago. In %: this change ÷ the net worth one year ago.</source>
-            <translation>patrimoine aujourd'hui − patrimoine il y a un an. En % : cette variation ÷ le patrimoine il y a un an.</translation>
+            <source>How much your net worth changed since the end of last month. The money already on an account when its data begins does not count as a gain.</source>
+            <translation>De combien votre patrimoine a changé depuis la fin du mois dernier. L'argent déjà présent sur un compte quand ses données commencent ne compte pas comme un gain.</translation>
+        </message>
+        <message>
+            <source>net worth today − net worth at the end of last month (or the first balance of an account that starts this month). In %: this change ÷ that start value.</source>
+            <translation>patrimoine aujourd'hui − patrimoine à la fin du mois dernier (ou premier solde d'un compte qui commence ce mois-ci). En % : cette variation ÷ cette valeur de départ.</translation>
+        </message>
+        <message>
+            <source>How much your net worth changed in one year. The money already on an account when its data begins does not count as a gain.</source>
+            <translation>De combien votre patrimoine a changé en un an. L'argent déjà présent sur un compte quand ses données commencent ne compte pas comme un gain.</translation>
+        </message>
+        <message>
+            <source>net worth today − net worth one year ago (or the first balance of an account that starts later). In %: this change ÷ that start value.</source>
+            <translation>patrimoine aujourd'hui − patrimoine il y a un an (ou premier solde d'un compte qui commence plus tard). En % : cette variation ÷ cette valeur de départ.</translation>
         </message>
         <message>
             <source>Savings Rate</source>
@@ -5847,12 +5847,27 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Taux d'épargne</translation>
         </message>
         <message>
+            <source>%1, TO %2</source>
+            <translation>%1, AU %2</translation>
+        </message>
+        <message>
             <source>Uncategorized</source>
             <translation>Sans catégorie</translation>
         </message>
         <message>
             <source>%1 this month</source>
             <translation>%1 ce mois-ci</translation>
+        </message>
+    </context>
+    <context>
+        <name>NetWorthScope</name>
+        <message>
+            <source>Not counted in the totals: %1. The app has no exchange rate for this currency yet. Open the Investments page once to read it.</source>
+            <translation>Non compté dans les totaux : %1. L'application n'a pas encore de taux de change pour cette devise. Ouvrez une fois la page Investissements pour le lire.</translation>
+        </message>
+        <message>
+            <source>Converted in the totals: %1. Rate: %2, of %3.</source>
+            <translation>Converti dans les totaux : %1. Taux : %2, du %3.</translation>
         </message>
     </context>
     <context>
@@ -5980,32 +5995,24 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Épargne = revenus − dépenses des comptes de votre patrimoine, hors virements internes. Épargne + plus et moins-values et autres variations = variation du patrimoine. Les autres variations sont les valorisations des investissements, les intérêts qui ne figurent dans aucune opération, un solde corrigé, et le solde d'ouverture d'un compte dont le premier relevé est dans l'année.</translation>
         </message>
         <message>
-            <source>Spending by category — this year (to date) against last year</source>
-            <translation>Dépenses par catégorie — cette année (à ce jour) par rapport à l'an dernier</translation>
+            <source>Spending by category — since 1 January, against the same period last year</source>
+            <translation>Dépenses par catégorie — depuis le 1er janvier, face à la même période de l'an dernier</translation>
         </message>
         <message>
-            <source>What you spent in each category. Last year is the whole year, so the difference is complete only at the end of this year.</source>
-            <translation>Ce que vous avez dépensé dans chaque catégorie. L'année dernière compte en entier : l'écart n'est donc complet qu'à la fin de cette année.</translation>
+            <source>What you spent in each category since 1 January, against the same days of last year.</source>
+            <translation>Ce que vous avez dépensé dans chaque catégorie depuis le 1er janvier, face aux mêmes jours de l'an dernier.</translation>
         </message>
         <message>
-            <source>difference = spending since 1 January − spending of the whole of last year, without the internal transfers.</source>
-            <translation>écart = dépenses depuis le 1er janvier − dépenses de toute l'année dernière, sans les virements internes.</translation>
+            <source>difference = spending from 1 January to today − spending from 1 January to the same date last year, without the internal transfers.</source>
+            <translation>écart = dépenses du 1er janvier à aujourd'hui − dépenses du 1er janvier à la même date l'an dernier, hors virements internes.</translation>
         </message>
         <message>
-            <source>No spending this year or last year.</source>
-            <translation>Aucune dépense cette année ni l'an dernier.</translation>
+            <source>No spending since 1 January, or in the same period last year.</source>
+            <translation>Aucune dépense depuis le 1er janvier, ni sur la même période l'an dernier.</translation>
         </message>
         <message>
             <source>CATEGORY</source>
             <translation>CATÉGORIE</translation>
-        </message>
-        <message>
-            <source>LAST YEAR</source>
-            <translation>L'AN DERNIER</translation>
-        </message>
-        <message>
-            <source>THIS YEAR</source>
-            <translation>CETTE ANNÉE</translation>
         </message>
         <message>
             <source>DIFFERENCE</source>
@@ -6443,12 +6450,12 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>variation depuis le 1er janvier, sans les intérêts</translation>
         </message>
         <message>
-            <source>How much the account grew this year without the interest. The opening balance of an account that starts this year and the gap between a valuation and your operations count here too.</source>
-            <translation>De combien le compte a grossi cette année, hors intérêts. Le solde d'ouverture d'un compte qui commence cette année et l'écart entre une valorisation et vos opérations comptent aussi ici.</translation>
+            <source>How much the account grew this year without the interest. The money already there when its data begins does not count; the gap between a valuation and your operations does.</source>
+            <translation>De combien le compte a augmenté cette année, hors intérêts. L'argent déjà présent quand ses données commencent ne compte pas ; l'écart entre une valorisation et vos opérations compte.</translation>
         </message>
         <message>
-            <source>balance today − balance on 1 January − interest of the year.</source>
-            <translation>solde aujourd'hui − solde au 1er janvier − intérêts de l'année.</translation>
+            <source>balance today − balance on 1 January (or the first balance, when it starts later) − interest of the year.</source>
+            <translation>solde aujourd'hui − solde au 1er janvier (ou premier solde, s'il commence plus tard) − intérêts de l'année.</translation>
         </message>
         <message>
             <source>Interest This Year</source>
@@ -6554,12 +6561,12 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>versements − retraits depuis le 1er janvier</translation>
         </message>
         <message>
-            <source>How much your savings grew this year without the interest. The opening balance of an account that starts this year and the gap between a valuation and your operations count here too.</source>
-            <translation>De combien votre épargne a grossi cette année, hors intérêts. Le solde d'ouverture d'un compte qui commence cette année et l'écart entre une valorisation et vos opérations comptent aussi ici.</translation>
+            <source>How much your savings grew this year without the interest. The money already on an account when its data begins does not count; the gap between a valuation and your operations does.</source>
+            <translation>De combien votre épargne a augmenté cette année, hors intérêts. L'argent déjà présent sur un compte quand ses données commencent ne compte pas ; l'écart entre une valorisation et vos opérations compte.</translation>
         </message>
         <message>
-            <source>balance today − balance on 1 January − interest of the year.</source>
-            <translation>solde aujourd'hui − solde au 1er janvier − intérêts de l'année.</translation>
+            <source>balance today − balance on 1 January (or the first balance of an account that starts later) − interest of the year.</source>
+            <translation>solde aujourd'hui − solde au 1er janvier (ou premier solde d'un compte qui commence plus tard) − intérêts de l'année.</translation>
         </message>
         <message>
             <source>Interest This Year</source>
@@ -6890,6 +6897,14 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Aucun compte d'épargne dans votre patrimoine pour l'instant. Donnez à un compte la catégorie « Savings » (ou un type comme Livret A ou LDDS) dans Comptes → Gérer les comptes.</translation>
         </message>
         <message>
+            <source>How much the balance changed this year, with the interest. The money already there when the data of the account begins does not count.</source>
+            <translation>De combien le solde a changé cette année, intérêts compris. L'argent déjà présent quand les données du compte commencent ne compte pas.</translation>
+        </message>
+        <message>
+            <source>balance today − balance on 1 January, or the first balance when the account starts later.</source>
+            <translation>solde aujourd'hui − solde au 1er janvier, ou premier solde quand le compte commence plus tard.</translation>
+        </message>
+        <message>
             <source>Balance over time — per account (€)</source>
             <translation>Solde dans le temps — par compte (€)</translation>
         </message>
@@ -6956,14 +6971,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Change this year</source>
             <translation>Variation cette année</translation>
-        </message>
-        <message>
-            <source>How much the balance changed this year, with the interest.</source>
-            <translation>De combien le solde a changé cette année, intérêts compris.</translation>
-        </message>
-        <message>
-            <source>balance today − balance on 1 January.</source>
-            <translation>solde aujourd'hui − solde au 1er janvier.</translation>
         </message>
         <message>
             <source>Balance</source>

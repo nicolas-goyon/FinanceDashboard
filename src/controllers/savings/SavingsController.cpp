@@ -56,16 +56,21 @@ void SavingsController::reload()
     std::copy_if(all.cbegin(), all.cend(), std::back_inserter(savings),
                  [](const NetWorthScope::ScopeAccount& account) { return account.account.inNetWorth; });
     m_hasData = !savings.isEmpty();
+    m_rateNote = NetWorthScope::note(savings);
+    savings = NetWorthScope::counted(savings);
 
     // ── KPIs ──────────────────────────────────────────────────────────────────
     qint64 totalCents = 0;
     qint64 interestThisYear = 0;
+    // Money that was already on an account when its data begins is not added.
+    qint64 startOfYear = 0;
     const QDate yearStart(today.year(), 1, 1);
     for (const NetWorthScope::ScopeAccount& account : savings) {
         totalCents += NetWorthCalc::valueCentsAt(account.history, today);
-        interestThisYear += SavingsCalc::interestCents(account.history.rows, yearStart, today);
+        interestThisYear += NetWorthCalc::converted(
+            account.history, SavingsCalc::interestCents(account.history.rows, yearStart, today));
+        startOfYear += NetWorthCalc::startCents(account.history, yearStart, today);
     }
-    const qint64 startOfYear = NetWorthCalc::period(NetWorthScope::histories(savings), yearStart, today).startValueCents;
     const qint64 added = totalCents - startOfYear - interestThisYear;
     m_kpis = {
         explained(QVariantMap{{"label", tr("Total Savings")}, {"value", Fmt::money(Money::fromCents(totalCents))},
@@ -75,8 +80,8 @@ void SavingsController::reload()
         explained(QVariantMap{{"label", tr("Added This Year")}, {"value", Fmt::money(Money::fromCents(added), true)},
                     {"sub", tr("deposits − withdrawals since 1 January")},
                     {"color", added >= 0 ? kGreen : QStringLiteral("#f38ba8")}},
-                  tr("How much your savings grew this year without the interest. The opening balance of an account that starts this year and the gap between a valuation and your operations count here too."),
-                  tr("balance today − balance on 1 January − interest of the year.")),
+                  tr("How much your savings grew this year without the interest. The money already on an account when its data begins does not count; the gap between a valuation and your operations does."),
+                  tr("balance today − balance on 1 January (or the first balance of an account that starts later) − interest of the year.")),
         explained(QVariantMap{{"label", tr("Interest This Year")},
                     {"value", Fmt::money(Money::fromCents(interestThisYear))},
                     {"sub", tr("the rows of interest")}, {"color", kGreen}},
@@ -136,7 +141,8 @@ void SavingsController::reload()
         for (int y = kYears - 1; y >= 0; --y) {
             const int year = today.year() - y;
             const qint64 cents =
-                SavingsCalc::interestCents(account.history.rows, QDate(year, 1, 1), QDate(year, 12, 31));
+                NetWorthCalc::converted(
+                    account.history, SavingsCalc::interestCents(account.history.rows, QDate(year, 1, 1), QDate(year, 12, 31)));
             m_interest[slot].append(Money::fromCents(cents));
             m_interestMax = qMax(m_interestMax, Money::fromCents(cents));
         }
@@ -152,8 +158,9 @@ void SavingsController::buildAccountRows(const QVector<NetWorthScope::ScopeAccou
     const QDate yearStart(today.year(), 1, 1);
     for (const NetWorthScope::ScopeAccount& account : accounts) {
         const Fmt::Currency unit = Fmt::currencyFromCode(account.account.currency);
-        const qint64 value = NetWorthCalc::valueCentsAt(account.history, today);
-        const qint64 change = value - NetWorthCalc::valueCentsAt(account.history, yearStart.addDays(-1));
+        const NetWorthCalc::AccountHistory history = account.ownHistory();
+        const qint64 value = NetWorthCalc::valueCentsAt(history, today);
+        const qint64 change = value - NetWorthCalc::startCents(history, yearStart, today);
         const qint64 ceiling = SavingsCalc::ceilingCents(account.account.type);
         const double pct = ceiling > 0 ? static_cast<double>(value) / static_cast<double>(ceiling) * kPercent : 0.0;
         m_accountRows.append(QVariantMap{

@@ -395,7 +395,14 @@ when it closes.
 - `NetWorthCalc` (`src/calc/`) calculates in whole cents, with no database (#208):
   - The value of an account at the end of a day: the latest balance checkpoint on or before the
     day, plus the rows booked after it. With no checkpoint: the balance before the first row,
-    plus the rows.
+    plus the rows. `AccountController::accountBalanceHistory()` (Account details) uses this rule
+    too.
+  - A bank statement gives its balance at the start of its first day. When a checkpoint has the
+    balance before the first row of its day, the rows of that day count after it.
+  - The start value of a change (`startCents()`): the value before the period. When the data of
+    the account starts in the period, it is the balance before its first row, or its first
+    valuation: that money was already there. "Added this year", "This month" and "Over 12
+    months" use it. The yearly summary does not: its "other changes" show that opening balance.
   - On an investment account (`Data::isInvestment()`), a checkpoint is a valuation, from the
     statement of the bank. The UI calls it "Valuation".
   - An account with investment assets is the exception: its value is the value of its assets
@@ -405,7 +412,10 @@ when it closes.
   - The change of the net worth = the savings + the gains. The gains are the rest: valuations,
     interest that is not in a row, corrections, a transfer with one side only.
 - `NetWorthScope` (`src/controllers/common/`) reads the accounts of the net worth, with their
-  rows and checkpoints, in one pass. It puts each account in a group from its kind
+  rows and checkpoints, in one pass. It gives each account in another currency its `rate`, for all
+  dates, from `SavedRates` (`src/market/`): the last euro rate that the Investments pages read,
+  kept in the settings of the computer. With no saved rate, the totals leave the account out
+  (`counted()`), and `RateNote.qml` names it on the page. It puts each account in a group from its kind
   (§ Account kinds): day-to-day, savings (`Data::isSavings()`), investments
   (`Data::isInvestment()`).
 - `CashFlowCalc` (`src/calc/`) gives the figures of the Cash Flow page (#210): income and
@@ -440,7 +450,8 @@ when it closes.
     import never matches it, so a later import of the same operation adds a second row.
 - The yearly summary of the Overview (#212) shows this year (to date) and the 2 years before:
   income, spending, savings, savings rate, gains and other changes, change of the net worth,
-  and the spending by category against last year (`NetWorthController::buildYearSummary()`).
+  and the spending by category, from 1 January to today, against the same days of last year
+  (`NetWorthController::buildYearSummary()`).
 - A page on real data reads the database again when it is shown (`onVisibleChanged` →
   `reload()`): the pages stay loaded in the StackLayout. It clears its series before it fills
   them again.
@@ -903,7 +914,9 @@ The market data (`YahooFinanceProvider`):
   when it opens and when the period changes (asked by the maintainer on 2026-12-22). It also reads the price history of the linked assets, with their codes and the date
   of the first operation of each code. The page of an asset reads its history when the user opens it.
   "Look back" reads the prices of the chosen index, with its code and the date of the first buy.
-- They send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
+- The Overview, Cash Flow and Savings pages send nothing. They convert an account in another
+  currency with the last rate that the Investments pages read (`SavedRates`).
+- The calls send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
   address of the computer, the texts that the user searches, the codes of the assets of the
   lists and of the assets that the user opens or links, the currencies to convert and the date
   of the prices. The search field of the link dialog

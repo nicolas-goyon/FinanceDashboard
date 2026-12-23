@@ -18,9 +18,11 @@
 #include "market/CurrencyConversion.h"
 #include "market/MarketDataProvider.h"
 #include "market/MarketFormat.h"
+#include "market/SavedRates.h"
 #include "models/Account.h"
 #include "utils/Formatter.h"
 
+#include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -173,6 +175,9 @@ private:
 void AssetLinkTest::initTestCase()
 {
     QVERIFY(m_dir.isValid());
+    // The exchange rates are in the settings: not in those of the computer.
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_dir.filePath(QStringLiteral("settings")));
     QVERIFY2(Database::instance().open(m_dir.filePath(QStringLiteral("test.db"))),
              qPrintable(Database::instance().lastError()));
 }
@@ -470,6 +475,9 @@ void AssetLinkTest::euroRateIsShown()
     QVERIFY(source().answerDay(symbol, 1.0842, QStringLiteral("USD")));
     QVERIFY(rate.rateText().startsWith(QStringLiteral("1 EUR = 1")));
     QVERIFY(!rate.dateText().isEmpty());
+    // Kept for the totals of the other pages.
+    QCOMPARE(SavedRates::rate(QStringLiteral("USD")).perEuro, 1.0842);
+    QCOMPARE(SavedRates::rate(QStringLiteral("USD")).date, QDate::currentDate());
     // A failure keeps the last rate.
     const QString before = rate.rateText();
     rate.refresh();
@@ -546,6 +554,7 @@ void AssetLinkTest::euroHistoryIsShown()
         {today.addDays(-3), 1.12}, {today, 1.155}};
     QVERIFY(source().answerRange(symbol, prices, QStringLiteral("USD")));
     QVERIFY(!history.running() && history.hasData());
+    QCOMPARE(SavedRates::rate(QStringLiteral("USD")).perEuro, 1.155);
     QCOMPARE(history.values(), QVariantList({1.10, 1.12, 1.155}));
     QCOMPARE(history.changeTone(), 1);
     QVERIFY(history.changeText().startsWith(QLatin1Char('+')));

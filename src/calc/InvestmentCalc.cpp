@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <limits>
 
 namespace InvestmentCalc {
 
@@ -160,6 +161,14 @@ Position positionAt(const Data::InvestmentAsset& asset, const QDate& date)
     }
     position.valueCents = amountCents(position.units, position.unitPrice);
     return position;
+}
+
+double gainPercent(qint64 gainCents, qint64 investedCents)
+{
+    if (investedCents <= 0) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    return static_cast<double>(gainCents) / static_cast<double>(investedCents) * 100.0;
 }
 
 Totals totalsAt(const QVector<Data::InvestmentAsset>& assets, const QDate& date)

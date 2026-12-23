@@ -191,7 +191,7 @@ void SavingsAccountController::computeKpis()
     const QDate today = QDate::currentDate();
     const QDate yearStart(today.year(), 1, 1);
     const qint64 value = NetWorthCalc::valueCentsAt(m_history, today);
-    const qint64 atYearStart = NetWorthCalc::valueCentsAt(m_history, yearStart.addDays(-1));
+    const qint64 atYearStart = NetWorthCalc::startCents(m_history, yearStart, today);
     const qint64 interest = SavingsCalc::interestCents(m_history.rows, yearStart, today);
     const qint64 added = value - atYearStart - interest;
 
@@ -203,8 +203,8 @@ void SavingsAccountController::computeKpis()
                   tr("the last valuation, plus the operations after it. With no valuation: the balance before the first operation, plus every operation.")));
     m_kpis.append(explained(kpi(tr("Added This Year"), money(added, true), tr("change since 1 January, without the interest"),
                       toneOf(added)),
-                  tr("How much the account grew this year without the interest. The opening balance of an account that starts this year and the gap between a valuation and your operations count here too."),
-                  tr("balance today − balance on 1 January − interest of the year.")));
+                  tr("How much the account grew this year without the interest. The money already there when its data begins does not count; the gap between a valuation and your operations does."),
+                  tr("balance today − balance on 1 January (or the first balance, when it starts later) − interest of the year.")));
     m_kpis.append(explained(kpi(tr("Interest This Year"), money(interest),
                       tr("%1 last year").arg(money(SavingsCalc::interestCents(
                           m_history.rows, yearStart.addYears(-1), yearStart.addDays(-1)))),

@@ -148,6 +148,11 @@ Item {
                 color: Theme.overlay0
             }
 
+            RateNote {
+                Layout.fillWidth: true
+                note: controller.rateNote
+            }
+
             // ── The month ─────────────────────────────────────────────────────
             Flow {
                 Layout.fillWidth: true

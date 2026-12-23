@@ -308,6 +308,8 @@ qt_add_qml_module(FinanceDashboard
         src/market/YahooFinanceProvider.cpp
         src/market/Watchlist.h
         src/market/Watchlist.cpp
+        src/market/SavedRates.h
+        src/market/SavedRates.cpp
         src/controllers/projects/ProjectsController.h
         src/controllers/projects/ProjectsController.cpp
         src/controllers/dataentry/SnapshotImportController.h
@@ -336,6 +338,7 @@ qt_add_qml_module(FinanceDashboard
         qml/StartupErrorWindow.qml
         qml/components/KpiCard.qml
         qml/components/InfoTip.qml
+        qml/components/RateNote.qml
         qml/components/InfoLabel.qml
         qml/components/ChartCard.qml
         qml/components/ChartTheme.qml

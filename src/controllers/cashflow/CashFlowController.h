@@ -9,6 +9,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QVector>
 #include <QtQml/qqml.h>
 
@@ -39,6 +40,8 @@ class CashFlowController : public QObject
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
 
     Q_PROPERTY(bool hasData READ hasData NOTIFY changed)
+    // { text, warning }: the accounts in another currency (NetWorthScope::note()).
+    Q_PROPERTY(QVariantMap rateNote READ rateNote NOTIFY changed)
     Q_PROPERTY(QStringList monthLabels READ monthLabels NOTIFY changed)
     Q_PROPERTY(QVariantList incomeValues  READ incomeValues  NOTIFY changed)
     Q_PROPERTY(QVariantList expenseValues READ expenseValues NOTIFY changed)
@@ -84,6 +87,7 @@ public:
     [[nodiscard]] QString currencySymbol() const;
 
     [[nodiscard]] bool hasData() const { return m_hasData; }
+    [[nodiscard]] QVariantMap rateNote() const { return m_rateNote; }
     [[nodiscard]] QStringList  monthLabels()   const { return m_monthLabels; }
     [[nodiscard]] QVariantList incomeValues()  const { return m_incomeValues; }
     [[nodiscard]] QVariantList expenseValues() const { return m_expenseValues; }
@@ -136,6 +140,7 @@ private:
     CashFlowCalc::Result m_result;
     QHash<QString, QString> m_colors; // category -> colour
     bool m_hasData = false;
+    QVariantMap m_rateNote;
     QStringList  m_monthLabels;
     QVariantList m_incomeValues, m_expenseValues;
     QVariantList m_rollingTimestamps, m_rollingValues;

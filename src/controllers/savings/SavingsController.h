@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QtQml/qqml.h>
 
 // ── SavingsController ────────────────────────────────────────────────────────
@@ -37,6 +38,8 @@ class SavingsController : public QObject
     // changeText, changeTone (this year), interestText (this year),
     // ceilingText ("42 %", or empty), inNetWorth }]. A click opens its page.
     Q_PROPERTY(QVariantList accountRows READ accountRows NOTIFY changed)
+    // { text, warning }: the accounts in another currency (NetWorthScope::note()).
+    Q_PROPERTY(QVariantMap rateNote READ rateNote NOTIFY changed)
     Q_PROPERTY(QStringList yearLabels READ yearLabels NOTIFY changed)
     Q_PROPERTY(double interestMax READ interestMax NOTIFY changed)
     Q_PROPERTY(double balanceMax READ balanceMax NOTIFY changed)
@@ -49,6 +52,7 @@ public:
     explicit SavingsController(QObject* parent = nullptr);
 
     [[nodiscard]] bool hasData() const { return m_hasData; }
+    [[nodiscard]] QVariantMap rateNote() const { return m_rateNote; }
     [[nodiscard]] QVariantList kpis()  const { return m_kpis; }
     [[nodiscard]] QVariantList goals() const { return m_goals; }
     [[nodiscard]] QVariantList seriesSlots() const { return m_slots; }
@@ -77,6 +81,7 @@ private:
     static constexpr int kYears = 3;
 
     bool m_hasData = false;
+    QVariantMap m_rateNote;
     QVariantList m_kpis, m_goals, m_slots, m_timestamps;
     QVariantList m_accountRows;
     QStringList  m_yearLabels;

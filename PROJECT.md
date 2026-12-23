@@ -39,6 +39,8 @@ Landing page — "how am I doing overall?"
 - Stacked area chart: net worth over time, split by group of accounts (day-to-day / savings / investments)
 - Donut: current allocation across account types
 - Bar chart: monthly net change over last 12 months (green/red bars)
+- Spending by category: from 1 January to today, against the same days of last year
+- The totals convert an account in another currency with the last known euro rate. With no rate, they leave it out, and the page names it
 
 ### 2. Cash Flow (checking accounts)
 

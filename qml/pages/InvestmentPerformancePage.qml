@@ -353,7 +353,7 @@ Item {
                           method: qsTr("buys with their fees − sells after their fees.") },
                         { title: qsTr("Gain / Loss"), role: "gainText", width: 120, align: "right", toneRole: "tone",
                           info: qsTr("What you gained or lost since the first buy, not only during the month."),
-                          method: qsTr("value − money invested. In %: gain ÷ money invested.") },
+                          method: qsTr("value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.") },
                         { title: qsTr("Gain %"), role: "gainPctText", width: 80, align: "right", toneRole: "tone" }
                     ]
                     fillMinimum: 140

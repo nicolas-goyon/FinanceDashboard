@@ -102,6 +102,11 @@ struct Totals {
     [[nodiscard]] qint64 unrealizedCents() const { return valueCents - costCents; }
 };
 
+// The gain against the money invested, in percent. NaN (the pages show a dash)
+// when the money invested is not more than 0: the sells gave back all the money
+// or more, and a gain against it would be infinite or have the wrong sign.
+[[nodiscard]] double gainPercent(qint64 gainCents, qint64 investedCents);
+
 [[nodiscard]] Totals totalsAt(const QVector<Data::InvestmentAsset>& assets, const QDate& date);
 [[nodiscard]] qint64 valueCentsAt(const QVector<Data::InvestmentAsset>& assets, const QDate& date);
 
