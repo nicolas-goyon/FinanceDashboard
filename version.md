@@ -185,6 +185,18 @@ builds, source archives). Then CI opens a pull request that merges the release b
   details, the Investments pages (overview, my positions, page of a line, analysis) and the
   page of a market asset: under the cursor or after a click, it says what the figure means and
   how the app computes it (the formula for a ratio). New components InfoTip and InfoLabel.
+- Investments → Portfolio vs Deposits: a bar chart of the money invested each month (and of the
+  sells, when there are any), with the average a month, the number of buys, the typical buy and
+  the largest buy. Below, "Your investor style": the size of the buys (a few large ones or many
+  small ones), their rhythm, what you sell, and the weight of the largest line. With too few
+  buys or months, it says that it is too early. The figures follow the filters of the page
+  (InvestorProfile, calc_test).
+- Investments → "Look back": your investments against the market. The page compares your buys
+  and your sells with the same money in an index (MSCI World, S&P 500 or CAC 40) at the same
+  dates, and with a regular investor who buys the index each month. It shows the gap a year,
+  the value of the three ways over time, what comes from your lines and from your dates, and
+  each buy against the index. There is no verdict before 12 months of average age. The prices
+  of the index come from Yahoo Finance when the page opens.
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

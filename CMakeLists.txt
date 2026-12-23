@@ -176,6 +176,10 @@ set(FD_CORE_SOURCES
     src/calc/SavingsCalc.cpp
     src/calc/InvestmentCalc.h
     src/calc/InvestmentCalc.cpp
+    src/calc/InvestorProfile.h
+    src/calc/InvestorProfile.cpp
+    src/calc/Retrospective.h
+    src/calc/Retrospective.cpp
     src/utils/StatusMessage.h
     src/utils/StatusMessage.cpp
     # Category prediction. UI-independent
@@ -259,6 +263,8 @@ qt_add_qml_module(FinanceDashboard
         # The three pages of the Investments sub-menu (read only).
         src/controllers/investments/InvestmentAnalysisController.h
         src/controllers/investments/InvestmentAnalysisController.cpp
+        src/controllers/investments/RetrospectiveController.h
+        src/controllers/investments/RetrospectiveController.cpp
         src/controllers/investments/InvestmentOverviewController.h
         src/controllers/investments/InvestmentOverviewController.cpp
         src/controllers/investments/AssetDetailController.h
@@ -396,6 +402,7 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/InvestmentPerformancePage.qml
         qml/pages/InvestmentAllocationPage.qml
         qml/pages/InvestmentMonthlyPage.qml
+        qml/pages/InvestmentRetrospectivePage.qml
         qml/pages/MarketExplorerPage.qml
         qml/pages/MarketAssetView.qml
         qml/pages/ProjectsPage.qml

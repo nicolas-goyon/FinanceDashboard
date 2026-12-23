@@ -3,7 +3,7 @@ import QtQuick.Controls
 
 // barDelegate for BarSeries — replaces the default bar rectangle and adds a
 // tooltip on hover. Dynamic properties injected by Qt Graphs (documented
-// names): barColor, barBorderColor, barBorderWidth, barValue, barLabel.
+// names): barColor, barBorderColor, barBorderWidth, barValue, barLabel, barIndex.
 
 Rectangle {
     id: bar
@@ -14,10 +14,15 @@ Rectangle {
     property real   barBorderWidth
     property real   barValue
     property string barLabel
+    property int    barIndex: -1
 
     // Configured per chart
     property string suffix: " €"
     property int    decimals: 0
+    // The name of each category, for the title of the tooltip (a long period
+    // shows only some labels on its axis). Empty: the label of the bar set.
+    property var    titles: []
+    readonly property string title: bar.barIndex >= 0 && bar.barIndex < bar.titles.length ? bar.titles[bar.barIndex] : ""
 
     // v0.3.3 redesign: rounded bars, as in the finance apps.
     radius: Math.min(4, width / 2)
@@ -53,8 +58,8 @@ Rectangle {
             spacing: 1
 
             Text {
-                visible: bar.barLabel.length > 0
-                text: bar.barLabel
+                visible: text.length > 0
+                text: [bar.title, bar.barLabel].filter(part => part.length > 0).join(" · ")
                 font.pixelSize: 13
                 font.bold: true
                 color: bar.barColor
