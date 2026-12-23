@@ -313,7 +313,7 @@ void InvestmentAnalysisController::computeFlows(const QDate& firstMonth, const Q
     m_flowMax = m_flowMax > 0 ? m_flowMax * kValueAxisHeadroom : 1.0;
 
     using namespace InvestorProfile;
-    const Profile habits = profile(m_filtered, firstMonth, today);
+    const Profile habits = profile(m_filtered, m_assets, firstMonth, today);
     const QString none = QStringLiteral("—");
     const bool bought = habits.buys > 0;
     m_flowKpis = {
@@ -366,8 +366,9 @@ void InvestmentAnalysisController::computeFlows(const QDate& firstMonth, const Q
     QString holding = none;
     switch (habits.holding) {
     case Holding::Keeps: holding = tr("You keep"); break;
-    case Holding::SellsLittle: holding = tr("You sell little"); break;
-    case Holding::SellsOften: holding = tr("You sell often"); break;
+    case Holding::MovesMoney: holding = tr("You move your money"); break;
+    case Holding::TakesOutLittle: holding = tr("You take out a small part"); break;
+    case Holding::TakesOutMuch: holding = tr("You take out a large part"); break;
     case Holding::Unknown: break;
     }
     QString spread = none;
@@ -383,10 +384,14 @@ void InvestmentAnalysisController::computeFlows(const QDate& firstMonth, const Q
     const QString rhythmSub = habits.months >= kMinMonths
         ? tr("a buy in %1 of %2 months, longest pause: %3 month(s)").arg(habits.monthsWithBuy).arg(habits.months).arg(habits.longestPause)
         : tr("from %1 months after the first buy").arg(kMinMonths);
-    const QString holdingSub = habits.sells == 0
-        ? tr("no sell in the period")
-        : tr("%n sell(s), %1 of the money of the buys", nullptr, habits.sells)
-              .arg(shareText(ratioPercent(habits.soldCents, habits.boughtCents)));
+    QString holdingSub = tr("no sell in the period");
+    if (habits.sells > 0 && habits.movedCents > 0) {
+        holdingSub = tr("%n sell(s): %1 invested again out of %2", nullptr, habits.sells)
+                         .arg(money(habits.movedCents), money(habits.soldCents));
+    } else if (habits.sells > 0) {
+        holdingSub = tr("%n sell(s): %1 taken out, %2 of the money of the buys", nullptr, habits.sells)
+                         .arg(money(habits.soldCents), shareText(ratioPercent(habits.soldCents, habits.boughtCents)));
+    }
     m_profileKpis = {
         explained(kpi(tr("Size of the buys"), size, sizeSub, 0),
                   tr("Whether your money went in with a few large buys or many small ones."),
@@ -396,8 +401,10 @@ void InvestmentAnalysisController::computeFlows(const QDate& firstMonth, const Q
                   tr("months with a buy ÷ months since the first buy of the period. From 75 %: steady. "
                      "Below 40 %: occasional.")),
         explained(kpi(tr("Sells"), holding, holdingSub, 0),
-                  tr("Whether you keep what you buy or sell it again."),
-                  tr("money of the sells ÷ money of the buys, over the period. From 25 %: you sell often.")),
+                  tr("What becomes of the money of your sells: invested again in another line, for example to secure "
+                     "a gain, or taken out."),
+                  tr("a buy in the %1 days after a sell uses its money. From 50 % of the sells invested again: you move "
+                     "your money. Else, the money taken out ÷ the money of the buys: a large part from 25 %.").arg(kMoveDays)),
         explained(kpi(tr("Spread of the lines"), spread,
             largest > 0 ? tr("%1 is %2 of the value today").arg(largestName, shareText(largestShare)) : QString(), 0),
                   tr("How much you depend on one line. An ETF counts as one line, even when it holds many companies."),
