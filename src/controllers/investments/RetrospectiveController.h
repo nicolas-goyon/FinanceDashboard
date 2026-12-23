@@ -8,6 +8,7 @@
 #include <QDate>
 #include <QHash>
 #include <QObject>
+#include <QPair>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
@@ -39,6 +40,15 @@ class RetrospectiveController : public QObject
     Q_PROPERTY(QVariantList indexOptions READ indexOptions CONSTANT)
     Q_PROPERTY(int indexIndex READ indexIndex WRITE setIndexIndex NOTIFY changed)
     Q_PROPERTY(QString indexName READ indexName NOTIFY changed)
+    // The period: { value, label } for a ChipGroup. The value is a number of
+    // years, kWholePeriod or kOwnPeriod. Only the ones shorter than the history.
+    Q_PROPERTY(QVariantList periodOptions READ periodOptions NOTIFY changed)
+    Q_PROPERTY(int period READ period WRITE setPeriod NOTIFY changed)
+    Q_PROPERTY(bool ownPeriod READ ownPeriod NOTIFY changed)
+    // The first day of the period, "yyyy-MM-dd". A write chooses kOwnPeriod.
+    Q_PROPERTY(QString startText READ startText WRITE setStartText NOTIFY changed)
+    // "Since the first buy, on …", or what the start of a chosen period means.
+    Q_PROPERTY(QString periodText READ periodText NOTIFY changed)
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
 
     Q_PROPERTY(bool hasBuys READ hasBuys NOTIFY changed)
@@ -61,32 +71,54 @@ class RetrospectiveController : public QObject
     // Why the place against the index can change soon (it is recent, or comes
     // from one line), or empty.
     Q_PROPERTY(QString cautionText READ cautionText NOTIFY changed)
-    Q_PROPERTY(QString firstBuyText READ firstBuyText NOTIFY changed)
+    // What the gap compares, and why more euros and a better return are not the
+    // same thing.
+    Q_PROPERTY(QString gapNote READ gapNote NOTIFY changed)
     // The lines whose price is older than a week, or empty.
     Q_PROPERTY(QString oldPricesText READ oldPricesText NOTIFY changed)
 
     // ── The figures ───────────────────────────────────────────────────────────
     // You, the index, the regular investor: [{ name, value, gain, tone,
     //   annual, detail, info, method }]
+    // The index and the regular investor also have { gapText,
+    //   compareRows: [{ label, theirText, yourText, gapText }],
+    //   stepRows: [{ dateText, amountText, priceText, todayText }] }: "1 200 €
+    //   less than you", and the detail of what this way did.
     Q_PROPERTY(QVariantList ways READ ways NOTIFY changed)
     // The choice of the lines, the choice of the dates: [{ label, value, tone,
     //   sub, info, method }]
     Q_PROPERTY(QVariantList effects READ effects NOTIFY changed)
     // [{ name, assetId, gap, gapText, tone }], the best gap first.
     Q_PROPERTY(QVariantList lineRows READ lineRows NOTIFY changed)
-    // [{ periodText, yourText, indexText, gapText, gapMoneyText, tone }], a row
-    // a year, newest first; and "You did better than the index in 2 years of 3".
+    // [{ periodText, yourText, indexText, marketText, gapText, gapMoneyText, tone }], a row
+    // a year, newest first; and "You did better than the index in 2 years of 3",
+    // with the change of the index alone, a year.
     Q_PROPERTY(QVariantList yearRows READ yearRows NOTIFY changed)
     Q_PROPERTY(QString yearsText READ yearsText NOTIFY changed)
     // [{ name, assetId, dateText, paidText, resultText, indexText, gapText,
     //   tone, aroundText }], newest first.
     Q_PROPERTY(QVariantList buyRows READ buyRows NOTIFY changed)
 
+    // ── The return over time ──────────────────────────────────────────────────
+    // Two views of returnPoints(): the return a year (the gap of the verdict, on
+    // each date), and the gain for 100 of money put in. The first one needs a
+    // year of history.
+    Q_PROPERTY(bool hasAnnualReturns READ hasAnnualReturns NOTIFY changed)
+    Q_PROPERTY(bool annualReturns READ annualReturns WRITE setAnnualReturns NOTIFY changed)
+    Q_PROPERTY(QString returnText READ returnText NOTIFY changed)
+    // The limits of the axes of the chart.
+    Q_PROPERTY(double returnMin READ returnMin NOTIFY changed)
+    Q_PROPERTY(double returnMax READ returnMax NOTIFY changed)
+    Q_PROPERTY(double returnMinTimeMs READ returnMinTimeMs NOTIFY changed)
+
     Q_PROPERTY(double valueMax READ valueMax NOTIFY changed)
     Q_PROPERTY(double minTimeMs READ minTimeMs NOTIFY changed)
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
 
 public:
+    static constexpr int kWholePeriod = 0;
+    static constexpr int kOwnPeriod = -1;
+
     explicit RetrospectiveController(QObject* parent = nullptr);
 
     [[nodiscard]] QStringList accountNames() const { return m_accountNames; }
@@ -96,6 +128,13 @@ public:
     [[nodiscard]] int indexIndex() const { return m_indexIndex; }
     void setIndexIndex(int index);
     [[nodiscard]] QString indexName() const;
+    [[nodiscard]] QVariantList periodOptions() const;
+    [[nodiscard]] int period() const { return m_period; }
+    void setPeriod(int period);
+    [[nodiscard]] bool ownPeriod() const { return m_period == kOwnPeriod; }
+    [[nodiscard]] QString startText() const;
+    void setStartText(const QString& text);
+    [[nodiscard]] QString periodText() const;
     [[nodiscard]] QString currencySymbol() const;
 
     [[nodiscard]] bool hasBuys() const { return m_firstDate.isValid(); }
@@ -112,7 +151,7 @@ public:
     [[nodiscard]] double ageProgress() const;
     [[nodiscard]] bool fragile() const;
     [[nodiscard]] QString cautionText() const;
-    [[nodiscard]] QString firstBuyText() const;
+    [[nodiscard]] QString gapNote() const;
     [[nodiscard]] QString oldPricesText() const;
 
     [[nodiscard]] QVariantList ways() const;
@@ -121,12 +160,23 @@ public:
     [[nodiscard]] QVariantList yearRows() const;
     [[nodiscard]] QString yearsText() const;
     [[nodiscard]] QVariantList buyRows() const;
+    [[nodiscard]] bool hasAnnualReturns() const;
+    [[nodiscard]] bool annualReturns() const { return m_annualReturns && hasAnnualReturns(); }
+    void setAnnualReturns(bool annual);
+    [[nodiscard]] QString returnText() const;
+    [[nodiscard]] double returnMin() const { return returnLimits().first; }
+    [[nodiscard]] double returnMax() const { return returnLimits().second; }
+    [[nodiscard]] double returnMinTimeMs() const;
     [[nodiscard]] double valueMax() const;
     [[nodiscard]] double minTimeMs() const;
     [[nodiscard]] double maxTimeMs() const;
 
     // The points of the chart: [{ time, invested, you, index, regular }].
     Q_INVOKABLE [[nodiscard]] QVariantList points() const;
+
+    // The points of the chart of the returns, in the chosen view, in percent:
+    // [{ time, you, index, regular }].
+    Q_INVOKABLE [[nodiscard]] QVariantList returnPoints() const;
 
     // Reads the accounts and the assets again, then the prices of the index.
     Q_INVOKABLE void reload();
@@ -140,6 +190,13 @@ private:
     void loadAssets();
     void onDayPrices(int requestId, const Market::DayPrices& prices, const QString& error);
     void compare();
+    void compareAgain();
+    [[nodiscard]] QDate startDate() const;
+    // What a reference adds to its entry of ways().
+    [[nodiscard]] QVariantMap referenceDetail(const Retrospective::Outcome& outcome, const Retrospective::Return& last,
+                                              int ageDays, const QVector<Retrospective::Step>& steps) const;
+    [[nodiscard]] static QString durationText(int days);
+    [[nodiscard]] QPair<double, double> returnLimits() const;
     [[nodiscard]] QString accountCurrency() const;
     [[nodiscard]] QString money(qint64 cents, bool plus = false) const;
 
@@ -148,6 +205,9 @@ private:
     QStringList m_accountNames;
     int m_accountIndex = -1;
     int m_indexIndex = 0;
+    int m_period = kWholePeriod;
+    QDate m_ownStart; // the first day of kOwnPeriod
+    bool m_annualReturns = true;
 
     QVector<Data::InvestmentAsset> m_assets;
     QDate m_firstDate; // the first buy; invalid when there is none

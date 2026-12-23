@@ -697,8 +697,39 @@ void AssetLinkTest::retrospectiveComparesWithTheIndex()
     QCOMPARE(page.points().last().toMap().value(QStringLiteral("index")).toDouble(), 400.0);
     QCOMPARE(page.lineRows().first().toMap().value(QStringLiteral("gap")).toDouble(), -200.0);
     QVERIFY(page.gapPosition() < 0.2);
+    // 200 € for the user, 400 € for the index: more than the user, and the one buy.
+    const QVariantMap reference = page.ways().at(1).toMap();
+    QVERIFY(reference.value(QStringLiteral("gapText")).toString().contains(QStringLiteral("more than you")));
+    QCOMPARE(reference.value(QStringLiteral("compareRows")).toList().size(), qsizetype(6));
+    QCOMPARE(reference.value(QStringLiteral("stepRows")).toList().size(), qsizetype(1));
+    QVERIFY(!page.ways().first().toMap().contains(QStringLiteral("gapText")));
     // The price of the line is the one of the buy: a warning.
     QVERIFY(page.oldPricesText().contains(QStringLiteral("World")));
+
+    // Another period: no new request, and the value of the start is new money.
+    const qsizetype asked = source().ranges.size();
+    page.setPeriod(1);
+    QCOMPARE(source().ranges.size(), asked);
+    QVERIFY(page.hasResult());
+    QCOMPARE(page.startText(), today.addYears(-1).toString(Qt::ISODate));
+    QCOMPARE(page.points().first().toMap().value(QStringLiteral("invested")).toDouble(), 200.0);
+    QCOMPARE(page.points().first().toMap().value(QStringLiteral("time")).toDouble(), page.minTimeMs());
+    page.setPeriod(RetrospectiveController::kOwnPeriod);
+    page.setStartText(QStringLiteral("2024-1"));
+    QCOMPARE(page.startText(), today.addYears(-1).toString(Qt::ISODate));
+    page.setStartText(today.addDays(-3).toString(Qt::ISODate));
+    QVERIFY(page.hasResult() && page.tooEarly() && !page.hasAnnualReturns());
+    QVERIFY(page.maxTimeMs() - page.returnMinTimeMs() >= 6 * 86'400'000.0);
+    page.setPeriod(RetrospectiveController::kWholePeriod);
+    // The chart of the returns ends on the gap of the verdict.
+    QVERIFY(page.annualReturns());
+    QVERIFY(page.returnMinTimeMs() > page.minTimeMs());
+    const QVariantMap last = page.returnPoints().last().toMap();
+    QCOMPARE(last.value(QStringLiteral("you")).toDouble(), 0.0);
+    QVERIFY(last.value(QStringLiteral("index")).toDouble() > 30.0 && page.returnMax() > 30.0);
+    page.setAnnualReturns(false);
+    QCOMPARE(page.returnPoints().last().toMap().value(QStringLiteral("index")).toDouble(), 100.0);
+    QCOMPARE(page.returnPoints().size(), page.points().size());
 
     // An index in dollars: with the rate of each day.
     const QString usd = QStringLiteral("USD");
