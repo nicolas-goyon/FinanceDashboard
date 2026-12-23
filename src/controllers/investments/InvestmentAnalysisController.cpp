@@ -234,6 +234,7 @@ void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, c
     m_portfolioValues.clear();
     m_investedValues.clear();
     m_gainValues.clear();
+    m_monthlyGains.clear();
     m_performanceRows.clear();
     m_valueMax = 0;
     double gainMin = 0;
@@ -264,6 +265,9 @@ void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, c
             {"tone", toneOf(static_cast<double>(at.gainCents()))},
         });
         previousValue = at.valueCents;
+    }
+    for (const qint64 cents : InvestmentCalc::monthlyGainCents(m_filtered, firstMonth, today)) {
+        m_monthlyGains.append(Money::fromCents(cents));
     }
     m_valueMax = m_valueMax > 0 ? m_valueMax * kValueAxisHeadroom : 1.0;
     const double gainSpan = qMax(1.0, gainMax - gainMin);
@@ -317,10 +321,10 @@ void InvestmentAnalysisController::computeFlows(const QDate& firstMonth, const Q
     const QString none = QStringLiteral("—");
     const bool bought = habits.buys > 0;
     m_flowKpis = {
-        explained(kpi(tr("Average a month"), bought ? money(habits.boughtCents / habits.months) : none,
-            bought ? tr("over %n month(s) since the first buy", nullptr, habits.months) : QString(), 0),
-                  tr("What you invest in an average month, months with no buy included."),
-                  tr("buys with their fees ÷ months since the first buy of the period. The sells do not count.")),
+        explained(kpi(tr("Average a month"), bought ? money(habits.newMoneyCents() / habits.months) : none,
+            bought ? tr("%1 over %n month(s) since the first buy", nullptr, habits.months).arg(money(habits.newMoneyCents())) : QString(), 0),
+                  tr("The new money that you put in in an average month, months with no buy included. Money of a sell that you invest again is not new money."),
+                  tr("(buys with their fees − sells after their fees) ÷ months since the first buy of the period.")),
         explained(kpi(tr("Buys"), QLocale().toString(habits.buys),
             tr("%1 in all, with the fees").arg(money(habits.boughtCents)), 0),
                   tr("How many times you bought during the period."),

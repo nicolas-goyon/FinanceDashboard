@@ -123,6 +123,12 @@ struct Totals {
 // new money of the period). 0 when there was no money at work.
 [[nodiscard]] double performancePercent(qint64 startValueCents, qint64 endValueCents, qint64 netInvestedCents);
 
+// The gain of each month from the month of `first` to the month of `today`, in
+// cents: the change of the gain since the end of the month before. The new
+// money of the month is not a gain. The sum is the gain of the period.
+[[nodiscard]] QVector<qint64> monthlyGainCents(const QVector<Data::InvestmentAsset>& assets, const QDate& first,
+                                               const QDate& today);
+
 // Money put in an investment (> 0: a buy with its fees) or taken out (< 0:
 // what a sell gave) on a date.
 struct CashFlow {
