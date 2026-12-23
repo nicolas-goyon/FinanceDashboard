@@ -32,8 +32,6 @@ QVariantMap kpi(const QString& label, const QString& value, const QString& sub =
 
 constexpr int kMonthsShown = 12;
 constexpr double kAxisHeadroom = 1.12;       // 12% headroom above the max total for the chart axis
-constexpr double kNetChangeAxisScale = 1.2;  // scales the net-change axis bounds past the actual min/max
-constexpr double kNetChangeAxisPadding = 1;  // extra flat padding on the net-change axis bounds
 constexpr double kPercent = 100.0;
 
 const QString kGreen = QStringLiteral("#a6e3a1"); // Theme.green
@@ -123,12 +121,9 @@ void NetWorthController::reload()
     m_savingsBound.clear();
     m_investmentsBound.clear();
     m_monthLabels.clear();
-    m_netGains.clear();
-    m_netLosses.clear();
+    m_netChanges.clear();
     m_minTotal = 0;
     m_maxTotal = 0;
-    m_netChangeMax = 0;
-    m_netChangeMin = 0;
     for (int i = 0; i < kMonthsShown; ++i) {
         const qsizetype p = i + 1;
         const QDate month = firstMonth.addMonths(i);
@@ -143,16 +138,10 @@ void NetWorthController::reload()
         m_maxTotal = qMax(m_maxTotal, qMax(investments, qMax(savings, dayToDay)));
         m_minTotal = qMin(m_minTotal, qMin(dayToDay, qMin(savings, investments)));
 
-        const double diff = Money::fromCents(total(p) - total(p - 1));
-        m_netGains.append(diff >= 0 ? diff : 0.0);
-        m_netLosses.append(diff < 0 ? diff : 0.0);
-        m_netChangeMax = qMax(m_netChangeMax, diff);
-        m_netChangeMin = qMin(m_netChangeMin, diff);
+        m_netChanges.append(Money::fromCents(total(p) - total(p - 1)));
     }
     m_maxTotal = m_maxTotal > 0 ? m_maxTotal * kAxisHeadroom : 1.0;
     m_minTotal = m_minTotal < 0 ? m_minTotal * kAxisHeadroom : 0.0;
-    m_netChangeMax = (m_netChangeMax * kNetChangeAxisScale) + kNetChangeAxisPadding;
-    m_netChangeMin = (m_netChangeMin * kNetChangeAxisScale) - kNetChangeAxisPadding;
     m_minTimeMs = m_timestamps.first().toDouble();
     m_maxTimeMs = m_timestamps.last().toDouble();
 

@@ -32,16 +32,6 @@ Item {
     property var savingsOwn: []
     property var tradingOwn: []
 
-    // One value a month from the gains (0 or more) and the losses (0 or
-    // less) of the controller: one bar a month, coloured by its sign
-    // (HoverBar.colorBySign).
-    function signedValues(gains, losses) {
-        var values = []
-        for (var i = 0; i < gains.length; i++)
-            values.push(gains[i] + (i < losses.length ? losses[i] : 0))
-        return values
-    }
-
     // Fills the series from the controller. Also after a reload: the series
     // are cleared first.
     function fill() {
@@ -72,8 +62,6 @@ Item {
         tradingOwn = own3
 
         allocation.setSlices(page.groupSlices())
-        monthAxis.categories = controller.monthLabels
-        changeSet.values = page.signedValues(controller.netGains, controller.netLosses)
     }
 
     // Hover-carrier lines are children of the GraphsView: they complete before
@@ -393,32 +381,13 @@ Item {
                     implicitHeight: 300
                     title: qsTr("Change of the net worth each month (€)")
                     info: qsTr("What each month added to your net worth, or took from it: savings, gains and losses together.")
-                    method: qsTr("net worth at the end of the month − net worth at the end of the month before.")
+                    method: qsTr("net worth at the end of the month − net worth at the end of the month before. Each bar starts at the level of the month before: green up, red down.")
 
-                    GraphsView {
+                    WaterfallChart {
                         anchors.fill: parent
-                        theme: ChartTheme {}
-
-                        axisY: ValueAxis {
-                            subGridVisible: false
-                            lineVisible: false
-                            min: controller.netChangeMin
-                            max: controller.netChangeMax
-                            labelFormat: "%.0f"
-                            labelDelegate: Component { MoneyAxisLabel {} }
-                        }
-
-                        BarSeries {
-                            barDelegate: Component { HoverBar { colorBySign: true } }
-
-                            // Filled by page.fill().
-                            axisX: BarCategoryAxis { id: monthAxis; gridVisible: false; subGridVisible: false }
-                            BarSet {
-                                id: changeSet
-                                label: qsTr("Change")
-                                color: Theme.green
-                            }
-                        }
+                        labels: controller.monthLabels
+                        values: controller.netChanges
+                        axisLabelDelegate: Component { MoneyAxisLabel {} }
                     }
                 }
 

@@ -81,7 +81,7 @@ The tabs: Overview, My positions, Update, History, and the analysis pages.
 - Table of the assets: units, average cost (PRU), latest price and its date, value, unrealized gain (€ and %).
 - Line chart, two series: **value vs money invested** (buys and fees, minus sells). The gap is the real gain.
 - Donut: allocation by asset
-- Bar: monthly performance % (the change of the value without the new money of the month)
+- Waterfall: monthly performance % (the change of the value without the new money of the month). Each bar starts at the level of the month before.
 - KPIs: current value, money invested, gain / loss (€ and % of the money invested), unrealized gain
 - Dividends are not entered here: they arrive on another account as a transaction.
 - Later: allocation by asset class.

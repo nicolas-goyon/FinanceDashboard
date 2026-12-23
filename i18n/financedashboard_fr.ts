@@ -4036,8 +4036,16 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Aucun actif pour ces filtres. Ajoutez les actifs du compte sur la page Investissements.</translation>
         </message>
         <message>
-            <source>Monthly performance %</source>
-            <translation>Performance mensuelle %</translation>
+            <source>Cumulative performance, month by month (%)</source>
+            <translation>Performance cumulée, mois par mois (%)</translation>
+        </message>
+        <message>
+            <source>How your investments did month after month, without the new money. The last bar ends at the performance of the period.</source>
+            <translation>Le parcours de vos investissements mois après mois, sans l'argent nouveau. La dernière barre arrive à la performance de la période.</translation>
+        </message>
+        <message>
+            <source>each bar starts at the level of the month before and applies the performance of the month: green up, red down.</source>
+            <translation>chaque barre part du niveau du mois précédent et applique la performance du mois : verte si le mois monte, rouge s'il baisse.</translation>
         </message>
         <message>
             <source>Performance</source>
@@ -5730,8 +5738,8 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Ce que chaque mois a ajouté à votre patrimoine, ou lui a retiré : épargne, gains et pertes confondus.</translation>
         </message>
         <message>
-            <source>net worth at the end of the month − net worth at the end of the month before.</source>
-            <translation>patrimoine à la fin du mois − patrimoine à la fin du mois précédent.</translation>
+            <source>net worth at the end of the month − net worth at the end of the month before. Each bar starts at the level of the month before: green up, red down.</source>
+            <translation>patrimoine à la fin du mois − patrimoine à la fin du mois précédent. Chaque barre part du niveau du mois précédent : verte si le mois monte, rouge s'il baisse.</translation>
         </message>
         <message>
             <source>What you saved each year, and how your net worth changed. The note under the table explains the lines.</source>
@@ -5776,10 +5784,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>DIFFERENCE</source>
             <translation>ÉCART</translation>
-        </message>
-        <message>
-            <source>Change</source>
-            <translation>Variation</translation>
         </message>
         <message>
             <source>Allocation</source>
@@ -7636,6 +7640,13 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>e.g. Pharmacy</source>
             <translation>ex. Pharmacie</translation>
+        </message>
+    </context>
+    <context>
+        <name>WaterfallChart</name>
+        <message>
+            <source>Since the start</source>
+            <translation>Depuis le début</translation>
         </message>
     </context>
 </TS>
