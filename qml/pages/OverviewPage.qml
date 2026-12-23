@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtGraphs
-import QtQuick.Shapes
 import FinanceDashboard
 
 // ── Overview (Net Worth) — PROJECT.md page 1 ──────────────────────────────────
@@ -341,7 +340,8 @@ Item {
                 visible: controller.accountCards.length > 0
                 columns: Math.max(1, Math.min(controller.accountCards.length,
                                               Math.floor((width + columnSpacing) / (190 + columnSpacing))))
-                columnSpacing: 12
+                // Light theme: no panel around a card, so more room between two.
+                columnSpacing: Theme.flatCards ? 28 : 12
                 rowSpacing: 12
 
                 Repeater {
@@ -596,71 +596,47 @@ Item {
                 color: Theme.overlay0
             }
             Item { Layout.fillHeight: true }
+            // The small line is right after the balance, not at the right edge
+            // of the card: with no panel (Theme.flatCards), it was next to the
+            // name of the next account and looked like a part of it.
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
-                ColumnLayout {
+                spacing: 12
+                Text {
+                    id: balance
                     Layout.fillWidth: true
-                    spacing: 0
-                    Text {
-                        Layout.fillWidth: true
-                        text: card.account.balanceText || ""
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: 14
-                        font.pixelSize: 22
-                        font.bold: true
-                        font.family: Theme.displayFamily
-                        color: Theme.text
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: card.account.changeText || ""
-                        elide: Text.ElideRight
-                        font.pixelSize: 12
-                        color: Theme.adapt(card.account.changeColor || "")
+                    // Its width at the full size: it gets smaller only when
+                    // the card is too narrow.
+                    Layout.maximumWidth: Math.ceil(balanceMetrics.advanceWidth) + 2
+                    text: card.account.balanceText || ""
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 14
+                    font.pixelSize: 22
+                    font.bold: true
+                    font.family: Theme.displayFamily
+                    color: Theme.text
+                    TextMetrics {
+                        id: balanceMetrics
+                        font: balance.font
+                        text: balance.text
                     }
                 }
                 Sparkline {
                     Layout.preferredWidth: 64
-                    Layout.preferredHeight: 30
-                    Layout.alignment: Qt.AlignBottom
+                    Layout.preferredHeight: 26
+                    Layout.alignment: Qt.AlignVCenter
                     values: card.account.points || []
                     color: card.groupColor
+                    lineWidth: 1.6
                 }
+                Item { Layout.fillWidth: true }
             }
-        }
-    }
-
-    // A small line of a few values, with no axis.
-    component Sparkline: Item {
-        id: spark
-
-        property var values: []
-        property color color: Theme.blue
-
-        readonly property var points: {
-            const n = spark.values.length
-            if (n < 2)
-                return []
-            const lo = Math.min(...spark.values), hi = Math.max(...spark.values)
-            const span = hi - lo > 0 ? hi - lo : 1
-            let list = []
-            for (let i = 0; i < n; ++i)
-                list.push(Qt.point(i / (n - 1) * spark.width,
-                                   spark.height - 2 - (spark.values[i] - lo) / span * (spark.height - 4)))
-            return list
-        }
-
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeColor: spark.color
-                strokeWidth: 1.6
-                fillColor: "transparent"
-                joinStyle: ShapePath.RoundJoin
-                capStyle: ShapePath.RoundCap
-                PathPolyline { path: spark.points }
+            Text {
+                Layout.fillWidth: true
+                text: card.account.changeText || ""
+                elide: Text.ElideRight
+                font.pixelSize: 12
+                color: Theme.adapt(card.account.changeColor || "")
             }
         }
     }
