@@ -393,7 +393,8 @@ QUrl sparkUrl(const QStringList& symbols)
     query.addQueryItem(QStringLiteral("symbols"), codes.join(QLatin1Char(',')));
     query.addQueryItem(QStringLiteral("range"), QStringLiteral("5d"));
     query.addQueryItem(QStringLiteral("interval"), QStringLiteral("1d"));
-    return apiUrl(QStringLiteral("/v8/finance/spark"), query);
+    // v7, not v8: it also gives the currency of each price.
+    return apiUrl(QStringLiteral("/v7/finance/spark"), query);
 }
 
 QString intervalOf(Market::Range range)
@@ -682,13 +683,25 @@ bool parseSpark(const QByteArray& json, QVector<Market::Quote>& quotes, QString&
     if (!readObject(json, root, error)) {
         return false;
     }
+    QHash<QString, QJsonObject> answers;
+    const QJsonArray results = root.value(QStringLiteral("spark")).toObject().value(QStringLiteral("result")).toArray();
+    for (const QJsonValue& result : results) {
+        answers.insert(textOf(result.toObject(), QStringLiteral("symbol")),
+                       result.toObject().value(QStringLiteral("response")).toArray().first().toObject());
+    }
     for (Market::Quote& quote : quotes) {
-        const QJsonObject entry = root.value(sourceSymbol(quote.symbol)).toObject();
+        const QJsonObject entry = answers.value(sourceSymbol(quote.symbol));
         if (entry.isEmpty()) {
             continue;
         }
+        const QJsonObject meta = entry.value(QStringLiteral("meta")).toObject();
+        const QString currency = textOf(meta, QStringLiteral("currency"));
+        if (!currency.isEmpty()) {
+            quote.currency = currency;
+        }
         // The closes of the last days; the last one is the price.
-        const QJsonArray closes = entry.value(QStringLiteral("close")).toArray();
+        const QJsonArray closes = entry.value(QStringLiteral("indicators")).toObject().value(QStringLiteral("quote"))
+                                      .toArray().first().toObject().value(QStringLiteral("close")).toArray();
         double last = Market::kNoValue;
         double before = Market::kNoValue;
         for (const QJsonValue& close : closes) {
@@ -697,9 +710,9 @@ bool parseSpark(const QByteArray& json, QVector<Market::Quote>& quotes, QString&
                 last = close.toDouble();
             }
         }
-        const double fullDayPrice = numberOf(entry, QStringLiteral("fulldayPrice"));
+        const double fullDayPrice = numberOf(meta, QStringLiteral("fulldayPrice"));
         quote.price = unitPrice(Market::hasValue(fullDayPrice) ? fullDayPrice : last, quote.symbol);
-        const double fullDayChange = numberOf(entry, QStringLiteral("fulldayChangePercent"));
+        const double fullDayChange = numberOf(meta, QStringLiteral("fulldayChangePercent"));
         if (Market::hasValue(fullDayChange)) {
             quote.changePercent = fullDayChange;
         } else if (Market::hasValue(before) && before != 0.0 && Market::hasValue(last)) {

@@ -809,6 +809,8 @@ Item {
         dialogTitle: sell ? qsTr("Sell") : qsTr("Buy")
         saveText: qsTr("Save")
         preferredWidth: 420
+        headerText: tradeFields.totalText.length > 0 ? qsTr("Total: %1").arg(tradeFields.totalText) : ""
+        saveEnabled: tradeFields.canSave
 
         property bool sell: false
         property string message: ""
@@ -816,10 +818,7 @@ Item {
         function openFor(isSell) {
             sell = isSell
             message = ""
-            tradeDateRow.text = invest.todayIso()
-            tradeUnitsRow.text = ""
-            tradePriceRow.text = ""
-            tradeFeesRow.text = ""
+            tradeFields.reset(invest.todayIso())
             open()
         }
 
@@ -832,10 +831,12 @@ Item {
             font.bold: true
             color: Theme.text
         }
-        DateField { id: tradeDateRow; label: qsTr("Date"); labelWidth: 90 }
-        FormRow { id: tradeUnitsRow; label: qsTr("Units"); labelWidth: 90; placeholderText: qsTr("e.g. 12.3456") }
-        FormRow { id: tradePriceRow; label: qsTr("Unit price"); labelWidth: 90; placeholderText: qsTr("e.g. 98.50") }
-        FormRow { id: tradeFeesRow; label: qsTr("Fees"); labelWidth: 90; placeholderText: qsTr("optional") }
+        TradeAmountFields {
+            id: tradeFields
+            Layout.fillWidth: true
+            accountCurrency: invest.currencyCode
+            sell: tradeDialog.sell
+        }
         Text {
             visible: tradeDialog.message.length > 0
             Layout.fillWidth: true
@@ -846,8 +847,8 @@ Item {
         }
 
         onSaveClicked: {
-            if (invest.addTrade(page.assetIndex, tradeDialog.sell, tradeDateRow.text,
-                                tradeUnitsRow.text, tradePriceRow.text, tradeFeesRow.text))
+            if (invest.addTrade(page.assetIndex, tradeDialog.sell, tradeFields.dateText,
+                                tradeFields.unitsText, tradeFields.price(), tradeFields.fees()))
                 close()
             else
                 message = invest.error

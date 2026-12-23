@@ -29,7 +29,9 @@ database").
 
 ```
 qml/Main.qml          The window (top bar, tabs, page, dock), the sections and their pages, and the
-                      navigation (currentViewId). The section Accounts holds the accounts and the
+                      navigation (currentViewId). The section Cash Flow holds the current accounts,
+                      the operations, their categories, the internal transfers and the import.
+                      The section Accounts holds the accounts and the
                       lists that classify them. The section Settings holds the app settings.
 qml/pages/            One file for each page. Display only.
 qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, WaterfallChart, PillButton, FormDialog, HoverPoint, …).
@@ -38,7 +40,7 @@ qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`),
 qml/components/Dock.qml  The navigation (Orbite, v0.3.3): a floating bar at the bottom, one entry
                       for each section and "+" (import a statement). Icons only when the labels do
                       not fit. SectionTabs.qml: the pages of the current section, as pills under
-                      the top bar. TopBar.qml: the name of the app, the search (Ctrl+K) and
+                      the top bar (it scrolls to keep the current tab in view). TopBar.qml: the name of the app, the search (Ctrl+K) and
                       dark ↔ light. CommandPalette.qml: Ctrl+K, open a page by its name (or id).
                       Icon.qml: the line icons, drawn from SVG paths (QtQuick.Shapes).
 qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
@@ -75,6 +77,9 @@ qml/components/PeriodStepper.qml  "‹ period ›" in one pill, with round arrow
 qml/components/ChipGroup.qml  A row of chips, one of them chosen (a period, a kind of asset, a
                       filter with a few values). KpiGrid.qml is a grid of KpiCard. InputField.qml
                       is the TextField of FormRow without its label.
+qml/components/TransactionTable.qml  The saved operations of one or more accounts, with filters and
+                      the form that changes a row. "All operations" and the tab of a current
+                      account use it.
 qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms of an operation and of
                       a valuation of a savings account (SavingsAccountPage).
 qml/components/AssetLinkDialog.qml  Links an investment asset to an online asset (see
@@ -404,6 +409,12 @@ when it closes.
   spending of the last 12 months, by category, without the internal transfers. The heat map of
   the page ("Categories month by month") shows the 5 categories with the most spending and
   "Other": each cell against the 12-month average of its category.
+- Each current account has a tab of Cash Flow, also when it is outside the net worth. `Main.qml`
+  makes the tabs from `AccountController.accounts` (`accountViews()`): the view id is
+  `currentAccount_<accounts.id>`. The tab is `CashFlowPage` with an `accountId`, which
+  `CashFlowController` uses to count the rows of this account only. It shows the net internal
+  transfers of the month apart (`CashFlowCalc::Result::transferCents`), and a `TransactionTable`
+  in place of the heat map, the biggest expenses and the money flow.
 - The Savings page (#211) shows the accounts of the savings group. `SavingsCalc` gives the
   ceiling of a regulated account from its type, and finds the rows of interest (a credit with
   "interest" or "intérêts" in its category, name or description). A chart has 4 fixed series:
@@ -419,7 +430,7 @@ when it closes.
     typed by hand. With no checkpoint, the balance of an account starts from its first row, so
     these methods keep the balance before that row (`keepOpening()`, which can write
     `balance_after`): today's balance then moves by the amount that changed.
-    `updateTransaction()` (View & Edit Transactions) does not do this.
+    `updateTransaction()` (`TransactionTable`) does not do this.
   - An operation on or before the day of the last valuation does not change today's balance.
     The form tells it.
   - A row typed by hand has an empty `source_template` and a fingerprint `manual-<uuid>`: an
@@ -490,6 +501,14 @@ when it closes.
   again (`OnlineHistoryController::refresh()`), because a new date can need earlier prices.
   "＋ Operation" adds a buy, a sell or a price. Its form starts with the asset and the kind of
   the filters (`addTrade()` or `setPrices()` with one price).
+- The forms of a buy, a sell, a price and a new line share `TradeAmountFields.qml` (date, units,
+  price, fees). A button next to the price and the fees sets their currency: the currency of the
+  account or one other (the dollar, or the euro for an account in dollars).
+  `TradeAmountController` then reads the rate of the date of the operation
+  (`requestDayPrice()` of the rate symbol) and converts the amounts. `price()` and `fees()` give
+  them in the currency of the account, so the database does not change. With no rate,
+  `canSave` is false and the dialog does not save. `totalText` goes to `FormDialog.headerText`,
+  at the right of the title.
 - "Import the history" (Investments → History, `AssetHistoryImportDialog`) adds many operations in one
   step from a CSV file (maintainer choice: a file in a simple format, no paste field). `AssetHistoryImport`
   (`src/import/`, Qt Core only) reads the text. Each line has a date, an asset, an operation
@@ -607,6 +626,9 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
 - Yahoo has no price of gold itself. The app uses PAX Gold, a token for one ounce of gold, and
   also gives the futures. Silver, platinum and palladium have only the futures, whose price can
   be a little above the price of the metal.
+- The results of the link dialog show the price in the currency of the account, with the rate of
+  today. The price of the source is beside the unit, in its own currency. With no rate, the
+  dialog shows only the price of the source. The currency of each result comes from spark.
 - A price for one gram or one ounce shows its unit in the link dialog and in "Update the values".
 - A search of one kind (`requestSearchOf()`, the link dialog) uses the lookup of Yahoo. It gives
   25 rows of this kind with their prices, but it cuts the names. A normal search of the same text

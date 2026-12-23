@@ -28,16 +28,19 @@ default), light, or "System theme", which follows the setting of your computer.
 The button at the top right switches between dark and light at once.
 
 The pages are in sections: the dock at the bottom of the window opens a section (Home, Cash
-Flow, Savings, Investments, Projects, Transactions, Accounts, Settings), its "+" button imports a statement,
+Flow, Savings, Investments, Projects, Accounts, Settings), its "+" button imports a statement,
 and the tabs under the top bar open the other pages of the section. **Ctrl+K** (or the search
-field at the top) opens any page by its name. **Accounts** holds the accounts, the categories of
-the transactions, and the account types and asset categories. **Settings** holds the language,
+field at the top) opens any page by its name. **Accounts** holds the accounts, the account types
+and the asset categories. **Settings** holds the language,
 the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
-adds an account of their kind, and Cash Flow has a button that opens the categories. Savings has an
+adds an account of their kind. Cash Flow has an overview and one tab for each current account: its
+balance, its income, expenses and internal transfers of a month, and its operations, to filter and
+change. Its other tabs are the operations of every account (savings too), the categories, the
+internal transfers and the import of a statement. Savings has an
 overview and one tab for each savings account: its balance over time, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. Investments opens on its Overview: the value of
 each account against the money invested, where the gain comes from, the composition (click a box
-to see what is in it), the performance of each month and the accounts. Its My positions tab lists the lines of every account, grouped by account, and by category in each account. Each line shows its last price, its price over 12 months, its weight and its gain. Its Update tab reads the online prices and takes the prices that you type for the other lines. A banner at the top of the Overview shows the euro in dollars and its change. Its History tab lists every buy, sell and price of an account, and changes or removes each one. Its "＋ Operation" button adds one, with the asset and the kind of the filters already chosen.
+to see what is in it), the performance of each month and the accounts. Its My positions tab lists the lines of every account, grouped by account, and by category in each account. Each line shows its last price, its price over 12 months, its weight and its gain. Its Update tab reads the online prices and takes the prices that you type for the other lines. A banner at the top of the Overview shows the euro in dollars and its change. Its History tab lists every buy, sell and price of an account, and changes or removes each one. Its "＋ Operation" button adds one, with the asset and the kind of the filters already chosen. In the form of a buy or a sell, a button next to the price sets the amounts in dollars. The app converts them to the currency of the account with the rate of the date, and shows the total next to the title.
 A click on a line (My positions or History) opens the page of the line: its value, its
 gains, its chart with the buys and sells (the value of the line, or the price of a unit), its
 share of the portfolio, the change of its price, its operations, a button for its price history,
@@ -107,7 +110,8 @@ work in the same way.
 
 **Link**, on the row of an asset of the Investments page, links it to an asset of Yahoo
 Finance. Search its name, its code or its ISIN, choose the kind (ETF, stock,
-fund, crypto, metal) for more results, click a result, then click **Link** again.
+fund, crypto, metal) for more results, click a result, then click **Link** again. The results show
+each price in the currency of your account, and the original price below the name.
 
 The value of a linked asset then follows its online price since your first buy, in the charts and in
 the net worth. The app reads these prices each time you open the **Investments** page. A price in

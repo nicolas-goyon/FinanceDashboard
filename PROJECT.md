@@ -49,6 +49,7 @@ Landing page — "how am I doing overall?"
 - Donut or horizontal bars: spending by category for a selected month
 - Stacked bars: category spending across months (spot category drift)
 - Table: biggest expenses of the month
+- One tab for each current account: its balance, the same figures for this account, its internal transfers, and its operations
 
 ### 3. Savings (livrets, assurance vie)
 
@@ -74,7 +75,7 @@ The tabs: Overview, My positions, Update, History, and the analysis pages.
 - Assets: each asset has a free name. The first buy creates it.
 - **Link**: links an asset to the matching asset of Yahoo Finance. Its value then follows the online price of each day since the first buy, converted to the currency of the account. The prices of the user stay stored, and count again with no link.
 - Euro rate in dollars: a one-line banner at the top of the Overview. It shows the rate, a small line, the change over 7 days (or 1 or 3 months), the low and the high.
-- **Buy / sell**: date, units with up to 8 decimals, unit price, fees.
+- **Buy / sell**: date, units with up to 8 decimals, unit price, fees. A button next to the price sets the price and the fees in dollars (in euros for an account in dollars). The app then converts them with the exchange rate of the date. With no rate, the form does not save. The total of the operation shows next to the title.
 - **Update the values** (Overview) opens the Update tab: one date, and one price for each line held that has no online prices.
 - The app keeps every price with its date, so the value has a history. The History tab lists every operation of the account. The page of a line shows its value, gains, chart, share of the portfolio, price changes and operations. The chart shows the value of the line, or the price of a unit and the cost of a unit held. A button opens the price history. The user can change or remove each operation there.
 - Table of the assets: units, average cost (PRU), latest price and its date, value, unrealized gain (€ and %).
@@ -100,10 +101,11 @@ Per project:
   - "Save longer vs borrow now" comparison: cost of waiting N more months vs interest paid by borrowing today
 - Rates are **entered manually** (no market data fetching)
 
-### 6. Transactions
+### 6. Operations (tabs of Cash Flow)
 
-- **Import Transactions**: choose a statement file, review each row (name, category, subcategory, keep or not), choose the account, then save. The import removes the bank identifiers of each row before it shows or saves it. A check compares the balances of the statement with the balances of the account. A report shows the income, the spending and the categories of the import.
-- **View & Edit Transactions**: the saved transactions of an account — **editable**, including **re-categorizing past transactions**.
+- **Import a statement**: choose a statement file, review each row (name, category, subcategory, keep or not), choose the account, then save. The import removes the bank identifiers of each row before it shows or saves it. A check compares the balances of the statement with the balances of the account. A report shows the income, the spending and the categories of the import.
+- **All operations**: the saved transactions of every account or of one, with filters (income, expenses, no category, a text). They are **editable**, including **re-categorizing past transactions**.
+- **Categories**: add, rename, recolour, remove (see Category System).
 - **Internal Transfers**: find, confirm and mark the moves of money between two accounts of the net worth.
 
 The yearly summary (savings and net worth, year by year) is on the Overview.
@@ -111,9 +113,8 @@ The yearly summary (savings and net worth, year by year) is on the Overview.
 ### 7. Accounts
 
 - **Manage Accounts**: the accounts (name, type, category, currency, part of the net worth or not), their link to the bank account of a statement, their balance checkpoints and valuations.
-- **Categories & Subcategories**: add, rename, recolour, remove (see Category System).
 - **Account types & categories**: the two lists that classify the accounts, and the asset categories.
-- Cash Flow, Savings and the Investments Overview each have a button that adds an account of their kind. It opens the same form, with the kind set. Cash Flow also has a button to the categories.
+- Cash Flow, Savings and the Investments Overview each have a button that adds an account of their kind. It opens the same form, with the kind set.
 
 ### 8. Settings
 

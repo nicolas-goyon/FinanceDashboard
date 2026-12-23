@@ -267,6 +267,8 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/investments/PositionsController.cpp
         src/controllers/investments/PriceUpdateController.h
         src/controllers/investments/PriceUpdateController.cpp
+        src/controllers/investments/TradeAmountController.h
+        src/controllers/investments/TradeAmountController.cpp
         # The link of an asset to an asset of the market data source.
         src/controllers/investments/AssetLinkController.h
         src/controllers/investments/AssetLinkController.cpp
@@ -373,7 +375,9 @@ qt_add_qml_module(FinanceDashboard
         qml/components/TableRow.qml
         qml/components/PeriodStepper.qml
         qml/components/OperationEditDialog.qml
+        qml/components/TransactionTable.qml
         qml/components/Sparkline.qml
+        qml/components/TradeAmountFields.qml
         qml/components/SavingsOperationDialog.qml
         qml/components/SavingsValuationDialog.qml
         qml/components/Theme.qml

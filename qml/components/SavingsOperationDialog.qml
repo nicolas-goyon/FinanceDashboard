@@ -110,7 +110,7 @@ FormDialog {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         text: qsTr("If the other account has this operation too, leave the box empty and confirm the pair in "
-            + "Transactions → Internal Transfers.")
+            + "Cash Flow → Internal Transfers.")
         font.pixelSize: 12
         color: Theme.overlay0
     }
