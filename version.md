@@ -229,8 +229,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   change the chart, the amount at the end and the line of each year, with next year in bold.
   The amounts can be in the money of today. "Worse" and "better" come from your plan played
   again on each month of the MSCI World since 1985. "The same" is the long-term return of this
-  index plus a part of your lead on it, and the page shows the calculation. The prices of the
-  index come from Yahoo Finance when the page opens.
+  index plus a part of your lead on it, and the page shows the calculation. You can save goals:
+  an amount to put in each year, an amount to have at the end of a year, or a better return
+  than the MSCI World. Each goal says where you are, how many past periods reached it, and
+  which payment reaches it. The prices of the index come from Yahoo Finance when the page
+  opens.
 - Sync two computers (Settings → Database Management): **Export…** writes all the data to a
   `.fdsync` file encrypted with a password, and **Import…** on the other computer replaces its
   data with those of the file. Before the import, the app compares the file with the data of

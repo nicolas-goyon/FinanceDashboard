@@ -151,6 +151,7 @@ private slots:
     void version12AssetCategoriesAreAdded();
     void version13AssetsHaveNoOnlineLink();
     void version15GetsTheAssetProfile();
+    void version16GetsTheGoals();
     void version14OnlinePricesAreAdded();
 
 private:
@@ -1114,6 +1115,52 @@ void DbMigrationTest::version15GetsTheAssetProfile()
     QVERIFY(!db.setAssetProfiles({{assets.first().id, {QStringLiteral("Mars"), QString(), QString()}}}));
     QVERIFY(!db.setAssetProfiles({{assets.first().id, {}}, {assets.first().id + 1, {}}}));
     QVERIFY(db.loadInvestmentAssets(1).first().profile == profile);
+}
+
+void DbMigrationTest::version16GetsTheGoals()
+{
+    // A file of schema version 16: no table investment_goals.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v16.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    db.close();
+    execOn(path, {
+        QStringLiteral("DROP TABLE investment_goals;"),
+        QStringLiteral("PRAGMA user_version = 16;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    QVERIFY(db.loadInvestmentGoals().isEmpty());
+
+    // The new table works at once, and gives the goals in the order of the page.
+    using Kind = Data::GoalKind;
+    QVERIFY(db.addInvestmentGoal({-1, Kind::Index, 0, 0}) >= 0);
+    QVERIFY(db.addInvestmentGoal({-1, Kind::Value, 7'500'000, 2031}) >= 0);
+    const int early = db.addInvestmentGoal({-1, Kind::Value, 3'000'000, 2028});
+    QVERIFY(early >= 0);
+    QVERIFY(db.addInvestmentGoal({-1, Kind::Payment, 600'000, 0}) >= 0);
+    QVector<Data::InvestmentGoal> goals = db.loadInvestmentGoals();
+    QCOMPARE(goals.size(), qsizetype(4));
+    QVERIFY(goals.at(0).kind == Kind::Payment && goals.at(3).kind == Kind::Index);
+    QCOMPARE(goals.at(1).id, early);
+    QCOMPARE(goals.at(2).amountCents, qint64(7'500'000));
+
+    // One goal of a kind for a year. No amount, or a year that has no sense: refused.
+    QCOMPARE(db.addInvestmentGoal({-1, Kind::Value, 100, 2031}), -1);
+    QCOMPARE(db.addInvestmentGoal({-1, Kind::Index, 0, 0}), -1);
+    QCOMPARE(db.addInvestmentGoal({-1, Kind::Value, 0, 2040}), -1);
+    QCOMPARE(db.addInvestmentGoal({-1, Kind::Value, 100, 0}), -1);
+    QVERIFY(!db.updateInvestmentGoal({early, Kind::Value, 100, 2031}));
+    QVERIFY(db.updateInvestmentGoal({early, Kind::Value, 100, 2029}));
+    QCOMPARE(db.loadInvestmentGoals().at(1).year, 2029);
+    QVERIFY(db.removeInvestmentGoal(early));
+    QCOMPARE(db.loadInvestmentGoals().size(), qsizetype(3));
+
+    // The reset of the database removes the goals.
+    QVERIFY2(db.resetAll(), qPrintable(db.lastError()));
+    QVERIFY(db.loadInvestmentGoals().isEmpty());
 }
 
 QTEST_GUILESS_MAIN(DbMigrationTest)

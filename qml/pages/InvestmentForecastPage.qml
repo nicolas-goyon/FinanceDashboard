@@ -18,6 +18,7 @@ Item {
     readonly property bool narrow: scroll.availableWidth < 720
 
     readonly property color lineColor: Theme.groupDayToDay
+    property int goalCount: 0 // the dots of the chart
 
     ForecastController {
         id: controller
@@ -35,7 +36,7 @@ Item {
     }
 
     function fill() {
-        for (const series of [pastLine, forecastLine, investedLine, worseLine, betterLine, todayLine])
+        for (const series of [pastLine, forecastLine, investedLine, worseLine, betterLine, todayLine, goalDots])
             series.clear()
         for (const point of controller.pastPoints()) {
             pastLine.append(point.time, point.value)
@@ -48,10 +49,24 @@ Item {
             worseLine.append(point.time, ChartFill.areaValue(point.worse))
             betterLine.append(point.time, ChartFill.areaValue(point.better))
         }
+        for (const point of controller.goalPoints())
+            goalDots.append(point.time, point.value)
+        goalCount = goalDots.count
         if (points.length > 0) {
             todayLine.append(points[0].time, 0)
             todayLine.append(points[0].time, controller.valueMax)
         }
+    }
+
+    GoalDialog {
+        id: goalDialog
+        forecast: controller
+    }
+    ConfirmDialog {
+        id: removeDialog
+        property int goalId: -1
+        dialogTitle: qsTr("Remove this goal?")
+        onConfirmed: controller.removeGoal(removeDialog.goalId)
     }
 
     Component.onCompleted: {
@@ -61,6 +76,21 @@ Item {
 
     component ChartPoint: HoverPoint {
         suffix: " " + controller.currencySymbol
+    }
+
+    // Larger than the points of a line: it is always visible.
+    component GoalPoint: ChartPoint {
+        id: goalPoint
+        seriesName: qsTr("Goal")
+        Rectangle {
+            anchors.centerIn: parent
+            width: 14
+            height: 14
+            radius: 7
+            color: goalPoint.pointColor
+            border.color: Theme.base
+            border.width: 2
+        }
     }
 
     component Note: ColumnLayout {
@@ -423,7 +453,7 @@ Item {
                                     { label: qsTr("Your portfolio"), color: page.lineColor, strength: 1 },
                                     { label: qsTr("8 past periods out of 10"), color: page.lineColor, strength: 0.3 },
                                     { label: qsTr("Money put in"), color: Theme.overlay0, strength: 1 }
-                                ]
+                                ].concat(page.goalCount > 0 ? [{ label: qsTr("Goal"), color: Theme.yellow, strength: 1 }] : [])
                                 delegate: Row {
                                     id: legendItem
                                     required property var modelData
@@ -496,7 +526,142 @@ Item {
                                 width: 3
                                 pointDelegate: Component { ChartPoint { seriesName: qsTr("Your portfolio") } }
                             }
+                            ScatterSeries {
+                                id: goalDots
+                                color: Theme.yellow
+                                pointDelegate: Component { GoalPoint {} }
+                            }
                         }
+                    }
+                }
+            }
+
+            // ── The goals ────────────────────────────────────────────────────
+            ChartCard {
+                visible: controller.hasBuys
+                Layout.fillWidth: true
+                implicitHeight: goalColumn.implicitHeight + (Theme.flatCards ? 48 : 68)
+                title: qsTr("My goals")
+
+                ColumnLayout {
+                    id: goalColumn
+                    anchors { left: parent.left; right: parent.right; top: parent.top }
+                    spacing: 16
+
+                    Text {
+                        visible: !controller.goalsShown || controller.goals.length === 0
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: controller.goalsShown
+                            ? qsTr("No goal yet. Choose an amount to put in each year, or an amount to have at the end of a year.")
+                            : qsTr("Your goals are for all the accounts together. Choose \"All accounts\" to see them.")
+                        font.pixelSize: 14
+                        color: Theme.overlay0
+                    }
+                    GridLayout {
+                        visible: controller.goals.length > 0
+                        Layout.fillWidth: true
+                        columns: page.narrow ? 1 : (page.wide ? 3 : 2)
+                        columnSpacing: 28
+                        rowSpacing: 20
+                        Repeater {
+                            model: controller.goals
+                            delegate: ColumnLayout {
+                                id: goal
+                                required property var modelData
+                                objectName: "goal_" + goal.modelData.kind
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.alignment: Qt.AlignTop
+                                spacing: 6
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    Text {
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.WordWrap
+                                        text: goal.modelData.title
+                                        font.pixelSize: 14
+                                        font.bold: true
+                                        color: Theme.text
+                                    }
+                                    StatusBadge {
+                                        visible: text.length > 0
+                                        text: goal.modelData.status ?? ""
+                                        variant: goal.modelData.variant
+                                    }
+                                    RowActionsMenu {
+                                        MenuAction { text: qsTr("Change"); onTriggered: goalDialog.openFor(goal.modelData) }
+                                        MenuAction {
+                                            text: qsTr("Remove")
+                                            danger: true
+                                            onTriggered: {
+                                                removeDialog.goalId = goal.modelData.id
+                                                removeDialog.message = goal.modelData.title
+                                                removeDialog.open()
+                                            }
+                                        }
+                                    }
+                                }
+                                Flow {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    Text {
+                                        id: goalValue
+                                        text: goal.modelData.value
+                                        font.pixelSize: 22
+                                        font.bold: true
+                                        font.family: Theme.displayFamily
+                                        color: Theme.text
+                                    }
+                                    Text {
+                                        height: goalValue.height
+                                        verticalAlignment: Text.AlignVCenter
+                                        text: goal.modelData.sub ?? ""
+                                        font.pixelSize: 13
+                                        color: Theme.overlay0
+                                    }
+                                }
+                                Rectangle {
+                                    visible: goal.modelData.share >= 0
+                                    Layout.fillWidth: true
+                                    implicitHeight: 8
+                                    radius: 4
+                                    color: Theme.surface0
+                                    Rectangle {
+                                        width: parent.width * Math.max(0, goal.modelData.share)
+                                        height: parent.height
+                                        radius: 4
+                                        color: goal.modelData.variant === "success" ? Theme.green : page.lineColor
+                                    }
+                                }
+                                Text {
+                                    visible: text.length > 0
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
+                                    // The names of the lines are texts of the user.
+                                    textFormat: Text.PlainText
+                                    text: goal.modelData.text ?? ""
+                                    font.pixelSize: 14
+                                    color: Theme.subtext0
+                                }
+                                PillButton {
+                                    visible: (goal.modelData.monthly ?? 0) > 0
+                                    text: qsTr("Set %1 a month").arg(goal.modelData.monthlyText ?? "")
+                                    variant: "neutral"
+                                    fontSize: 14
+                                    onClicked: controller.monthly = goal.modelData.monthly
+                                }
+                            }
+                        }
+                    }
+                    PillButton {
+                        objectName: "addGoalButton"
+                        visible: controller.goalsShown
+                        text: qsTr("＋ Goal")
+                        variant: "neutral"
+                        fontSize: 14
+                        onClicked: goalDialog.openNew()
                     }
                 }
             }

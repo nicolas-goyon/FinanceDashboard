@@ -89,7 +89,7 @@ The tabs: Overview, My positions, Update, History, and the analysis pages.
 - Investor style: size of the buys, rhythm, sells, weight of the largest line (habits, not a judgement)
 - Look back: the user against an index at the same dates, and against a regular investor (equal monthly parts of the index). A verdict from 12 months of average age. The choice of the period. The return over time against the index. The detail of each reference. The result of each year against the index. The effect of the lines and of the dates, and each buy against the index. The verdict is careful when the lead is recent or comes from one line
 - Forecast: what was put in and gained over the last months, this year or since the start. Then the value in 1 to 15 years, with three scenarios (worse, the same, better) and three sliders (payment a month, return a year, time). The amounts can be in the money of today. Each year has its own line, next year first. The page is not a promise, and says it
-  - Later: saved goals (a payment a year, an amount on a date, a performance against the index)
+  - Saved goals: a payment each year, an amount at the end of a year, or a better return than the MSCI World. Each goal says where the user is, how many past periods reached it, and which payment reaches it
 - Waterfall: monthly performance % (the change of the value without the new money of the month). Each bar starts at the level of the month before.
 - KPIs: current value, money invested, gain / loss (€ and % of the money invested), unrealized gain
 - Dividends are not entered here: they arrive on another account as a transaction.

@@ -718,7 +718,7 @@ file on another computer. The user carries the file. The app sends nothing.
   the page shows a message and "Try again".
 - "Forecast" (`InvestmentForecastPage.qml`, `ForecastController`) shows the money put in and gained
   over a period, then what the portfolio can become with a payment each month (asked by the
-  maintainer on 2026-12-23). The calculation is in `src/calc/Forecast.h`. The page saves nothing.
+  maintainer on 2026-12-23). The calculation is in `src/calc/Forecast.h`. The page saves the goals only.
   - The accounts, the assets and the comparison with the MSCI World come from a
     `RetrospectiveController` that the page owns, over the whole history.
   - "Worse" and "better" are no fixed rates. `Forecast::replay()` starts the same plan (the value of
@@ -736,6 +736,12 @@ file on another computer. The user carries the file. The app sends nothing.
     keeps the last one of each month. `requestHistory(Range::Max)` is not usable here: over such a
     long time, Yahoo Finance answers with one price each quarter (seen on 2026-12-23).
   - With no connection, the page still shows the period, with a message and "Try again".
+  - The goals are in the table `investment_goals` (`InvestmentGoalsTable`, schema step 17,
+    `Data::InvestmentGoal`). There are three kinds: put an amount in each year, have an amount at the
+    end of a year, do better than the MSCI World. There is one goal of a kind for a year.
+    They are for all the accounts together, so they show with the first choice of the account list only.
+    A goal for an amount is "on track" when the settings reach it, and 70 % of the past periods too
+    (`kLikelyShare`). `Forecast::paymentFor()` gives the payment that reaches it.
 - The range of a `DateTimeAxis` must never be a few milliseconds: Qt Graphs 6.11 divides by zero,
   and the app stops. `RetrospectiveController::maxTimeMs()` keeps at least 7 days.
 - An asset can have a link to an asset of the market data source (below): the columns
@@ -1205,7 +1211,7 @@ reason.
 | Asset Allocation (groups, concentration, risk of the euro, classification of the lines) | `src/calc/Allocation.h`, `src/models/AssetProfile.h`, `src/controllers/investments/AllocationController.h`, `AssetProfileController.h`, `qml/pages/InvestmentAllocationPage.qml`, `qml/components/AllocationCard.qml`, `AssetProfileDialog.qml` |
 | Investments sub-pages (Portfolio vs Deposits, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
 | Look back (the investments against an index) | `src/calc/Retrospective.h`, `src/controllers/investments/RetrospectiveController.h`, `qml/pages/InvestmentRetrospectivePage.qml` |
-| Forecast (scenarios for the next years) | `src/calc/Forecast.h`, `src/controllers/investments/ForecastController.h`, `qml/pages/InvestmentForecastPage.qml`, `qml/components/SliderField.qml` |
+| Forecast (scenarios for the next years) | `src/calc/Forecast.h`, `src/controllers/investments/ForecastController.h`, `qml/pages/InvestmentForecastPage.qml`, `qml/components/SliderField.qml`, goals: `src/models/InvestmentGoal.h`, `src/db/tables/InvestmentGoalsTable.h`, `qml/components/GoalDialog.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
 | Sync between two computers | `src/controllers/sync/DatabaseSyncController.h`, `src/sync/SyncFile.h`, `qml/components/DatabaseSyncCard.qml`, § Sync between two computers |

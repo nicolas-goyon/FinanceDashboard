@@ -39,6 +39,17 @@ double rateFor(double startCents, double monthlyCents, int months, double endCen
     return (low + high) / 2.0;
 }
 
+double paymentFor(double startCents, double annualPercent, int months, double endCents)
+{
+    if (months <= 0) {
+        return kNaN;
+    }
+    // The value moves in a straight line with the payment.
+    const double without = valueAfter(startCents, 0, annualPercent, months);
+    const double each = valueAfter(0, 1, annualPercent, months);
+    return std::max(0.0, (endCents - without) / each);
+}
+
 double percentile(const QVector<double>& sorted, double share)
 {
     const double place = std::clamp(share, 0.0, 1.0) * static_cast<double>(sorted.size() - 1);

@@ -104,6 +104,7 @@ Database::Database()
     , m_assetCategoriesTable(kConnection)
     , m_assetOperationsTable(kConnection)
     , m_assetOnlinePricesTable(kConnection)
+    , m_investmentGoalsTable(kConnection)
 {}
 
 Database& Database::instance()
@@ -527,6 +528,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 14: ok = migrateTo14(); break;
         case 15: ok = migrateTo15(); break;
         case 16: ok = migrateTo16(); break;
+        case 17: ok = migrateTo17(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -851,6 +853,17 @@ bool Database::migrateTo16()
             m_lastError = sqlText(alter.lastError());
             return false;
         }
+    }
+    return true;
+}
+
+// Version 17 — the goals of the Forecast page (maintainer request of
+// 2026-12-23): the table investment_goals. It is empty after the upgrade.
+bool Database::migrateTo17()
+{
+    if (!m_investmentGoalsTable.createTable()) {
+        m_lastError = QStringLiteral("Cannot create the table of the goals (the application log has the SQLite error).");
+        return false;
     }
     return true;
 }
@@ -2354,6 +2367,42 @@ bool Database::setAssetOnlinePrices(int assetId, const QString& symbol, const QV
     });
 }
 
+QVector<Data::InvestmentGoal> Database::loadInvestmentGoals() const
+{
+    if (!isOpen()) { return {}; }
+    return m_investmentGoalsTable.all();
+}
+
+int Database::addInvestmentGoal(const Data::InvestmentGoal& goal)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
+    const int id = Data::isValidGoal(goal) ? m_investmentGoalsTable.insert(goal) : -1;
+    if (id < 0) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the goal.");
+    }
+    return id;
+}
+
+bool Database::updateInvestmentGoal(const Data::InvestmentGoal& goal)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const bool ok = Data::isValidGoal(goal) && m_investmentGoalsTable.update(goal);
+    if (!ok) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the goal.");
+    }
+    return ok;
+}
+
+bool Database::removeInvestmentGoal(int goalId)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const bool ok = m_investmentGoalsTable.remove(goalId);
+    if (!ok) {
+        m_lastError = QCoreApplication::translate("Database", "Could not remove the goal.");
+    }
+    return ok;
+}
+
 QVector<Data::AssetCategory> Database::loadAssetCategories() const
 {
     if (!isOpen()) { return {}; }
@@ -2854,12 +2903,13 @@ bool Database::resetAll()
     // this schema — but listed in roughly the same order tables were
     // introduced for readability). Not the settings table: it records that
     // the defaults were written, so that they do not come back (#37).
-    static const std::array<const char*, 13> kTables = {
+    static const std::array<const char*, 14> kTables = {
         "subcategories", "categories",
         "account_hashes", "transactions", "account_balance_checkpoints", "accounts",
         "account_categories", "account_types",
         "category_rules",
         "asset_operations", "asset_online_prices", "investment_assets", "asset_categories",
+        "investment_goals",
     };
 
     QSqlQuery query(m_db);

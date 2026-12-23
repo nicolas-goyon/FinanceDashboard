@@ -12,6 +12,7 @@
 #include "db/tables/CategoryRulesTable.h"
 #include "db/tables/SettingsTable.h"
 #include "db/tables/InvestmentAssetsTable.h"
+#include "db/tables/InvestmentGoalsTable.h"
 #include "db/tables/AssetCategoriesTable.h"
 #include "db/tables/AssetOnlinePricesTable.h"
 #include "db/tables/AssetOperationsTable.h"
@@ -78,7 +79,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 16;
+    static constexpr int kSchemaVersion = 17;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -314,6 +315,13 @@ public:
     // The assets store the name as text: a rename changes the assets of that
     // category, and a removal leaves them with no category, in the same SQL
     // transaction.
+    // The goals of the Forecast page (schema step 17). Refused when the goal is
+    // not valid (Data::isValidGoal()), or when a goal of this kind already has
+    // this year.
+    [[nodiscard]] QVector<Data::InvestmentGoal> loadInvestmentGoals() const;
+    int addInvestmentGoal(const Data::InvestmentGoal& goal); // the new id, or -1
+    bool updateInvestmentGoal(const Data::InvestmentGoal& goal);
+    bool removeInvestmentGoal(int goalId);
     [[nodiscard]] QVector<Data::AssetCategory> loadAssetCategories() const;
     int  addAssetCategory(const QString& name);
     bool renameAssetCategory(int categoryId, const QString& newName);
@@ -493,6 +501,7 @@ private:
     bool migrateTo14();                    // investment_assets.market_*
     bool migrateTo15();                    // asset_online_prices
     bool migrateTo16();                    // investment_assets.region, sector, risk_currency
+    bool migrateTo17();                    // investment_goals
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
@@ -544,6 +553,7 @@ private:
     AssetCategoriesTable    m_assetCategoriesTable;
     AssetOperationsTable    m_assetOperationsTable;
     AssetOnlinePricesTable  m_assetOnlinePricesTable;
+    InvestmentGoalsTable    m_investmentGoalsTable;
 };
 
 #endif // FINANCEDASHBOARD_DB_DATABASE_H

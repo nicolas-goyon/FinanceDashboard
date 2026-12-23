@@ -131,6 +131,7 @@ set(FD_CORE_SOURCES
     src/models/Transaction.h
     src/models/CategoryRule.h
     src/models/AssetProfile.h
+    src/models/InvestmentGoal.h
     src/models/Investment.h
     src/db/tables/CategoriesTable.h
     src/db/tables/CategoriesTable.cpp
@@ -158,6 +159,8 @@ set(FD_CORE_SOURCES
     src/db/tables/AssetCategoriesTable.cpp
     src/db/tables/AssetOnlinePricesTable.h
     src/db/tables/AssetOnlinePricesTable.cpp
+    src/db/tables/InvestmentGoalsTable.h
+    src/db/tables/InvestmentGoalsTable.cpp
     src/db/tables/AssetOperationsTable.h
     src/db/tables/AssetOperationsTable.cpp
     src/db/tables/SqlPrepare.h
@@ -419,6 +422,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/EmptyState.qml
         qml/components/ChipGroup.qml
         qml/components/SliderField.qml
+        qml/components/GoalDialog.qml
         qml/components/KpiGrid.qml
         qml/components/InputField.qml
         qml/components/InvestmentFilterBar.qml
