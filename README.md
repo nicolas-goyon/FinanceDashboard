@@ -10,10 +10,10 @@ invested, the allocation and the performance of each month on their own pages, w
 (account, category, period). **Portfolio vs Deposits** also shows the money that you invest each
 month and your investor style: large or small buys, steady or occasional, and what
 becomes of the money of your sells.
-**Asset Allocation** shows how your portfolio is shared by type, location, sector and currency, how
+**Asset Allocation** shows the shares of your portfolio by type, location, sector and currency, how
 much it depends on a few lines, and what you gain or lose if the euro moves. **Classify the lines**
 sets the location, the sector and the risk currency of each line: the app proposes them for the
-stocks that are linked online, and you choose them for the ETFs.
+stocks with an online link, and you choose them for the ETFs.
 **Look back** compares your investments with the same money in an index (MSCI World, S&P 500 or
 CAC 40), and with an investor who buys the index each month. You choose the period, and a chart shows
 your return against the market over time. **Explore the markets** browses stocks, ETFs, funds, indices and

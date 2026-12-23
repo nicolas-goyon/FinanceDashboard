@@ -578,8 +578,8 @@ when it closes.
   counts once. From half of the money invested again, the style is "You move your money". Else it
   compares the money taken out with the money of the buys. The app does not know where the money of
   a buy comes from: a usual buy just after a sell counts as moved money.
-- "Asset Allocation" (`InvestmentAllocationPage.qml`, `AllocationController`) shows how the value
-  is shared today (asked by the maintainer on 2026-12-23). The calculation is `Allocation`
+- "Asset Allocation" (`InvestmentAllocationPage.qml`, `AllocationController`) shows the shares
+  of the value today (asked by the maintainer on 2026-12-23). The calculation is `Allocation`
   (`src/calc/`):
   - A line has a type (its asset category), a region, a sector and two currencies. The currency of
     the price comes from the online link, or from the account. The risk currency is the one of the
@@ -589,17 +589,17 @@ when it closes.
   - "Real diversification" is the inverse of the Herfindahl index: 1 ÷ the sum of the squares of
     the shares. 2.5 lines means: as concentrated as 2.5 lines of the same size.
   - "If the euro moves" keeps the price of the assets in their own currency. For a value V in euros,
-    a euro x % higher gives V ÷ (1 + x) − V, and a euro x % lower gives V ÷ (1 − x) − V. The effect
-    already passed is V × (1 − rate now ÷ rate at the start), as if the same units were held from
-    the start. Each currency has its own rate. The lines with no currency (gold, crypto), with
-    several currencies or not classified are left out, and a note says so. An account in dollars
+    a euro x % higher gives V ÷ (1 + x) − V. A euro x % lower gives V ÷ (1 − x) − V. The effect
+    already passed is V × (1 − rate now ÷ rate at the start). It supposes the same units from the
+    start. Each currency has its own rate. The calculation leaves out the lines with no
+    currency (gold, crypto), with several currencies or not classified, and a note says so. An account in dollars
     does not show this part.
 - `AssetProfileDialog.qml` (`AssetProfileController`) fills the region, the sector and the risk
   currency, for every line or for one line (from its page). For a linked asset with an empty value,
   it asks the source for its code and proposes: the region of the market of a stock (`.PA` is
   France), its sector and the currency of its price, and "none" for a metal or a cryptocurrency.
   Yahoo gives the country of a company and the content of an ETF only with a session cookie, which
-  the app does not use. So the user chooses the values of an ETF. Nothing is written before "Save".
+  the app does not use. So the user chooses the values of an ETF. The app writes nothing before "Save".
 - "Look back" (`InvestmentRetrospectivePage.qml`, `RetrospectiveController`) compares the buys and
   the sells with an index (asked by the maintainer on 2026-12-22). The calculation is
   `Retrospective::compare()` (`src/calc/`), with three ways to invest the same money:
