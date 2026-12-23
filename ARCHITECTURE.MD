@@ -567,10 +567,16 @@ when it closes.
   the bars are thinned to the width of the chart (`flowLabelStep`), and the tooltip gives the month
   (`HoverBar.titles`). The style has four words, and the thresholds are in `InvestorProfile.cpp`:
   the size of the buys (the share of the 3 largest), the rhythm (the share of the months with a
-  buy, from the first buy of the period), the sells (their money against the money of the buys)
+  buy, from the first buy of the period), the sells (below)
   and the spread (the share of the largest line today). With fewer than 5 buys, or fewer than 3
   months, the size or the rhythm is "Too early to say". The style describes habits. It does not
   judge them.
+- The style of the sells says what becomes of their money, not how often the user sells (asked by
+  the maintainer on 2026-12-23). `movedCents()` matches each sell with the buys of the 30 days after
+  it, in any line of the account(s), also a line that the category filter hides. The money of a buy
+  counts once. From half of the money invested again, the style is "You move your money". Else it
+  compares the money taken out with the money of the buys. The app does not know where the money of
+  a buy comes from: a usual buy just after a sell counts as moved money.
 - "Look back" (`InvestmentRetrospectivePage.qml`, `RetrospectiveController`) compares the buys and
   the sells with an index (asked by the maintainer on 2026-12-22). The calculation is
   `Retrospective::compare()` (`src/calc/`), with three ways to invest the same money:

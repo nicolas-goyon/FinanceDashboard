@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <functional>
 #include <numeric>
+#include <utility>
 
 namespace InvestorProfile {
 
@@ -16,7 +17,8 @@ constexpr double kFewLargePercent = 50.0;
 constexpr double kManySmallPercent = 25.0;
 constexpr double kSteadyPercent = 75.0;
 constexpr double kOccasionalPercent = 40.0;
-constexpr double kSellsOftenPercent = 25.0;
+constexpr double kTakesOutMuchPercent = 25.0;
+constexpr double kMovesMoneyPercent = 50.0;
 constexpr double kConcentratedPercent = 40.0;
 constexpr double kSpreadPercent = 20.0;
 constexpr int kMonthsPerYear = 12;
@@ -62,12 +64,16 @@ Rhythm rhythmOf(double activePercent)
     return activePercent < kOccasionalPercent ? Rhythm::Occasional : Rhythm::Irregular;
 }
 
-Holding holdingOf(int sells, double soldPercent)
+Holding holdingOf(const Profile& habits)
 {
-    if (sells == 0) {
+    if (habits.sells == 0) {
         return Holding::Keeps;
     }
-    return soldPercent >= kSellsOftenPercent ? Holding::SellsOften : Holding::SellsLittle;
+    if (percentOf(habits.movedCents, habits.soldCents) >= kMovesMoneyPercent) {
+        return Holding::MovesMoney;
+    }
+    return percentOf(habits.soldCents - habits.movedCents, habits.boughtCents) >= kTakesOutMuchPercent
+        ? Holding::TakesOutMuch : Holding::TakesOutLittle;
 }
 
 } // namespace
@@ -96,7 +102,47 @@ QVector<Month> monthlyAmounts(const QVector<Data::InvestmentAsset>& assets, cons
     return months;
 }
 
-Profile profile(const QVector<Data::InvestmentAsset>& assets, const QDate& from, const QDate& to)
+qint64 movedCents(const QVector<Data::InvestmentAsset>& assets, const QVector<Data::InvestmentAsset>& portfolio,
+                  const QDate& from, const QDate& to)
+{
+    // The flows of each line, in the order of their dates. The sells before
+    // `from` count too: a buy that used their money is not free any more.
+    struct Sell {
+        QDate  date;
+        qint64 cents = 0;
+        bool   counts = false;
+    };
+    QVector<Sell> sells;
+    for (const Data::InvestmentAsset& asset : portfolio) {
+        const bool shown = std::any_of(assets.cbegin(), assets.cend(),
+                                       [&asset](const Data::InvestmentAsset& other) { return other.id == asset.id; });
+        for (const InvestmentCalc::CashFlow& flow : InvestmentCalc::cashFlows({asset})) {
+            if (flow.cents < 0 && flow.date <= to) {
+                sells.append(Sell{flow.date, -flow.cents, shown && flow.date >= from});
+            }
+        }
+    }
+    std::stable_sort(sells.begin(), sells.end(), [](const Sell& a, const Sell& b) { return a.date < b.date; });
+
+    QVector<InvestmentCalc::CashFlow> flows = InvestmentCalc::cashFlows(portfolio);
+    qint64 moved = 0;
+    for (const Sell& sell : std::as_const(sells)) {
+        qint64 left = sell.cents;
+        for (InvestmentCalc::CashFlow& buy : flows) {
+            if (buy.cents <= 0 || buy.date < sell.date || buy.date > sell.date.addDays(kMoveDays) || buy.date > to) {
+                continue;
+            }
+            const qint64 used = std::min(left, buy.cents);
+            buy.cents -= used;
+            left -= used;
+        }
+        moved += sell.counts ? sell.cents - left : 0;
+    }
+    return moved;
+}
+
+Profile profile(const QVector<Data::InvestmentAsset>& assets, const QVector<Data::InvestmentAsset>& portfolio,
+                const QDate& from, const QDate& to)
 {
     Profile result;
     QVector<qint64> buys;
@@ -150,7 +196,8 @@ Profile profile(const QVector<Data::InvestmentAsset>& assets, const QDate& from,
     if (result.months >= kMinMonths) {
         result.rhythm = rhythmOf(percentOf(result.monthsWithBuy, result.months));
     }
-    result.holding = holdingOf(result.sells, percentOf(result.soldCents, result.boughtCents));
+    result.movedCents = movedCents(assets, portfolio, from, to);
+    result.holding = holdingOf(result);
     return result;
 }
 

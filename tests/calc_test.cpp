@@ -117,6 +117,7 @@ private slots:
     void profileOfRegularSmallBuys();
     void profileOfAFewLargeBuys();
     void profileNeedsEnoughBuysAndTime();
+    void sellThenBuyMovesTheMoney();
     void spreadFollowsTheLargestLine();
     void averageCostStaysAfterASell();
     void priceUpdateWinsOverTheTradeOfTheSameDay();
@@ -968,7 +969,7 @@ void CalcTest::profileOfRegularSmallBuys()
     }
     operations.append(trade(Kind::Sell, QDate(2026, 12, 10), 101, 1));
     const InvestorProfile::Profile profile =
-        InvestorProfile::profile({assetWith(operations)}, QDate(2025, 1, 1), QDate(2026, 12, 22));
+        InvestorProfile::profile({assetWith(operations)}, {assetWith(operations)}, QDate(2025, 1, 1), QDate(2026, 12, 22));
     QCOMPARE(profile.buys, 22);
     QCOMPARE(profile.boughtCents, qint64(220000));
     QCOMPARE(profile.months, 12); // from the first buy, not from the start of the period
@@ -979,7 +980,7 @@ void CalcTest::profileOfRegularSmallBuys()
     QCOMPARE(profile.sells, 1);
     QCOMPARE(profile.soldCents, qint64(10000));
     QCOMPARE(profile.feesCents, qint64(100));
-    QCOMPARE(profile.holding, InvestorProfile::Holding::SellsLittle);
+    QCOMPARE(profile.holding, InvestorProfile::Holding::TakesOutLittle);
 }
 
 void CalcTest::profileOfAFewLargeBuys()
@@ -990,7 +991,7 @@ void CalcTest::profileOfAFewLargeBuys()
                    trade(Kind::Buy, QDate(2026, 7, 5), 3000), trade(Kind::Buy, QDate(2026, 7, 6), 200),
                    trade(Kind::Buy, QDate(2026, 7, 7), 300), trade(Kind::Buy, QDate(2026, 7, 8), 400)})};
     const InvestorProfile::Profile profile =
-        InvestorProfile::profile(assets, QDate(2026, 1, 1), QDate(2026, 12, 22));
+        InvestorProfile::profile(assets, assets, QDate(2026, 1, 1), QDate(2026, 12, 22));
     QCOMPARE(profile.size, InvestorProfile::Size::FewLarge);
     QVERIFY(qAbs(profile.topBuysPercent - (8400.0 / 9000.0 * 100.0)) < 1e-9);
     QCOMPARE(profile.medianBuyCents, qint64(35000)); // between 300 and 400
@@ -1006,16 +1007,59 @@ void CalcTest::profileNeedsEnoughBuysAndTime()
 {
     using Kind = Data::AssetOperationKind;
     const InvestorProfile::Profile few = InvestorProfile::profile(
-        {assetWith({trade(Kind::Buy, QDate(2026, 12, 16), 100), trade(Kind::Buy, QDate(2026, 12, 16), 200)})},
+        {assetWith({trade(Kind::Buy, QDate(2026, 12, 16), 100), trade(Kind::Buy, QDate(2026, 12, 16), 200)})}, {},
         QDate(2026, 1, 1), QDate(2026, 12, 22));
     QCOMPARE(few.buys, 2);
     QCOMPARE(few.months, 1);
     QCOMPARE(few.size, InvestorProfile::Size::Unknown);
     QCOMPARE(few.rhythm, InvestorProfile::Rhythm::Unknown);
 
-    const InvestorProfile::Profile none = InvestorProfile::profile({}, QDate(2026, 1, 1), QDate(2026, 12, 22));
+    const InvestorProfile::Profile none = InvestorProfile::profile({}, {}, QDate(2026, 1, 1), QDate(2026, 12, 22));
     QCOMPARE(none.buys, 0);
     QCOMPARE(none.holding, InvestorProfile::Holding::Unknown);
+}
+
+void CalcTest::sellThenBuyMovesTheMoney()
+{
+    using Kind = Data::AssetOperationKind;
+    using InvestorProfile::Holding;
+    const QDate from(2026, 1, 1);
+    const QDate to(2026, 12, 22);
+    const QDate sell(2026, 6, 10);
+    // 1000 € in, 400 € sold, then `again` in another line `days` after.
+    const auto portfolio = [&](int days, double again) {
+        Data::InvestmentAsset sold = assetWith({trade(Kind::Buy, QDate(2026, 2, 1), 1000), trade(Kind::Sell, sell, 400)});
+        sold.id = 1;
+        Data::InvestmentAsset bought = assetWith({trade(Kind::Buy, sell.addDays(days), again)});
+        bought.id = 2;
+        return QVector<Data::InvestmentAsset>{sold, bought};
+    };
+    const auto habits = [&](const QVector<Data::InvestmentAsset>& assets) {
+        return InvestorProfile::profile(assets, assets, from, to);
+    };
+    QCOMPARE(habits(portfolio(30, 500)).movedCents, qint64(40000)); // never more than the sell
+    QCOMPARE(habits(portfolio(30, 500)).holding, Holding::MovesMoney);
+    QCOMPARE(habits(portfolio(0, 200)).movedCents, qint64(20000));
+    QCOMPARE(habits(portfolio(0, 200)).holding, Holding::MovesMoney); // half of it
+    // Too late, or before the sell: the money went out (400 € of 1100 €).
+    QCOMPARE(habits(portfolio(31, 100)).movedCents, qint64(0));
+    QCOMPARE(habits(portfolio(31, 100)).holding, Holding::TakesOutMuch);
+    QCOMPARE(habits(portfolio(-1, 100)).movedCents, qint64(0));
+    QCOMPARE(habits(portfolio(31, 5000)).holding, Holding::TakesOutLittle);
+
+    // A filter hides the line that was bought: the money moved all the same.
+    const QVector<Data::InvestmentAsset> all = portfolio(5, 400);
+    QCOMPARE(InvestorProfile::profile({all.first()}, all, from, to).holding, Holding::MovesMoney);
+    QCOMPARE(InvestorProfile::movedCents({all.last()}, all, from, to), qint64(0));
+
+    // Two sells and one buy: its money counts once.
+    Data::InvestmentAsset other = assetWith({trade(Kind::Buy, QDate(2026, 2, 1), 500), trade(Kind::Sell, sell.addDays(1), 400)});
+    other.id = 3;
+    QVector<Data::InvestmentAsset> three = portfolio(5, 500);
+    three.append(other);
+    QCOMPARE(habits(three).movedCents, qint64(50000));
+    // A sell before the period took its part of the buy first.
+    QCOMPARE(InvestorProfile::movedCents(three, three, sell.addDays(1), to), qint64(10000));
 }
 
 void CalcTest::spreadFollowsTheLargestLine()

@@ -188,9 +188,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Investments → Portfolio vs Deposits: a bar chart of the money invested each month (and of the
   sells, when there are any), with the average a month, the number of buys, the typical buy and
   the largest buy. Below, "Your investor style": the size of the buys (a few large ones or many
-  small ones), their rhythm, what you sell, and the weight of the largest line. With too few
-  buys or months, it says that it is too early. The figures follow the filters of the page
-  (InvestorProfile, calc_test).
+  small ones), their rhythm, what becomes of the money of your sells (invested again within 30
+  days, or taken out), and the weight of the largest line. With too few buys or months, it says
+  that it is too early. The figures follow the filters of the page (InvestorProfile,
+  calc_test).
 - Investments → "Look back": your investments against the market. The page compares your buys
   and your sells with the same money in an index (MSCI World, S&P 500 or CAC 40) at the same
   dates, and with a regular investor who buys the index each month. It shows the gap a year,

@@ -8,7 +8,8 @@ investment account, enter the buys, the sells and the prices of its assets, each
 history": open a CSV file, see the preview, then import). Then follow the value against the money
 invested, the allocation and the performance of each month on their own pages, with filters
 (account, category, period). **Portfolio vs Deposits** also shows the money that you invest each
-month and your investor style: large or small buys, steady or occasional, kept or sold.
+month and your investor style: large or small buys, steady or occasional, and what
+becomes of the money of your sells.
 **Look back** compares your investments with the same money in an index (MSCI World, S&P 500 or
 CAC 40), and with an investor who buys the index each month. **Explore the markets** browses stocks, ETFs, funds, indices and
 crypto from Yahoo Finance: lists, search on every market, filters, the price history of each

@@ -4085,12 +4085,16 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Vous conservez</translation>
         </message>
         <message>
-            <source>You sell little</source>
-            <translation>Vous vendez peu</translation>
+            <source>You move your money</source>
+            <translation>Vous déplacez l'argent</translation>
         </message>
         <message>
-            <source>You sell often</source>
-            <translation>Vous vendez souvent</translation>
+            <source>You take out a small part</source>
+            <translation>Vous retirez une petite part</translation>
+        </message>
+        <message>
+            <source>You take out a large part</source>
+            <translation>Vous retirez une grosse part</translation>
         </message>
         <message>
             <source>Concentrated</source>
@@ -4125,10 +4129,17 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>aucune vente sur la période</translation>
         </message>
         <message numerus="yes">
-            <source>%n sell(s), %1 of the money of the buys</source>
+            <source>%n sell(s): %1 invested again out of %2</source>
             <translation>
-                <numerusform>%n vente, soit %1 de l'argent des achats</numerusform>
-                <numerusform>%n ventes, soit %1 de l'argent des achats</numerusform>
+                <numerusform>%n vente : %1 réinvestis sur %2</numerusform>
+                <numerusform>%n ventes : %1 réinvestis sur %2</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n sell(s): %1 taken out, %2 of the money of the buys</source>
+            <translation>
+                <numerusform>%n vente : %1 retirés, soit %2 de l'argent des achats</numerusform>
+                <numerusform>%n ventes : %1 retirés, soit %2 de l'argent des achats</numerusform>
             </translation>
         </message>
         <message>
@@ -4160,12 +4171,12 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Ventes</translation>
         </message>
         <message>
-            <source>Whether you keep what you buy or sell it again.</source>
-            <translation>Dit si vous gardez ce que vous achetez ou si vous le revendez.</translation>
+            <source>What becomes of the money of your sells: invested again in another line, for example to secure a gain, or taken out.</source>
+            <translation>Ce que devient l'argent de vos ventes : réinvesti dans une autre ligne, par exemple pour sécuriser un gain, ou retiré.</translation>
         </message>
         <message>
-            <source>money of the sells ÷ money of the buys, over the period. From 25 %: you sell often.</source>
-            <translation>argent des ventes ÷ argent des achats, sur la période. À partir de 25 % : vous vendez souvent.</translation>
+            <source>a buy in the %1 days after a sell uses its money. From 50 % of the sells invested again: you move your money. Else, the money taken out ÷ the money of the buys: a large part from 25 %.</source>
+            <translation>un achat dans les %1 jours après une vente utilise son argent. À partir de 50 % des ventes réinvestis : vous déplacez l'argent. Sinon, argent retiré ÷ argent des achats : une grosse part à partir de 25 %.</translation>
         </message>
         <message>
             <source>Spread of the lines</source>

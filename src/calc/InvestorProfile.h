@@ -50,10 +50,11 @@ enum class Rhythm : std::uint8_t {
     Occasional, // a buy in less than 2 months out of 5
 };
 enum class Holding : std::uint8_t {
-    Unknown,    // no buy
-    Keeps,      // no sell
-    SellsLittle,
-    SellsOften, // the sells are a quarter of the buys or more
+    Unknown,        // no buy
+    Keeps,          // no sell
+    MovesMoney,     // half of the money of the sells or more bought again
+    TakesOutLittle,
+    TakesOutMuch,   // the money taken out is a quarter of the buys or more
 };
 enum class Spread : std::uint8_t {
     Unknown,      // no line with a value
@@ -67,6 +68,7 @@ struct Profile {
     int    sells = 0;
     qint64 boughtCents = 0;
     qint64 soldCents = 0;
+    qint64 movedCents = 0;      // the part of soldCents that bought again: movedCents()
     qint64 feesCents = 0;       // of the buys and the sells
     qint64 medianBuyCents = 0;
     qint64 largestBuyCents = 0;
@@ -84,8 +86,21 @@ struct Profile {
 };
 inline constexpr int kTopBuys = 3;
 
-// The habits of the operations in [from, to].
-[[nodiscard]] Profile profile(const QVector<Data::InvestmentAsset>& assets, const QDate& from, const QDate& to);
+// A buy at most this many days after a sell, or on the same day, uses the
+// money of the sell: the money moved to another line, it did not go out.
+inline constexpr int kMoveDays = 30;
+
+// The money of the sells of `assets` in [from, to] that bought again, in any
+// line of `portfolio`, in the kMoveDays days after each sell. The money of a
+// buy counts for one sell only, the oldest first. The app does not know where
+// the money of a buy comes from: a usual buy just after a sell counts too.
+[[nodiscard]] qint64 movedCents(const QVector<Data::InvestmentAsset>& assets,
+                                const QVector<Data::InvestmentAsset>& portfolio, const QDate& from, const QDate& to);
+
+// The habits of the operations of `assets` in [from, to]. `portfolio`: all the
+// lines of the account(s), also those that a filter hides (movedCents()).
+[[nodiscard]] Profile profile(const QVector<Data::InvestmentAsset>& assets,
+                              const QVector<Data::InvestmentAsset>& portfolio, const QDate& from, const QDate& to);
 
 // The style of a portfolio whose largest line is `largestPercent` of its
 // value (0: no line).
