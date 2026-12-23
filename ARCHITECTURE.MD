@@ -590,12 +590,26 @@ when it closes.
     not a statistic.
 - New money: a buy takes the money of the earlier sells first. Money moved from a line to another
   counts once in the money invested, in the average age and in the regular investor.
+- The user can choose the period (asked by the maintainer on 2026-12-23): the last 1, 2 or 3 years,
+  or from a date. `compare()` then starts on the evening before. The value held on that evening
+  (`openingCents`) counts as money invested on that day, for the three ways. The regular investor
+  spreads only the new money of the period. Another period sends no request.
+- "Your return against the market, over time" (`Point::you`, `index`, `regular`) shows the return a
+  year on each date. Its last point is the gap of the verdict. The first year has no return a year.
+  The second view is the gain for 100 of money put in. A button next to the verdict goes to this chart.
+- Under the index and the regular investor, the page writes the difference with the user in words
+  ("less than you", asked by the maintainer on 2026-12-23). A click opens the detail: the figures of
+  the two side by side, and each buy of the index (`indexSteps`, `regularSteps`).
 - "Year by year" (`Result::years`) compares each calendar year. The index starts the year with the
   value of the portfolio, then has the same buys and sells. The app divides the two results by the same
   average money at work, so the gap in points and the gap in money agree.
+  The result of the index then depends on the dates of the payments. `marketPercent` is the change
+  of its price alone. The gaps in money do not add up to the total gap, because each year starts
+  again from the value of the portfolio.
 - The verdict does not say "clearly" when the place against the index is fragile
   (`Result::isFragile()`): it is younger than 6 months (`kSteadyLeadDays`), or it comes from one
-  line only (`decisiveLine`). The page then gives the reason.
+  line only (`decisiveLine`). The page then gives the reason, and the part of the time that the user
+  was on this side of the index (`leadPercent`).
 - "You − index" is the effect of the lines, and "index − regular" is the effect of the dates. The
   verdict is the gap of the return a year with the index, with limits at 1 and 5 points
   (`verdictOf()`). There is no verdict when the money has an average age of less than 12 months

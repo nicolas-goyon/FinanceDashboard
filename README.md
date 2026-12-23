@@ -11,7 +11,8 @@ invested, the allocation and the performance of each month on their own pages, w
 month and your investor style: large or small buys, steady or occasional, and what
 becomes of the money of your sells.
 **Look back** compares your investments with the same money in an index (MSCI World, S&P 500 or
-CAC 40), and with an investor who buys the index each month. **Explore the markets** browses stocks, ETFs, funds, indices and
+CAC 40), and with an investor who buys the index each month. You choose the period, and a chart shows
+your return against the market over time. **Explore the markets** browses stocks, ETFs, funds, indices and
 crypto from Yahoo Finance: lists, search on every market, filters, the price history of each
 asset, a list of the assets that you follow, and a link to the page of each asset on Yahoo
 Finance. **Link** links one of your assets to its page on Yahoo Finance. The value of this

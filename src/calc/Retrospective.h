@@ -31,6 +31,11 @@
 // So the lines explain "you − index", and the dates "index − regular". The
 // regular investor is a computed reference, not a statistic on real people.
 //
+// A period can start after the first buy. What the user held on the evening of
+// its first date is then money put in on that day, at its value: in the index
+// for the way "index", and in the index at once for the regular investor. The
+// regular investor spreads only the new money of the period.
+//
 // The wealth of the user on a date = the value + the money of the sells that
 // did not buy again. The gain of each way = its value + its sells − its buys,
 // and the wealth of the index = the new money of the user + its gain.
@@ -47,16 +52,26 @@ struct Outcome {
     double annualPercent = 0; // InvestmentCalc::annualizedReturnPercent(), or NaN
 };
 
-// The wealth of the three ways on a date, for the chart.
+// The result of one way from the start to a date.
+struct Return {
+    double gainPercent = 0;   // the gain ÷ the money put in up to this date
+    double annualPercent = 0; // the return a year, or NaN before kMinAgeDays
+};
+
+// The wealth of the three ways on a date, for the charts.
 struct Point {
     QDate  date;
     qint64 investedCents = 0; // the new money of the user
     qint64 yourCents = 0;
     qint64 indexCents = 0;
     qint64 regularCents = 0;
+    Return you;
+    Return index;
+    Return regular;
 };
 
-// A line of the portfolio against the index with the same money and dates.
+// A line of the portfolio against the index with the same money and dates. What
+// the line was worth at the start of the period is a part of the money.
 struct Line {
     int     assetId = -1;
     QString name;
@@ -72,11 +87,16 @@ struct Line {
 // portfolio, then has the same buys and sells. The two results are divided by
 // the same amount, the average money at work (modified Dietz), so the gap in
 // points and the gap in money agree. Not a rate a year.
+// So the result of the index depends on the dates of the payments. The change
+// of its price alone, over the same dates, is `marketPercent`.
+// The gaps in money do not add up to the total gap: each year starts again from
+// the value of the portfolio, and a past lead no longer grows with the index.
 struct Year {
     QDate  from;
     QDate  to;
     double yourPercent = 0;
     double indexPercent = 0;
+    double marketPercent = 0;
     qint64 gapCents = 0;
 
     [[nodiscard]] double gapPoints() const { return yourPercent - indexPercent; }
@@ -102,6 +122,14 @@ inline constexpr int kAroundDays = 30;
 // With fewer online prices around a buy, their average says nothing.
 inline constexpr int kMinAroundPrices = 10;
 
+// A buy (or a sell, below zero) of the index by one of the two references.
+struct Step {
+    QDate  date;
+    qint64 cents = 0;
+    double price = 0;      // of the index on that day
+    qint64 todayCents = 0; // the same units at the price of the end date
+};
+
 // The gap of the return a year with the index, in points.
 enum class Verdict : std::uint8_t {
     TooEarly,    // the money is at work for less than kMinAgeDays on average
@@ -119,12 +147,16 @@ inline constexpr int kSolidAgeDays = 3 * 365;
 inline constexpr int kSteadyLeadDays = 183;
 
 struct Result {
-    QDate  firstBuy;
-    qint64 investedCents = 0; // the new money of the buys, with the fees
+    // The first buy, or the evening from which the period starts.
+    QDate  from;
+    qint64 openingCents = 0;  // the value held on that evening, 0 from a first buy
+    // The new money of the buys, with the fees, and the opening value.
+    qint64 investedCents = 0;
     qint64 pocketCents = 0;   // the money of the sells that did not buy again
     // The average age of the new money, in days: a large buy counts more than a
     // small one.
     int    ageDays = 0;
+    int    regularAgeDays = 0; // the same for the regular investor
     int    regularParts = 0;
     qint64 regularPartCents = 0;
 
@@ -135,13 +167,23 @@ struct Result {
 
     // For how many days the user is on the same side of the index as today.
     int leadDays = 0;
+    // On the same side before that too, with a change of side between the two.
+    bool leadIsBack = false;
+    // The part of the time that the user spent on that side, in percent.
+    int leadPercent = 0;
     // The line without which the user is on the other side of the index, or -1.
     int decisiveLine = -1; // in `lines`
+
+    // The change of the price of the index a year since the start, with no
+    // payment in it. NaN before kMinAgeDays.
+    double marketAnnualPercent = 0;
 
     QVector<Point> points; // oldest first, the last one on the end date
     QVector<Line>  lines;  // the best gap with the index first
     QVector<Buy>   buys;   // newest first
     QVector<Year>  years;  // newest first
+    QVector<Step>  indexSteps;   // newest first
+    QVector<Step>  regularSteps; // newest first
 
     [[nodiscard]] double gapPoints() const { return you.annualPercent - index.annualPercent; }
     // The place against the index is recent, or comes from one line only.
@@ -151,10 +193,13 @@ struct Result {
     [[nodiscard]] qint64 dateEffectCents() const { return index.gainCents - regular.gainCents; }
 };
 
-// Nothing when there is no buy up to `end`, or when the index has no price on
-// or before the first buy. `indexPrices`: oldest first.
+// From the evening of `start` to `end`. With no `start`, or with nothing held on
+// that evening, from the first buy after it.
+// Nothing when there is no money at work up to `end`, or when the index has no
+// price on or before the start. `indexPrices`: oldest first.
 [[nodiscard]] std::optional<Result> compare(const QVector<Data::InvestmentAsset>& assets,
-                                            const QVector<Data::DatedPrice>& indexPrices, const QDate& end);
+                                            const QVector<Data::DatedPrice>& indexPrices, const QDate& end,
+                                            const QDate& start = {});
 
 } // namespace Retrospective
 
