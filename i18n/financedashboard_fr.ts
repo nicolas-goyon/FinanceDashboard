@@ -4504,19 +4504,19 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Moyenne par mois</translation>
         </message>
         <message numerus="yes">
-            <source>over %n month(s) since the first buy</source>
+            <source>%1 over %n month(s) since the first buy</source>
             <translation>
-                <numerusform>sur %n mois depuis le premier achat</numerusform>
-                <numerusform>sur %n mois depuis le premier achat</numerusform>
+                <numerusform>%1 sur %n mois depuis le premier achat</numerusform>
+                <numerusform>%1 sur %n mois depuis le premier achat</numerusform>
             </translation>
         </message>
         <message>
-            <source>What you invest in an average month, months with no buy included.</source>
-            <translation>Ce que vous investissez en moyenne chaque mois, y compris les mois sans achat.</translation>
+            <source>The new money that you put in in an average month, months with no buy included. Money of a sell that you invest again is not new money.</source>
+            <translation>L'argent nouveau que vous versez en moyenne chaque mois, y compris les mois sans achat. L'argent d'une vente que vous réinvestissez n'est pas de l'argent nouveau.</translation>
         </message>
         <message>
-            <source>buys with their fees ÷ months since the first buy of the period. The sells do not count.</source>
-            <translation>achats frais compris ÷ mois depuis le premier achat de la période. Les ventes ne comptent pas.</translation>
+            <source>(buys with their fees − sells after their fees) ÷ months since the first buy of the period.</source>
+            <translation>(achats frais compris − ventes après frais) ÷ mois depuis le premier achat de la période.</translation>
         </message>
         <message>
             <source>Buys</source>
@@ -5150,6 +5150,34 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Gain / loss over time (%1)</source>
             <translation>Gain ou perte dans le temps (%1)</translation>
+        </message>
+        <message>
+            <source>Gain / loss of each month (%1)</source>
+            <translation>Gain ou perte de chaque mois (%1)</translation>
+        </message>
+        <message>
+            <source>What each month gained or lost. The last bar ends at the gain over the period.</source>
+            <translation>Ce que chaque mois a fait gagner ou perdre. La dernière barre arrive au gain sur la période.</translation>
+        </message>
+        <message>
+            <source>What you gained or lost since the first buy, at the end of each month.</source>
+            <translation>Ce que vous avez gagné ou perdu depuis le premier achat, à la fin de chaque mois.</translation>
+        </message>
+        <message>
+            <source>change of the value in the month − new money of the month. Each bar starts at the level of the month before: green up, red down.</source>
+            <translation>variation de la valeur dans le mois − argent nouveau du mois. Chaque barre part du niveau du mois précédent : verte si le mois monte, rouge s'il baisse.</translation>
+        </message>
+        <message>
+            <source>value − money invested.</source>
+            <translation>valeur − argent investi.</translation>
+        </message>
+        <message>
+            <source>Total gain</source>
+            <translation>Gain total</translation>
+        </message>
+        <message>
+            <source>Since the start of the period</source>
+            <translation>Depuis le début de la période</translation>
         </message>
         <message>
             <source>Gain / Loss</source>

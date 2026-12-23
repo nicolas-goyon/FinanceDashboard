@@ -47,6 +47,8 @@ class InvestmentAnalysisController : public QObject
     // gainText, gainPctText, changeText, tone }]
     Q_PROPERTY(QVariantList performanceRows READ performanceRows NOTIFY changed)
     Q_PROPERTY(double valueMax READ valueMax NOTIFY changed)
+    // The gain of each month without its new money, oldest first (monthLabels).
+    Q_PROPERTY(QVariantList monthlyGains READ monthlyGains NOTIFY changed)
     Q_PROPERTY(double gainMin READ gainMin NOTIFY changed)
     Q_PROPERTY(double gainMax READ gainMax NOTIFY changed)
     Q_PROPERTY(double minTimeMs READ minTimeMs NOTIFY changed)
@@ -108,6 +110,7 @@ public:
 
     [[nodiscard]] QStringList monthLabels() const { return m_monthLabels; }
     [[nodiscard]] QVariantList monthlyPerformance() const { return m_monthlyPerformance; }
+    [[nodiscard]] QVariantList monthlyGains() const { return m_monthlyGains; }
     [[nodiscard]] QVariantList monthlyRows() const { return m_monthlyRows; }
     [[nodiscard]] QVariantList monthlyKpis() const { return m_monthlyKpis; }
 
@@ -149,7 +152,7 @@ private:
 
     QVariantList m_categoryOptions;
     QVariantList m_performanceKpis, m_performanceRows;
-    QVariantList m_timestamps, m_portfolioValues, m_investedValues, m_gainValues;
+    QVariantList m_timestamps, m_portfolioValues, m_investedValues, m_gainValues, m_monthlyGains;
     double m_valueMax = 1, m_gainMin = -1, m_gainMax = 1;
     double m_minTimeMs = 0, m_maxTimeMs = 0;
     QStringList m_flowMonths;

@@ -80,6 +80,10 @@ struct Profile {
     int    monthsWithBuy = 0;
     int    longestPause = 0;    // the most months in a row with no buy
 
+    // The money that came from outside the portfolio: a sell that pays for a
+    // buy is not new money. Below 0 when more money came out than went in.
+    [[nodiscard]] qint64 newMoneyCents() const { return boughtCents - soldCents; }
+
     Size    size = Size::Unknown;
     Rhythm  rhythm = Rhythm::Unknown;
     Holding holding = Holding::Unknown;

@@ -562,9 +562,14 @@ when it closes.
   each month, and the performance of each month
   (`performancePercent()`). A month with no money at work has no performance: the figures of
   the period (cumulative, average, best and worst month) leave it out.
+- The gain chart of "Portfolio vs Deposits" has two modes: the total gain (a line), and the gain
+  of each month (`monthlyGainCents()`, a `WaterfallChart`). The gain of a month leaves its new
+  money out. The bars start at 0 before the first month, so the last bar ends at the KPI "Gain
+  over the period". The first point of the line is the end of the first month.
 - "Portfolio vs Deposits" also shows the money of each month and the investor style
   (`InvestorProfile`, `src/calc/`), for the same filters. A bar is the buys of the month with their
-  fees. A second bar shows what the sells gave, only when the period has a sell. The labels under
+  fees. The average a month is the new money (`newMoneyCents()`: buys minus sells), so a sell that
+  pays for a buy adds nothing. A second bar shows what the sells gave, only when the period has a sell. The labels under
   the bars are thinned to the width of the chart (`flowLabelStep`), and the tooltip gives the month
   (`HoverBar.titles`). The style has four words, and the thresholds are in `InvestorProfile.cpp`:
   the size of the buys (the share of the 3 largest), the rhythm (the share of the months with a

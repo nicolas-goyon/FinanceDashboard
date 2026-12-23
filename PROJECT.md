@@ -82,6 +82,7 @@ The tabs: Overview, My positions, Update, History, and the analysis pages.
 - The app keeps every price with its date, so the value has a history. The History tab lists every operation of the account. The page of a line shows its value, gains, chart, share of the portfolio, price changes and operations. The chart shows the value of the line, or the price of a unit and the cost of a unit held. A button opens the price history. The user can change or remove each operation there.
 - Table of the assets: units, average cost (PRU), latest price and its date, value, unrealized gain (€ and %).
 - Line chart, two series: **value vs money invested** (buys and fees, minus sells). The gap is the real gain.
+- Gain chart: the total gain as a line, or the gain of each month as a waterfall.
 - Asset allocation: one bar with every line, and the shares by type, location, sector and currency (of the risk or of the price). Real diversification, and a fall of 20 % of the largest line. A click on a group shows its lines
 - Risk of the euro: the exposed part, and the gain and the loss for a move of 1 to 25 %. The effect already passed over 1 month, 3 months or 1 year, for each currency
 - Bar: money invested each month, and the money of the sells
