@@ -17,17 +17,23 @@
 // The investments of the user against an index, with the same money
 // (Investments → Look back). Three ways to invest it:
 //   - You: the lines and the dates of the user.
-//   - The index at your dates: each buy, with its fees, buys the index at its
-//     price of that day. A sell of a part of a line sells the same part of the
-//     index that this line bought.
-//   - The regular investor: the same total, in equal parts, one part a month
-//     from the first buy to the end date. Each sell of the user takes the same
-//     part out of it as it takes out of the portfolio.
+//   - The index at your dates: each buy, with its fees, buys the index for the
+//     same amount, and each sell sells the index for the same amount, on the
+//     same day. So the two ways have the same money at work, and their returns
+//     a year compare (the "index comparison method" of Long and Nickels). When
+//     the index holds less than a sell, it sells all, and the next buys are
+//     smaller by the missing amount: that money does not exist in this way.
+//   - The regular investor: the same new money, in equal parts, one part a
+//     month from the first buy to the end date. The money of a sell that never
+//     bought again goes out of it too, on the same day.
+// New money: a buy takes the money of the earlier sells first, and the rest is
+// new. Money moved from a line to another counts once.
 // So the lines explain "you − index", and the dates "index − regular". The
 // regular investor is a computed reference, not a statistic on real people.
 //
-// The wealth of each way on a date = its value + the money that its sells gave.
-// Its gain = the wealth − the money of its buys.
+// The wealth of the user on a date = the value + the money of the sells that
+// did not buy again. The gain of each way = its value + its sells − its buys,
+// and the wealth of the index = the new money of the user + its gain.
 //
 // The prices of the index are in the currency of the assets. They come from an
 // accumulating ETF: it reinvests its dividends. The dividends of the user are
@@ -44,7 +50,7 @@ struct Outcome {
 // The wealth of the three ways on a date, for the chart.
 struct Point {
     QDate  date;
-    qint64 investedCents = 0; // the money of the buys of the user
+    qint64 investedCents = 0; // the new money of the user
     qint64 yourCents = 0;
     qint64 indexCents = 0;
     qint64 regularCents = 0;
@@ -59,6 +65,21 @@ struct Line {
     qint64  indexGainCents = 0;
 
     [[nodiscard]] qint64 gapCents() const { return gainCents - indexGainCents; }
+};
+
+// A year (or the part of it since the first buy, or up to the end date) with
+// the same money on both sides: the index starts the year with the value of the
+// portfolio, then has the same buys and sells. The two results are divided by
+// the same amount, the average money at work (modified Dietz), so the gap in
+// points and the gap in money agree. Not a rate a year.
+struct Year {
+    QDate  from;
+    QDate  to;
+    double yourPercent = 0;
+    double indexPercent = 0;
+    qint64 gapCents = 0;
+
+    [[nodiscard]] double gapPoints() const { return yourPercent - indexPercent; }
 };
 
 // A buy, from its day to the end date. The result is the one of the units
@@ -94,13 +115,15 @@ inline constexpr int kMinAgeDays = 365;
 // Under this age, the verdict is still fragile.
 inline constexpr int kSolidAgeDays = 3 * 365;
 [[nodiscard]] Verdict verdictOf(double gapPoints);
+// A lead (or a delay) that is younger than this is not a habit.
+inline constexpr int kSteadyLeadDays = 183;
 
 struct Result {
     QDate  firstBuy;
-    qint64 investedCents = 0; // the money of the buys, with the fees
-    qint64 soldCents = 0;     // what the sells gave, after the fees
-    // The average age of the money of the buys, in days: a large buy counts
-    // more than a small one.
+    qint64 investedCents = 0; // the new money of the buys, with the fees
+    qint64 pocketCents = 0;   // the money of the sells that did not buy again
+    // The average age of the new money, in days: a large buy counts more than a
+    // small one.
     int    ageDays = 0;
     int    regularParts = 0;
     qint64 regularPartCents = 0;
@@ -110,11 +133,19 @@ struct Result {
     Outcome regular;
     Verdict verdict = Verdict::TooEarly;
 
+    // For how many days the user is on the same side of the index as today.
+    int leadDays = 0;
+    // The line without which the user is on the other side of the index, or -1.
+    int decisiveLine = -1; // in `lines`
+
     QVector<Point> points; // oldest first, the last one on the end date
     QVector<Line>  lines;  // the best gap with the index first
     QVector<Buy>   buys;   // newest first
+    QVector<Year>  years;  // newest first
 
     [[nodiscard]] double gapPoints() const { return you.annualPercent - index.annualPercent; }
+    // The place against the index is recent, or comes from one line only.
+    [[nodiscard]] bool isFragile() const { return leadDays < kSteadyLeadDays || decisiveLine >= 0; }
     // What the choice of the lines, and the choice of the dates, gave.
     [[nodiscard]] qint64 lineEffectCents() const { return you.gainCents - index.gainCents; }
     [[nodiscard]] qint64 dateEffectCents() const { return index.gainCents - regular.gainCents; }

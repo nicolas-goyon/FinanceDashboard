@@ -8111,6 +8111,54 @@ Les données de test d'avant la copie se trouvent dans :
             <source>A gap over one or two years is mostly luck. This page describes what happened. It does not advise any buy.</source>
             <translation>Un écart sur un ou deux ans tient surtout au hasard. Cette page décrit ce qui s'est passé. Elle ne conseille aucun achat.</translation>
         </message>
+        <message>
+            <source>Year by year, against the index</source>
+            <translation>Année par année, face à l'indice</translation>
+        </message>
+        <message>
+            <source>A good year for everybody is not a merit: what counts is the gap with the index over the same year.</source>
+            <translation>Une bonne année pour tout le monde n'est pas un mérite : ce qui compte est l'écart avec l'indice sur la même année.</translation>
+        </message>
+        <message>
+            <source>Year</source>
+            <translation>Année</translation>
+        </message>
+        <message>
+            <source>What your lines gave during the year.</source>
+            <translation>Ce que vos lignes ont rapporté pendant l'année.</translation>
+        </message>
+        <message>
+            <source>gain of the year ÷ average money at work in the year.</source>
+            <translation>gain de l'année ÷ argent investi en moyenne dans l'année.</translation>
+        </message>
+        <message>
+            <source>What the index gave during the same year, with the same money as you.</source>
+            <translation>Ce que l'indice a rapporté pendant la même année, avec le même argent que vous.</translation>
+        </message>
+        <message>
+            <source>same value at the start, same buys and sells, ÷ the same average money.</source>
+            <translation>même valeur au départ, mêmes achats et ventes, ÷ le même argent moyen.</translation>
+        </message>
+        <message>
+            <source>Above zero, you did better than the index that year.</source>
+            <translation>Au-dessus de zéro, vous avez fait mieux que l'indice cette année-là.</translation>
+        </message>
+        <message>
+            <source>your result − result of the index, in points.</source>
+            <translation>votre résultat − résultat de l'indice, en points.</translation>
+        </message>
+        <message>
+            <source>Gap in money</source>
+            <translation>Écart en argent</translation>
+        </message>
+        <message>
+            <source>What each way was worth over time, with the money of the sells not invested again.</source>
+            <translation>Ce que valait chaque façon d'investir au fil du temps, avec l'argent des ventes non réinvesti.</translation>
+        </message>
+        <message>
+            <source>money invested: your new money only. Money moved from a line to another counts once.</source>
+            <translation>argent investi : votre argent nouveau seulement. L'argent déplacé d'une ligne à une autre compte une seule fois.</translation>
+        </message>
     </context>
     <context>
         <name>RetrospectiveController</name>
@@ -8298,6 +8346,81 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>%1 pts</source>
             <translation>%1 pts</translation>
+        </message>
+        <message>
+            <source>You are ahead of the market, thanks to one line only</source>
+            <translation>Vous êtes devant le marché, grâce à une seule ligne</translation>
+        </message>
+        <message>
+            <source>You are behind the market, because of one line only</source>
+            <translation>Vous êtes derrière le marché, à cause d'une seule ligne</translation>
+        </message>
+        <message>
+            <source>You are ahead of the market, but not for long yet</source>
+            <translation>Vous êtes devant le marché, mais depuis peu</translation>
+        </message>
+        <message>
+            <source>You are behind the market, but not for long yet</source>
+            <translation>Vous êtes derrière le marché, mais depuis peu</translation>
+        </message>
+        <message>
+            <source>The %1 that you invested gave %2, with the money that you took out.</source>
+            <translation>Vos %1 investis ont donné %2, avec l'argent que vous avez retiré.</translation>
+        </message>
+        <message>
+            <source>The %1 that you invested are worth %2.</source>
+            <translation>Vos %1 investis valent %2.</translation>
+        </message>
+        <message>
+            <source>Without %1, you would not be ahead of the index.</source>
+            <translation>Sans %1, vous ne seriez pas devant l'indice.</translation>
+        </message>
+        <message>
+            <source>Without %1, you would not be behind the index.</source>
+            <translation>Sans %1, vous ne seriez pas derrière l'indice.</translation>
+        </message>
+        <message>
+            <source>You are ahead of the index only since %1.</source>
+            <translation>Vous n'êtes devant l'indice que depuis le %1.</translation>
+        </message>
+        <message>
+            <source>You are behind the index only since %1.</source>
+            <translation>Vous n'êtes derrière l'indice que depuis le %1.</translation>
+        </message>
+        <message>
+            <source>What your money became: the value of today, and the money of your sells that you did not invest again.</source>
+            <translation>Ce qu'est devenu votre argent : la valeur d'aujourd'hui, et l'argent de vos ventes que vous n'avez pas réinvesti.</translation>
+        </message>
+        <message>
+            <source>value today + money of the sells not invested again. Gain: this amount − new money. A buy uses the money of your earlier sells first, only the rest is new money. A year: the rate that gives this result from the date of each buy and sell.</source>
+            <translation>valeur aujourd'hui + argent des ventes non réinvesti. Gain : ce montant − argent nouveau. Un achat utilise d'abord l'argent de vos ventes précédentes, seul le reste est de l'argent nouveau. Par an : le taux qui donne ce résultat à partir de la date de chaque achat et vente.</translation>
+        </message>
+        <message>
+            <source>each buy, with its fees, buys the ETF at its price of the day, and each sell sells the ETF for the same amount. So both have the same money at work on each day.</source>
+            <translation>chaque achat, frais compris, achète l'ETF à son cours du jour, et chaque vente vend l'ETF pour le même montant. Les deux ont donc le même argent investi chaque jour.</translation>
+        </message>
+        <message>
+            <source>%1 of %2 each month, same new money</source>
+            <translation>%1 de %2 chaque mois, même argent nouveau</translation>
+        </message>
+        <message numerus="yes">
+            <source>your new money ÷ %n month(s), in the ETF on the same day of each month. Money moved from a line to another counts once. The money that you took out for good goes out of it too.</source>
+            <translation>
+                <numerusform>votre argent nouveau ÷ %n mois, dans l'ETF le même jour de chaque mois. L'argent déplacé d'une ligne à une autre compte une seule fois. L'argent que vous avez retiré pour de bon en sort aussi.</numerusform>
+                <numerusform>votre argent nouveau ÷ %n mois, dans l'ETF le même jour de chaque mois. L'argent déplacé d'une ligne à une autre compte une seule fois. L'argent que vous avez retiré pour de bon en sort aussi.</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Years in which you did better than the index: %1 out of %2.</source>
+            <translation>Années où vous avez fait mieux que l'indice : %1 sur %2.</translation>
+        </message>
+        <message>
+            <source>%1 (to today)</source>
+            <translation>%1 (à ce jour)</translation>
+        </message>
+        <message>
+            <source>%1 (from %2)</source>
+            <translation>%1 (depuis le %2)</translation>
         </message>
     </context>
 </TS>

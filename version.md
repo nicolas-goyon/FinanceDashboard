@@ -195,9 +195,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Investments → "Look back": your investments against the market. The page compares your buys
   and your sells with the same money in an index (MSCI World, S&P 500 or CAC 40) at the same
   dates, and with a regular investor who buys the index each month. It shows the gap a year,
-  the value of the three ways over time, what comes from your lines and from your dates, and
-  each buy against the index. There is no verdict before 12 months of average age. The prices
-  of the index come from Yahoo Finance when the page opens.
+  each calendar year against the index, the value of the three ways over time, what comes from
+  your lines and from your dates, and each buy against the index. There is no verdict before 12
+  months of average age, and a careful one when the lead is recent or comes from one line only.
+  The prices of the index come from Yahoo Finance when the page opens.
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

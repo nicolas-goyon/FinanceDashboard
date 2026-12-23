@@ -314,6 +314,17 @@ Item {
                         }
                     }
 
+                    Text {
+                        objectName: "caution"
+                        visible: controller.cautionText.length > 0
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        textFormat: Text.PlainText
+                        text: controller.cautionText
+                        font.pixelSize: 14
+                        color: Theme.yellow
+                    }
+
                     ColumnLayout {
                         visible: controller.tooEarly
                         Layout.fillWidth: true
@@ -426,7 +437,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 400
                 title: qsTr("The same money, three ways to invest it (%1)").arg(controller.currencySymbol)
-                info: qsTr("What each way was worth over time, with the money of the sells.")
+                info: qsTr("What each way was worth over time, with the money of the sells not invested again.")
+                method: qsTr("money invested: your new money only. Money moved from a line to another counts once.")
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -509,6 +521,49 @@ Item {
                             width: 3
                             pointDelegate: Component { ChartPoint { seriesName: qsTr("You") } }
                         }
+                    }
+                }
+            }
+
+            // ── Year by year ─────────────────────────────────────────────────
+            ChartCard {
+                visible: controller.hasResult && !controller.tooEarly && controller.yearRows.length > 0
+                Layout.fillWidth: true
+                implicitHeight: yearColumn.implicitHeight + 60
+                title: qsTr("Year by year, against the index")
+                info: qsTr("A good year for everybody is not a merit: what counts is the gap with the index over the same year.")
+
+                ColumnLayout {
+                    id: yearColumn
+                    anchors { left: parent.left; right: parent.right; top: parent.top }
+                    spacing: 8
+
+                    Text {
+                        visible: text.length > 0
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: controller.yearsText
+                        font.pixelSize: 14
+                        color: Theme.subtext0
+                    }
+                    DataTable {
+                        objectName: "yearTable"
+                        Layout.fillWidth: true
+                        rows: controller.yearRows
+                        columns: [
+                            { title: qsTr("Year"), role: "periodText", width: 0 },
+                            { title: qsTr("You"), role: "yourText", width: 90, align: "right",
+                              info: qsTr("What your lines gave during the year."),
+                              method: qsTr("gain of the year ÷ average money at work in the year.") },
+                            { title: qsTr("Index"), role: "indexText", width: 90, align: "right",
+                              info: qsTr("What the index gave during the same year, with the same money as you."),
+                              method: qsTr("same value at the start, same buys and sells, ÷ the same average money.") },
+                            { title: qsTr("Gap"), role: "gapText", width: 100, align: "right", bold: true, toneRole: "tone",
+                              info: qsTr("Above zero, you did better than the index that year."),
+                              method: qsTr("your result − result of the index, in points.") },
+                            { title: qsTr("Gap in money"), role: "gapMoneyText", width: 120, align: "right", toneRole: "tone" }
+                        ]
+                        fillMinimum: 170
                     }
                 }
             }
