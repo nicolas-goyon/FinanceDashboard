@@ -12,7 +12,9 @@ month and your investor style: large or small buys, steady or occasional, and wh
 becomes of the money of your sells.
 **Look back** compares your investments with the same money in an index (MSCI World, S&P 500 or
 CAC 40), and with an investor who buys the index each month. You choose the period, and a chart shows
-your return against the market over time. **Explore the markets** browses stocks, ETFs, funds, indices and
+your return against the market over time. **Forecast** shows what you put in and gained over the last
+months, then what your portfolio can become in 1 to 15 years: the same, worse or better, with sliders
+for the monthly payment, the return and the time. **Explore the markets** browses stocks, ETFs, funds, indices and
 crypto from Yahoo Finance: lists, search on every market, filters, the price history of each
 asset, a list of the assets that you follow, and a link to the page of each asset on Yahoo
 Finance. **Link** links one of your assets to its page on Yahoo Finance. The value of this
@@ -25,7 +27,7 @@ The app connects to GitHub: at each start it asks for the list of releases (you 
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below). It connects to Yahoo Finance only when you open
 the **Investments** pages (euro rate, prices of your linked assets,
-prices of the index of **Look back**) or **Explore the markets**, link an asset or ask for the online
+prices of the index of **Look back** and **Forecast**) or **Explore the markets**, link an asset or ask for the online
 prices (see "Market data" below).
 
 The app is in English and in French: choose the language on the **Settings** page ("System

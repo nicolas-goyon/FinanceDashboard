@@ -94,7 +94,8 @@ src/models/           Plain data structs (Account, Transaction, Category, Invest
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
 src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, NetWorthCalc,
-                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective).
+                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective,
+                      Forecast).
                       calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
 src/market/           The market data of "Explore the markets" (see § Market data): the types, the
@@ -619,6 +620,26 @@ when it closes.
   user, and the page says so. The controller reads the prices each time the page opens, and
   converts them to the currency of the account. The app does not save them. With no connection,
   the page shows a message and "Try again".
+- "Forecast" (`InvestmentForecastPage.qml`, `ForecastController`) shows the money put in and gained
+  over a period, then what the portfolio can become with a payment each month (asked by the
+  maintainer on 2026-12-23). The calculation is in `src/calc/Forecast.h`. The page saves nothing.
+  - The accounts, the assets and the comparison with the MSCI World come from a
+    `RetrospectiveController` that the page owns, over the whole history.
+  - "Worse" and "better" are no fixed rates. `Forecast::replay()` starts the same plan (the value of
+    today and the payments) on each month of the MSCI World since 1985. They are the results at
+    10 % and 90 %. `rateFor()` gives the return a year that ends at the same value. The periods
+    overlap, and the page says so.
+  - "The same" is `Forecast::sameAsNow()`, chosen by the maintainer on 2026-12-23: the median of the
+    10-year periods of the index, plus a part of the lead (or the delay) of the user on the index at
+    the same dates. The part is the average age of the money divided by 10 years. The past return of
+    the user alone would continue a few good months for years.
+  - The usual payment is the new money of the last 12 months, divided by 12, to the nearest 25.
+  - The forecast ends at the end of a calendar year, so "next year" is a full year.
+  - The index is `^990100-USD-STRD`: in dollars, prices only, without dividends. The controller asks
+    for its daily prices (`requestDayPrices()`, about 1 MB, one time for each opening of the page) and
+    keeps the last one of each month. `requestHistory(Range::Max)` is not usable here: over such a
+    long time, Yahoo Finance answers with one price each quarter (seen on 2026-12-23).
+  - With no connection, the page still shows the period, with a message and "Try again".
 - The range of a `DateTimeAxis` must never be a few milliseconds: Qt Graphs 6.11 divides by zero,
   and the app stops. `RetrospectiveController::maxTimeMs()` keeps at least 7 days.
 - An asset can have a link to an asset of the market data source (below): the columns
@@ -944,6 +965,7 @@ The market data (`YahooFinanceProvider`):
   when it opens and when the period changes (asked by the maintainer on 2026-12-22). It also reads the price history of the linked assets, with their codes and the date
   of the first operation of each code. The page of an asset reads its history when the user opens it.
   "Look back" reads the prices of the chosen index, with its code and the date of the first buy.
+  "Forecast" does the same for the MSCI World, and reads the prices of this index since 1985.
 - The Overview, Cash Flow and Savings pages send nothing. They convert an account in another
   currency with the last rate that the Investments pages read (`SavedRates`).
 - The calls send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
@@ -1084,6 +1106,7 @@ reason.
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
 | Look back (the investments against an index) | `src/calc/Retrospective.h`, `src/controllers/investments/RetrospectiveController.h`, `qml/pages/InvestmentRetrospectivePage.qml` |
+| Forecast (scenarios for the next years) | `src/calc/Forecast.h`, `src/controllers/investments/ForecastController.h`, `qml/pages/InvestmentForecastPage.qml`, `qml/components/SliderField.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
 | Update check and installation | `src/controllers/updates/UpdateController.h`, `UpdateInstaller.h`, `src/update/`, `packaging/windows/update-restart.iss`, `README.md` § Updates |

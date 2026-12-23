@@ -20,6 +20,7 @@ import QtQuick.Layouts
 //     muted:    the secondary text colour
 //     info, method: the texts of the "i" of the header (InfoTip)
 //   sortKey / sortDescending: the column of the order, to show an arrow
+//   boldRole: a role; a row where it is true is in bold
 //   clickable: a hand cursor and rowClicked(index, row) on a click
 Item {
     id: root
@@ -28,6 +29,7 @@ Item {
     property var rows: []
     property string sortKey: ""
     property bool sortDescending: true
+    property string boldRole: ""
     property bool clickable: false
     property real rowHeight: 34
     property real fillMinimum: 180
@@ -133,7 +135,7 @@ Item {
                                     return value === undefined || value === null ? "" : String(value)
                                 }
                                 font.pixelSize: 14
-                                font.bold: cell.modelData.bold === true
+                                font.bold: cell.modelData.bold === true || (root.boldRole !== "" && line.modelData[root.boldRole] === true)
                                 color: cell.modelData.toneRole ? root.toneColor(line.modelData[cell.modelData.toneRole])
                                      : (cell.modelData.muted === true ? Theme.overlay0 : Theme.text)
                             }

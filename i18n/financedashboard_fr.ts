@@ -5217,6 +5217,10 @@ Les données de test d'avant la copie se trouvent dans :
             <source>Look back</source>
             <translation>Rétrospective</translation>
         </message>
+        <message>
+            <source>Forecast</source>
+            <translation>Prévisions</translation>
+        </message>
     </context>
     <context>
         <name>MarketAssetController</name>
@@ -8577,6 +8581,439 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Average age of the money</source>
             <translation>Âge moyen de l'argent</translation>
+        </message>
+    </context>
+    <context>
+        <name>InvestmentForecastPage</name>
+        <message>
+            <source>Forecast</source>
+            <translation>Prévisions</translation>
+        </message>
+        <message>
+            <source>No investment account yet. Give an account the kind &quot;Investment&quot; in Accounts → Manage Accounts.</source>
+            <translation>Aucun compte d&apos;investissement. Donnez à un compte la nature « Investissement » dans Comptes → Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>No buy yet. Add the buys of the account on the My positions tab.</source>
+            <translation>Aucun achat pour l'instant. Ajoutez les achats du compte dans l'onglet Mes positions.</translation>
+        </message>
+        <message>
+            <source>Reading the past prices of the MSCI World…</source>
+            <translation>Lecture des cours passés du MSCI World…</translation>
+        </message>
+        <message>
+            <source>Try again</source>
+            <translation>Réessayer</translation>
+        </message>
+        <message>
+            <source>And if you go on?</source>
+            <translation>Et si vous continuez ?</translation>
+        </message>
+        <message>
+            <source>Payment a month</source>
+            <translation>Versement par mois</translation>
+        </message>
+        <message>
+            <source>Return a year</source>
+            <translation>Rendement par an</translation>
+        </message>
+        <message>
+            <source>In colour: 8 past periods out of 10</source>
+            <translation>En couleur : 8 périodes passées sur 10</translation>
+        </message>
+        <message>
+            <source>Time</source>
+            <translation>Durée</translation>
+        </message>
+        <message>
+            <source>Amounts</source>
+            <translation>Montants</translation>
+        </message>
+        <message>
+            <source>As they will be</source>
+            <translation>Tels qu'ils seront</translation>
+        </message>
+        <message>
+            <source>In the money of today (2 % inflation)</source>
+            <translation>En pouvoir d'achat d'aujourd'hui (inflation de 2 %)</translation>
+        </message>
+        <message>
+            <source>Back to &quot;the same&quot;</source>
+            <translation>Revenir à « pareil »</translation>
+        </message>
+        <message>
+            <source>Your portfolio</source>
+            <translation>Votre portefeuille</translation>
+        </message>
+        <message>
+            <source>8 past periods out of 10</source>
+            <translation>8 périodes passées sur 10</translation>
+        </message>
+        <message>
+            <source>Money put in</source>
+            <translation>Argent versé</translation>
+        </message>
+        <message>
+            <source>Your setting</source>
+            <translation>Votre réglage</translation>
+        </message>
+        <message>
+            <source>Year by year</source>
+            <translation>Année par année</translation>
+        </message>
+        <message>
+            <source>Year</source>
+            <translation>Année</translation>
+        </message>
+        <message>
+            <source>Put in</source>
+            <translation>Versé</translation>
+        </message>
+        <message>
+            <source>Gained</source>
+            <translation>Gagné</translation>
+        </message>
+        <message>
+            <source>Value at the end</source>
+            <translation>Valeur à la fin</translation>
+        </message>
+        <message>
+            <source>From worse to better</source>
+            <translation>De pire à mieux</translation>
+        </message>
+        <message>
+            <source>One year alone is much less sure than five: the return changes a lot from a year to the next. So look at the range of next year, not only at its value.</source>
+            <translation>Une seule année est bien moins sûre que cinq : le rendement change beaucoup d'une année à l'autre. Pour l'an prochain, regardez donc la fourchette, pas seulement la valeur.</translation>
+        </message>
+        <message>
+            <source>Keep in mind</source>
+            <translation>À garder en tête</translation>
+        </message>
+        <message>
+            <source>Where &quot;worse&quot; and &quot;better&quot; come from</source>
+            <translation>D'où viennent « pire » et « mieux »</translation>
+        </message>
+        <message>
+            <source>What is not counted</source>
+            <translation>Ce qui n'est pas compté</translation>
+        </message>
+        <message>
+            <source>The dividends, the taxes when you sell, and the fees. The index is in dollars, without the effect of the exchange rate.</source>
+            <translation>Les dividendes, les impôts à la vente et les frais. L'indice est en dollars, sans l'effet du taux de change.</translation>
+        </message>
+        <message>
+            <source>This is not a promise</source>
+            <translation>Ce n'est pas une promesse</translation>
+        </message>
+        <message>
+            <source>1 past period out of 10 ended lower than &quot;worse&quot;. The page shows orders of size. It does not advise any purchase.</source>
+            <translation>1 période passée sur 10 a fini plus bas que « pire ». La page donne des ordres de grandeur. Elle ne conseille aucun achat.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ForecastController</name>
+        <message>
+            <source>The past prices of the MSCI World are not available: %1</source>
+            <translation>Les cours passés du MSCI World ne sont pas disponibles : %1</translation>
+        </message>
+        <message>
+            <source>The history of the MSCI World is too short for a forecast.</source>
+            <translation>L'historique du MSCI World est trop court pour une prévision.</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n month(s)</source>
+            <translation>
+                <numerusform>%n mois</numerusform>
+                <numerusform>%n mois</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>This year</source>
+            <translation>Cette année</translation>
+        </message>
+        <message>
+            <source>Since the start</source>
+            <translation>Depuis le début</translation>
+        </message>
+        <message numerus="yes">
+            <source>In %n month(s)</source>
+            <translation>
+                <numerusform>En %n mois</numerusform>
+                <numerusform>En %n mois</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>%1, you put in %2 and gained %3</source>
+            <translation>%1, vous avez versé %2 et gagné %3</translation>
+        </message>
+        <message>
+            <source>%1, you put in %2 and lost %3</source>
+            <translation>%1, vous avez versé %2 et perdu %3</translation>
+        </message>
+        <message>
+            <source>%1, you took out %2 and gained %3</source>
+            <translation>%1, vous avez retiré %2 et gagné %3</translation>
+        </message>
+        <message>
+            <source>%1, you took out %2 and lost %3</source>
+            <translation>%1, vous avez retiré %2 et perdu %3</translation>
+        </message>
+        <message>
+            <source>At the start</source>
+            <translation>Au départ</translation>
+        </message>
+        <message>
+            <source>value on %1</source>
+            <translation>valeur au %1</translation>
+        </message>
+        <message>
+            <source>before the first buy</source>
+            <translation>avant le premier achat</translation>
+        </message>
+        <message>
+            <source>Put in</source>
+            <translation>Versé</translation>
+        </message>
+        <message>
+            <source>Taken out</source>
+            <translation>Retiré</translation>
+        </message>
+        <message>
+            <source>%1 a month on average</source>
+            <translation>%1 par mois en moyenne</translation>
+        </message>
+        <message>
+            <source>Gained</source>
+            <translation>Gagné</translation>
+        </message>
+        <message>
+            <source>Lost</source>
+            <translation>Perdu</translation>
+        </message>
+        <message>
+            <source>the change of the prices</source>
+            <translation>l'évolution des cours</translation>
+        </message>
+        <message>
+            <source>Today</source>
+            <translation>Aujourd'hui</translation>
+        </message>
+        <message>
+            <source>with %1 put in since the start</source>
+            <translation>dont %1 versés depuis le début</translation>
+        </message>
+        <message>
+            <source>%1 a year</source>
+            <translation>%1 par an</translation>
+        </message>
+        <message>
+            <source>Worse</source>
+            <translation>Pire</translation>
+        </message>
+        <message>
+            <source>The same</source>
+            <translation>Pareil</translation>
+        </message>
+        <message>
+            <source>Better</source>
+            <translation>Mieux</translation>
+        </message>
+        <message>
+            <source>your last 12 months: %1</source>
+            <translation>vos 12 derniers mois : %1</translation>
+        </message>
+        <message>
+            <source>Rare: less than 1 past period out of 10 did better than %1 a year.</source>
+            <translation>Rare : moins d'une période passée sur 10 a fait mieux que %1 par an.</translation>
+        </message>
+        <message>
+            <source>Rare: less than 1 past period out of 10 did worse than %1 a year.</source>
+            <translation>Rare : moins d'une période passée sur 10 a fait pire que %1 par an.</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n year(s)</source>
+            <translation>
+                <numerusform>%n an</numerusform>
+                <numerusform>%n ans</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>At the end of %1</source>
+            <translation>Fin %1</translation>
+        </message>
+        <message>
+            <source>in the money of today</source>
+            <translation>en pouvoir d'achat d'aujourd'hui</translation>
+        </message>
+        <message>
+            <source>with %1 a year</source>
+            <translation>avec %1 par an</translation>
+        </message>
+        <message>
+            <source>The value of today and your payments, with the return that you chose.</source>
+            <translation>La valeur d'aujourd'hui et vos versements, avec le rendement choisi.</translation>
+        </message>
+        <message>
+            <source>each month: value × (1 + return a year)^(1/12) + payment.</source>
+            <translation>chaque mois : valeur × (1 + rendement par an)^(1/12) + versement.</translation>
+        </message>
+        <message>
+            <source>You add</source>
+            <translation>Vous ajoutez</translation>
+        </message>
+        <message>
+            <source>%1 a month</source>
+            <translation>%1 par mois</translation>
+        </message>
+        <message>
+            <source>Your payments from today to the end.</source>
+            <translation>Vos versements d'aujourd'hui jusqu'à la fin.</translation>
+        </message>
+        <message>
+            <source>payment a month × months.</source>
+            <translation>versement par mois × nombre de mois.</translation>
+        </message>
+        <message>
+            <source>The market adds</source>
+            <translation>Le marché ajoute</translation>
+        </message>
+        <message>
+            <source>until the end of %1</source>
+            <translation>jusqu'à fin %1</translation>
+        </message>
+        <message>
+            <source>What the return gives, on top of your money.</source>
+            <translation>Ce que le rendement donne, en plus de votre argent.</translation>
+        </message>
+        <message>
+            <source>value at the end − value of today − payments.</source>
+            <translation>valeur à la fin − valeur d'aujourd'hui − versements.</translation>
+        </message>
+        <message>
+            <source>Likely range</source>
+            <translation>Fourchette probable</translation>
+        </message>
+        <message>
+            <source>%1 to %2</source>
+            <translation>%1 à %2</translation>
+        </message>
+        <message>
+            <source>a loss in %1 % of the past periods</source>
+            <translation>une perte dans %1 % des périodes passées</translation>
+        </message>
+        <message>
+            <source>8 past periods of the MSCI World out of 10 end in this range, with your payments.</source>
+            <translation>8 périodes passées du MSCI World sur 10 finissent dans cette fourchette, avec vos versements.</translation>
+        </message>
+        <message>
+            <source>your plan starts on each month since 1985. The lowest 10 % and the highest 10 % of the results are left out.</source>
+            <translation>votre plan démarre à chaque mois depuis 1985. Les 10 % de résultats les plus bas et les 10 % les plus hauts sont écartés.</translation>
+        </message>
+        <message>
+            <source>%1, up to today</source>
+            <translation>%1, jusqu'à aujourd'hui</translation>
+        </message>
+        <message>
+            <source>already done</source>
+            <translation>déjà fait</translation>
+        </message>
+        <message>
+            <source>%1, from today</source>
+            <translation>%1, à partir d'aujourd'hui</translation>
+        </message>
+        <message>
+            <source>%1, next year</source>
+            <translation>%1, l'an prochain</translation>
+        </message>
+        <message>
+            <source>Why &quot;the same&quot; is %1 and not %2</source>
+            <translation>Pourquoi « pareil » vaut %1 et pas %2</translation>
+        </message>
+        <message>
+            <source>Why &quot;the same&quot; is %1</source>
+            <translation>Pourquoi « pareil » vaut %1</translation>
+        </message>
+        <message>
+            <source>%1 pts</source>
+            <translation>%1 pts</translation>
+        </message>
+        <message>
+            <source>Your return a year</source>
+            <translation>Votre rendement par an</translation>
+        </message>
+        <message numerus="yes">
+            <source>your money has been invested for %n month(s) on average</source>
+            <translation>
+                <numerusform>votre argent est investi depuis %n mois en moyenne</numerusform>
+                <numerusform>votre argent est investi depuis %n mois en moyenne</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>The index on the same dates</source>
+            <translation>L'indice aux mêmes dates</translation>
+        </message>
+        <message>
+            <source>an MSCI World ETF, bought and sold on your dates</source>
+            <translation>un ETF MSCI World, acheté et vendu à vos dates</translation>
+        </message>
+        <message>
+            <source>Your lead on the index</source>
+            <translation>Votre avance sur l'indice</translation>
+        </message>
+        <message>
+            <source>Your delay on the index</source>
+            <translation>Votre retard sur l'indice</translation>
+        </message>
+        <message>
+            <source>the only part that comes from you</source>
+            <translation>la seule part qui vient de vous</translation>
+        </message>
+        <message>
+            <source>The market over a long time</source>
+            <translation>Le marché sur une longue durée</translation>
+        </message>
+        <message>
+            <source>one period of 10 years out of two did better, since 1985</source>
+            <translation>une période de 10 ans sur deux a fait mieux, depuis 1985</translation>
+        </message>
+        <message>
+            <source>%1 % of your lead</source>
+            <translation>%1 % de votre avance</translation>
+        </message>
+        <message>
+            <source>%1 % of your delay</source>
+            <translation>%1 % de votre retard</translation>
+        </message>
+        <message>
+            <source>this part grows with time, and all of it counts after 10 years</source>
+            <translation>cette part augmente avec le temps, et compte en entier après 10 ans</translation>
+        </message>
+        <message>
+            <source>too early: less than 3 months of history</source>
+            <translation>trop tôt : moins de 3 mois d'historique</translation>
+        </message>
+        <message>
+            <source>With %1 each year, you would have %2.</source>
+            <translation>Avec %1 chaque année, vous auriez %2.</translation>
+        </message>
+        <message>
+            <source>The same plan in the index did not do it in any of the past periods (%1).</source>
+            <translation>Le même plan dans l'indice n'y est arrivé dans aucune période passée (%1).</translation>
+        </message>
+        <message numerus="yes">
+            <source>The same plan in the index did it in %n past period(s) (%1).</source>
+            <translation>
+                <numerusform>Le même plan dans l'indice y est arrivé dans %n période passée (%1).</numerusform>
+                <numerusform>Le même plan dans l'indice y est arrivé dans %n périodes passées (%1).</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>%1 periods of %2</source>
+            <translation>%1 périodes de %2</translation>
+        </message>
+        <message>
+            <source>Your plan starts again on each month of the MSCI World since 1985, crashes included: %1. They overlap, so they are not as many separate proofs. &quot;Worse&quot; and &quot;better&quot; leave out the lowest 10 % and the highest 10 %.</source>
+            <translation>Votre plan est rejoué à partir de chaque mois du MSCI World depuis 1985, krachs compris : %1. Elles se chevauchent, donc ce ne sont pas autant de preuves séparées. « Pire » et « mieux » écartent les 10 % les plus bas et les 10 % les plus hauts.</translation>
         </message>
     </context>
 </TS>

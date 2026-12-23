@@ -203,6 +203,14 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the detail. There is no verdict before 12 months of average age, and a careful one when the
   lead is recent or comes from one line only. The prices of the index come from Yahoo Finance
   when the page opens.
+- Investments → "Forecast": what you put in and gained over the last 3, 6 or 12 months, this
+  year or since the start, then what your portfolio can become in 1 to 15 years. Three
+  scenarios (worse, the same, better) and three sliders (payment a month, return a year, time)
+  change the chart, the amount at the end and the line of each year, with next year in bold.
+  The amounts can be in the money of today. "Worse" and "better" come from your plan played
+  again on each month of the MSCI World since 1985. "The same" is the long-term return of this
+  index plus a part of your lead on it, and the page shows the calculation. The prices of the
+  index come from Yahoo Finance when the page opens.
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
