@@ -23,6 +23,8 @@
 #include "models/Transaction.h"
 #include "models/Investment.h"
 
+#include <QByteArray>
+#include <QByteArrayList>
 #include <QHash>
 #include <QSet>
 #include <QStringList>
@@ -385,7 +387,27 @@ public:
     //     is kept as <name>.copy-failed-<date>.db, and the database from
     //     before comes back.
     // Returns false on failure, with the cause in lastError().
-    bool replaceWithCopyOf(const QString& sourcePath, QString& keptPath);
+    // `keptTag`: the tag in the name of the kept file.
+    bool replaceWithCopyOf(const QString& sourcePath, QString& keptPath,
+                           const QString& keptTag = QStringLiteral("before-copy"));
+
+    // ── Sync between two computers (src/sync/SyncFile.h) ──────────────────────
+    // A consistent copy of the open database in `path` (VACUUM INTO), a file
+    // that does not exist yet.
+    bool copyTo(const QString& path);
+    // A SHA-256 (hexadecimal) of the rows of every table: two databases with
+    // the same data have the same digest. Without the settings, and without
+    // the online prices: the app downloads those by itself, so they are not a
+    // change of the user. A schema upgrade changes the digest. Empty on
+    // failure.
+    [[nodiscard]] QByteArray contentDigest() const;
+    // The digests that these data had at each export and import, oldest
+    // first, the last kMaxSyncHistory ones. They are in the settings table, so
+    // they travel with the data.
+    static constexpr int kMaxSyncHistory = 100;
+    [[nodiscard]] QByteArrayList syncHistory() const;
+    // Adds the current digest at the end of the history (once).
+    bool recordSync();
 
 private:
     static constexpr const char* kConnection = "finance_dashboard";

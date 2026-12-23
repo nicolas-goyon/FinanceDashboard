@@ -10,13 +10,18 @@
 #include "utils/Money.h"
 #include "calc/InvestmentCalc.h"
 
+#include <QByteArray>
+#include <QByteArrayList>
 #include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDataStream>
 #include <QDate>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
+#include <QIODevice>
 #include <QLatin1Char>
 #include <QLatin1String>
 #include <QSet>
@@ -24,6 +29,7 @@
 #include <tuple>
 #include <QSqlQuery>
 #include <QSqlError>
+#include <QSqlRecord>
 #include <QString>
 #include <QVector>
 #include <QDebug>
@@ -2759,7 +2765,7 @@ bool Database::resetAll()
 // the copy takes its name, and open() opens it as at a start. Every failure
 // puts the file from before back.
 
-bool Database::replaceWithCopyOf(const QString& sourcePath, QString& keptPath)
+bool Database::replaceWithCopyOf(const QString& sourcePath, QString& keptPath, const QString& keptTag)
 {
     keptPath.clear();
     if (!isOpen()) {
@@ -2813,7 +2819,7 @@ bool Database::replaceWithCopyOf(const QString& sourcePath, QString& keptPath)
         return fail(QCoreApplication::translate("Database", "Another connection uses the database (is the app open twice?). "
                                    "Nothing was changed."));
     }
-    keptPath = siblingPath(path, QStringLiteral("before-copy"));
+    keptPath = siblingPath(path, keptTag);
     if (!moveFile(path, keptPath)) {
         keptPath.clear();
         QFile::remove(copyPath);
@@ -2917,4 +2923,95 @@ bool Database::moveFile(const QString& source, const QString& target)
     m_lastError = QCoreApplication::translate("Database", "Cannot move %1 to %2: %3").arg(native(source), native(target), sentence(file.errorString()));
     qWarning().noquote() << "[Database]" << m_lastError;
     return false;
+}
+
+// ── Sync between two computers ────────────────────────────────────────────────
+
+namespace {
+const QString kSyncHistoryKey = QStringLiteral("sync.history");
+} // namespace
+
+bool Database::copyTo(const QString& path)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    QSqlQuery query(m_db);
+    bool copied = query.prepare(QStringLiteral("VACUUM INTO ?;"));
+    if (copied) {
+        query.addBindValue(native(path));
+        copied = query.exec();
+    }
+    if (!copied) {
+        m_lastError = sqlText(query.lastError());
+        qWarning().noquote() << "[Database] copy failed:" << m_lastError;
+    }
+    return copied;
+}
+
+QByteArray Database::contentDigest() const
+{
+    if (!isOpen()) { return {}; }
+    QStringList tables;
+    QSqlQuery query(m_db);
+    if (!query.exec(QStringLiteral("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
+                                   "AND name NOT IN ('settings', 'asset_online_prices') ORDER BY name;"))) {
+        qWarning().noquote() << "[Database] digest failed:" << sqlText(query.lastError());
+        return {};
+    }
+    while (query.next()) {
+        tables.append(query.value(0).toString());
+    }
+
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    for (const QString& table : std::as_const(tables)) {
+        // Every table here has an INTEGER PRIMARY KEY, which is its rowid.
+        if (!query.exec(QStringLiteral("SELECT * FROM %1 ORDER BY rowid;").arg(table))) {
+            qWarning().noquote() << "[Database] digest failed:" << sqlText(query.lastError());
+            return {};
+        }
+        QByteArray row;
+        {
+            QDataStream stream(&row, QIODevice::WriteOnly);
+            stream.setVersion(QDataStream::Qt_6_0);
+            stream << table;
+        }
+        hash.addData(row);
+        const int columns = query.record().count();
+        while (query.next()) {
+            row.clear();
+            QDataStream stream(&row, QIODevice::WriteOnly);
+            stream.setVersion(QDataStream::Qt_6_0);
+            for (int column = 0; column < columns; ++column) {
+                stream << query.value(column);
+            }
+            hash.addData(row);
+        }
+    }
+    return hash.result().toHex();
+}
+
+QByteArrayList Database::syncHistory() const
+{
+    if (!isOpen()) { return {}; }
+    const QByteArray value = m_settingsTable.value(kSyncHistoryKey).toLatin1();
+    return value.isEmpty() ? QByteArrayList() : value.split(' ');
+}
+
+bool Database::recordSync()
+{
+    const QByteArray digest = contentDigest();
+    if (digest.isEmpty()) {
+        m_lastError = QStringLiteral("Could not read the data.");
+        return false;
+    }
+    QByteArrayList history = syncHistory();
+    history.removeAll(digest);
+    history.append(digest);
+    if (history.size() > kMaxSyncHistory) {
+        history = history.last(kMaxSyncHistory);
+    }
+    if (!m_settingsTable.setValue(kSyncHistoryKey, QString::fromLatin1(history.join(' ')))) {
+        m_lastError = QStringLiteral("Could not write the settings.");
+        return false;
+    }
+    return true;
 }

@@ -11,7 +11,7 @@ string(JSON FD_VERSION GET "${FD_VERSION_JSON}" current)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
              "${CMAKE_CURRENT_SOURCE_DIR}/version.json")
 
-project(FinanceDashboard VERSION ${FD_VERSION} LANGUAGES CXX)
+project(FinanceDashboard VERSION ${FD_VERSION} LANGUAGES C CXX)
 message(STATUS "FinanceDashboard version ${PROJECT_VERSION} (from version.json)")
 
 set(CMAKE_CXX_STANDARD 17)
@@ -207,8 +207,22 @@ set(FD_CORE_SOURCES
     src/update/ReleaseFeed.cpp
     src/update/UpdatePackage.h
     src/update/UpdatePackage.cpp
+    # The encrypted file that carries the database to another computer.
+    src/sync/SyncFile.h
+    src/sync/SyncFile.cpp
+    # Argon2id and XChaCha20-Poly1305 (src/third_party/monocypher/README.md).
+    src/third_party/monocypher/monocypher.h
+    src/third_party/monocypher/monocypher.c
 )
 list(TRANSFORM FD_CORE_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
+# Argon2id is slow on purpose (0.2 s), and 8 times slower without optimization:
+# a Debug build optimizes this one file. Not with MSVC: /O2 does not go with
+# the /RTC1 of its Debug flags. (tests/CMakeLists.txt does the same: a source
+# property is only for the targets of its directory.)
+set(FD_MONOCYPHER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/third_party/monocypher/monocypher.c")
+if(NOT MSVC)
+    set_source_files_properties("${FD_MONOCYPHER_SOURCE}" PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
+endif()
 
 # ── Executable — entry point + start-up stage + the core above ──────────────────
 qt_add_executable(FinanceDashboard
@@ -301,6 +315,9 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/dataentry/TransfersController.cpp
         src/controllers/database/DatabaseManagementController.h
         src/controllers/database/DatabaseManagementController.cpp
+        # "Sync two computers" of the same page.
+        src/controllers/sync/DatabaseSyncController.h
+        src/controllers/sync/DatabaseSyncController.cpp
         src/controllers/updates/UpdateController.h
         src/controllers/updates/UpdateController.cpp
         src/controllers/updates/UpdateInstaller.h
@@ -352,6 +369,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ConfirmDialog.qml
         qml/components/AssetHistoryImportDialog.qml
         qml/components/AssetLinkDialog.qml
+        qml/components/DatabaseSyncCard.qml
         qml/components/EmptyState.qml
         qml/components/ChipGroup.qml
         qml/components/KpiGrid.qml
@@ -426,6 +444,7 @@ target_include_directories(FinanceDashboard PRIVATE
     src/controllers/projects
     src/controllers/dataentry
     src/controllers/database
+    src/controllers/sync
     src/controllers/updates
     src/controllers/ui
 )

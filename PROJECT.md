@@ -112,7 +112,7 @@ The yearly summary (savings and net worth, year by year) is on the Overview.
 
 ### 8. Settings
 
-- **Database Management**: clear the transactions of an account, reset the lists or the whole database, sample data; in the Test app, a copy of the prod database.
+- **Database Management**: sync two computers with a file encrypted by a password (an import replaces the data), clear the transactions of an account, reset the lists or the whole database, sample data; in the Test app, a copy of the prod database.
 - **Updates**: the version of the app, the check for a new version, and its installation.
 - **Settings**: the language of the app (English, French).
 
