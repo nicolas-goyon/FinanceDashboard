@@ -11,13 +11,18 @@
 #include "calc/InvestmentCalc.h"
 #include "calc/NetWorthCalc.h"
 
+#include <QByteArray>
+#include <QByteArrayList>
 #include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDataStream>
 #include <QDate>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
+#include <QIODevice>
 #include <QLatin1Char>
 #include <QLatin1String>
 #include <QSet>
@@ -25,8 +30,10 @@
 #include <tuple>
 #include <QSqlQuery>
 #include <QSqlError>
+#include <QSqlRecord>
 #include <QString>
 #include <QUuid>
+#include <QVariant>
 #include <QVector>
 #include <QDebug>
 #include <QtLogging>
@@ -519,6 +526,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 13: ok = migrateTo13(); break;
         case 14: ok = migrateTo14(); break;
         case 15: ok = migrateTo15(); break;
+        case 16: ok = migrateTo16(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -824,6 +832,25 @@ bool Database::migrateTo15()
         m_lastError = QStringLiteral("Cannot create the table of the online prices (the application log has the "
                                      "SQLite error).");
         return false;
+    }
+    return true;
+}
+
+// Version 16 — the region, the sector and the risk currency of an investment
+// asset (maintainer request of 2026-12-23): three columns. They are empty
+// after the upgrade. The user fills them on the "Asset Allocation" page.
+bool Database::migrateTo16()
+{
+    const QStringList existing = columnsOf(QStringLiteral("investment_assets"));
+    for (const QString& column : {QStringLiteral("region"), QStringLiteral("sector"), QStringLiteral("risk_currency")}) {
+        if (existing.contains(column)) {
+            continue;
+        }
+        QSqlQuery alter(m_db);
+        if (!alter.exec(QStringLiteral("ALTER TABLE investment_assets ADD COLUMN %1 TEXT NOT NULL DEFAULT '';").arg(column))) {
+            m_lastError = sqlText(alter.lastError());
+            return false;
+        }
     }
     return true;
 }
@@ -2280,6 +2307,29 @@ bool Database::setInvestmentAssetMarketLink(int assetId, const Data::MarketLink&
     return ok;
 }
 
+bool Database::setAssetProfiles(const QHash<int, Data::AssetProfile>& profiles)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    for (const Data::AssetProfile& profile : profiles) {
+        if (!Data::isValidProfile(profile)) {
+            m_lastError = QStringLiteral("A region, a sector or a currency is not a known key.");
+            return false;
+        }
+    }
+    const bool ok = inTransaction(QStringLiteral("setAssetProfiles"), [&]() {
+        for (auto it = profiles.cbegin(); it != profiles.cend(); ++it) {
+            if (!m_investmentAssetsTable.setProfile(it.key(), it.value())) {
+                return false;
+            }
+        }
+        return true;
+    });
+    if (!ok) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the location, the sector and the currency of the assets.");
+    }
+    return ok;
+}
+
 bool Database::setAssetOnlinePrices(int assetId, const QString& symbol, const QVector<Data::DatedPrice>& prices)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
@@ -2858,7 +2908,7 @@ bool Database::resetAll()
 // the copy takes its name, and open() opens it as at a start. Every failure
 // puts the file from before back.
 
-bool Database::replaceWithCopyOf(const QString& sourcePath, QString& keptPath)
+bool Database::replaceWithCopyOf(const QString& sourcePath, QString& keptPath, const QString& keptTag)
 {
     keptPath.clear();
     if (!isOpen()) {
@@ -2912,7 +2962,7 @@ bool Database::replaceWithCopyOf(const QString& sourcePath, QString& keptPath)
         return fail(QCoreApplication::translate("Database", "Another connection uses the database (is the app open twice?). "
                                    "Nothing was changed."));
     }
-    keptPath = siblingPath(path, QStringLiteral("before-copy"));
+    keptPath = siblingPath(path, keptTag);
     if (!moveFile(path, keptPath)) {
         keptPath.clear();
         QFile::remove(copyPath);
@@ -3016,4 +3066,96 @@ bool Database::moveFile(const QString& source, const QString& target)
     m_lastError = QCoreApplication::translate("Database", "Cannot move %1 to %2: %3").arg(native(source), native(target), sentence(file.errorString()));
     qWarning().noquote() << "[Database]" << m_lastError;
     return false;
+}
+
+// ── Sync between two computers ────────────────────────────────────────────────
+
+namespace {
+const QString kSyncHistoryKey = QStringLiteral("sync.history");
+} // namespace
+
+bool Database::copyTo(const QString& path)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    QSqlQuery query(m_db);
+    bool copied = query.prepare(QStringLiteral("VACUUM INTO ?;"));
+    if (copied) {
+        query.addBindValue(native(path));
+        copied = query.exec();
+    }
+    if (!copied) {
+        m_lastError = sqlText(query.lastError());
+        qWarning().noquote() << "[Database] copy failed:" << m_lastError;
+    }
+    return copied;
+}
+
+QByteArray Database::contentDigest() const
+{
+    if (!isOpen()) { return {}; }
+    QStringList tables;
+    QSqlQuery query(m_db);
+    if (!query.exec(QStringLiteral("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
+                                   "AND name NOT IN ('settings', 'asset_online_prices') ORDER BY name;"))) {
+        qWarning().noquote() << "[Database] digest failed:" << sqlText(query.lastError());
+        return {};
+    }
+    while (query.next()) {
+        tables.append(query.value(0).toString());
+    }
+
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    for (const QString& table : std::as_const(tables)) {
+        // Every table here has an INTEGER PRIMARY KEY, which is its rowid.
+        if (!query.exec(QStringLiteral("SELECT * FROM %1 ORDER BY rowid;").arg(table))) {
+            qWarning().noquote() << "[Database] digest failed:" << sqlText(query.lastError());
+            return {};
+        }
+        const QSqlRecord columns = query.record();
+        while (query.next()) {
+            // The empty values are left out, and so is a table with no row: a
+            // schema step that adds an empty column or a table does not
+            // change the digest. Two computers with two versions of the app
+            // then still know each other's data.
+            QByteArray row;
+            QDataStream stream(&row, QIODevice::WriteOnly);
+            stream.setVersion(QDataStream::Qt_6_0);
+            stream << table;
+            for (int column = 0; column < columns.count(); ++column) {
+                const QVariant value = query.value(column);
+                if (!value.isNull() && !value.toString().isEmpty()) {
+                    stream << columns.fieldName(column) << value;
+                }
+            }
+            hash.addData(row);
+        }
+    }
+    return hash.result().toHex();
+}
+
+QByteArrayList Database::syncHistory() const
+{
+    if (!isOpen()) { return {}; }
+    const QByteArray value = m_settingsTable.value(kSyncHistoryKey).toLatin1();
+    return value.isEmpty() ? QByteArrayList() : value.split(' ');
+}
+
+bool Database::recordSync()
+{
+    const QByteArray digest = contentDigest();
+    if (digest.isEmpty()) {
+        m_lastError = QStringLiteral("Could not read the data.");
+        return false;
+    }
+    QByteArrayList history = syncHistory();
+    history.removeAll(digest);
+    history.append(digest);
+    if (history.size() > kMaxSyncHistory) {
+        history = history.last(kMaxSyncHistory);
+    }
+    if (!m_settingsTable.setValue(kSyncHistoryKey, QString::fromLatin1(history.join(' ')))) {
+        m_lastError = QStringLiteral("Could not write the settings.");
+        return false;
+    }
+    return true;
 }

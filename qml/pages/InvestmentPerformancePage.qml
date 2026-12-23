@@ -22,6 +22,10 @@ Item {
         onChanged: page.fill()
     }
 
+    // The gain chart: the total gain (a line), or the gain of each month from the
+    // level of the month before (floating bars).
+    property bool monthlyGainMode: false
+
     // One label out of `flowLabelStep` under the bars of the months, counted
     // from the last month: about 60 px for "déc. 26".
     readonly property int flowLabelStep:
@@ -174,38 +178,75 @@ Item {
             ChartCard {
                 visible: analysis.hasAssets
                 Layout.fillWidth: true
-                implicitHeight: 260
-                title: qsTr("Gain / loss over time (%1)").arg(analysis.currencySymbol)
+                implicitHeight: 320
+                title: page.monthlyGainMode ? qsTr("Gain / loss of each month (%1)").arg(analysis.currencySymbol)
+                                            : qsTr("Gain / loss over time (%1)").arg(analysis.currencySymbol)
+                info: page.monthlyGainMode
+                      ? qsTr("What each month gained or lost. The last bar ends at the gain over the period.")
+                      : qsTr("What you gained or lost since the first buy, at the end of each month.")
+                method: page.monthlyGainMode
+                        ? qsTr("change of the value in the month − new money of the month. Each bar starts at the level of the month before: green up, red down.")
+                        : qsTr("value − money invested.")
 
-                GraphsView {
+                ColumnLayout {
                     anchors.fill: parent
-                    theme: ChartTheme {}
+                    spacing: 4
 
-                    axisX: DateTimeAxis {
-                        gridVisible: false
-                        subGridVisible: false
-                        min: new Date(analysis.minTimeMs)
-                        max: new Date(analysis.maxTimeMs)
-                        labelFormat: "yyyy-MM-dd"
-                        labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
-                    }
-                    axisY: ValueAxis {
-                        subGridVisible: false
-                        lineVisible: false
-                        min: analysis.gainMin
-                        max: analysis.gainMax
-                        labelFormat: "%.0f"
-                        labelDelegate: Component { MoneyAxisLabel {} }
+                    ChipGroup {
+                        objectName: "gainChartMode"
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        model: [
+                            { value: false, label: qsTr("Total gain") },
+                            { value: true, label: qsTr("Month by month") }
+                        ]
+                        current: page.monthlyGainMode
+                        onPicked: (value) => page.monthlyGainMode = value
                     }
 
-                    LineSeries {
-                        id: gainLine
-                        name: qsTr("Gain / Loss")
-                        color: Theme.green
-                        width: 2
-                        pointDelegate: Component {
-                            HoverPoint { seriesName: qsTr("Gain / Loss"); suffix: " " + analysis.currencySymbol }
+                    GraphsView {
+                        visible: !page.monthlyGainMode
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        theme: ChartTheme {}
+
+                        axisX: DateTimeAxis {
+                            gridVisible: false
+                            subGridVisible: false
+                            min: new Date(analysis.minTimeMs)
+                            max: new Date(analysis.maxTimeMs)
+                            labelFormat: "yyyy-MM-dd"
+                            labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
                         }
+                        axisY: ValueAxis {
+                            subGridVisible: false
+                            lineVisible: false
+                            min: analysis.gainMin
+                            max: analysis.gainMax
+                            labelFormat: "%.0f"
+                            labelDelegate: Component { MoneyAxisLabel {} }
+                        }
+
+                        LineSeries {
+                            id: gainLine
+                            name: qsTr("Gain / Loss")
+                            color: Theme.green
+                            width: 2
+                            pointDelegate: Component {
+                                HoverPoint { seriesName: qsTr("Gain / Loss"); suffix: " " + analysis.currencySymbol }
+                            }
+                        }
+                    }
+
+                    WaterfallChart {
+                        visible: page.monthlyGainMode
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        labels: analysis.monthLabels
+                        values: analysis.monthlyGains
+                        suffix: " " + analysis.currencySymbol
+                        totalLabel: qsTr("Since the start of the period")
+                        axisLabelDelegate: Component { MoneyAxisLabel {} }
                     }
                 }
             }

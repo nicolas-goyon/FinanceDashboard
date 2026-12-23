@@ -79,6 +79,8 @@ qml/components/PeriodStepper.qml  "‹ period ›" in one pill, with round arrow
 qml/components/ChipGroup.qml  A row of chips, one of them chosen (a period, a kind of asset, a
                       filter with a few values). KpiGrid.qml is a grid of KpiCard. InputField.qml
                       is the TextField of FormRow without its label.
+qml/components/DatabaseSyncCard.qml  The export and the import of a sync file (see § Sync between two
+                      computers).
 qml/components/TransactionTable.qml  The saved operations of one or more accounts, with filters and
                       the form that changes a row. "All operations" and the tab of a current
                       account use it.
@@ -86,17 +88,21 @@ qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms
                       a valuation of a savings account (SavingsAccountPage).
 qml/components/InfoTip.qml, InfoLabel.qml  The "i" that explains a figure, and the name of a figure
                       with its "i" (see § Explanations of the figures).
+qml/components/TextSelectionLayer.qml  Makes every text of the window selectable (see § Text selection
+                      and copy).
 qml/components/AssetLinkDialog.qml  Links an investment asset to an online asset (see
                       § Investment assets).
 src/controllers/      One subfolder for each domain. One controller class for each page.
 src/controllers/ui/   QML singletons with no page: Fonts (the fixed-pitch font), Language and Appearance
-                      (the language and the theme of the Settings page).
+                      (the language and the theme of the Settings page). TextPicker is a plain QML
+                      type: it finds the text under the pointer for TextSelectionLayer.
 src/db/               Database (connection, transactions, upgrades) and tables/ (one class per table).
 src/models/           Plain data structs (Account, Transaction, Category, InvestmentAsset, …).
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
 src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, NetWorthCalc,
-                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective).
+                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective,
+                      Allocation, Forecast).
                       calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
 src/market/           The market data of "Explore the markets" (see § Market data): the types, the
@@ -107,6 +113,9 @@ src/market/           The market data of "Explore the markets" (see § Market da
                       the watchlist (QSettings). market_test checks the parts with no network.
                       asset_link_test checks the link of an investment asset, the conversion and the
                       euro rate and its history with a test source.
+src/sync/             The encrypted file of "Sync two computers" (SyncFile), with no database and no UI.
+src/third_party/      Code of other projects, not changed, each with its licence and its source
+                      (monocypher: the encryption of SyncFile).
 src/startup/          Start-up checks (StartupChecks) and the QML network block (LocalOnlyNetwork).
 src/utils/            Money, AccountHashing and other helpers.
 tests/                The CTest suites. tests/CMakeLists.txt has one comment for each test.
@@ -160,6 +169,28 @@ to a `TapHandler` of the page under the dialog (Cancel over a line opened the pa
 `tests/qml/tst_modalclicks.qml` checks the clicks, the hover and the wheel over a dialog. A
 `TapHandler` of a page (a click on a whole row) keeps the default policy: a button in the row
 then takes its own click, and the row does not open.
+
+### Text selection and copy
+
+The user can select and copy every text of the app, in the pages and in the dialogs. A QML `Text`
+has no selection, so `Main.qml` and `StartupErrorWindow.qml` have one `TextSelectionLayer` over the
+window. A page has nothing to do: use a plain `Text`.
+
+- A drag selects a part of one text. A double click selects a word or a whole amount, and a triple
+  click selects the whole text. Ctrl+C copies the selection. A right click opens "Copy", which
+  copies the selection, or the whole text (also the part that "…" hides).
+- During a selection, a read-only `TextEdit` with transparent letters is over the `Text`. A new
+  text, or a click, ends the selection. The selection stays in one text.
+- `TextPicker` (`src/controllers/ui/TextPicker.h`) gives the text under the pointer. It filters the
+  events of the application, because it must know the text before the pointer handlers get the press.
+- The texts of a click area (a `TapHandler`, a `MouseArea` or a button) are not selectable, so a
+  small move during a click stays a click. A click area that shows data sets
+  `property bool selectableText: true`: a click still does its action, and a drag selects.
+  `TableRow` has it.
+- While a popup is open, only its own texts are selectable: a press outside must close a menu.
+- The copy has plain spaces and a plain "-", not the no-break spaces and the minus sign of the
+  screen.
+- `tests/qml/tst_textselection.qml` checks it.
 
 ### Drop-down lists
 
@@ -325,6 +356,43 @@ the Test file comes back. If another connection uses the Test file (the Test app
 times), the app does not replace it (`tests/db_copy_test.cpp`). The read-only connection can
 leave an empty `-wal` file and a `-shm` file next to the prod file. The prod app removes them
 when it closes.
+
+### Sync between two computers
+
+"Sync two computers" (Database Management page, `DatabaseSyncCard.qml`,
+`DatabaseSyncController`) exports the database to an encrypted `.fdsync` file, and imports this
+file on another computer. The user carries the file. The app sends nothing.
+
+- An import replaces the database. It does not merge: the ids and the names of the two databases
+  have no common origin.
+- The file (`src/sync/SyncFile.h` has its layout): the key is Argon2id (64 MiB, 3 passes) of the
+  password, and XChaCha20-Poly1305 encrypts and authenticates the content. The content is a
+  summary (computer, date, counts, digests) and the SQLite file. Without the password, only the
+  size is visible.
+- Qt has no public cipher. The code is Monocypher, two files in `src/third_party/monocypher/`,
+  not changed. `sync_test` checks it against values of two other libraries.
+- The password is never stored or logged. The unencrypted copy is in a temporary folder next to
+  the database, only during the export or the import.
+- `Database::contentDigest()` is a hash of the rows of the user. The settings and the online
+  prices (downloaded by the app) are not in it. `Database::recordSync()` adds the digest to the
+  history (`sync.history` in the `settings` table) at each export and import. The history travels
+  with the data.
+- Before the import, the digests tell what it does, without the clocks of the computers. The
+  digest of this computer is in the history of the file: the file continues its data, and
+  nothing is lost. In the other cases (an older file, changes that the file does not have, a
+  first sync), a red text says what is lost.
+- The digest leaves out the empty values. So a schema step that only adds columns or tables does
+  not change it. After a step that changes rows, the first import can say that this computer has
+  other changes when it has none.
+- Two versions of the app: a computer with a newer schema imports an older file, and upgrades the
+  data. A computer with an older schema refuses a newer file before any change, and asks for an
+  update of the app.
+- The import uses `Database::replaceWithCopyOf()` (see above): a failure puts the database back,
+  and an older schema is upgraded. A newer schema or a newer file format is refused.
+- The replaced database stays as `finance_dashboard.before-import-<date>.db`. The app keeps the
+  last 5 of them.
+- The settings of the computer (language, theme, followed assets) are not in the database, so
+  they are not in the file.
 
 ### Schema upgrades
 
@@ -554,34 +622,91 @@ when it closes.
   back. The return a year is `annualizedReturnPercent()`: the money-weighted rate (as XIRR) of
   the buys and the sells (`cashFlows()`) and the value of today, found by bisection. It needs
   90 days of history.
-- The sub-menu of Investments opens three read-only pages: "Portfolio vs Deposits", "Asset
-  Allocation" and "Monthly Performance" (overlays of `Main.qml`). Each page has its own
-  `InvestmentAnalysisController`, with the same filters (`InvestmentFilterBar.qml`): the account,
+- The sub-menu of Investments opens two read-only pages with the same filters: "Portfolio vs
+  Deposits" and "Monthly Performance" (overlays of `Main.qml`). Each page has its own
+  `InvestmentAnalysisController`, with its filters in `InvestmentFilterBar.qml`: the account,
   the category of the assets and the period. "All accounts" sums the investment accounts, and
   the list shows it only when every account has the same currency. The figures come from
   `InvestmentCalc`, as on the Investments page: the value and the money invested at the end of
-  each month, the unrealized gain of each line today, and the performance of each month
+  each month, and the performance of each month
   (`performancePercent()`). A month with no money at work has no performance: the figures of
   the period (cumulative, average, best and worst month) leave it out.
+- The gain chart of "Portfolio vs Deposits" has two modes: the total gain (a line), and the gain
+  of each month (`monthlyGainCents()`, a `WaterfallChart`). The gain of a month leaves its new
+  money out. The bars start at 0 before the first month, so the last bar ends at the KPI "Gain
+  over the period". The first point of the line is the end of the first month.
 - "Portfolio vs Deposits" also shows the money of each month and the investor style
   (`InvestorProfile`, `src/calc/`), for the same filters. A bar is the buys of the month with their
-  fees. A second bar shows what the sells gave, only when the period has a sell. The labels under
+  fees. The average a month is the new money (`newMoneyCents()`: buys minus sells), so a sell that
+  pays for a buy adds nothing. A second bar shows what the sells gave, only when the period has a sell. The labels under
   the bars are thinned to the width of the chart (`flowLabelStep`), and the tooltip gives the month
   (`HoverBar.titles`). The style has four words, and the thresholds are in `InvestorProfile.cpp`:
   the size of the buys (the share of the 3 largest), the rhythm (the share of the months with a
-  buy, from the first buy of the period), the sells (their money against the money of the buys)
+  buy, from the first buy of the period), the sells (below)
   and the spread (the share of the largest line today). With fewer than 5 buys, or fewer than 3
   months, the size or the rhythm is "Too early to say". The style describes habits. It does not
   judge them.
+- The style of the sells says what becomes of their money, not how often the user sells (asked by
+  the maintainer on 2026-12-23). `movedCents()` matches each sell with the buys of the 30 days after
+  it, in any line of the account(s), also a line that the category filter hides. The money of a buy
+  counts once. From half of the money invested again, the style is "You move your money". Else it
+  compares the money taken out with the money of the buys. The app does not know where the money of
+  a buy comes from: a usual buy just after a sell counts as moved money.
+- "Asset Allocation" (`InvestmentAllocationPage.qml`, `AllocationController`) shows the shares
+  of the value today (asked by the maintainer on 2026-12-23). The calculation is `Allocation`
+  (`src/calc/`):
+  - A line has a type (its asset category), a region, a sector and two currencies. The currency of
+    the price comes from the online link, or from the account. The risk currency is the one of the
+    companies that the asset holds: an ETF of American stocks with a price in euros has a risk in
+    dollars. The region, the sector and the risk currency are keys (`models/AssetProfile.h`,
+    schema step 16), and `AssetProfileText` gives their names.
+  - "Real diversification" is the inverse of the Herfindahl index: 1 ÷ the sum of the squares of
+    the shares. 2.5 lines means: as concentrated as 2.5 lines of the same size.
+  - "If the euro moves" keeps the price of the assets in their own currency. For a value V in euros,
+    a euro x % higher gives V ÷ (1 + x) − V. A euro x % lower gives V ÷ (1 − x) − V. The effect
+    already passed is V × (1 − rate now ÷ rate at the start). It supposes the same units from the
+    start. Each currency has its own rate. The calculation leaves out the lines with no
+    currency (gold, crypto), with several currencies or not classified, and a note says so. An account in dollars
+    does not show this part.
+- `AssetProfileDialog.qml` (`AssetProfileController`) fills the region, the sector and the risk
+  currency, for every line or for one line (from its page). For a linked asset with an empty value,
+  it asks the source for its code and proposes: the region of the market of a stock (`.PA` is
+  France), its sector and the currency of its price, and "none" for a metal or a cryptocurrency.
+  Yahoo gives the country of a company and the content of an ETF only with a session cookie, which
+  the app does not use. So the user chooses the values of an ETF. The app writes nothing before "Save".
 - "Look back" (`InvestmentRetrospectivePage.qml`, `RetrospectiveController`) compares the buys and
   the sells with an index (asked by the maintainer on 2026-12-22). The calculation is
   `Retrospective::compare()` (`src/calc/`), with three ways to invest the same money:
   - You: the lines and the dates of the user.
-  - The index at your dates: each buy, with its fees, buys the index on the same day. A sell of a
-    part of a line sells the same part of the index of this line.
-  - The regular investor: the same total in equal parts, one part a month from the first buy. Each
-    sell takes the same part out of it as it takes out of the portfolio. This is a computed
-    reference, not a statistic.
+  - The index at your dates: each buy, with its fees, buys the index on the same day, and each sell
+    sells the index for the same amount. So the two ways have the same money at work on each day.
+    When the index holds less than a sell, it sells all, and the next buys are smaller by the
+    missing amount.
+  - The regular investor: the same new money in equal parts, one part a month from the first buy.
+    The money that the user takes out for good goes out of it too. This is a computed reference,
+    not a statistic.
+- New money: a buy takes the money of the earlier sells first. Money moved from a line to another
+  counts once in the money invested, in the average age and in the regular investor.
+- The user can choose the period (asked by the maintainer on 2026-12-23): the last 1, 2 or 3 years,
+  or from a date. `compare()` then starts on the evening before. The value held on that evening
+  (`openingCents`) counts as money invested on that day, for the three ways. The regular investor
+  spreads only the new money of the period. Another period sends no request.
+- "Your return against the market, over time" (`Point::you`, `index`, `regular`) shows the return a
+  year on each date. Its last point is the gap of the verdict. The first year has no return a year.
+  The second view is the gain for 100 of money put in. A button next to the verdict goes to this chart.
+- Under the index and the regular investor, the page writes the difference with the user in words
+  ("less than you", asked by the maintainer on 2026-12-23). A click opens the detail: the figures of
+  the two side by side, and each buy of the index (`indexSteps`, `regularSteps`).
+- "Year by year" (`Result::years`) compares each calendar year. The index starts the year with the
+  value of the portfolio, then has the same buys and sells. The app divides the two results by the same
+  average money at work, so the gap in points and the gap in money agree.
+  The result of the index then depends on the dates of the payments. `marketPercent` is the change
+  of its price alone. The gaps in money do not add up to the total gap, because each year starts
+  again from the value of the portfolio.
+- The verdict does not say "clearly" when the place against the index is fragile
+  (`Result::isFragile()`): it is younger than 6 months (`kSteadyLeadDays`), or it comes from one
+  line only (`decisiveLine`). The page then gives the reason, and the part of the time that the user
+  was on this side of the index (`leadPercent`).
 - "You − index" is the effect of the lines, and "index − regular" is the effect of the dates. The
   verdict is the gap of the return a year with the index, with limits at 1 and 5 points
   (`verdictOf()`). There is no verdict when the money has an average age of less than 12 months
@@ -591,6 +716,26 @@ when it closes.
   user, and the page says so. The controller reads the prices each time the page opens, and
   converts them to the currency of the account. The app does not save them. With no connection,
   the page shows a message and "Try again".
+- "Forecast" (`InvestmentForecastPage.qml`, `ForecastController`) shows the money put in and gained
+  over a period, then what the portfolio can become with a payment each month (asked by the
+  maintainer on 2026-12-23). The calculation is in `src/calc/Forecast.h`. The page saves nothing.
+  - The accounts, the assets and the comparison with the MSCI World come from a
+    `RetrospectiveController` that the page owns, over the whole history.
+  - "Worse" and "better" are no fixed rates. `Forecast::replay()` starts the same plan (the value of
+    today and the payments) on each month of the MSCI World since 1985. They are the results at
+    10 % and 90 %. `rateFor()` gives the return a year that ends at the same value. The periods
+    overlap, and the page says so.
+  - "The same" is `Forecast::sameAsNow()`, chosen by the maintainer on 2026-12-23: the median of the
+    10-year periods of the index, plus a part of the lead (or the delay) of the user on the index at
+    the same dates. The part is the average age of the money divided by 10 years. The past return of
+    the user alone would continue a few good months for years.
+  - The usual payment is the new money of the last 12 months, divided by 12, to the nearest 25.
+  - The forecast ends at the end of a calendar year, so "next year" is a full year.
+  - The index is `^990100-USD-STRD`: in dollars, prices only, without dividends. The controller asks
+    for its daily prices (`requestDayPrices()`, about 1 MB, one time for each opening of the page) and
+    keeps the last one of each month. `requestHistory(Range::Max)` is not usable here: over such a
+    long time, Yahoo Finance answers with one price each quarter (seen on 2026-12-23).
+  - With no connection, the page still shows the period, with a message and "Try again".
 - The range of a `DateTimeAxis` must never be a few milliseconds: Qt Graphs 6.11 divides by zero,
   and the app stops. `RetrospectiveController::maxTimeMs()` keeps at least 7 days.
 - An asset can have a link to an asset of the market data source (below): the columns
@@ -915,7 +1060,10 @@ The market data (`YahooFinanceProvider`):
   2026-12-22). The Investments overview reads the euro rate of each day of the chosen period
   when it opens and when the period changes (asked by the maintainer on 2026-12-22). It also reads the price history of the linked assets, with their codes and the date
   of the first operation of each code. The page of an asset reads its history when the user opens it.
+  "Asset Allocation" reads the euro rates of the last year for the risk currencies of the lines.
+  Its dialog "Classify the lines" searches the codes of the linked assets that are not classified.
   "Look back" reads the prices of the chosen index, with its code and the date of the first buy.
+  "Forecast" does the same for the MSCI World, and reads the prices of this index since 1985.
 - The Overview, Cash Flow and Savings pages send nothing. They convert an account in another
   currency with the last rate that the Investments pages read (`SavedRates`).
 - The calls send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
@@ -1054,10 +1202,13 @@ reason.
 | My positions, Update tabs | `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
 | Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
-| Investments sub-pages (Portfolio vs Deposits, Asset Allocation, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentAllocationPage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
+| Asset Allocation (groups, concentration, risk of the euro, classification of the lines) | `src/calc/Allocation.h`, `src/models/AssetProfile.h`, `src/controllers/investments/AllocationController.h`, `AssetProfileController.h`, `qml/pages/InvestmentAllocationPage.qml`, `qml/components/AllocationCard.qml`, `AssetProfileDialog.qml` |
+| Investments sub-pages (Portfolio vs Deposits, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
 | Look back (the investments against an index) | `src/calc/Retrospective.h`, `src/controllers/investments/RetrospectiveController.h`, `qml/pages/InvestmentRetrospectivePage.qml` |
+| Forecast (scenarios for the next years) | `src/calc/Forecast.h`, `src/controllers/investments/ForecastController.h`, `qml/pages/InvestmentForecastPage.qml`, `qml/components/SliderField.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
+| Sync between two computers | `src/controllers/sync/DatabaseSyncController.h`, `src/sync/SyncFile.h`, `qml/components/DatabaseSyncCard.qml`, § Sync between two computers |
 | Update check and installation | `src/controllers/updates/UpdateController.h`, `UpdateInstaller.h`, `src/update/`, `packaging/windows/update-restart.iss`, `README.md` § Updates |
 | Start-up checks and the launcher | `src/startup/StartupChecks.h`, `launcher/` |
 | Docker build and requirement check | `README.md` § Building with Docker, `.env.example` |

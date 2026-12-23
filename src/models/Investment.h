@@ -1,6 +1,8 @@
 #ifndef FINANCEDASHBOARD_MODELS_INVESTMENT_H
 #define FINANCEDASHBOARD_MODELS_INVESTMENT_H
 
+#include "models/AssetProfile.h"
+
 #include <QDate>
 #include <QString>
 #include <QVector>
@@ -84,6 +86,7 @@ struct InvestmentAsset {
     // as the type of an account: a rename changes the assets too.
     QString category;
     MarketLink market;
+    AssetProfile profile;
     QVector<AssetOperation> operations; // oldest first
     // The daily online prices of a linked asset, in the currency of the
     // account, oldest first (db/tables/AssetOnlinePricesTable.h). They come

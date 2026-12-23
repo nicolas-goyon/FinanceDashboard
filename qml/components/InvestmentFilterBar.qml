@@ -4,15 +4,13 @@ import QtQuick.Layouts
 import FinanceDashboard
 
 // ── InvestmentFilterBar ──────────────────────────────────────────────────────
-// The filters of the three pages of the Investments sub-menu
+// The filters of the "Portfolio vs Deposits" and "Monthly Performance" pages
 // (InvestmentAnalysisController): the account, the category of the assets and
 // the period. A Flow: the filters go to a second line in a narrow window.
 Flow {
     id: root
 
     required property InvestmentAnalysisController controller
-    // False on the Allocation page: the allocation is today's.
-    property bool showPeriod: true
 
     spacing: 12
 
@@ -51,7 +49,6 @@ Flow {
         onActivated: root.controller.category = currentValue
     }
     ChipGroup {
-        visible: root.showPeriod
         // Aligned with the middle of the combo boxes (40 px high).
         topPadding: 7
         model: root.periods

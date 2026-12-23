@@ -11,7 +11,7 @@ string(JSON FD_VERSION GET "${FD_VERSION_JSON}" current)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
              "${CMAKE_CURRENT_SOURCE_DIR}/version.json")
 
-project(FinanceDashboard VERSION ${FD_VERSION} LANGUAGES CXX)
+project(FinanceDashboard VERSION ${FD_VERSION} LANGUAGES C CXX)
 message(STATUS "FinanceDashboard version ${PROJECT_VERSION} (from version.json)")
 
 set(CMAKE_CXX_STANDARD 17)
@@ -130,6 +130,7 @@ set(FD_CORE_SOURCES
     src/models/DefaultAccounts.cpp
     src/models/Transaction.h
     src/models/CategoryRule.h
+    src/models/AssetProfile.h
     src/models/Investment.h
     src/db/tables/CategoriesTable.h
     src/db/tables/CategoriesTable.cpp
@@ -180,6 +181,8 @@ set(FD_CORE_SOURCES
     src/calc/InvestorProfile.cpp
     src/calc/Retrospective.h
     src/calc/Retrospective.cpp
+    src/calc/Forecast.h
+    src/calc/Forecast.cpp
     src/utils/StatusMessage.h
     src/utils/StatusMessage.cpp
     # Category prediction. UI-independent
@@ -211,8 +214,22 @@ set(FD_CORE_SOURCES
     src/update/ReleaseFeed.cpp
     src/update/UpdatePackage.h
     src/update/UpdatePackage.cpp
+    # The encrypted file that carries the database to another computer.
+    src/sync/SyncFile.h
+    src/sync/SyncFile.cpp
+    # Argon2id and XChaCha20-Poly1305 (src/third_party/monocypher/README.md).
+    src/third_party/monocypher/monocypher.h
+    src/third_party/monocypher/monocypher.c
 )
 list(TRANSFORM FD_CORE_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
+# Argon2id is slow on purpose (0.2 s), and 8 times slower without optimization:
+# a Debug build optimizes this one file. Not with MSVC: /O2 does not go with
+# the /RTC1 of its Debug flags. (tests/CMakeLists.txt does the same: a source
+# property is only for the targets of its directory.)
+set(FD_MONOCYPHER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/third_party/monocypher/monocypher.c")
+if(NOT MSVC)
+    set_source_files_properties("${FD_MONOCYPHER_SOURCE}" PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
+endif()
 
 # ── Executable — entry point + start-up stage + the core above ──────────────────
 qt_add_executable(FinanceDashboard
@@ -260,11 +277,22 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/savings/SavingsAccountController.cpp
         src/controllers/investments/InvestmentsController.h
         src/controllers/investments/InvestmentsController.cpp
-        # The three pages of the Investments sub-menu (read only).
+        # "Portfolio vs Deposits" and "Monthly Performance" (read only).
         src/controllers/investments/InvestmentAnalysisController.h
         src/controllers/investments/InvestmentAnalysisController.cpp
+        # "Asset Allocation", and the form that classifies the lines.
+        src/calc/Allocation.h
+        src/calc/Allocation.cpp
+        src/controllers/investments/AllocationController.h
+        src/controllers/investments/AllocationController.cpp
+        src/controllers/investments/AssetProfileController.h
+        src/controllers/investments/AssetProfileController.cpp
+        src/controllers/investments/AssetProfileText.h
+        src/controllers/investments/AssetProfileText.cpp
         src/controllers/investments/RetrospectiveController.h
         src/controllers/investments/RetrospectiveController.cpp
+        src/controllers/investments/ForecastController.h
+        src/controllers/investments/ForecastController.cpp
         src/controllers/investments/InvestmentOverviewController.h
         src/controllers/investments/InvestmentOverviewController.cpp
         src/controllers/investments/AssetDetailController.h
@@ -322,6 +350,9 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/dataentry/TransfersController.cpp
         src/controllers/database/DatabaseManagementController.h
         src/controllers/database/DatabaseManagementController.cpp
+        # "Sync two computers" of the same page.
+        src/controllers/sync/DatabaseSyncController.h
+        src/controllers/sync/DatabaseSyncController.cpp
         src/controllers/updates/UpdateController.h
         src/controllers/updates/UpdateController.cpp
         src/controllers/updates/UpdateInstaller.h
@@ -333,6 +364,9 @@ qt_add_qml_module(FinanceDashboard
         # The light or dark theme of the Settings page (Theme.qml has the colours).
         src/controllers/ui/Appearance.h
         src/controllers/ui/Appearance.cpp
+        # The Text under the pointer, for TextSelectionLayer.qml.
+        src/controllers/ui/TextPicker.h
+        src/controllers/ui/TextPicker.cpp
     QML_FILES
         qml/Main.qml
         qml/StartupErrorWindow.qml
@@ -378,8 +412,13 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ConfirmDialog.qml
         qml/components/AssetHistoryImportDialog.qml
         qml/components/AssetLinkDialog.qml
+        qml/components/DatabaseSyncCard.qml
+        qml/components/AssetProfileDialog.qml
+        qml/components/AllocationCard.qml
+        qml/components/ValueSlider.qml
         qml/components/EmptyState.qml
         qml/components/ChipGroup.qml
+        qml/components/SliderField.qml
         qml/components/KpiGrid.qml
         qml/components/InputField.qml
         qml/components/InvestmentFilterBar.qml
@@ -392,6 +431,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/TradeAmountFields.qml
         qml/components/SavingsOperationDialog.qml
         qml/components/SavingsValuationDialog.qml
+        qml/components/TextSelectionLayer.qml
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
         qml/pages/CashFlowPage.qml
@@ -406,6 +446,7 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/InvestmentAllocationPage.qml
         qml/pages/InvestmentMonthlyPage.qml
         qml/pages/InvestmentRetrospectivePage.qml
+        qml/pages/InvestmentForecastPage.qml
         qml/pages/MarketExplorerPage.qml
         qml/pages/MarketAssetView.qml
         qml/pages/ProjectsPage.qml
@@ -460,6 +501,7 @@ target_include_directories(FinanceDashboard PRIVATE
     src/controllers/projects
     src/controllers/dataentry
     src/controllers/database
+    src/controllers/sync
     src/controllers/updates
     src/controllers/ui
 )

@@ -48,6 +48,10 @@ set_tests_properties(predictor_selftest PROPERTIES
 
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
+if(NOT MSVC)
+    set_source_files_properties("${FD_MONOCYPHER_SOURCE}" PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
+endif()
+
 qt_add_executable(import_save_test
     import_save_test.cpp
     ${FD_CORE_SOURCES}
@@ -182,6 +186,32 @@ set_tests_properties(db_copy_test PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
+# sync_test
+#   "Sync two computers": SyncFile (the encryption against the values of two
+#   other libraries, a wrong password, a changed byte) and
+#   DatabaseSyncController with the databases of two computers in a temporary
+#   folder: an export and its import, the comparison before the import (newer,
+#   older, diverged, first sync, the same data), the kept databases, the
+#   refused files. It compiles the core sources plus the controller.
+qt_add_executable(sync_test
+    sync_test.cpp
+    ${FD_CORE_SOURCES}
+    ${CMAKE_SOURCE_DIR}/src/controllers/sync/DatabaseSyncController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/sync/DatabaseSyncController.cpp
+)
+target_include_directories(sync_test PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/src/controllers/sync
+)
+# Qt6::Qml for the QML_ELEMENT macro in the controller header.
+target_link_libraries(sync_test PRIVATE Qt6::Core Qt6::Sql Qt6::Qml Qt6::Test)
+set_target_properties(sync_test PROPERTIES WIN32_EXECUTABLE OFF)
+add_test(NAME sync_test COMMAND sync_test)
+set_tests_properties(sync_test PROPERTIES
+    TIMEOUT 120
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)
+
 # update_test
 #   The update check (#117): SemVer (the order of semver.org and of the tags of
 #   the release channels), the list of releases of GitHub and its channels,
@@ -228,7 +258,8 @@ set_tests_properties(update_test PROPERTIES
 #   The calculations behind the texts and charts of the pages: the Projects page
 #   (#41), the money flow, the rolling average and the figures of the Cash Flow page
 #   (#42, #56, #210), the units, costs, values and performance of the investment
-#   assets (InvestmentCalc), the money format
+#   assets (InvestmentCalc), the allocation and the effect of the euro
+#   (Allocation), the money format
 #   (#48), the whole cents of Money (#33) and the internal transfers that
 #   TransferMatcher finds (#207). No database. It compiles the page
 #   controllers that it tests.
@@ -249,6 +280,15 @@ qt_add_executable(calc_test
     ${CMAKE_SOURCE_DIR}/src/calc/InvestorProfile.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/Retrospective.h
     ${CMAKE_SOURCE_DIR}/src/calc/Retrospective.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/Forecast.h
+    ${CMAKE_SOURCE_DIR}/src/calc/Forecast.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/Allocation.h
+    ${CMAKE_SOURCE_DIR}/src/calc/Allocation.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.h
+    ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.h
+    ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.cpp
+    ${CMAKE_SOURCE_DIR}/src/models/AssetProfile.h
     ${CMAKE_SOURCE_DIR}/src/models/Investment.h
     ${CMAKE_SOURCE_DIR}/src/models/Transaction.h
     ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.h
@@ -299,8 +339,9 @@ set_tests_properties(market_test PROPERTIES
 # asset_link_test
 #   The online link of an investment asset: AssetLinkController (search,
 #   choice, link, removal, online prices of a date), CurrencyConversion,
-#   EuroRateController, EuroHistoryController, OnlineHistoryController and
-#   RetrospectiveController, with a source of the test in place of Yahoo
+#   EuroRateController, EuroHistoryController, OnlineHistoryController,
+#   AssetProfileController, AllocationController, RetrospectiveController and
+#   ForecastController, with a source of the test in place of Yahoo
 #   Finance (the test defines Market::provider()), the database, and the rows
 #   of InvestmentsController. No network.
 
@@ -311,10 +352,20 @@ qt_add_executable(asset_link_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetLinkController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetLinkController.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/Allocation.h
+    ${CMAKE_SOURCE_DIR}/src/calc/Allocation.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AllocationController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AllocationController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileText.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileText.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/OnlineHistoryController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/OnlineHistoryController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/RetrospectiveController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/RetrospectiveController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/ForecastController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/ForecastController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroRateController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroRateController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/TradeAmountController.h
@@ -371,7 +422,12 @@ set_tests_properties(asset_link_test PROPERTIES
 
 find_package(Qt6 REQUIRED COMPONENTS QuickTest)
 
-qt_add_executable(qml_test qml_test_main.cpp)
+qt_add_executable(qml_test qml_test_main.cpp
+    # The C++ half of TextSelectionLayer.qml, registered by qml_test_main.cpp.
+    ${CMAKE_SOURCE_DIR}/src/controllers/ui/TextPicker.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/ui/TextPicker.cpp
+)
+target_include_directories(qml_test PRIVATE ${CMAKE_SOURCE_DIR}/src/controllers/ui)
 target_link_libraries(qml_test PRIVATE Qt6::QuickTest Qt6::Quick)
 set_target_properties(qml_test PROPERTIES WIN32_EXECUTABLE OFF)
 
@@ -399,7 +455,7 @@ set_tests_properties(qml_test PROPERTIES
 
 # Every test target, so that CI and a local build need one target name:
 #   cmake --build build --target fd_tests
-add_custom_target(fd_tests DEPENDS predictor_selftest import_save_test db_migration_test db_write_test db_copy_test update_test calc_test market_test asset_link_test qml_test)
+add_custom_target(fd_tests DEPENDS predictor_selftest import_save_test db_migration_test db_write_test db_copy_test sync_test update_test calc_test market_test asset_link_test qml_test)
 
 # translations_test
 #   Every text of the app has a French translation: lupdate reads the sources
