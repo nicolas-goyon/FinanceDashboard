@@ -1,6 +1,7 @@
 #include "InvestmentOverviewController.h"
 
 #include "calc/InvestmentCalc.h"
+#include "controllers/common/KpiHelp.h"
 #include "db/Database.h"
 #include "models/Account.h"
 #include "utils/Formatter.h"
@@ -14,6 +15,8 @@
 
 #include <algorithm>
 #include <cmath>
+
+using KpiHelp::explained;
 
 namespace {
 
@@ -218,17 +221,27 @@ void InvestmentOverviewController::compute()
         held += InvestmentCalc::positionAt(asset, today).units > 0 ? 1 : 0;
     }
     m_kpis = {
-        kpi(tr("Portfolio value"), money(now.valueCents), tr("accounts: %1 · lines held: %2").arg(accounts.size()).arg(held), 0),
-        kpi(tr("Money invested"), money(now.investedCents), tr("buys and fees, minus sells"), 0),
-        kpi(tr("Total gain"), money(now.gainCents(), true),
+        explained(kpi(tr("Portfolio value"), money(now.valueCents), tr("accounts: %1 · lines held: %2").arg(accounts.size()).arg(held), 0),
+                  tr("What the lines of the accounts shown are worth today."),
+                  tr("units held × last known price, for each line.")),
+        explained(kpi(tr("Money invested"), money(now.investedCents), tr("buys and fees, minus sells"), 0),
+                  tr("The money that you put in and did not take back."),
+                  tr("buys with their fees − what the sells gave after their fees.")),
+        explained(kpi(tr("Total gain"), money(now.gainCents(), true),
             tr("%1 · %2 realized").arg(percentText(ratioPercent(now.gainCents(), now.investedCents)),
                                        money(now.realizedCents, true)),
             toneOf(static_cast<double>(now.gainCents()))),
-        kpi(tr("Performance of the period"), percentText(periodPct),
+                  tr("What you gained or lost since the first buy, with the units already sold. \"Realized\" is the part made by selling."),
+                  tr("portfolio value − money invested. In %: gain ÷ money invested.")),
+        explained(kpi(tr("Performance of the period"), percentText(periodPct),
             tr("%1 of gain, new money left out").arg(money(periodGain, true)), toneOf(periodPct)),
-        kpi(tr("Return a year"), std::isfinite(yearly) ? QStringLiteral("%1 %").arg(locale.toString(yearly, 'f', 1)) : QStringLiteral("—"),
+                  tr("How your investments did over the chosen period, whatever the money that you added or took out."),
+                  tr("the performances of the months, chained one after the other. Up to 3 months: gain ÷ (value at the start + new money, when it is above 0).")),
+        explained(kpi(tr("Return a year"), std::isfinite(yearly) ? QStringLiteral("%1 %").arg(locale.toString(yearly, 'f', 1)) : QStringLiteral("—"),
             std::isfinite(yearly) ? tr("from the dates of your buys and sells") : tr("needs 3 months of history"),
             std::isfinite(yearly) ? toneOf(yearly) : 0),
+                  tr("The rate of a savings account that would have given the same result, with the same payments on the same dates. It lets you compare with a savings account."),
+                  tr("the yearly rate that takes each buy and each sell, from its date, to the value of today. It needs 90 days of history.")),
     };
 
     // ── Freshness of the prices ──────────────────────────────────────────────

@@ -489,7 +489,14 @@ Item {
                                     spacing: 10
                                     HeaderText { Layout.fillWidth: true; Layout.preferredWidth: 105; text: qsTr("Date") }
                                     HeaderText { Layout.preferredWidth: 105; horizontalAlignment: Text.AlignRight; text: qsTr("Balance") }
-                                    HeaderText { Layout.preferredWidth: 100; horizontalAlignment: Text.AlignRight; text: qsTr("Gap") }
+                                    InfoLabel {
+                                        Layout.preferredWidth: 100
+                                        Layout.maximumWidth: 100
+                                        alignRight: true
+                                        text: qsTr("Gap")
+                                        info: qsTr("The part of the balance that your operations do not explain: interest, or a missing operation.")
+                                        method: qsTr("this valuation − (the valuation before it + the operations since).")
+                                    }
                                     Item { Layout.preferredWidth: 150 }
                                 }
 

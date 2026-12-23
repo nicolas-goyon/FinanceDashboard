@@ -337,7 +337,8 @@ set_tests_properties(asset_link_test PROPERTIES
 #   of the field, writes the clicked day and keeps the calendar inside the
 #   window; FormDialog and ConfirmDialog stay inside a small window; the two
 #   palettes of Theme have enough contrast; PageHeader puts its buttons under
-#   the title and KpiCard keeps its value inside a narrow page (v0.3.3).
+#   the title and KpiCard keeps its value inside a narrow page; the "i" of
+#   InfoTip opens its tool tip inside the window (v0.3.3).
 #
 #   A test imports the components with `import FinanceDashboard`: a copy of
 #   qml/components/*.qml in the build folder (qml_modules/FinanceDashboard),

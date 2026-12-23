@@ -82,6 +82,8 @@ qml/components/TransactionTable.qml  The saved operations of one or more account
                       account use it.
 qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms of an operation and of
                       a valuation of a savings account (SavingsAccountPage).
+qml/components/InfoTip.qml, InfoLabel.qml  The "i" that explains a figure, and the name of a figure
+                      with its "i" (see § Explanations of the figures).
 qml/components/AssetLinkDialog.qml  Links an investment asset to an online asset (see
                       § Investment assets).
 src/controllers/      One subfolder for each domain. One controller class for each page.
@@ -710,6 +712,21 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   are shown).
 - A date that the user sees uses `QLocale().toString(date, format)`, so the month names follow
   the language.
+
+## Explanations of the figures
+
+A figure of a dashboard or of a detail page has a small "i" next to its name (v0.3.3). Its tool
+tip has two parts: `info`, the meaning of the figure, and `method`, how the app computes it, in a
+few words. For a plain ratio, `method` is the formula.
+
+- `InfoTip` is the "i". `InfoLabel` is a name with its "i". `KpiCard`, `KpiGrid`, `ChartCard` and
+  the columns of `DataTable` take `info` and `method`. With no text, there is no "i".
+- The texts of a figure that C++ gives are next to the code that computes it:
+  `KpiHelp::explained(kpi(...), tr("info"), tr("method"))` (`src/controllers/common/KpiHelp.h`). The
+  texts of a figure of QML are in the page.
+- A text describes the code, not a general definition. Change it when the calculation changes.
+- Do not put an "i" on every line of a table: one on the header of the column is enough.
+- `tst_infotip.qml` checks the tool tip.
 
 ## Theme rule
 

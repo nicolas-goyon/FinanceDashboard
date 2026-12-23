@@ -1,6 +1,7 @@
 #include "InvestmentAnalysisController.h"
 
 #include "calc/InvestmentCalc.h"
+#include "controllers/common/KpiHelp.h"
 #include "db/Database.h"
 #include "models/Account.h"
 #include "utils/Formatter.h"
@@ -15,6 +16,8 @@
 
 #include <algorithm>
 #include <cmath>
+
+using KpiHelp::explained;
 
 namespace {
 
@@ -272,14 +275,22 @@ void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, c
     const qint64 periodGain = now.gainCents() - before.gainCents();
     const qint64 periodDeposits = now.investedCents - before.investedCents;
     m_performanceKpis = {
-        kpi(tr("Current Value"), money(now.valueCents), tr("%1 asset(s)").arg(m_filtered.size()), 0),
-        kpi(tr("Invested"), money(now.investedCents), tr("buys and fees, minus sells"), 0),
-        kpi(tr("Gain / Loss"), money(now.gainCents(), true),
+        explained(kpi(tr("Current Value"), money(now.valueCents), tr("%1 asset(s)").arg(m_filtered.size()), 0),
+                  tr("What the assets of these filters are worth today."),
+                  tr("units held × last known price, for each asset.")),
+        explained(kpi(tr("Invested"), money(now.investedCents), tr("buys and fees, minus sells"), 0),
+                  tr("The money that you put in and did not take back."),
+                  tr("buys with their fees − what the sells gave after their fees.")),
+        explained(kpi(tr("Gain / Loss"), money(now.gainCents(), true),
             tr("%1 of the money invested").arg(percentText(ratioPercent(now.gainCents(), now.investedCents))),
             toneOf(static_cast<double>(now.gainCents()))),
-        kpi(tr("Gain over the period"), money(periodGain, true),
+                  tr("What you gained or lost since the first buy, with the units already sold."),
+                  tr("current value − money invested. In %: gain ÷ money invested.")),
+        explained(kpi(tr("Gain over the period"), money(periodGain, true),
             tr("new money in the period: %1").arg(money(periodDeposits, true)),
             toneOf(static_cast<double>(periodGain))),
+                  tr("What the assets gained or lost during the period, without the money that you added."),
+                  tr("change of the value over the period − new money of the period.")),
     };
 }
 
@@ -342,13 +353,19 @@ void InvestmentAnalysisController::computeAllocation(const QDate& today)
     }
     const qint64 unrealized = total - totalCost;
     m_allocationKpis = {
-        kpi(tr("Current Value"), money(total), tr("%1 line(s)").arg(lines.size()), 0),
-        kpi(tr("Largest line"),
+        explained(kpi(tr("Current Value"), money(total), tr("%1 line(s)").arg(lines.size()), 0),
+                  tr("What the assets of these filters are worth today."),
+                  tr("units held × last known price, for each asset.")),
+        explained(kpi(tr("Largest line"),
             lines.isEmpty() ? QStringLiteral("—") : shareText(ratioPercent(lines.first().valueCents, total)),
             lines.isEmpty() ? QString() : lines.first().name, 0),
-        kpi(tr("Unrealized Gain"), money(unrealized, true),
+                  tr("The weight of your biggest line. A high share means that you depend a lot on it."),
+                  tr("value of the line ÷ value of all the lines.")),
+        explained(kpi(tr("Unrealized Gain"), money(unrealized, true),
             tr("%1 on the units held").arg(percentText(ratioPercent(unrealized, totalCost))),
             toneOf(static_cast<double>(unrealized))),
+                  tr("What you would gain or lose if you sold the units held at the last known price, before fees and taxes."),
+                  tr("value − cost of the units held, with the buying fees. In %: gain ÷ this cost.")),
     };
 }
 
@@ -412,13 +429,21 @@ void InvestmentAnalysisController::computeMonthly(const QDate& firstMonth, const
 
     const double cumulative = (chained - 1.0) * kPercent;
     m_monthlyKpis = {
-        kpi(tr("Period performance"), active > 0 ? percentText(cumulative) : QStringLiteral("—"),
+        explained(kpi(tr("Period performance"), active > 0 ? percentText(cumulative) : QStringLiteral("—"),
             tr("%1 gained, without the new money").arg(money(periodGain, true)), active > 0 ? toneOf(cumulative) : 0),
-        kpi(tr("Average month"), active > 0 ? percentText(sum / active) : QStringLiteral("—"),
+                  tr("How your investments did over the period, whatever the money that you added or took out."),
+                  tr("the performances of the months, chained one after the other.")),
+        explained(kpi(tr("Average month"), active > 0 ? percentText(sum / active) : QStringLiteral("—"),
             tr("%1 of %2 month(s) in gain").arg(positive).arg(active), active > 0 ? toneOf(sum) : 0),
-        kpi(tr("Best month"), active > 0 ? percentText(best) : QStringLiteral("—"), bestMonth,
+                  tr("The performance of a usual month of the period."),
+                  tr("sum of the performances of the months ÷ number of months with money invested.")),
+        explained(kpi(tr("Best month"), active > 0 ? percentText(best) : QStringLiteral("—"), bestMonth,
             active > 0 ? toneOf(best) : 0),
-        kpi(tr("Worst month"), active > 0 ? percentText(worst) : QStringLiteral("—"), worstMonth,
+                  tr("The month of the period with the best performance."),
+                  tr("gain of the month ÷ (value at its start + new money of the month, when it is above 0).")),
+        explained(kpi(tr("Worst month"), active > 0 ? percentText(worst) : QStringLiteral("—"), worstMonth,
             active > 0 ? toneOf(worst) : 0),
+                  tr("The month of the period with the lowest performance."),
+                  tr("gain of the month ÷ (value at its start + new money of the month, when it is above 0).")),
     };
 }

@@ -1,5 +1,6 @@
 #include "MarketAssetController.h"
 
+#include "controllers/common/KpiHelp.h"
 #include "market/MarketDataProvider.h"
 #include "market/MarketFormat.h"
 #include "market/MarketStats.h"
@@ -11,6 +12,8 @@
 #include <QVariantMap>
 
 #include <algorithm>
+
+using KpiHelp::explained;
 
 namespace {
 
@@ -221,23 +224,35 @@ void MarketAssetController::compute()
     const QString currency = m_history.currency;
     const QString dayFormat = tipDateFormat();
     m_stats = {
-        QVariantMap{{"label", tr("Change over the range")}, {"value", MarketFormat::percent(summary.changePercent)},
+        explained(QVariantMap{{"label", tr("Change over the range")}, {"value", MarketFormat::percent(summary.changePercent)},
                     {"sub", tr("from %1 to %2").arg(MarketFormat::price(summary.first, currency),
                                                      MarketFormat::price(summary.last, currency))},
                     {"tone", MarketFormat::tone(summary.changePercent)}},
-        QVariantMap{{"label", tr("Highest close")}, {"value", MarketFormat::price(summary.high, currency)},
+                  tr("How much the price changed between the start and the end of the range."),
+                  tr("(last close − first close) ÷ first close.")),
+        explained(QVariantMap{{"label", tr("Highest close")}, {"value", MarketFormat::price(summary.high, currency)},
                     {"sub", dateText(summary.highTime, dayFormat)}, {"tone", 0}},
-        QVariantMap{{"label", tr("Lowest close")}, {"value", MarketFormat::price(summary.low, currency)},
+                  tr("The highest closing price of the range, and its date."),
+                  QString()),
+        explained(QVariantMap{{"label", tr("Lowest close")}, {"value", MarketFormat::price(summary.low, currency)},
                     {"sub", dateText(summary.lowTime, dayFormat)}, {"tone", 0}},
-        QVariantMap{{"label", tr("Largest fall")}, {"value", MarketFormat::percent(summary.maxDrawdownPercent)},
+                  tr("The lowest closing price of the range, and its date."),
+                  QString()),
+        explained(QVariantMap{{"label", tr("Largest fall")}, {"value", MarketFormat::percent(summary.maxDrawdownPercent)},
                     {"sub", tr("from a peak to a later low")},
                     {"tone", summary.maxDrawdownPercent < 0 ? -1 : 0}},
-        QVariantMap{{"label", tr("Volatility")}, {"value", MarketFormat::plainPercent(summary.volatilityPercent)},
+                  tr("The worst loss of the range: for someone who bought at a peak and sold at the lowest point after it."),
+                  tr("(low − highest close before it) ÷ that highest close.")),
+        explained(QVariantMap{{"label", tr("Volatility")}, {"value", MarketFormat::plainPercent(summary.volatilityPercent)},
                     {"sub", tr("yearly, from the points of the range")}, {"tone", 0}},
-        QVariantMap{{"label", tr("52 weeks")},
+                  tr("How much the price moves up and down. The higher it is, the more the price can change in a short time."),
+                  tr("the usual gap between the changes of the price and their average (standard deviation), scaled to one year.")),
+        explained(QVariantMap{{"label", tr("52 weeks")},
                     {"value", QStringLiteral("%1 – %2").arg(MarketFormat::price(m_history.fiftyTwoWeekLow, QString()),
                                                             MarketFormat::price(m_history.fiftyTwoWeekHigh, QString()))},
                     {"sub", tr("lowest and highest price")}, {"tone", 0}},
+                  tr("The lowest and the highest price of the last 52 weeks, whatever the range of the chart. Given by the source of the prices."),
+                  QString()),
     };
 
     for (qsizetype i = closes.size() - 1; i >= 0; --i) {

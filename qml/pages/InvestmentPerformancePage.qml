@@ -197,9 +197,15 @@ Item {
                     columns: [
                         { title: qsTr("Month"), role: "monthText", width: 0 },
                         { title: qsTr("Value"), role: "valueText", width: 120, align: "right", bold: true },
-                        { title: qsTr("Change"), role: "changeText", width: 110, align: "right", muted: true },
-                        { title: qsTr("Money invested"), role: "investedText", width: 130, align: "right" },
-                        { title: qsTr("Gain / Loss"), role: "gainText", width: 120, align: "right", toneRole: "tone" },
+                        { title: qsTr("Change"), role: "changeText", width: 110, align: "right", muted: true,
+                          info: qsTr("How much the value changed during the month, with the money that you added or took out."),
+                          method: qsTr("value at the end of the month − value at the end of the month before.") },
+                        { title: qsTr("Money invested"), role: "investedText", width: 130, align: "right",
+                          info: qsTr("The money that you put in since the first buy and did not take back."),
+                          method: qsTr("buys with their fees − sells after their fees.") },
+                        { title: qsTr("Gain / Loss"), role: "gainText", width: 120, align: "right", toneRole: "tone",
+                          info: qsTr("What you gained or lost since the first buy, not only during the month."),
+                          method: qsTr("value − money invested. In %: gain ÷ money invested.") },
                         { title: qsTr("Gain %"), role: "gainPctText", width: 80, align: "right", toneRole: "tone" }
                     ]
                     fillMinimum: 140

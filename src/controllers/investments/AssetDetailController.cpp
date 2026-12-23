@@ -1,6 +1,7 @@
 #include "AssetDetailController.h"
 
 #include "calc/InvestmentCalc.h"
+#include "controllers/common/KpiHelp.h"
 #include "db/Database.h"
 #include "models/Account.h"
 #include "utils/Formatter.h"
@@ -14,6 +15,8 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+
+using KpiHelp::explained;
 
 namespace {
 
@@ -218,24 +221,34 @@ void AssetDetailController::compute()
         }
     }
     m_kpis = {
-        kpi(tr("Value of the line"), money(now.valueCents),
+        explained(kpi(tr("Value of the line"), money(now.valueCents),
             now.priceDate.isValid()
                 ? tr("%1 units × %2 · price of %3")
                       .arg(number(units, InvestmentCalc::kQuantityDecimals), unitPrice, Fmt::dateOrDash(now.priceDate))
                 : tr("no price yet"),
             0),
-        kpi(tr("Unrealized gain"), now.units > 0 ? money(now.unrealizedCents(), true) : QStringLiteral("—"),
+                  tr("What the units that you hold are worth."),
+                  tr("units held × last known price.")),
+        explained(kpi(tr("Unrealized gain"), now.units > 0 ? money(now.unrealizedCents(), true) : QStringLiteral("—"),
             now.units > 0 ? percentText(ratioPercent(now.unrealizedCents(), now.costCents)) : tr("no unit held"),
             now.units > 0 ? toneOf(static_cast<double>(now.unrealizedCents())) : 0),
-        kpi(tr("Cost of a unit"),
+                  tr("What you would gain or lose if you sold the line at the last known price, before fees and taxes."),
+                  tr("value − cost of the units held, with the buying fees. In %: gain ÷ this cost.")),
+        explained(kpi(tr("Cost of a unit"),
             now.units > 0 ? Fmt::money(now.averageCost(), Fmt::currencyFromCode(m_currency)) : QStringLiteral("—"),
             tr("%1 in all, with the fees").arg(money(now.costCents)), 0),
-        kpi(tr("Realized gain"), money(now.realizedCents, true), tr("sells: %1").arg(sells),
+                  tr("What a unit cost you on average. You gain when the price is above it."),
+                  tr("cost of the units held, with the buying fees ÷ units held. A sell does not change it.")),
+        explained(kpi(tr("Realized gain"), money(now.realizedCents, true), tr("sells: %1").arg(sells),
             toneOf(static_cast<double>(now.realizedCents))),
-        kpi(tr("Return a year"), percentText(annual, false),
+                  tr("What the sells already made you gain or lose."),
+                  tr("for each sell: amount received after the fees − average cost of the units sold.")),
+        explained(kpi(tr("Return a year"), percentText(annual, false),
             std::isfinite(annual) ? tr("since the first buy (%1)").arg(QLocale().toString(firstBuy, QStringLiteral("MMM yyyy")))
                                   : tr("after 90 days of history"),
             std::isfinite(annual) ? toneOf(annual) : 0),
+                  tr("The rate of a savings account that would have given the same result, with the same payments on the same dates. It lets you compare with a savings account."),
+                  tr("the yearly rate that takes each buy and each sell, from its date, to the value of today. It needs 90 days of history.")),
     };
 
     // ── Chart: one point a week, the buys and the sells ─────────────────────
@@ -428,8 +441,12 @@ void AssetDetailController::compute()
         QVariantMap{{"label", tr("Units held")}, {"value", number(units, InvestmentCalc::kQuantityDecimals)}, {"tone", 0}},
         QVariantMap{{"label", tr("Buys")}, {"value", QStringLiteral("%1 · %2").arg(buys).arg(money(boughtCents))}, {"tone", 0}},
         QVariantMap{{"label", tr("Sells")}, {"value", QStringLiteral("%1 · %2").arg(sells).arg(money(soldCents))}, {"tone", 0}},
-        QVariantMap{{"label", tr("Net money invested")}, {"value", money(now.investedCents)}, {"tone", 0}},
-        QVariantMap{{"label", tr("Total gain")}, {"value", money(totalGain, true)}, {"tone", toneOf(static_cast<double>(totalGain))}},
+        explained(QVariantMap{{"label", tr("Net money invested")}, {"value", money(now.investedCents)}, {"tone", 0}},
+                  tr("The money that you put in this line and did not take back."),
+                  tr("buys with their fees − what the sells gave after their fees.")),
+        explained(QVariantMap{{"label", tr("Total gain")}, {"value", money(totalGain, true)}, {"tone", toneOf(static_cast<double>(totalGain))}},
+                  tr("What the line made you gain or lose since the first buy: the unrealized gain and the realized gain together."),
+                  tr("value − net money invested.")),
     };
     emit changed();
 }

@@ -181,6 +181,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   amounts in the currency of the account. With no rate (no connection), the form does not save.
   The total of the operation (units × price + fees, or − fees for a sell) shows next to the
   title as you type (TradeAmountFields, TradeAmountController, FormDialog.headerText).
+- A small "i" next to the figures of the Overview, Cash Flow, Savings, Projects, Account
+  details, the Investments pages (overview, my positions, page of a line, analysis) and the
+  page of a market asset: under the cursor or after a click, it says what the figure means and
+  how the app computes it (the formula for a ratio). New components InfoTip and InfoLabel.
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

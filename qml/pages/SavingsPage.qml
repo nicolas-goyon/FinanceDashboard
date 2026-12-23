@@ -111,6 +111,8 @@ Item {
                         label: modelData.label
                         value: modelData.value
                         sub: modelData.sub
+                        info: modelData.info
+                        method: modelData.method
                         valueColor: modelData.color
                     }
                 }
@@ -131,7 +133,7 @@ Item {
                     spacing: 0
 
                     // A narrow window hides the interest and the ceiling.
-                    readonly property bool wide: width > 640
+                    readonly property bool wide: width > 780
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -140,9 +142,32 @@ Item {
                         Layout.bottomMargin: 6
                         spacing: 10
                         Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 200; text: qsTr("Account"); font.pixelSize: 13; color: Theme.overlay0 }
-                        Text { visible: accountsCol.wide; Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: qsTr("Ceiling"); font.pixelSize: 13; color: Theme.overlay0 }
-                        Text { visible: accountsCol.wide; Layout.preferredWidth: 145; horizontalAlignment: Text.AlignRight; text: qsTr("Interest this year"); font.pixelSize: 13; color: Theme.overlay0 }
-                        Text { Layout.preferredWidth: 145; horizontalAlignment: Text.AlignRight; text: qsTr("Change this year"); font.pixelSize: 13; color: Theme.overlay0 }
+                        InfoLabel {
+                            visible: accountsCol.wide
+                            Layout.preferredWidth: 80
+                            Layout.maximumWidth: 80
+                            alignRight: true
+                            text: qsTr("Ceiling")
+                            info: qsTr("How full the account is, for a regulated account (Livret A, LDDS…).")
+                            method: qsTr("balance ÷ legal ceiling of the type of account.")
+                        }
+                        InfoLabel {
+                            visible: accountsCol.wide
+                            Layout.preferredWidth: 180
+                            Layout.maximumWidth: 180
+                            alignRight: true
+                            text: qsTr("Interest this year")
+                            info: qsTr("The interest that the account received this year.")
+                            method: qsTr("the sum of the credits since 1 January whose category, name or description says \"interest\".")
+                        }
+                        InfoLabel {
+                            Layout.preferredWidth: 180
+                            Layout.maximumWidth: 180
+                            alignRight: true
+                            text: qsTr("Change this year")
+                            info: qsTr("How much the balance changed this year, with the interest.")
+                            method: qsTr("balance today − balance on 1 January.")
+                        }
                         Text { Layout.preferredWidth: 120; horizontalAlignment: Text.AlignRight; text: qsTr("Balance"); font.pixelSize: 13; color: Theme.overlay0 }
                         Item { Layout.preferredWidth: 16 }
                     }
@@ -186,9 +211,9 @@ Item {
                                     }
                                 }
                                 Text { visible: accountsCol.wide; Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.ceilingText.length > 0 ? accountRow.modelData.ceilingText : "—"; font.pixelSize: 14; color: Theme.subtext0 }
-                                Text { visible: accountsCol.wide; Layout.preferredWidth: 145; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.interestText; font.pixelSize: 14; color: Theme.subtext0 }
+                                Text { visible: accountsCol.wide; Layout.preferredWidth: 180; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.interestText; font.pixelSize: 14; color: Theme.subtext0 }
                                 Text {
-                                    Layout.preferredWidth: 145
+                                    Layout.preferredWidth: 180
                                     horizontalAlignment: Text.AlignRight
                                     text: accountRow.modelData.changeText
                                     font.pixelSize: 14
@@ -208,6 +233,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 340
                 title: qsTr("Balance over time — per account (€)")
+                info: qsTr("The balance of the four savings accounts of your net worth that hold the most.")
+                method: qsTr("the balance at the end of each month, and the balance of today for the current month.")
 
                 GraphsView {
                     anchors.fill: parent
@@ -273,6 +300,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: goalsCol.implicitHeight + 50
                 title: qsTr("Progress toward the ceilings")
+                info: qsTr("How full each regulated account is. The interest can take the balance above the ceiling.")
+                method: qsTr("balance ÷ legal ceiling of the type of account.")
 
                 ColumnLayout {
                     id: goalsCol
@@ -329,6 +358,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 320
                 title: qsTr("Interest earned per year (€)")
+                info: qsTr("The interest that the same four accounts received each year.")
+                method: qsTr("the sum of the credits of the year whose category, name or description says \"interest\".")
 
                 GraphsView {
                     anchors.fill: parent
