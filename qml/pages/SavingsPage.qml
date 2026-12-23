@@ -94,6 +94,11 @@ Item {
                     + "(or a type such as Livret A or LDDS) in Accounts → Manage Accounts.")
             }
 
+            RateNote {
+                Layout.fillWidth: true
+                note: controller.rateNote
+            }
+
             // ── KPI cards ─────────────────────────────────────────────────────
             // A grid, not a row (v0.3.3): as many cards on a line as have 200 px
             // or more, so a narrow window puts them on two lines instead of
@@ -165,8 +170,8 @@ Item {
                             Layout.maximumWidth: 180
                             alignRight: true
                             text: qsTr("Change this year")
-                            info: qsTr("How much the balance changed this year, with the interest.")
-                            method: qsTr("balance today − balance on 1 January.")
+                            info: qsTr("How much the balance changed this year, with the interest. The money already there when the data of the account begins does not count.")
+                            method: qsTr("balance today − balance on 1 January, or the first balance when the account starts later.")
                         }
                         Text { Layout.preferredWidth: 120; horizontalAlignment: Text.AlignRight; text: qsTr("Balance"); font.pixelSize: 13; color: Theme.overlay0 }
                         Item { Layout.preferredWidth: 16 }

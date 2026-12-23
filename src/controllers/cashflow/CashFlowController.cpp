@@ -44,22 +44,28 @@ void CashFlowController::reload()
     m_balanceCents = 0;
     m_accountFlows.clear();
     const QVector<NetWorthScope::ScopeAccount> scope = NetWorthScope::load(true);
+    // The totals are in the main currency; an account alone keeps its own.
+    QVector<NetWorthScope::ScopeAccount> inTotals;
     for (const NetWorthScope::ScopeAccount& account : scope) {
         if (m_accountId >= 0) {
             if (account.account.id == m_accountId) {
                 m_account = account.account;
-                m_balanceCents = NetWorthCalc::valueCentsAt(account.history, today);
+                m_balanceCents = NetWorthCalc::valueCentsAt(account.ownHistory(), today);
                 rows = account.history.rows;
             }
             continue;
         }
         if (account.account.inNetWorth) {
-            rows += account.history.rows;
+            inTotals.append(account);
         }
         if (account.group == NetWorthScope::Group::DayToDay) {
-            m_accountFlows.append(AccountFlow{account.account, NetWorthCalc::valueCentsAt(account.history, today),
+            m_accountFlows.append(AccountFlow{account.account, NetWorthCalc::valueCentsAt(account.ownHistory(), today),
                                               CashFlowCalc::compute(account.history.rows, today)});
         }
+    }
+    m_rateNote = NetWorthScope::note(inTotals);
+    for (const NetWorthScope::ScopeAccount& account : NetWorthScope::counted(inTotals)) {
+        rows += NetWorthScope::convertedRows(account);
     }
     m_hasData = !rows.isEmpty();
     m_result = CashFlowCalc::compute(rows, today);
@@ -198,13 +204,14 @@ QVariantList CashFlowController::monthSlices() const
 
 QVariantList CashFlowController::biggestRows() const
 {
+    const Fmt::Currency unit = m_account.id >= 0 ? Fmt::currencyFromCode(m_account.currency) : Fmt::currency();
     QVariantList rows;
     for (const Data::Transaction& row : m_result.biggest.at(m_selectedMonth)) {
         const QString category = row.category.isEmpty() ? CashFlowCalc::uncategorized() : row.category;
         rows.append(QVariantMap{
             {"label", row.name.isEmpty() ? row.description : row.name},
             {"category", category},
-            {"amount", Fmt::money(row.debit)},
+            {"amount", Fmt::money(row.debit, unit)},
             {"date", Fmt::dateOrDash(row.operationDate)},
             {"color", colorOf(category)},
         });

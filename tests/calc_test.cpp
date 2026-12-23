@@ -124,6 +124,10 @@ private slots:
     void transferIsADebitAndACreditOfTheNetWorth();
     void transferPairsTakeTheSmallestGap();
     void valueBetweenTwoValuations();
+    void moneyAlreadyThereIsTheStartOfAnAccount();
+    void startOfAStatementCountsItsDay();
+    void rateConvertsTheValueAndTheFlows();
+    void gainPercentNeedsMoneyInvested();
     void savingsPlusGainsIsTheChangeOfTheNetWorth();
     void savingsCeilingsAndInterest();
     void savingsBalancesFollowTheValuations();
@@ -674,6 +678,79 @@ void CalcTest::valueBetweenTwoValuations()
     QCOMPARE(NetWorthCalc::valueCentsAt(checking, QDate(2026, 1, 4)), qint64(0));
     QCOMPARE(NetWorthCalc::valueCentsAt(checking, QDate(2026, 1, 5)), qint64(100000));
     QCOMPARE(NetWorthCalc::valueCentsAt(checking, QDate(2026, 1, 31)), qint64(300000));
+}
+
+namespace {
+Data::Transaction bookedRow(int id, const QDate& date, double credit, double debit, double balanceAfter)
+{
+    Data::Transaction row;
+    row.id = id;
+    row.operationDate = date;
+    row.confirmationDate = date;
+    row.credit = credit;
+    row.debit = debit;
+    row.balanceAfter = balanceAfter;
+    return row;
+}
+} // namespace
+
+void CalcTest::moneyAlreadyThereIsTheStartOfAnAccount()
+{
+    const QDate from(2026, 1, 1);
+    const QDate to(2026, 12, 31);
+    // 8 000 on the account before its first row, then two deposits of 200.
+    NetWorthCalc::AccountHistory livret;
+    livret.rows = {bookedRow(1, QDate(2026, 3, 5), 200, 0, 8200), bookedRow(2, QDate(2026, 4, 5), 200, 0, 8400)};
+    QCOMPARE(NetWorthCalc::startCents(livret, from, to), qint64(800000));
+    QCOMPARE(NetWorthCalc::valueCentsAt(livret, to) - NetWorthCalc::startCents(livret, from, to), qint64(40000));
+    // The data began before the period: the value before it.
+    QCOMPARE(NetWorthCalc::startCents(livret, QDate(2026, 4, 1), to), qint64(820000));
+    // The data begins after the period.
+    QCOMPARE(NetWorthCalc::startCents(livret, from, QDate(2026, 2, 1)), qint64(0));
+    // A really new account starts at 0: its first deposit counts.
+    NetWorthCalc::AccountHistory fresh;
+    fresh.rows = {bookedRow(1, QDate(2026, 3, 5), 200, 0, 200)};
+    QCOMPARE(NetWorthCalc::startCents(fresh, from, to), qint64(0));
+    // A first valuation is money already there.
+    NetWorthCalc::AccountHistory valued;
+    valued.checkpoints = {{1, 1, QDate(2026, 2, 1), 5000, {}}, {2, 1, QDate(2026, 6, 1), 5100, {}}};
+    QCOMPARE(NetWorthCalc::startCents(valued, from, to), qint64(500000));
+    QCOMPARE(NetWorthCalc::startCents({}, from, to), qint64(0));
+}
+
+void CalcTest::startOfAStatementCountsItsDay()
+{
+    // The statement starts on 1 March with 1 000, before the debit of the day.
+    NetWorthCalc::AccountHistory account;
+    account.rows = {bookedRow(1, QDate(2026, 3, 1), 0, 100, 900), bookedRow(2, QDate(2026, 3, 2), 0, 50, 850)};
+    account.checkpoints = {{1, 1, QDate(2026, 3, 1), 1000, {}}};
+    QCOMPARE(NetWorthCalc::valueCentsAt(account, QDate(2026, 3, 1)), qint64(90000));
+    QCOMPARE(NetWorthCalc::valueCentsAt(account, QDate(2026, 3, 2)), qint64(85000));
+    QCOMPARE(NetWorthCalc::startCents(account, QDate(2026, 1, 1), QDate(2026, 3, 2)), qint64(100000));
+    // Read at the end of the day: the debit is already in it.
+    account.checkpoints = {{1, 1, QDate(2026, 3, 1), 900, {}}};
+    QCOMPARE(NetWorthCalc::valueCentsAt(account, QDate(2026, 3, 1)), qint64(90000));
+    QCOMPARE(NetWorthCalc::valueCentsAt(account, QDate(2026, 3, 2)), qint64(85000));
+}
+
+void CalcTest::rateConvertsTheValueAndTheFlows()
+{
+    NetWorthCalc::AccountHistory dollars;
+    dollars.rows = {bookedRow(1, QDate(2026, 3, 1), 1000, 0, 1000), bookedRow(2, QDate(2026, 3, 2), 0, 100, 900)};
+    dollars.rate = 0.8;
+    QCOMPARE(NetWorthCalc::valueCentsAt(dollars, QDate(2026, 3, 2)), qint64(72000));
+    const NetWorthCalc::Flows flows = NetWorthCalc::flows({dollars}, QDate(2026, 3, 1), QDate(2026, 3, 31));
+    QCOMPARE(flows.incomeCents, qint64(80000));
+    QCOMPARE(flows.spendingCents, qint64(8000));
+}
+
+void CalcTest::gainPercentNeedsMoneyInvested()
+{
+    QCOMPARE(InvestmentCalc::gainPercent(2500, 10000), 25.0);
+    QCOMPARE(InvestmentCalc::gainPercent(-2500, 10000), -25.0);
+    // Sold for more than the buys cost: a gain, but no money invested any more.
+    QVERIFY(std::isnan(InvestmentCalc::gainPercent(5000, -2000)));
+    QVERIFY(std::isnan(InvestmentCalc::gainPercent(5000, 0)));
 }
 
 void CalcTest::savingsPlusGainsIsTheChangeOfTheNetWorth()

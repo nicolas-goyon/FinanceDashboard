@@ -133,6 +133,10 @@ open the page. The **Overview** of Investments shows a small chart of the euro i
 a day, for one week, one month, three months or the period of the page, with its change and its
 lowest and highest rate.
 
+The totals of the **Overview**, **Cash Flow** and **Savings** pages are in euros. They convert an account
+in dollars with the last euro rate that the Investments page read, and the page shows this rate. If
+the app has no rate yet, the totals leave the account out, and a message gives its name.
+
 ### Updates
 
 At each start, the app asks GitHub for the list of releases (one call to `api.github.com`, without
@@ -284,7 +288,7 @@ ctest --test-dir build -C Release --output-on-failure
 `ctest` runs `predictor_selftest` (category prediction), `import_save_test` (the statement
 import, saved to a temporary database), `db_migration_test` (the schema upgrades),
 `db_write_test` (the writes of the table classes, the renames, the default data and its resets, the mock data,
-the balance history, the currency of an account, the checked database results, the amounts
+the balance history, the currency of an account, the figures of the net worth, the checked database results, the amounts
 rounded to the cent, the account tags, the investment assets and the import of their history), `db_copy_test`
 (the copy of the prod database in the Test app), `update_test` (the versions, the update check and
 the installation, with a local test server instead of GitHub, and the QML engine that reads no

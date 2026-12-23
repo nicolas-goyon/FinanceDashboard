@@ -2,6 +2,7 @@
 
 #include "market/MarketDataProvider.h"
 #include "market/MarketFormat.h"
+#include "market/SavedRates.h"
 #include "utils/Formatter.h"
 
 #include <QDate>
@@ -42,6 +43,7 @@ void EuroRateController::onDayPrice(int requestId, const Market::DayPrice& price
     if (!m_failed) {
         m_rateText = MarketFormat::euroRate(price.price, kCurrency);
         m_dateText = Fmt::dateOrDash(price.date);
+        SavedRates::save(kCurrency, price.price, price.date);
     }
     emit changed();
 }

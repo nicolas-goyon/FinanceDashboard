@@ -185,18 +185,11 @@ public:
     Q_INVOKABLE void removeBalanceCheckpoint(int accountIndex, int checkpointIndex);
 
     // ── Account History (AccountHistoryPage.qml — read-only) ─────────────────────────────────
-    // Day-by-day running balance, computed by replaying every persisted
-    // transaction with a valid booking date (the confirmation date, else the
-    // operation date) in booking order, the order of the bank's own running
-    // balance (#36) — one point per booking day that has at least one
-    // transaction, cumulative through that day's last transaction — the
-    // "using each transaction to compute the balance each day" line chart
-    // from the product request.
-    // Seeded from the latest AccountBalanceCheckpoint on or before the
-    // first transaction's booking date if one exists; otherwise inferred by
-    // subtracting the first transaction's own (credit - debit) from its own
-    // declared balanceAfter, so the line starts somewhere plausible instead
-    // of at a misleading 0 (product decision — see ARCHITECTURE.MD).
+    // The balance at the end of each day that has a transaction (its booking
+    // date, #36) or a balance checkpoint, with the rules of
+    // NetWorthCalc::valueCentsAt(): the last checkpoint plus the rows booked
+    // after it. With no checkpoint, the balance starts from the declared
+    // balanceAfter of the first row, less its own amount.
     // Returns [] if the account has no dated transactions at all.
     // [{ dateIso, dateText, timeMs, balance, balanceText }, ...] ascending.
     Q_INVOKABLE [[nodiscard]] QVariantList accountBalanceHistory(int accountIndex) const;

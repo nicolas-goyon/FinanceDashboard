@@ -937,7 +937,7 @@ Item {
                             { title: qsTr("Value"), role: "valueText", width: 100, align: "right", bold: true },
                             { title: qsTr("Gain"), role: "gainText", width: 140, align: "right", toneRole: "tone",
                               info: qsTr("What the account gained or lost since the first buy, with the units already sold."),
-                              method: qsTr("value − money invested. In %: gain ÷ money invested.") },
+                              method: qsTr("value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.") },
                             { title: qsTr("Share"), role: "shareText", width: 60, align: "right",
                               info: qsTr("The weight of the account in the portfolio."),
                               method: qsTr("value of the account ÷ value of the accounts shown.") }

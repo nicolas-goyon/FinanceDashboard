@@ -28,6 +28,7 @@
 #include "DatabaseManagementController.h"
 #include "TransfersController.h"
 #include "controllers/common/NetWorthScope.h"
+#include "controllers/overview/NetWorthController.h"
 #include "import/AssetHistoryImport.h"
 #include "controllers/investments/InvestmentsController.h"
 #include "controllers/investments/AssetDetailController.h"
@@ -38,6 +39,7 @@
 #include "controllers/savings/SavingsController.h"
 #include "calc/NetWorthCalc.h"
 #include "db/Database.h"
+#include "market/SavedRates.h"
 #include "models/DefaultAccounts.h"
 #include "models/DefaultCategories.h"
 #include "models/Account.h"
@@ -52,6 +54,7 @@
 #include <QSet>
 #include <QSignalSpy>
 #include <QScopeGuard>
+#include <QSettings>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -81,6 +84,18 @@ Data::Transaction transaction(const QString& name, const QString& category, cons
 }
 
 // category/subcategory of each saved transaction, by name.
+// A row with its amounts, booked on `date`. The name makes each one different.
+Data::Transaction booked(const QDate& date, double credit, double debit, double balanceAfter)
+{
+    Data::Transaction row = transaction(QStringLiteral("ROW ") + date.toString(Qt::ISODate), QString(), QString());
+    row.operationDate = date;
+    row.confirmationDate = date;
+    row.credit = credit;
+    row.debit = debit;
+    row.balanceAfter = balanceAfter;
+    return row;
+}
+
 QHash<QString, QPair<QString, QString>> categoriesByName(int accountId)
 {
     QHash<QString, QPair<QString, QString>> result;
@@ -152,6 +167,10 @@ private slots:
     void mockDataHasTheSampleTransactions();
     void balanceHistoryFollowsTheBookingOrder();
     void usdAccountShowsItsCurrency();
+    void currentBalanceFollowsTheValuations();
+    void netWorthConvertsTheAccountsInDollars();
+    void spendingIsComparedWithTheSamePeriod();
+    void openingBalanceIsNotAChange();
     void prepareErrorIsLogged();
     void writeWithoutItsTransactionFails();
     void amountsAreWrittenToTheCent();
@@ -181,6 +200,9 @@ private:
 void DbWriteTest::initTestCase()
 {
     QVERIFY(m_dir.isValid());
+    // The exchange rates are in the settings: not in those of the computer.
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_dir.filePath(QStringLiteral("settings")));
     QVERIFY2(Database::instance().open(m_dir.filePath(QStringLiteral("test.db"))),
              qPrintable(Database::instance().lastError()));
 }
@@ -592,6 +614,104 @@ void DbWriteTest::usdAccountShowsItsCurrency()
     const QVariantMap summary = controller.accountBalanceSummary(index);
     QCOMPARE(summary.value(QStringLiteral("currencySymbol")).toString(), QStringLiteral("$"));
     QVERIFY(summary.value(QStringLiteral("currentBalanceText")).toString().endsWith(QLatin1Char('$')));
+}
+
+void DbWriteTest::currentBalanceFollowsTheValuations()
+{
+    Database& db = Database::instance();
+    const int account = db.addAccount(QStringLiteral("Livret"), QStringLiteral("Livret A"), QStringLiteral("Savings"),
+                                      QStringLiteral("EUR"), QString(), Data::AccountKind::Savings);
+    QVERIFY(account >= 0);
+    QVERIFY(db.insertTransactions(account, {booked(QDate(2026, 1, 5), 100, 0, 1100), booked(QDate(2026, 3, 5), 50, 0, 1150)}));
+    // The bank said 1 120 on 1 February: 20 that no row explains.
+    QVERIFY(db.addBalanceCheckpoint(account, QDate(2026, 2, 1), 1120.0, QString()) >= 0);
+    AccountController controller;
+    const int index = indexOfName(controller.accounts(), QStringLiteral("Livret"));
+    QCOMPARE(controller.accountBalanceSummary(index).value(QStringLiteral("currentBalanceRaw")).toDouble(), 1170.0);
+    const QVariantList history = controller.accountBalanceHistory(index);
+    QCOMPARE(history.size(), qsizetype(3)); // two rows and the valuation
+    QCOMPARE(history.at(1).toMap().value(QStringLiteral("balance")).toDouble(), 1120.0);
+}
+
+void DbWriteTest::netWorthConvertsTheAccountsInDollars()
+{
+    Database& db = Database::instance();
+    const QDate today = QDate::currentDate();
+    const int euros = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QString(), QStringLiteral("EUR"), QString());
+    const int dollars = db.addAccount(QStringLiteral("US account"), QStringLiteral("CCP"), QString(), QStringLiteral("USD"), QString());
+    QVERIFY(euros >= 0 && dollars >= 0);
+    QVERIFY(db.addBalanceCheckpoint(euros, today.addYears(-2), 1000.0, QString()) >= 0);
+    QVERIFY(db.addBalanceCheckpoint(dollars, today.addYears(-2), 500.0, QString()) >= 0);
+
+    // No rate: the account is left out and named, never added as euros.
+    QSettings().clear();
+    NetWorthController controller;
+    const auto total = [&controller] { return controller.kpis().first().toMap().value(QStringLiteral("value")).toString(); };
+    QCOMPARE(total(), Fmt::money(1000.0));
+    QVERIFY(controller.rateNote().value(QStringLiteral("warning")).toBool());
+    QVERIFY(controller.rateNote().value(QStringLiteral("text")).toString().contains(QStringLiteral("US account")));
+    QCOMPARE(controller.accountCards().size(), qsizetype(2));
+    QCOMPARE(controller.accountCards().at(1).toMap().value(QStringLiteral("balanceText")).toString(),
+             Fmt::money(500.0, Fmt::Currency::USD));
+
+    SavedRates::save(QStringLiteral("USD"), 1.25, today);
+    SavedRates::save(QStringLiteral("USD"), 2.0, today.addDays(-3)); // older: ignored
+    SavedRates::save(QStringLiteral("USD"), -1.0, today);
+    QCOMPARE(SavedRates::rate(QStringLiteral("USD")).perEuro, 1.25);
+    controller.reload();
+    QCOMPARE(total(), Fmt::money(1400.0));
+    QVERIFY(!controller.rateNote().value(QStringLiteral("warning")).toBool());
+    QVERIFY(!controller.rateNote().value(QStringLiteral("text")).toString().isEmpty());
+
+    // Cash Flow: the total in euros, the tab of the account in dollars.
+    QVERIFY(db.insertTransactions(dollars, {booked(today, 0, 50, 450)}));
+    CashFlowController flow;
+    QCOMPARE(flow.expenseValues().last().toDouble(), 40.0);
+    flow.setAccountId(dollars);
+    QCOMPARE(flow.expenseValues().last().toDouble(), 50.0);
+    QCOMPARE(flow.balance(), 450.0);
+    QCOMPARE(flow.biggestRows().first().toMap().value(QStringLiteral("amount")).toString(),
+             Fmt::money(50.0, Fmt::Currency::USD));
+    QSettings().clear();
+}
+
+void DbWriteTest::spendingIsComparedWithTheSamePeriod()
+{
+    Database& db = Database::instance();
+    const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QString(), QStringLiteral("EUR"), QString());
+    QVERIFY(account >= 0);
+    const QDate today = QDate::currentDate();
+    const QDate sameDay = today.addYears(-1);
+    QVector<Data::Transaction> rows = {booked(sameDay, 0, 30, 970), booked(today, 0, 50, 920)};
+    // The day after, last year: not in the period (on 31 December it is this year).
+    if (sameDay.addDays(1).year() == sameDay.year()) {
+        rows.append(booked(sameDay.addDays(1), 0, 400, 0));
+    }
+    QVERIFY(db.insertTransactions(account, rows));
+    NetWorthController controller;
+    QCOMPARE(controller.categoryComparison().size(), qsizetype(1));
+    const QVariantMap row = controller.categoryComparison().first().toMap();
+    QCOMPARE(row.value(QStringLiteral("lastYearText")).toString(), Fmt::money(30.0));
+    QCOMPARE(row.value(QStringLiteral("thisYearText")).toString(), Fmt::money(50.0));
+    QVERIFY(controller.lastYearLabel().contains(QString::number(sameDay.year())));
+}
+
+void DbWriteTest::openingBalanceIsNotAChange()
+{
+    Database& db = Database::instance();
+    const int account = db.addAccount(QStringLiteral("LDDS"), QStringLiteral("LDDS"), QStringLiteral("Savings"),
+                                      QStringLiteral("EUR"), QString(), Data::AccountKind::Savings);
+    QVERIFY(account >= 0);
+    // 8 000 were there before the first row of today.
+    QVERIFY(db.insertTransactions(account, {booked(QDate::currentDate(), 400, 0, 8400)}));
+    SavingsController savings;
+    QCOMPARE(savings.kpis().at(1).toMap().value(QStringLiteral("value")).toString(), Fmt::money(400.0, true));
+    QCOMPARE(savings.accountRows().first().toMap().value(QStringLiteral("changeText")).toString(), Fmt::money(400.0, true));
+    NetWorthController overview;
+    for (const int kpi : {1, 2}) { // this month, over 12 months
+        QVERIFY2(overview.kpis().at(kpi).toMap().value(QStringLiteral("value")).toString().startsWith(Fmt::money(400.0, true)),
+                 qPrintable(overview.kpis().at(kpi).toMap().value(QStringLiteral("value")).toString()));
+    }
 }
 
 void DbWriteTest::prepareErrorIsLogged()

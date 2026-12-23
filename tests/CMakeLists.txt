@@ -98,8 +98,10 @@ set_tests_properties(db_migration_test PROPERTIES
 #   writes, the checks of a sell, the value of the account in the net worth, the
 #   bulk import of their history: AssetHistoryImport and the controller), and
 #   the operations and valuations of a savings account (its page), and the
-#   cash flow of one current account. It compiles the core sources plus the
-#   controllers below and NetWorthScope.
+#   cash flow of one current account, and the figures of the net worth: the
+#   opening balances, the same period of last year, the accounts in another
+#   currency (SavedRates). It compiles the core sources plus the controllers
+#   below and NetWorthScope.
 
 qt_add_executable(db_write_test
     db_write_test.cpp
@@ -128,6 +130,14 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsAccountController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.h
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/overview/NetWorthController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/overview/NetWorthController.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.h
+    ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/MarketFormat.h
+    ${CMAKE_SOURCE_DIR}/src/market/MarketFormat.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/SavedRates.h
+    ${CMAKE_SOURCE_DIR}/src/market/SavedRates.cpp
 )
 target_include_directories(db_write_test PRIVATE
     ${CMAKE_SOURCE_DIR}/src
@@ -306,6 +316,8 @@ qt_add_executable(asset_link_test
     ${CMAKE_SOURCE_DIR}/src/controllers/market/EuroHistoryController.cpp
     ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.h
     ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.cpp
+    ${CMAKE_SOURCE_DIR}/src/market/SavedRates.h
+    ${CMAKE_SOURCE_DIR}/src/market/SavedRates.cpp
     ${CMAKE_SOURCE_DIR}/src/market/MarketDataProvider.h
     ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.h
     ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.cpp

@@ -126,6 +126,11 @@ Item {
                     + "Accounts, and import their statements.")
             }
 
+            RateNote {
+                Layout.fillWidth: true
+                note: controller.rateNote
+            }
+
             // ── The net worth, and its chart (Orbite) ─────────────────────────
             // Side by side in a wide window, one above the other in a narrow one.
             GridLayout {
@@ -523,9 +528,9 @@ Item {
             ChartCard {
                 Layout.fillWidth: true
                 implicitHeight: categoryCol.implicitHeight + 50
-                title: qsTr("Spending by category — this year (to date) against last year")
-                info: qsTr("What you spent in each category. Last year is the whole year, so the difference is complete only at the end of this year.")
-                method: qsTr("difference = spending since 1 January − spending of the whole of last year, without the internal transfers.")
+                title: qsTr("Spending by category — since 1 January, against the same period last year")
+                info: qsTr("What you spent in each category since 1 January, against the same days of last year.")
+                method: qsTr("difference = spending from 1 January to today − spending from 1 January to the same date last year, without the internal transfers.")
 
                 ColumnLayout {
                     id: categoryCol
@@ -534,7 +539,7 @@ Item {
 
                     EmptyState {
                         visible: controller.categoryComparison.length === 0
-                        message: qsTr("No spending this year or last year.")
+                        message: qsTr("No spending since 1 January, or in the same period last year.")
                     }
                     RowLayout {
                         visible: controller.categoryComparison.length > 0
@@ -542,8 +547,8 @@ Item {
                         Layout.preferredHeight: 30
                         spacing: 10
                         Text { Layout.fillWidth: true; text: qsTr("CATEGORY"); font.pixelSize: 13; font.bold: true; color: Theme.overlay0 }
-                        Text { Layout.preferredWidth: 140; text: qsTr("LAST YEAR"); font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
-                        Text { Layout.preferredWidth: 140; text: qsTr("THIS YEAR"); font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
+                        Text { Layout.preferredWidth: 140; text: controller.lastYearLabel; font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
+                        Text { Layout.preferredWidth: 140; text: controller.thisYearLabel; font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
                         Text { Layout.preferredWidth: 140; text: qsTr("DIFFERENCE"); font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
                     }
                     Repeater {

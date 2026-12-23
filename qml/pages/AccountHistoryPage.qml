@@ -346,8 +346,8 @@ Item {
                         Layout.preferredWidth: kpiRow.cardWidth
                         Layout.fillWidth: true
                         label: qsTr("Current balance")
-                        info: qsTr("The balance of the account after its last operation.")
-                        method: qsTr("the balance before the first operation, plus the credits and minus the debits since. A valuation later than the first operation does not count here.")
+                        info: qsTr("The balance of the account after its last operation or its last valuation.")
+                        method: qsTr("the last balance read at the bank (statement or valuation), plus the credits and minus the debits after it. With none: the balance before the first operation, plus every operation.")
                         value: page.summary.currentBalanceText ? page.summary.currentBalanceText : "—"
                         sub: page.summary.asOfDateText ? qsTr("as of %1").arg(page.summary.asOfDateText) : ""
                     }

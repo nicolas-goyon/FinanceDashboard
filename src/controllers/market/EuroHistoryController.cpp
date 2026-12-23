@@ -2,6 +2,7 @@
 
 #include "market/MarketDataProvider.h"
 #include "market/MarketFormat.h"
+#include "market/SavedRates.h"
 #include "utils/Formatter.h"
 
 #include <QDateTime>
@@ -85,6 +86,7 @@ void EuroHistoryController::onDayPrices(int requestId, const Market::DayPrices& 
     m_failed = !error.isEmpty() || kept.isEmpty();
     if (!m_failed) {
         setPrices(kept);
+        SavedRates::save(kCurrency, kept.last().price, kept.last().date);
     }
     emit changed(); // a failure keeps the last points
 }
