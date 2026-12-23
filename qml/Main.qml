@@ -744,6 +744,9 @@ ApplicationWindow {
         }
     }
 
+    // Every text of the window can be selected and copied, the popups included.
+    TextSelectionLayer {}
+
     // ── Database upgrade notice ──────────────────────────────────────────────
     // Opens at start-up when databaseNotice is set (see above): the user sees
     // once that the database changed, where the copy from before is, and how

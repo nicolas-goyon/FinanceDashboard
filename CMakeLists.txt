@@ -343,6 +343,9 @@ qt_add_qml_module(FinanceDashboard
         # The light or dark theme of the Settings page (Theme.qml has the colours).
         src/controllers/ui/Appearance.h
         src/controllers/ui/Appearance.cpp
+        # The Text under the pointer, for TextSelectionLayer.qml.
+        src/controllers/ui/TextPicker.h
+        src/controllers/ui/TextPicker.cpp
     QML_FILES
         qml/Main.qml
         qml/StartupErrorWindow.qml
@@ -405,6 +408,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/TradeAmountFields.qml
         qml/components/SavingsOperationDialog.qml
         qml/components/SavingsValuationDialog.qml
+        qml/components/TextSelectionLayer.qml
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
         qml/pages/CashFlowPage.qml

@@ -283,6 +283,7 @@ Item {
                                         Text { Layout.preferredWidth: 95; text: opRow.modelData.dateText; font.pixelSize: 14; color: Theme.text }
                                         Text {
                                             objectName: "historyAssetName"
+                                            property bool selectableText: true // see TextSelectionLayer
                                             Layout.fillWidth: true; Layout.minimumWidth: 160; Layout.preferredWidth: 200
                                             text: opRow.modelData.assetName
                                             textFormat: Text.PlainText

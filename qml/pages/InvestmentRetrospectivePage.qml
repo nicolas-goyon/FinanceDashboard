@@ -533,6 +533,7 @@ Item {
                     model: controller.ways
                     delegate: ColumnLayout {
                         id: way
+                        property bool selectableText: true // see TextSelectionLayer
                         required property var modelData
                         required property int index
                         // The index and the regular investor: against the user.

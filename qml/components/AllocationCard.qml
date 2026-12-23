@@ -95,6 +95,7 @@ ChartCard {
 
     component GroupRow: Rectangle {
         id: row
+        property bool selectableText: true // see TextSelectionLayer
         property string label: ""
         property real share: 0
         property string shareText: ""
