@@ -135,8 +135,8 @@ public:
     // Every operation of the account (Investments → History), newest first:
     // [{ id, assetIndex, assetId, assetName, kind ("buy", "sell", "price"), kindText,
     //    dateIso, dateText, unitsText, priceText, feesText, amountText,
-    //    unitsField, priceField, feesField, linked }]. The *Field texts are the
-    // values for the edit form. `linked`: the asset follows online prices.
+    //    amount, unitsField, priceField, feesField, linked }]. `amount`: the money
+    // of the trade, below 0 for a buy. The *Field texts are the values for the edit form. `linked`: the asset follows online prices.
     Q_INVOKABLE [[nodiscard]] QVariantList accountOperations() const;
     // Changes one operation. `kind`: "buy", "sell" or "price" (a price stays
     // a price, a trade stays a trade).

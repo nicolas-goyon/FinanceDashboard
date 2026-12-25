@@ -14,6 +14,8 @@ import FinanceDashboard
 //   accountIndexes: indexes in AccountController.accounts
 //   month, monthLabel: "yyyy-MM" and its name; with a month, the table shows
 //     this month first, and a chip shows every month
+//   chartShown: the income and the expenses of each month, above the table. The
+//     chart follows the filters, and leaves the internal transfers out
 //   edited(): a row was saved
 //
 // AccountController.transactionsForAccount() reads the database at each call,
@@ -25,7 +27,18 @@ ChartCard {
     property string month: ""
     property string monthLabel: ""
 
+    property bool chartShown: false
+
     signal edited()
+
+    // The amounts of accounts in different currencies cannot be added.
+    readonly property var currencies: Array.from(new Set(root.accountIndexes
+        .filter((index) => index < AccountController.accounts.length)
+        .map((index) => AccountController.accounts[index].currency === "USD" ? "$" : "€")))
+    readonly property var totals: HistoryTotals.compute(root.chartShown && root.currencies.length === 1
+        ? root.rows.filter((row) => !row.internalTransfer).map((row) => ({
+            dateIso: root.bookingIso(row), first: row.credit, second: row.debit
+        })) : [])
 
     readonly property bool severalAccounts: root.accountIndexes.length > 1
     // The month only, or every month.
@@ -127,6 +140,43 @@ ChartCard {
                 height: 28
                 placeholderText: qsTr("Search a name, an amount…")
             }
+        }
+
+        // The income and the expenses of the rows below, month by month.
+        InfoLabel {
+            visible: !totalsChart.empty
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.bottomMargin: 6
+            text: root.totals.yearly ? qsTr("Income and expenses of each year") : qsTr("Income and expenses of each month")
+            info: qsTr("The operations in the table below: the chart follows the filters and the search.")
+            method: qsTr("sum of the credits, and sum of the debits, without the internal transfers.")
+        }
+        HistoryBarChart {
+            id: totalsChart
+            objectName: "transactionChart"
+            visible: !totalsChart.empty
+            Layout.fillWidth: true
+            Layout.preferredHeight: 220
+            Layout.bottomMargin: 14
+            labels: HistoryTotals.names(root.totals, false)
+            titles: HistoryTotals.names(root.totals, true)
+            firstLabel: qsTr("Income")
+            firstValues: root.totals.first
+            firstColor: Theme.green
+            secondLabel: qsTr("Expenses")
+            secondValues: root.totals.second
+            secondColor: Theme.red
+            suffix: " " + (root.currencies[0] ?? "€")
+        }
+        Text {
+            visible: root.chartShown && root.currencies.length > 1
+            Layout.fillWidth: true
+            Layout.bottomMargin: 10
+            wrapMode: Text.WordWrap
+            text: qsTr("The accounts are in different currencies. Choose one account to see the chart of its months.")
+            font.pixelSize: 12
+            color: Theme.overlay0
         }
 
         // The columns need more width than the card has at the default window

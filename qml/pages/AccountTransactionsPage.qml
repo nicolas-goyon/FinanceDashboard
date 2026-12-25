@@ -71,6 +71,7 @@ Item {
             TransactionTable {
                 visible: AccountController.accounts.length > 0
                 Layout.fillWidth: true
+                chartShown: true
                 accountIndexes: page.selectedAccountIndex >= 0
                     ? [page.selectedAccountIndex] : AccountController.accounts.map((account, index) => index)
             }

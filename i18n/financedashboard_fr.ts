@@ -1831,6 +1831,22 @@
             <translation>Aucun compte d&apos;investissement. Donnez à un compte la nature « Investissement » dans Comptes → Gérer les comptes.</translation>
         </message>
         <message>
+            <source>Buys and sells of each year (%1)</source>
+            <translation>Achats et ventes de chaque année (%1)</translation>
+        </message>
+        <message>
+            <source>Buys and sells of each month (%1)</source>
+            <translation>Achats et ventes de chaque mois (%1)</translation>
+        </message>
+        <message>
+            <source>The money of the operations in the table below: the chart follows the filters.</source>
+            <translation>L'argent des opérations du tableau ci-dessous : le graphique suit les filtres.</translation>
+        </message>
+        <message>
+            <source>buys with their fees; sells after their fees. A price update is not money.</source>
+            <translation>achats frais compris ; ventes frais déduits. Une mise à jour de prix n'est pas de l'argent.</translation>
+        </message>
+        <message>
             <source>No operation matches the filters.</source>
             <translation>Aucune opération ne correspond aux filtres.</translation>
         </message>
@@ -6766,6 +6782,10 @@ Les données d'avant l'import sont dans :
             <translation>taux d'épargne = épargne ÷ revenus de l'année.</translation>
         </message>
         <message>
+            <source>Gains, losses and other changes</source>
+            <translation>Plus et moins-values et autres variations</translation>
+        </message>
+        <message>
             <source>Savings = income − spending of the accounts of your net worth, without the internal transfers. Savings + gains, losses and other changes = change of the net worth. The other changes are the valuations of the investments, interest that is not in a transaction, a corrected balance, and the opening balance of an account whose first statement is in the year.</source>
             <translation>Épargne = revenus − dépenses des comptes de votre patrimoine, hors virements internes. Épargne + plus et moins-values et autres variations = variation du patrimoine. Les autres variations sont les valorisations des investissements, les intérêts qui ne figurent dans aucune opération, un solde corrigé, et le solde d'ouverture d'un compte dont le premier relevé est dans l'année.</translation>
         </message>
@@ -8518,6 +8538,26 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Search a name, an amount…</source>
             <translation>Chercher un nom, un montant…</translation>
+        </message>
+        <message>
+            <source>Income and expenses of each year</source>
+            <translation>Revenus et dépenses de chaque année</translation>
+        </message>
+        <message>
+            <source>Income and expenses of each month</source>
+            <translation>Revenus et dépenses de chaque mois</translation>
+        </message>
+        <message>
+            <source>The operations in the table below: the chart follows the filters and the search.</source>
+            <translation>Les opérations du tableau ci-dessous : le graphique suit les filtres et la recherche.</translation>
+        </message>
+        <message>
+            <source>sum of the credits, and sum of the debits, without the internal transfers.</source>
+            <translation>somme des crédits, et somme des débits, sans les virements internes.</translation>
+        </message>
+        <message>
+            <source>The accounts are in different currencies. Choose one account to see the chart of its months.</source>
+            <translation>Les comptes sont dans des devises différentes. Choisissez un compte pour voir le graphique de ses mois.</translation>
         </message>
         <message>
             <source>DATE</source>

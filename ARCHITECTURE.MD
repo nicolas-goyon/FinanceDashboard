@@ -83,7 +83,9 @@ qml/components/DatabaseSyncCard.qml  The export and the import of a sync file (s
                       computers).
 qml/components/TransactionTable.qml  The saved operations of one or more accounts, with filters and
                       the form that changes a row. "All operations" and the tab of a current
-                      account use it.
+                      account use it. `chartShown` puts the chart of the months above the table.
+qml/components/HistoryBarChart.qml, HistoryTotals.qml  The bars of the history of a table, and the
+                      totals of each month of its rows (see § Chart style).
 qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms of an operation and of
                       a valuation of a savings account (SavingsAccountPage).
 qml/components/InfoTip.qml, InfoLabel.qml  The "i" that explains a figure, and the name of a figure
@@ -1122,6 +1124,16 @@ The charts are light: the data is what you see first.
   the last level is the performance of the period (the KPI of the page). It computes its axis,
   shows only the month labels that have room, and writes the value next to each bar when the
   bars are wide enough.
+- A table that shows a history has a chart next to it. When the history is an amount for each
+  period, the chart is a `HistoryBarChart` (`qml/components/HistoryBarChart.qml`): give it
+  `labels`, and the values of one or two series. The table stays: the chart shows the trend, the
+  table gives the exact amounts. These tables have one: Investments → History (buys and sells),
+  "All operations" (income and expenses), "Year by year" of the Overview and of Look back.
+- `HistoryTotals.compute()` (`qml/components/HistoryTotals.qml`) gives the totals of each month
+  from the rows that the table shows, so the chart follows the filters of the table. Over 36
+  months it gives the totals of each year. It adds the amounts, so all the rows must have the same
+  currency: `TransactionTable` shows a message in place of the chart when the accounts have
+  different currencies.
 - A pie is a `DonutChart` (`qml/components/DonutChart.qml`): give it the slices with
   `setSlices([{ label, value, color }])` (without `color`, a colour of its palette). It shows a
   thin ring with a gap of the card colour between the slices, the total in the centre, and a
@@ -1138,7 +1150,7 @@ reason.
 | Series | Feedback |
 |---|---|
 | `LineSeries` | Hover tooltip through `pointDelegate` (`qml/components/HoverPoint.qml`). |
-| `BarSeries` | Hover tooltip through `barDelegate` (`qml/components/HoverBar.qml`, or the bar of `WaterfallChart.qml`). |
+| `BarSeries` | Hover tooltip through `barDelegate` (`qml/components/HoverBar.qml`, or the bar of `WaterfallChart.qml` and `HistoryBarChart.qml`). |
 | `AreaSeries` | It has no `pointDelegate`. Put a `LineSeries` on each layer border, with a `pointDelegate`. `HoverPoint.overrideValues` shows the value of the layer. |
 | `PieSeries` | Click (`clicked(slice)`). Qt Graphs has no hover signal for pies. `DonutChart` shows the clicked slice in the centre of the ring. |
 
@@ -1151,7 +1163,8 @@ reason.
   bar starts at the bottom of the plot area: with values below 0 on the axis, a loss is a bar
   that goes up. In 6.11, a bar starts at 0. `WaterfallChart` works with both: its delegate
   places the floating part from the levels, `GraphsView.plotArea` and the axis, not from its
-  own height. `tst_waterfallchart.qml` checks it. `BarSeries.BarsType.Stacked` does not help:
+  own height. `HistoryBarChart` does the same.
+  `tst_waterfallchart.qml` and `tst_historybarchart.qml` check it. `BarSeries.BarsType.Stacked` does not help:
   it stacks the negative values on top of the positive ones. `CustomSeries`, made for such
   charts, needs Qt 6.11.
 - In Qt Graphs 6.10, an `AreaSeries` whose upper series has points at exactly 0 fills the wrong

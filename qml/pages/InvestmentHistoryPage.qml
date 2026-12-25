@@ -51,6 +51,12 @@ Item {
 
     // The rows after the filters.
     property var rows: []
+    // Their buys and sells, month by month (HistoryTotals).
+    readonly property var totals: HistoryTotals.compute(page.rows.filter(row => row.kind !== "price").map(row => ({
+        dateIso: row.dateIso,
+        first: row.kind === "buy" ? -row.amount : 0,
+        second: row.kind === "sell" ? row.amount : 0
+    })))
 
     function fill() {
         if (page.assetFilter >= controller.assets.length)
@@ -200,6 +206,32 @@ Item {
                 text: page.tableMessage
                 font.pixelSize: 13
                 color: Theme.red
+            }
+
+            // The buys and the sells of the rows of the table, month by month. A price
+            // update is not money: with only prices, no chart.
+            ChartCard {
+                objectName: "historyChartCard"
+                visible: !historyChart.empty
+                Layout.fillWidth: true
+                implicitHeight: 290
+                title: page.totals.yearly ? qsTr("Buys and sells of each year (%1)").arg(controller.currencySymbol)
+                                          : qsTr("Buys and sells of each month (%1)").arg(controller.currencySymbol)
+                info: qsTr("The money of the operations in the table below: the chart follows the filters.")
+                method: qsTr("buys with their fees; sells after their fees. A price update is not money.")
+
+                HistoryBarChart {
+                    id: historyChart
+                    objectName: "historyChart"
+                    anchors.fill: parent
+                    labels: HistoryTotals.names(page.totals, false)
+                    titles: HistoryTotals.names(page.totals, true)
+                    firstLabel: qsTr("Buys")
+                    firstValues: page.totals.first
+                    secondLabel: qsTr("Sells")
+                    secondValues: page.totals.second
+                    suffix: " " + controller.currencySymbol
+                }
             }
 
             ChartCard {

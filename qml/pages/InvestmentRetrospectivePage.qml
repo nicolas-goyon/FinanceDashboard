@@ -800,6 +800,28 @@ Item {
                         font.pixelSize: 14
                         color: Theme.subtext0
                     }
+                    HistoryBarChart {
+                        id: yearChart
+                        objectName: "yearChart"
+                        // The table is newest first, the chart oldest first.
+                        readonly property var years: Array.from(controller.yearRows).reverse()
+                        visible: yearChart.years.length > 1 && !yearChart.empty
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 220
+                        labels: yearChart.years.map(year => year.yearLabel)
+                        titles: yearChart.years.map(year => year.periodText)
+                        firstLabel: qsTr("You")
+                        firstValues: yearChart.years.map(year => year.yourPercent)
+                        firstColor: page.wayColors[0]
+                        secondLabel: qsTr("Index, your dates")
+                        secondValues: yearChart.years.map(year => year.indexPercent)
+                        secondColor: page.wayColors[1]
+                        suffix: " %"
+                        decimals: 1
+                        signedValues: true
+                        axisLabelFormat: "%.0f %%"
+                        axisLabelDelegate: null
+                    }
                     DataTable {
                         objectName: "yearTable"
                         Layout.fillWidth: true

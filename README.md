@@ -28,6 +28,9 @@ shows the euro rate in dollars. Each account has a
 kind (current account, investment or savings) that decides how the app handles it. Its type
 (CCP, PEA…) and its category are free labels. All data stays local in a SQLite file, with no
 bank connectivity.
+The tables that show a history have a chart next to them: the buys and sells of each month
+(Investments → History), the income and expenses of each month (Cash Flow → All operations), and the
+years (Overview and Look back). The first two follow the filters of their table.
 The app connects to GitHub: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below). It connects to Yahoo Finance only when you open

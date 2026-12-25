@@ -90,8 +90,9 @@ class RetrospectiveController : public QObject
     Q_PROPERTY(QVariantList effects READ effects NOTIFY changed)
     // [{ name, assetId, gap, gapText, tone }], the best gap first.
     Q_PROPERTY(QVariantList lineRows READ lineRows NOTIFY changed)
-    // [{ periodText, yourText, indexText, marketText, gapText, gapMoneyText, tone }], a row
-    // a year, newest first; and "You did better than the index in 2 years of 3",
+    // [{ periodText, yourText, indexText, marketText, gapText, gapMoneyText, tone,
+    //   yearLabel, yourPercent, indexPercent }], a row a year, newest first (the last three:
+    //   for the chart, 0 for a result that does not exist); and "You did better than the index in 2 years of 3",
     // with the change of the index alone, a year.
     Q_PROPERTY(QVariantList yearRows READ yearRows NOTIFY changed)
     Q_PROPERTY(QString yearsText READ yearsText NOTIFY changed)

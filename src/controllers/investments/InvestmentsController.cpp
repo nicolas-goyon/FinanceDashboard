@@ -565,16 +565,19 @@ QVariantList InvestmentsController::accountOperations() const
         QString kind;
         QString kindText;
         QString amount;
+        double flow = 0;
         switch (op.kind) {
         case Data::AssetOperationKind::Buy:
             kind = QStringLiteral("buy");
             kindText = tr("Buy");
-            amount = Fmt::money(-(gross + op.fees), currency, true);
+            flow = -(gross + op.fees);
+            amount = Fmt::money(flow, currency, true);
             break;
         case Data::AssetOperationKind::Sell:
             kind = QStringLiteral("sell");
             kindText = tr("Sell");
-            amount = Fmt::money(gross - op.fees, currency, true);
+            flow = gross - op.fees;
+            amount = Fmt::money(flow, currency, true);
             break;
         case Data::AssetOperationKind::Price:
             kind = QStringLiteral("price");
@@ -595,6 +598,7 @@ QVariantList InvestmentsController::accountOperations() const
             {"priceText", number(op.unitPrice, InvestmentCalc::kPriceDecimals, kMoneyDecimals)},
             {"feesText", trade && op.fees > 0 ? Fmt::money(op.fees, currency) : QString()},
             {"amountText", amount},
+            {"amount", flow},
             {"unitsField", trade ? number(op.quantity, InvestmentCalc::kQuantityDecimals) : QString()},
             {"priceField", number(op.unitPrice, InvestmentCalc::kPriceDecimals)},
             {"feesField", trade && op.fees > 0 ? number(op.fees, kMoneyDecimals) : QString()},

@@ -242,6 +242,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   before the last 5 imports stay in files next to the database. The encryption is Argon2id and
   XChaCha20-Poly1305 (Monocypher 4.0.3, in src/third_party/monocypher); the password is never
   stored. New src/sync/SyncFile, DatabaseSyncController, DatabaseSyncCard.qml, test sync_test.
+- Charts for the tables that show a history. Investments → History shows the buys and the sells
+  of each month, and Cash Flow → All operations the income and the expenses of each month: both
+  follow the filters of the table, and show years over 36 months. "Year by year" has bars on
+  the Overview (savings, and gains and losses) and on Look back (you against the index). The
+  tables stay. On the Overview, "Year by year" now takes the width of the page, with the bars
+  next to the table (HistoryBarChart, HistoryTotals, qml_test).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
