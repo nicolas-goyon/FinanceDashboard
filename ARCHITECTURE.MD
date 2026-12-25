@@ -697,8 +697,11 @@ file on another computer. The user carries the file. The app sends nothing.
   year on each date. Its last point is the gap of the verdict. The first year has no return a year.
   The second view is the gain for 100 of money put in. A button next to the verdict goes to this chart.
 - Under the index and the regular investor, the page writes the difference with the user in words
-  ("less than you", asked by the maintainer on 2026-12-23). A click opens the detail: the figures of
-  the two side by side, and each buy of the index (`indexSteps`, `regularSteps`).
+  ("less than you", asked by the maintainer on 2026-12-23). A click opens a dashboard
+  (`ReferenceDialog.qml`, asked by the maintainer on 2026-12-25): key figures, the two values over
+  time, and the lead of the user. For the index it also shows the result of each year. For the
+  regular investor it shows when the money went in (`regularInvestedCents`). A button opens the list
+  of the buys (`indexSteps`, `regularSteps`).
 - "Year by year" (`Result::years`) compares each calendar year. The index starts the year with the
   value of the portfolio, then has the same buys and sells. The app divides the two results by the same
   average money at work, so the gap in points and the gap in money agree.

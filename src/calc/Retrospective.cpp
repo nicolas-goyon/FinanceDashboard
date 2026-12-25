@@ -455,7 +455,7 @@ std::optional<Result> compare(const QVector<Data::InvestmentAsset>& assets,
         const double putIn = static_cast<double>(newMoney);
         const double regularWealth = wealthOf(regular, price);
         result.points.append(Point{
-            date, newMoney, value + pocket, newMoney + roundCents(indexGain), roundCents(regularWealth),
+            date, newMoney, value + pocket, newMoney + roundCents(indexGain), roundCents(regularWealth), roundCents(regular.bought),
             returnOf(yourFlows, date, value, static_cast<double>(value + pocket - newMoney), putIn),
             returnOf(indexFlows, date, roundCents(indexUnits * price), indexGain, putIn),
             returnOf(regularFlows, date, roundCents(regular.units * price), regularWealth - regular.bought,

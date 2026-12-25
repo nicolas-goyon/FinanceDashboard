@@ -81,7 +81,7 @@ class RetrospectiveController : public QObject
     // You, the index, the regular investor: [{ name, value, gain, tone,
     //   annual, detail, info, method }]
     // The index and the regular investor also have { gapText,
-    //   compareRows: [{ label, theirText, yourText, gapText }],
+    //   kpis: the figures of a KpiGrid,
     //   stepRows: [{ dateText, amountText, priceText, todayText }] }: "1 200 €
     //   less than you", and the detail of what this way did.
     Q_PROPERTY(QVariantList ways READ ways NOTIFY changed)
@@ -90,9 +90,8 @@ class RetrospectiveController : public QObject
     Q_PROPERTY(QVariantList effects READ effects NOTIFY changed)
     // [{ name, assetId, gap, gapText, tone }], the best gap first.
     Q_PROPERTY(QVariantList lineRows READ lineRows NOTIFY changed)
-    // [{ periodText, yourText, indexText, marketText, gapText, gapMoneyText, tone,
-    //   yearLabel, yourPercent, indexPercent }], a row a year, newest first (the last three:
-    //   for the chart, 0 for a result that does not exist); and "You did better than the index in 2 years of 3",
+    // [{ periodText, year, yourPercent, indexPercent, yourText, indexText, marketText, gapText, gapMoneyText, tone }], a row
+    // a year, newest first; and "You did better than the index in 2 years of 3",
     // with the change of the index alone, a year.
     Q_PROPERTY(QVariantList yearRows READ yearRows NOTIFY changed)
     Q_PROPERTY(QString yearsText READ yearsText NOTIFY changed)
@@ -176,7 +175,8 @@ public:
     [[nodiscard]] double minTimeMs() const;
     [[nodiscard]] double maxTimeMs() const;
 
-    // The points of the chart: [{ time, invested, you, index, regular }].
+    // The points of the chart: [{ time, invested, you, index, regular,
+    // regularInvested }].
     Q_INVOKABLE [[nodiscard]] QVariantList points() const;
 
     // The points of the chart of the returns, in the chosen view, in percent:
@@ -199,7 +199,8 @@ private:
     [[nodiscard]] QDate startDate() const;
     // What a reference adds to its entry of ways().
     [[nodiscard]] QVariantMap referenceDetail(const Retrospective::Outcome& outcome, const Retrospective::Return& last,
-                                              int ageDays, const QVector<Retrospective::Step>& steps) const;
+                                              int ageDays, int aheadPercent,
+                                              const QVector<Retrospective::Step>& steps) const;
     [[nodiscard]] static QString durationText(int days);
     [[nodiscard]] QPair<double, double> returnLimits() const;
     [[nodiscard]] QString accountCurrency() const;

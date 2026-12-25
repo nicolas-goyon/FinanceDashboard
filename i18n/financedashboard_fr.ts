@@ -9025,30 +9025,6 @@ Les données d'avant l'import sont dans :
             <source>See the detail</source>
             <translation>Voir le détail</translation>
         </message>
-        <message>
-            <source>%1, against you</source>
-            <translation>%1, face à vous</translation>
-        </message>
-        <message>
-            <source>Close</source>
-            <translation>Fermer</translation>
-        </message>
-        <message>
-            <source>Difference</source>
-            <translation>Différence</translation>
-        </message>
-        <message>
-            <source>What it bought</source>
-            <translation>Ce qu'il a acheté</translation>
-        </message>
-        <message>
-            <source>Price of the index</source>
-            <translation>Cours de l'indice</translation>
-        </message>
-        <message>
-            <source>Worth today</source>
-            <translation>Valeur aujourd'hui</translation>
-        </message>
     </context>
     <context>
         <name>RetrospectiveController</name>
@@ -9373,14 +9349,6 @@ Les données d'avant l'import sont dans :
             <translation>%1 de plus que vous</translation>
         </message>
         <message>
-            <source>Money invested</source>
-            <translation>Argent investi</translation>
-        </message>
-        <message>
-            <source>Value at the end</source>
-            <translation>Valeur finale</translation>
-        </message>
-        <message>
             <source>Gain</source>
             <translation>Gain</translation>
         </message>
@@ -9395,6 +9363,50 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Average age of the money</source>
             <translation>Âge moyen de l'argent</translation>
+        </message>
+        <message>
+            <source>you: %1</source>
+            <translation>vous : %1</translation>
+        </message>
+        <message>
+            <source>gap: %1 pts</source>
+            <translation>écart : %1 pts</translation>
+        </message>
+        <message>
+            <source>Difference at the end</source>
+            <translation>Différence à la fin</translation>
+        </message>
+        <message>
+            <source>%1, and %2 for you</source>
+            <translation>%1, contre %2 pour vous</translation>
+        </message>
+        <message>
+            <source>Time when you were ahead</source>
+            <translation>Temps où vous étiez devant</translation>
+        </message>
+        <message>
+            <source>%1 %</source>
+            <translation>%1 %</translation>
+        </message>
+        <message>
+            <source>of the period, in money</source>
+            <translation>de la période, en argent</translation>
+        </message>
+        <message>
+            <source>The part of the period in which you had more money than the other.</source>
+            <translation>La part de la période où vous aviez plus d'argent que l'autre.</translation>
+        </message>
+        <message>
+            <source>days with your value above the other ÷ days of the period.</source>
+            <translation>jours où votre valeur dépassait celle de l'autre ÷ jours de la période.</translation>
+        </message>
+        <message>
+            <source>The rate that gives the result, with the date of each payment. Two ways with the same rate do not have the same gain when their money works for a different time.</source>
+            <translation>Le taux qui donne le résultat, selon la date de chaque versement. À taux égal, deux façons d'investir n'ont pas le même gain si leur argent travaille plus ou moins longtemps.</translation>
+        </message>
+        <message>
+            <source>How long the money has been invested, on average. Older money has had more time to grow.</source>
+            <translation>Depuis combien de temps l'argent est investi, en moyenne. Un argent plus ancien a eu plus de temps pour grandir.</translation>
         </message>
     </context>
     <context>
@@ -10039,6 +10051,93 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Your return a year against the same money in the index, at the same dates, as on the Look back tab.</source>
             <translation>Votre rendement par an face au même argent dans l'indice, aux mêmes dates, comme dans l'onglet Rétrospective.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ReferenceDialog</name>
+        <message>
+            <source>%1, against you</source>
+            <translation>%1, face à vous</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Fermer</translation>
+        </message>
+        <message>
+            <source>Value over time (%1)</source>
+            <translation>Valeur dans le temps (%1)</translation>
+        </message>
+        <message>
+            <source>You</source>
+            <translation>Vous</translation>
+        </message>
+        <message>
+            <source>Your money invested</source>
+            <translation>Votre argent investi</translation>
+        </message>
+        <message>
+            <source>Your lead or your delay (%1)</source>
+            <translation>Votre avance ou votre retard (%1)</translation>
+        </message>
+        <message>
+            <source>Above zero, you had more money than the other. Below zero, you had less.</source>
+            <translation>Au-dessus de zéro, vous aviez plus d'argent que l'autre. En dessous, vous en aviez moins.</translation>
+        </message>
+        <message>
+            <source>your value − the value of the other, on each date.</source>
+            <translation>votre valeur − la valeur de l'autre, à chaque date.</translation>
+        </message>
+        <message>
+            <source>Your lead</source>
+            <translation>Votre avance</translation>
+        </message>
+        <message>
+            <source>When the money went in (%1)</source>
+            <translation>Quand l'argent a été versé (%1)</translation>
+        </message>
+        <message>
+            <source>The same new money at the end, but not on the same dates. Money that goes in early works for longer.</source>
+            <translation>Le même argent nouveau à la fin, mais pas aux mêmes dates. L'argent versé tôt travaille plus longtemps.</translation>
+        </message>
+        <message>
+            <source>sum of the new money up to each date.</source>
+            <translation>somme de l'argent nouveau jusqu'à chaque date.</translation>
+        </message>
+        <message>
+            <source>Result of each year</source>
+            <translation>Résultat de chaque année</translation>
+        </message>
+        <message>
+            <source>What your lines and the index gave each year, with the same money on the same dates.</source>
+            <translation>Ce que vos lignes et l'indice ont rapporté chaque année, avec le même argent aux mêmes dates.</translation>
+        </message>
+        <message>
+            <source>gain of the year ÷ average money at work in the year.</source>
+            <translation>gain de l'année ÷ argent investi en moyenne dans l'année.</translation>
+        </message>
+        <message>
+            <source>Hide the list of the buys</source>
+            <translation>Masquer la liste des achats</translation>
+        </message>
+        <message>
+            <source>See the list of the buys</source>
+            <translation>Voir la liste des achats</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>Price of the index</source>
+            <translation>Cours de l'indice</translation>
+        </message>
+        <message>
+            <source>Worth today</source>
+            <translation>Valeur aujourd'hui</translation>
         </message>
     </context>
 </TS>

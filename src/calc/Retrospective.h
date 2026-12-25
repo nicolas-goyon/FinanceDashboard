@@ -65,6 +65,7 @@ struct Point {
     qint64 yourCents = 0;
     qint64 indexCents = 0;
     qint64 regularCents = 0;
+    qint64 regularInvestedCents = 0; // the money that the regular investor put in
     Return you;
     Return index;
     Return regular;

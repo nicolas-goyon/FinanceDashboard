@@ -824,16 +824,20 @@ void AssetLinkTest::retrospectiveComparesWithTheIndex()
     // The bars of the years: one for each row of the table, with its year.
     for (const QVariant& row : page.yearRows()) {
         const QVariantMap year = row.toMap();
-        QVERIFY(year.value(QStringLiteral("periodText")).toString().startsWith(year.value(QStringLiteral("yearLabel")).toString()));
+        QVERIFY(year.value(QStringLiteral("periodText")).toString().startsWith(year.value(QStringLiteral("year")).toString()));
         QVERIFY(std::isfinite(year.value(QStringLiteral("yourPercent")).toDouble()));
         QVERIFY(year.contains(QStringLiteral("indexPercent")));
     }
     // 200 € for the user, 400 € for the index: more than the user, and the one buy.
     const QVariantMap reference = page.ways().at(1).toMap();
     QVERIFY(reference.value(QStringLiteral("gapText")).toString().contains(QStringLiteral("more than you")));
-    QCOMPARE(reference.value(QStringLiteral("compareRows")).toList().size(), qsizetype(6));
+    QCOMPARE(reference.value(QStringLiteral("kpis")).toList().size(), qsizetype(6));
     QCOMPARE(reference.value(QStringLiteral("stepRows")).toList().size(), qsizetype(1));
     QVERIFY(!page.ways().first().toMap().contains(QStringLiteral("gapText")));
+    // The index doubles on the last day: the user was never ahead of it.
+    QVERIFY(reference.value(QStringLiteral("kpis")).toList().at(2).toMap().value(QStringLiteral("value")).toString().startsWith(QLatin1Char('0')));
+    // The regular investor put in the same money at the end.
+    QCOMPARE(page.points().last().toMap().value(QStringLiteral("regularInvested")).toDouble(), 200.0);
     // The price of the line is the one of the buy: a warning.
     QVERIFY(page.oldPricesText().contains(QStringLiteral("World")));
 

@@ -199,10 +199,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   your lines and from your dates, and each buy against the index. You can choose the period (1,
   2 or 3 years, or from a date): what you already held counts as invested on the first day. A
   chart shows your return a year against the market on each date. Under the index and the
-  regular investor, the page says how much more or less than you they have, and a click shows
-  the detail. There is no verdict before 12 months of average age, and a careful one when the
-  lead is recent or comes from one line only. The prices of the index come from Yahoo Finance
-  when the page opens.
+  regular investor, the page says how much more or less than you they have, and a click opens a
+  dashboard that compares it with you: key figures, the two values over time, your lead or your
+  delay, the result of each year or the dates of the payments, and the list of its buys. There
+  is no verdict before 12 months of average age, and a careful one when the lead is recent or
+  comes from one line only. The prices of the index come from Yahoo Finance when the page
+  opens.
 - Investments → Asset Allocation: a full dashboard. Every line is in one bar, by weight and by
   type. Four cards show the shares by type, location, sector and currency (the currency of the
   risk or of the price, by value or by number of lines), with the gain of each group: a click

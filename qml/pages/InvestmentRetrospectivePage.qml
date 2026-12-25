@@ -65,6 +65,8 @@ Item {
             indexReturnLine.append(point.time, point.index)
             yourReturnLine.append(point.time, point.you)
         }
+        if (wayDialog.visible)
+            wayDialog.fill()
     }
 
     // Goes down to the chart of the returns.
@@ -100,28 +102,6 @@ Item {
         dateFormat: "d MMM yyyy"
     }
 
-    // The names and the colours of the lines of a chart: [{ label, color }].
-    component Legend: Flow {
-        id: legend
-        property var entries: []
-        Layout.fillWidth: true
-        spacing: 16
-        Repeater {
-            model: legend.entries
-            delegate: Row {
-                id: legendItem
-                required property var modelData
-                spacing: 6
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 14; height: 4; radius: 2
-                    color: legendItem.modelData.color
-                }
-                Text { text: legendItem.modelData.label; font.pixelSize: 13; color: Theme.overlay0 }
-            }
-        }
-    }
-
     component Note: ColumnLayout {
         id: note
         property string title: ""
@@ -147,57 +127,12 @@ Item {
         }
     }
 
-    // The index or the regular investor against the user, and what it bought.
-    FormDialog {
+    // The index or the regular investor against the user.
+    ReferenceDialog {
         id: wayDialog
         objectName: "wayDialog"
-        property int wayIndex: 1
-        readonly property var way: controller.ways[wayDialog.wayIndex] ?? null
-        preferredWidth: 720
-        dialogTitle: way ? qsTr("%1, against you").arg(way.name) : ""
-        cancelVisible: false
-        saveText: qsTr("Close")
-        onSaveClicked: close()
-
-        Text {
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            text: wayDialog.way ? wayDialog.way.info : ""
-            font.pixelSize: 14
-            color: Theme.subtext0
-        }
-        DataTable {
-            objectName: "compareTable"
-            Layout.fillWidth: true
-            rows: wayDialog.way?.compareRows ?? []
-            columns: [
-                { title: "", role: "label", width: 0 },
-                { title: wayDialog.way?.name ?? "", role: "theirText", width: 150, align: "right" },
-                { title: qsTr("You"), role: "yourText", width: 120, align: "right" },
-                { title: qsTr("Difference"), role: "gapText", width: 120, align: "right", bold: true }
-            ]
-            fillMinimum: 170
-        }
-        Text {
-            Layout.fillWidth: true
-            Layout.topMargin: 6
-            text: qsTr("What it bought")
-            font.pixelSize: 15
-            font.bold: true
-            color: Theme.text
-        }
-        DataTable {
-            objectName: "stepTable"
-            Layout.fillWidth: true
-            rows: wayDialog.way?.stepRows ?? []
-            columns: [
-                { title: qsTr("Date"), role: "dateText", width: 0 },
-                { title: qsTr("Amount"), role: "amountText", width: 120, align: "right" },
-                { title: qsTr("Price of the index"), role: "priceText", width: 140, align: "right", muted: true },
-                { title: qsTr("Worth today"), role: "todayText", width: 130, align: "right" }
-            ]
-            fillMinimum: 100
-        }
+        lookBack: controller
+        wayColors: page.wayColors
     }
 
     ScrollView {
@@ -547,10 +482,7 @@ Item {
                         TapHandler {
                             enabled: way.isReference
                             gesturePolicy: TapHandler.ReleaseWithinBounds
-                            onTapped: {
-                                wayDialog.wayIndex = way.index
-                                wayDialog.open()
-                            }
+                            onTapped: wayDialog.show(way.index)
                         }
 
                         RowLayout {
@@ -625,7 +557,7 @@ Item {
                     anchors.fill: parent
                     spacing: 4
 
-                    Legend {
+                    ChartLegend {
                         entries: page.wayEntries.concat([{ label: qsTr("Money invested"), color: Theme.overlay0 }])
                     }
 
@@ -726,7 +658,7 @@ Item {
                         font.pixelSize: 14
                         color: Theme.subtext0
                     }
-                    Legend { entries: page.wayEntries }
+                    ChartLegend { entries: page.wayEntries }
 
                     GraphsView {
                         Layout.fillWidth: true
@@ -808,7 +740,7 @@ Item {
                         visible: yearChart.years.length > 1 && !yearChart.empty
                         Layout.fillWidth: true
                         Layout.preferredHeight: 220
-                        labels: yearChart.years.map(year => year.yearLabel)
+                        labels: yearChart.years.map(year => year.year)
                         titles: yearChart.years.map(year => year.periodText)
                         firstLabel: qsTr("You")
                         firstValues: yearChart.years.map(year => year.yourPercent)
