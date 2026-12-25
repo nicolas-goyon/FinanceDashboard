@@ -388,6 +388,8 @@ qt_add_qml_module(FinanceDashboard
         qml/components/Dock.qml
         qml/components/SectionTabs.qml
         qml/components/TopBar.qml
+        qml/components/ChartLegend.qml
+        qml/components/ReferenceDialog.qml
         qml/components/WaterfallChart.qml
         qml/components/CommandPalette.qml
         qml/components/ColorComboBox.qml
