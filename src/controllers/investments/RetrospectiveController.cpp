@@ -32,6 +32,7 @@ constexpr std::array<Index, 3> kIndices = {{
     {"CAC 40", "CACC.PA"},     // Amundi CAC 40 UCITS ETF Acc
 }};
 
+constexpr double kPercent = 100.0;
 constexpr int kDaysPerMonth = 30;
 constexpr int kOldPriceDays = 7;
 constexpr int kMinAxisDays = 7;
@@ -65,6 +66,19 @@ QString signedNumber(double value)
 QString percentText(double pct)
 {
     return std::isfinite(pct) ? QStringLiteral("%1 %").arg(signedNumber(pct)) : QStringLiteral("—");
+}
+
+// The part of the time in which the user has more than a reference, in percent.
+int aheadPercentOf(const QVector<Retrospective::Point>& points, qint64 Retrospective::Point::* reference)
+{
+    qint64 ahead = 0;
+    for (qsizetype i = 1; i < points.size(); ++i) {
+        if (points.at(i).yourCents > points.at(i).*reference) {
+            ahead += points.at(i - 1).date.daysTo(points.at(i).date);
+        }
+    }
+    const qint64 all = std::max<qint64>(1, points.first().date.daysTo(points.last().date));
+    return static_cast<int>(std::lround(kPercent * static_cast<double>(ahead) / static_cast<double>(all)));
 }
 
 } // namespace
@@ -608,7 +622,7 @@ QString RetrospectiveController::oldPricesText() const
 }
 
 QVariantMap RetrospectiveController::referenceDetail(const Retrospective::Outcome& outcome,
-                                                     const Retrospective::Return& last, int ageDays,
+                                                     const Retrospective::Return& last, int ageDays, int aheadPercent,
                                                      const QVector<Retrospective::Step>& steps) const
 {
     const Retrospective::Result& result = *m_result;
@@ -618,23 +632,30 @@ QVariantMap RetrospectiveController::referenceDetail(const Retrospective::Outcom
     if (gap != 0) {
         gapText = (gap < 0 ? tr("%1 less than you") : tr("%1 more than you")).arg(money(std::abs(gap)));
     }
-    const auto points = [](double value) {
-        return std::isfinite(value) ? tr("%1 pts").arg(signedNumber(value)) : QStringLiteral("—");
+    const auto kpi = [](const QString& label, const QString& value, const QString& sub, const QString& info = {},
+                        const QString& method = {}) {
+        return QVariantMap{{"label", label}, {"value", value}, {"sub", sub}, {"tone", 0}, {"info", info}, {"method", method}};
     };
-    const auto row = [](const QString& label, const QString& theirs, const QString& yourText, const QString& difference) {
-        return QVariantMap{{"label", label}, {"theirText", theirs}, {"yourText", yourText}, {"gapText", difference}};
+    // Your figure, and the gap of the other with it.
+    const auto against = [](double theirs, double your) {
+        const QString text = tr("you: %1").arg(percentText(your));
+        return std::isfinite(theirs) && std::isfinite(your)
+            ? text + QStringLiteral(" · ") + tr("gap: %1 pts").arg(signedNumber(theirs - your)) : text;
     };
-    const qint64 putIn = outcome.wealthCents - outcome.gainCents;
-    const QVariantList compareRows{
-        row(tr("Money invested"), money(putIn), money(result.investedCents), money(putIn - result.investedCents, true)),
-        row(tr("Value at the end"), money(outcome.wealthCents), money(result.you.wealthCents), money(gap, true)),
-        row(tr("Gain"), money(outcome.gainCents, true), money(result.you.gainCents, true),
-            money(outcome.gainCents - result.you.gainCents, true)),
-        row(tr("Gain for 100 %1 put in").arg(currencySymbol()), percentText(last.gainPercent), percentText(yours.gainPercent),
-            points(last.gainPercent - yours.gainPercent)),
-        row(tr("Return a year"), percentText(outcome.annualPercent), percentText(result.you.annualPercent),
-            points(outcome.annualPercent - result.you.annualPercent)),
-        row(tr("Average age of the money"), durationText(ageDays), ageText(), QString()),
+    const QVariantList kpis{
+        kpi(tr("Difference at the end"), gapText,
+            tr("%1, and %2 for you").arg(money(outcome.wealthCents), money(result.you.wealthCents))),
+        kpi(tr("Gain"), money(outcome.gainCents, true), tr("you: %1").arg(money(result.you.gainCents, true))),
+        kpi(tr("Time when you were ahead"), tr("%1 %").arg(aheadPercent), tr("of the period, in money"),
+            tr("The part of the period in which you had more money than the other."),
+            tr("days with your value above the other ÷ days of the period.")),
+        kpi(tr("Return a year"), percentText(outcome.annualPercent), against(outcome.annualPercent, result.you.annualPercent),
+            tr("The rate that gives the result, with the date of each payment. Two ways with the same rate do not have the "
+               "same gain when their money works for a different time.")),
+        kpi(tr("Gain for 100 %1 put in").arg(currencySymbol()), percentText(last.gainPercent),
+            against(last.gainPercent, yours.gainPercent)),
+        kpi(tr("Average age of the money"), durationText(ageDays), tr("you: %1").arg(ageText()),
+            tr("How long the money has been invested, on average. Older money has had more time to grow.")),
     };
     QVariantList stepRows;
     for (const Retrospective::Step& step : steps) {
@@ -643,7 +664,7 @@ QVariantMap RetrospectiveController::referenceDetail(const Retrospective::Outcom
                                     {"priceText", money(Money::toCents(step.price))},
                                     {"todayText", money(step.todayCents, true)}});
     }
-    return {{"gapText", gapText}, {"compareRows", compareRows}, {"stepRows", stepRows}};
+    return {{"gapText", gapText}, {"kpis", kpis}, {"stepRows", stepRows}};
 }
 
 QVariantList RetrospectiveController::ways() const
@@ -679,7 +700,8 @@ QVariantList RetrospectiveController::ways() const
             tr("What you would have with the same money, on the same days, in one ETF of the index."),
             tr("each buy, with its fees, buys the ETF at its price of the day, and each sell sells the ETF for the same "
                "amount. So both have the same money at work on each day."),
-            referenceDetail(result.index, last.index, result.ageDays, result.indexSteps)),
+            referenceDetail(result.index, last.index, result.ageDays,
+                            aheadPercentOf(result.points, &Retrospective::Point::indexCents), result.indexSteps)),
         way(tr("Regular investor"), result.regular,
             result.openingCents > 0
                 ? tr("%1 at the start, then %2 of %3 each month").arg(money(result.openingCents), money(result.regularPartCents), indexName())
@@ -688,7 +710,8 @@ QVariantList RetrospectiveController::ways() const
                "not a statistic on real people."),
             tr("your new money ÷ %n month(s), in the ETF on the same day of each month. Money moved from a line to "
                "another counts once. The money that you took out for good goes out of it too.", nullptr, result.regularParts),
-            referenceDetail(result.regular, last.regular, result.regularAgeDays, result.regularSteps)),
+            referenceDetail(result.regular, last.regular, result.regularAgeDays,
+                            aheadPercentOf(result.points, &Retrospective::Point::regularCents), result.regularSteps)),
     };
 }
 
@@ -741,6 +764,9 @@ QVariantList RetrospectiveController::yearRows() const
             period = tr("%1 (from %2)").arg(period, Fmt::dateOrDash(m_result->openingCents > 0 ? startDate() : year.from));
         }
         rows.append(QVariantMap{{"periodText", period},
+                                {"year", QString::number(year.from.year())},
+                                {"yourPercent", year.yourPercent},
+                                {"indexPercent", year.indexPercent},
                                 {"yourText", percentText(year.yourPercent)},
                                 {"indexText", percentText(year.indexPercent)},
                                 {"marketText", percentText(year.marketPercent)},
@@ -820,7 +846,8 @@ QVariantList RetrospectiveController::points() const
                                     {"invested", Money::fromCents(point.investedCents)},
                                     {"you", Money::fromCents(point.yourCents)},
                                     {"index", Money::fromCents(point.indexCents)},
-                                    {"regular", Money::fromCents(point.regularCents)}});
+                                    {"regular", Money::fromCents(point.regularCents)},
+                                    {"regularInvested", Money::fromCents(point.regularInvestedCents)}});
         }
     }
     return list;
