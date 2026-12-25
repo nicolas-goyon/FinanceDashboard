@@ -358,7 +358,7 @@ Item {
             GridLayout {
                 id: bottomGrid
                 Layout.fillWidth: true
-                columns: width >= 1100 ? 3 : width >= 700 ? 2 : 1
+                columns: width >= 700 ? 2 : 1
                 columnSpacing: 16
                 rowSpacing: 16
 
@@ -409,86 +409,113 @@ Item {
                     info: qsTr("What you saved each year, and how your net worth changed. The note under the table explains the lines.")
                     method: qsTr("savings rate = savings ÷ income of the year.")
 
-                    ColumnLayout {
+                    // The bars next to the table, or above it in a narrow window.
+                    GridLayout {
                         id: yearCol
                         anchors { left: parent.left; right: parent.right; top: parent.top }
-                        spacing: 0
+                        columns: width >= 1000 ? 2 : 1
+                        columnSpacing: 32
+                        rowSpacing: 8
 
-                        RowLayout {
+                        HistoryBarChart {
+                            id: yearChart
+                            objectName: "yearChart"
+                            visible: !yearChart.empty
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 28
-                            spacing: 8
-                            Text { Layout.fillWidth: true; text: ""; font.pixelSize: 12 }
-                            Repeater {
-                                model: controller.yearLabels
-                                delegate: Text {
-                                    required property string modelData
-                                    Layout.preferredWidth: 1
-                                    Layout.fillWidth: true
-                                    text: modelData
-                                    elide: Text.ElideRight
-                                    font.pixelSize: 12
-                                    font.bold: true
-                                    color: Theme.overlay0
-                                    horizontalAlignment: Text.AlignRight
+                            Layout.preferredWidth: 1
+                            Layout.preferredHeight: yearCol.columns === 2 ? 270 : 210
+                            Layout.alignment: Qt.AlignTop
+                            labels: controller.yearLabels
+                            firstLabel: qsTr("Savings")
+                            firstValues: controller.yearSavings
+                            firstColor: Theme.groupSavings
+                            secondLabel: qsTr("Gains, losses and other changes")
+                            secondValues: controller.yearGains
+                            secondColor: Theme.groupInvestments
+                            signedValues: true
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            Layout.alignment: Qt.AlignTop
+                            spacing: 0
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 28
+                                spacing: 8
+                                Text { Layout.fillWidth: true; text: ""; font.pixelSize: 12 }
+                                Repeater {
+                                    model: controller.yearLabels
+                                    delegate: Text {
+                                        required property string modelData
+                                        Layout.preferredWidth: 1
+                                        Layout.fillWidth: true
+                                        text: modelData
+                                        elide: Text.ElideRight
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                        color: Theme.overlay0
+                                        horizontalAlignment: Text.AlignRight
+                                    }
                                 }
                             }
-                        }
-                        Repeater {
-                            model: controller.yearRows
-                            delegate: Item {
-                                id: yearRow
-                                required property var modelData
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 34
+                            Repeater {
+                                model: controller.yearRows
+                                delegate: Item {
+                                    id: yearRow
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
 
-                                Rectangle {
-                                    anchors { left: parent.left; right: parent.right; top: parent.top }
-                                    height: 1
-                                    color: Theme.surface0
-                                }
-                                RowLayout {
-                                    anchors.fill: parent
-                                    spacing: 8
-                                    Text {
-                                        Layout.fillWidth: true
-                                        Layout.preferredWidth: 1.2
-                                        text: yearRow.modelData.label
-                                        elide: Text.ElideRight
-                                        font.pixelSize: 13
-                                        color: Theme.text
+                                    Rectangle {
+                                        anchors { left: parent.left; right: parent.right; top: parent.top }
+                                        height: 1
+                                        color: Theme.surface0
                                     }
-                                    Repeater {
-                                        model: yearRow.modelData.values
-                                        delegate: Text {
-                                            required property string modelData
-                                            required property int index
-                                            Layout.preferredWidth: 1
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        spacing: 8
+                                        Text {
                                             Layout.fillWidth: true
-                                            text: modelData
-                                            fontSizeMode: Text.HorizontalFit
-                                            minimumPixelSize: 10
+                                            Layout.preferredWidth: 1.2
+                                            text: yearRow.modelData.label
+                                            elide: Text.ElideRight
                                             font.pixelSize: 13
-                                            font.bold: true
-                                            font.family: Theme.displayFamily
-                                            color: Theme.adapt(yearRow.modelData.colors[index])
-                                            horizontalAlignment: Text.AlignRight
+                                            color: Theme.text
+                                        }
+                                        Repeater {
+                                            model: yearRow.modelData.values
+                                            delegate: Text {
+                                                required property string modelData
+                                                required property int index
+                                                Layout.preferredWidth: 1
+                                                Layout.fillWidth: true
+                                                text: modelData
+                                                fontSizeMode: Text.HorizontalFit
+                                                minimumPixelSize: 10
+                                                font.pixelSize: 13
+                                                font.bold: true
+                                                font.family: Theme.displayFamily
+                                                color: Theme.adapt(yearRow.modelData.colors[index])
+                                                horizontalAlignment: Text.AlignRight
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            Layout.topMargin: 8
-                            wrapMode: Text.WordWrap
-                            text: qsTr("Savings = income − spending of the accounts of your net worth, without the internal "
-                                + "transfers. Savings + gains, losses and other changes = change of the net worth. The "
-                                + "other changes are the valuations of the investments, interest that is not in a "
-                                + "transaction, a corrected balance, and the opening balance of an account whose first "
-                                + "statement is in the year.")
-                            font.pixelSize: 11
-                            color: Theme.overlay0
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.topMargin: 8
+                                wrapMode: Text.WordWrap
+                                text: qsTr("Savings = income − spending of the accounts of your net worth, without the internal "
+                                    + "transfers. Savings + gains, losses and other changes = change of the net worth. The "
+                                    + "other changes are the valuations of the investments, interest that is not in a "
+                                    + "transaction, a corrected balance, and the opening balance of an account whose first "
+                                    + "statement is in the year.")
+                                font.pixelSize: 11
+                                color: Theme.overlay0
+                            }
                         }
                     }
                 }

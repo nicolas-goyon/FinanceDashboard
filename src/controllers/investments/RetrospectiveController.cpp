@@ -765,8 +765,8 @@ QVariantList RetrospectiveController::yearRows() const
         }
         rows.append(QVariantMap{{"periodText", period},
                                 {"year", QString::number(year.from.year())},
-                                {"yourPercent", year.yourPercent},
-                                {"indexPercent", year.indexPercent},
+                                {"yourPercent", std::isfinite(year.yourPercent) ? year.yourPercent : 0.0},
+                                {"indexPercent", std::isfinite(year.indexPercent) ? year.indexPercent : 0.0},
                                 {"yourText", percentText(year.yourPercent)},
                                 {"indexText", percentText(year.indexPercent)},
                                 {"marketText", percentText(year.marketPercent)},

@@ -49,6 +49,9 @@ class NetWorthController : public QObject
     // yearRows: [{ label, values: [text, text, text], colors: [c, c, c] }]
     Q_PROPERTY(QStringList yearLabels READ yearLabels NOTIFY changed)
     Q_PROPERTY(QVariantList yearRows READ yearRows NOTIFY changed)
+    // The bars of the years: the savings, and the gains, losses and other changes.
+    Q_PROPERTY(QVariantList yearSavings READ yearSavings NOTIFY changed)
+    Q_PROPERTY(QVariantList yearGains READ yearGains NOTIFY changed)
     // One card for each account of the net worth (Orbite overview), in the
     // order of the groups: [{ name, type, group, balanceText, changeText,
     // changeColor, points }], in the currency of the account. changeText: the change since the end of last
@@ -80,6 +83,8 @@ public:
     [[nodiscard]] double maxTimeMs() const { return m_maxTimeMs; }
     [[nodiscard]] QStringList yearLabels() const { return m_yearLabels; }
     [[nodiscard]] QVariantList yearRows() const { return m_yearRows; }
+    [[nodiscard]] QVariantList yearSavings() const { return m_yearSavings; }
+    [[nodiscard]] QVariantList yearGains() const { return m_yearGains; }
     [[nodiscard]] QVariantList categoryComparison() const { return m_categoryComparison; }
     [[nodiscard]] QString lastYearLabel() const { return m_lastYearLabel; }
     [[nodiscard]] QString thisYearLabel() const { return m_thisYearLabel; }
@@ -107,7 +112,7 @@ private:
     QStringList  m_monthLabels, m_yearLabels;
     QString m_lastYearLabel, m_thisYearLabel;
     QVariantMap m_rateNote;
-    QVariantList m_yearRows, m_categoryComparison, m_accountCards;
+    QVariantList m_yearRows, m_yearSavings, m_yearGains, m_categoryComparison, m_accountCards;
     double m_minTotal = 0, m_maxTotal = 0, m_minTimeMs = 0, m_maxTimeMs = 0;
 };
 

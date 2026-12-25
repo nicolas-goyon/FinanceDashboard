@@ -821,6 +821,13 @@ void AssetLinkTest::retrospectiveComparesWithTheIndex()
     QCOMPARE(page.points().last().toMap().value(QStringLiteral("index")).toDouble(), 400.0);
     QCOMPARE(page.lineRows().first().toMap().value(QStringLiteral("gap")).toDouble(), -200.0);
     QVERIFY(page.gapPosition() < 0.2);
+    // The bars of the years: one for each row of the table, with its year.
+    for (const QVariant& row : page.yearRows()) {
+        const QVariantMap year = row.toMap();
+        QVERIFY(year.value(QStringLiteral("periodText")).toString().startsWith(year.value(QStringLiteral("year")).toString()));
+        QVERIFY(std::isfinite(year.value(QStringLiteral("yourPercent")).toDouble()));
+        QVERIFY(year.contains(QStringLiteral("indexPercent")));
+    }
     // 200 € for the user, 400 € for the index: more than the user, and the one buy.
     const QVariantMap reference = page.ways().at(1).toMap();
     QVERIFY(reference.value(QStringLiteral("gapText")).toString().contains(QStringLiteral("more than you")));

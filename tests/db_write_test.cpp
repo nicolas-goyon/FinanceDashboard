@@ -694,6 +694,10 @@ void DbWriteTest::spendingIsComparedWithTheSamePeriod()
     QCOMPARE(row.value(QStringLiteral("lastYearText")).toString(), Fmt::money(30.0));
     QCOMPARE(row.value(QStringLiteral("thisYearText")).toString(), Fmt::money(50.0));
     QVERIFY(controller.lastYearLabel().contains(QString::number(sameDay.year())));
+    // The bars of the years: one for each column of the table, the last one to date.
+    QCOMPARE(controller.yearSavings().size(), controller.yearLabels().size());
+    QCOMPARE(controller.yearGains().size(), controller.yearLabels().size());
+    QCOMPARE(controller.yearSavings().last().toDouble(), -50.0);
 }
 
 void DbWriteTest::openingBalanceIsNotAChange()
@@ -1442,6 +1446,10 @@ void DbWriteTest::historyTabChangesAnOperation()
     const QVariantMap buy = rows.at(2).toMap();
     QCOMPARE(buy.value(QStringLiteral("assetId")).toInt(), world);
     QCOMPARE(buy.value(QStringLiteral("assetName")).toString(), QStringLiteral("World"));
+    // The money of each operation, for the chart: a price update has none.
+    QCOMPARE(rows.at(0).toMap().value(QStringLiteral("amount")).toDouble(), 0.0);
+    QCOMPARE(rows.at(1).toMap().value(QStringLiteral("amount")).toDouble(), 480.0);
+    QCOMPARE(buy.value(QStringLiteral("amount")).toDouble(), -1000.0);
 
     // A buy of 3 units cannot carry a sell of 4.
     const int buyId = buy.value(QStringLiteral("id")).toInt();

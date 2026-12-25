@@ -222,6 +222,13 @@ void NetWorthController::buildYearSummary(const QVector<NetWorthScope::ScopeAcco
         m_yearLabels.append(y == 0 ? tr("%1 (to date)").arg(year) : QString::number(year));
     }
 
+    m_yearSavings.clear();
+    m_yearGains.clear();
+    for (const NetWorthCalc::Period& period : std::as_const(periods)) {
+        m_yearSavings.append(Money::fromCents(period.flows.savingsCents()));
+        m_yearGains.append(Money::fromCents(period.gainsCents()));
+    }
+
     const auto row = [&periods](const QString& label, const auto& valueOf, bool signedColors) {
         QVariantList texts;
         QVariantList colors;
