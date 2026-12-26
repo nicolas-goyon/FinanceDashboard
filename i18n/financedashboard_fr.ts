@@ -3075,6 +3075,14 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <translation>Impossible de supprimer l'objectif.</translation>
         </message>
         <message>
+            <source>Could not save the regular operation.</source>
+            <translation>Impossible d'enregistrer l'opération régulière.</translation>
+        </message>
+        <message>
+            <source>Could not remove the regular operation.</source>
+            <translation>Impossible de supprimer l'opération régulière.</translation>
+        </message>
+        <message>
             <source>Only money that is in the account can be a starting balance: choose an operation with a credit.</source>
             <translation>Seul de l&apos;argent présent sur le compte peut être un solde de départ : choisissez une opération au crédit.</translation>
         </message>
@@ -6309,6 +6317,10 @@ Les données d'avant l'import sont dans :
             <source>Forecast</source>
             <translation>Prévisions</translation>
         </message>
+        <message>
+            <source>Regular Operations</source>
+            <translation>Opérations régulières</translation>
+        </message>
     </context>
     <context>
         <name>MarketAssetController</name>
@@ -9302,6 +9314,22 @@ Les données d'avant l'import sont dans :
             <translation>ex. Pharmacie</translation>
         </message>
         <message>
+            <source>Regular</source>
+            <translation>Régulières</translation>
+        </message>
+        <message>
+            <source>Rhythm</source>
+            <translation>Rythme</translation>
+        </message>
+        <message>
+            <source>Regular operation: %1</source>
+            <translation>Opération régulière : %1</translation>
+        </message>
+        <message>
+            <source>Not regular</source>
+            <translation>Pas régulière</translation>
+        </message>
+        <message>
             <source>Round-ups (%1)</source>
             <translation>Arrondis (%1)</translation>
         </message>
@@ -10778,6 +10806,240 @@ Les données d'avant l'import sont dans :
         <message>
             <source>gain of the year ÷ (value at the start + new money of the year).</source>
             <translation>gain de l'année ÷ (valeur au départ + argent nouveau de l'année).</translation>
+        </message>
+    </context>
+    <context>
+        <name>RegularOperationsController</name>
+        <message>
+            <source>Every month</source>
+            <translation>Tous les mois</translation>
+        </message>
+        <message>
+            <source>Every year</source>
+            <translation>Tous les ans</translation>
+        </message>
+        <message>
+            <source>Every %1 months</source>
+            <translation>Tous les %1 mois</translation>
+        </message>
+        <message>
+            <source>%1 payments since %2</source>
+            <translation>%1 paiements depuis le %2</translation>
+        </message>
+        <message>
+            <source>Subscriptions</source>
+            <translation>Abonnements</translation>
+        </message>
+        <message>
+            <source>Bills and rent</source>
+            <translation>Factures et loyer</translation>
+        </message>
+        <message>
+            <source>Income</source>
+            <translation>Revenus</translation>
+        </message>
+        <message>
+            <source>Automatic transfers</source>
+            <translation>Virements automatiques</translation>
+        </message>
+        <message>
+            <source>%1 % of your usual income</source>
+            <translation>%1 % de vos revenus habituels</translation>
+        </message>
+        <message>
+            <source>no income yet to compare with</source>
+            <translation>pas encore de revenus à comparer</translation>
+        </message>
+        <message>
+            <source>Subscriptions a month</source>
+            <translation>Abonnements par mois</translation>
+        </message>
+        <message>
+            <source>What your subscriptions cost for one month, with the yearly ones spread over the year.</source>
+            <translation>Ce que vos abonnements coûtent pour un mois. Un abonnement annuel est réparti sur l'année.</translation>
+        </message>
+        <message>
+            <source>the sum of the last payment of each subscription ÷ its number of months. An operation that has stopped does not count.</source>
+            <translation>la somme du dernier paiement de chaque abonnement ÷ son nombre de mois. Une opération arrêtée ne compte pas.</translation>
+        </message>
+        <message>
+            <source>Subscriptions a year</source>
+            <translation>Abonnements par an</translation>
+        </message>
+        <message>
+            <source>at the prices of today</source>
+            <translation>aux prix d'aujourd'hui</translation>
+        </message>
+        <message>
+            <source>What your subscriptions cost for one year if nothing changes.</source>
+            <translation>Ce que vos abonnements coûtent en un an si rien ne change.</translation>
+        </message>
+        <message>
+            <source>subscriptions a month × 12.</source>
+            <translation>abonnements par mois × 12.</translation>
+        </message>
+        <message>
+            <source>Regular expenses a month</source>
+            <translation>Dépenses régulières par mois</translation>
+        </message>
+        <message>
+            <source>The money that goes out each month before any other spending: the subscriptions, the bills and the rent.</source>
+            <translation>L'argent qui part chaque mois avant toute autre dépense : les abonnements, les factures et le loyer.</translation>
+        </message>
+        <message>
+            <source>subscriptions + bills and rent, for one month. The automatic transfers are not in it.</source>
+            <translation>abonnements + factures et loyer, pour un mois. Les virements automatiques n'y sont pas.</translation>
+        </message>
+        <message>
+            <source>Left after the regular expenses</source>
+            <translation>Reste après les dépenses régulières</translation>
+        </message>
+        <message>
+            <source>a month, for everything else</source>
+            <translation>par mois, pour tout le reste</translation>
+        </message>
+        <message>
+            <source>What is left of your usual income after the regular expenses.</source>
+            <translation>Ce qui reste de vos revenus habituels après les dépenses régulières.</translation>
+        </message>
+        <message>
+            <source>usual income − regular expenses. Usual income = the average income of the last 11 full months that have some.</source>
+            <translation>revenus habituels − dépenses régulières. Revenus habituels = la moyenne des revenus des 11 derniers mois complets, sans les mois qui n'en ont pas.</translation>
+        </message>
+        <message>
+            <source>⚠  Could not save the regular operation</source>
+            <translation>⚠  Impossible d'enregistrer l'opération régulière</translation>
+        </message>
+        <message>
+            <source>✓  Regular operation added</source>
+            <translation>✓  Opération régulière ajoutée</translation>
+        </message>
+        <message>
+            <source>✓  Not a regular operation</source>
+            <translation>✓  Ce n'est pas une opération régulière</translation>
+        </message>
+        <message>
+            <source>✓  %1 regular operation(s) added</source>
+            <translation>✓  %1 opération(s) régulière(s) ajoutée(s)</translation>
+        </message>
+        <message>
+            <source>⚠  Could not save every regular operation</source>
+            <translation>⚠  Impossible d'enregistrer toutes les opérations régulières</translation>
+        </message>
+        <message>
+            <source>✓  Regular operation saved</source>
+            <translation>✓  Opération régulière enregistrée</translation>
+        </message>
+        <message>
+            <source>✓  Not a regular operation any more</source>
+            <translation>✓  Ce n'est plus une opération régulière</translation>
+        </message>
+        <message>
+            <source>⚠  Could not find a name to recognize the next payments</source>
+            <translation>⚠  Aucun nom pour reconnaître les prochains paiements</translation>
+        </message>
+    </context>
+    <context>
+        <name>RegularOperationsPage</name>
+        <message>
+            <source>Subscription</source>
+            <translation>Abonnement</translation>
+        </message>
+        <message>
+            <source>Bill or rent</source>
+            <translation>Facture ou loyer</translation>
+        </message>
+        <message>
+            <source>Income</source>
+            <translation>Revenus</translation>
+        </message>
+        <message>
+            <source>Automatic transfer</source>
+            <translation>Virement automatique</translation>
+        </message>
+        <message>
+            <source>Regular Operations</source>
+            <translation>Opérations régulières</translation>
+        </message>
+        <message>
+            <source>Confirm all (%1)</source>
+            <translation>Tout confirmer (%1)</translation>
+        </message>
+        <message>
+            <source>The app looks for payments of a similar amount, with the same name, that come back every month, every 2, 3 or 6 months, or every year. A few days early or late do not matter. For a yearly payment that you have only once, open the operation with “✎ Edit” and choose its rhythm.</source>
+            <translation>L'application cherche les paiements d'un montant proche, avec le même nom, qui reviennent tous les mois, tous les 2, 3 ou 6 mois, ou tous les ans. Quelques jours d'avance ou de retard ne comptent pas. Pour un paiement annuel présent une seule fois, ouvrez l'opération avec « ✎ Modifier » et choisissez son rythme.</translation>
+        </message>
+        <message>
+            <source>Suggestions (%1)</source>
+            <translation>Suggestions (%1)</translation>
+        </message>
+        <message>
+            <source>No regular operation to confirm.</source>
+            <translation>Aucune opération régulière à confirmer.</translation>
+        </message>
+        <message>
+            <source>✓ Confirm</source>
+            <translation>✓ Confirmer</translation>
+        </message>
+        <message>
+            <source>Not regular</source>
+            <translation>Pas régulière</translation>
+        </message>
+        <message>
+            <source>%1 — %2 a month</source>
+            <translation>%1 — %2 par mois</translation>
+        </message>
+        <message>
+            <source>Operation</source>
+            <translation>Opération</translation>
+        </message>
+        <message>
+            <source>Last</source>
+            <translation>Dernier</translation>
+        </message>
+        <message>
+            <source>Next, around</source>
+            <translation>Prochain, vers le</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>For a month</source>
+            <translation>Pour un mois</translation>
+        </message>
+        <message>
+            <source>stopped? The expected payment is missing</source>
+            <translation>arrêtée ? Le paiement attendu manque</translation>
+        </message>
+        <message>
+            <source>not in the totals</source>
+            <translation>hors des totaux</translation>
+        </message>
+        <message>
+            <source>Edit</source>
+            <translation>Modifier</translation>
+        </message>
+        <message>
+            <source>Not regular any more</source>
+            <translation>N'est plus régulière</translation>
+        </message>
+        <message>
+            <source>Change the regular operation</source>
+            <translation>Modifier l'opération régulière</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Kind</source>
+            <translation>Type</translation>
+        </message>
+        <message>
+            <source>Rhythm</source>
+            <translation>Rythme</translation>
         </message>
     </context>
     <context>

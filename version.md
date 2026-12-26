@@ -247,6 +247,17 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the Overview (savings, and gains and losses) and on Look back (you against the regular
   investor). The tables stay. On the Overview, "Year by year" now takes the width of the page,
   with the bars next to the table (HistoryBarChart, HistoryTotals, qml_test).
+- Regular operations (Cash Flow → **Regular Operations**): the app finds the payments that come
+  back on the current accounts (subscriptions, bills and rent, income, automatic transfers):
+  every month, every 2, 3 or 6 months, or every year, with a similar amount and the same name.
+  A payment moved by a weekend or a public holiday, and a price that goes up a little, stay in
+  the series. The user confirms or refuses each suggestion, and the tab shows how many wait for
+  an answer. The page shows what the subscriptions and all the regular expenses cost a month (a
+  yearly payment is spread over 12 months), their share of the usual income, the next payment
+  of each operation, and the operations that have probably stopped. In the tables of
+  operations, "↻" marks a regular operation, a chip shows only these, and "✎ Edit" sets the
+  rhythm by hand, for a yearly payment seen only once (`RegularCalc`,
+  `RegularOperationsController`, schema step 19: table regular_operations).
 - The performance of the savings, as for the investments: the money paid in (deposits −
   withdrawals) is apart from the value, and the difference is the gains, in the currency and in
   %, with the return per year to compare with the rate of the bank. The gains hold the interest

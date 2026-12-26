@@ -63,8 +63,12 @@ balance, its income, its expenses and their categories. A savings account shows 
 the money paid in, its gains and its return per year. An investment account shows its value, its
 gains, its lines and its performance. Cash Flow has an overview and one tab for each current account: its
 balance, its income, expenses and internal transfers of a month, and its operations, to filter and
-change. Its other tabs are the operations of every account (savings too), the categories, the
-internal transfers and the import of a statement. When you add an operation or import some, the app
+change. Its other tabs are the operations of every account (savings too), the regular operations,
+the categories, the internal transfers and the import of a statement. The Regular Operations tab
+finds the payments that come back (subscriptions, rent, bills, salary, automatic transfers), each
+month or up to once a year, and shows what they cost a month. You accept or refuse each one. For a
+yearly payment that is in the app only once, set its rhythm with "✎ Edit" in a table of
+operations. When you add an operation or import some, the app
 proposes to link it to the same money on another account. The import can mark the round-ups of your
 payments as internal transfers. Savings has an
 overview and one tab for each savings account: its value against the money paid in, its gains, its

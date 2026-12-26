@@ -153,6 +153,7 @@ private slots:
     void version15GetsTheAssetProfile();
     void version16GetsTheGoals();
     void version17GetsTheLinksOfTheTrades();
+    void version18GetsTheRegularOperations();
     void version14OnlinePricesAreAdded();
 
 private:
@@ -1193,6 +1194,60 @@ void DbMigrationTest::version16GetsTheGoals()
     // The reset of the database removes the goals.
     QVERIFY2(db.resetAll(), qPrintable(db.lastError()));
     QVERIFY(db.loadInvestmentGoals().isEmpty());
+}
+
+void DbMigrationTest::version18GetsTheRegularOperations()
+{
+    // A file of schema version 18: no table regular_operations.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v18.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    db.close();
+    execOn(path, {
+        QStringLiteral("DROP TABLE regular_operations;"),
+        QStringLiteral("PRAGMA user_version = 18;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    QVERIFY(db.loadRegularOperations().isEmpty());
+
+    // The new table works at once.
+    Data::RegularOperation operation;
+    operation.accountId = db.addAccount(QStringLiteral("Main"), QString(), QString(), QStringLiteral("EUR"), QString());
+    operation.name = QStringLiteral("Netflix");
+    operation.pattern = QStringLiteral("NETFLIX COM");
+    operation.amountCents = 1349;
+    operation.date = QDate(2026, 11, 14);
+    operation.kind = Data::RegularKind::Subscription;
+    operation.id = db.addRegularOperation(operation);
+    QVERIFY2(operation.id >= 0, qPrintable(db.lastError()));
+    operation.periodMonths = 12;
+    operation.refused = true;
+    QVERIFY(db.updateRegularOperation(operation));
+    const Data::RegularOperation saved = db.loadRegularOperations().first();
+    QCOMPARE(saved.name, operation.name);
+    QCOMPARE(saved.pattern, operation.pattern);
+    QCOMPARE(saved.amountCents, operation.amountCents);
+    QCOMPARE(saved.date, operation.date);
+    QCOMPARE(saved.periodMonths, 12);
+    QVERIFY(saved.kind == Data::RegularKind::Subscription && saved.refused && !saved.credit);
+
+    // Refused: a rhythm that the app does not know, and a cost for money received.
+    Data::RegularOperation wrong = operation;
+    wrong.periodMonths = 5;
+    QCOMPARE(db.addRegularOperation(wrong), -1);
+    wrong = operation;
+    wrong.credit = true;
+    QVERIFY(!db.updateRegularOperation(wrong));
+
+    // The removal of the account and the reset remove the operations.
+    QVERIFY(db.removeAccount(operation.accountId));
+    QVERIFY(db.loadRegularOperations().isEmpty());
+    QVERIFY(db.addRegularOperation(operation) >= 0);
+    QVERIFY2(db.resetAll(), qPrintable(db.lastError()));
+    QVERIFY(db.loadRegularOperations().isEmpty());
 }
 
 QTEST_GUILESS_MAIN(DbMigrationTest)

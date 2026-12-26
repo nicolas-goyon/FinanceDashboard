@@ -121,7 +121,7 @@ ApplicationWindow {
     // below.
     readonly property var overlayViewIds: [
         "importTransactions", "manageCategories",
-        "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers",
+        "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers", "regularOperations",
         // The pages of the Investments sub-menu, and the market explorer.
         "investmentOverview", "investmentUpdate", "investmentHistory", "investmentAsset", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance",
         "investmentRetrospective", "investmentForecast", "exploreMarkets"
@@ -161,6 +161,8 @@ ApplicationWindow {
             { id: "cashflow", label: qsTr("Overview") }
         ].concat(root.accountViews("current", root.currentAccountPrefix), [
             { id: "accountTransactions", label: qsTr("All operations") },
+            // The subscriptions, bills, income and transfers that come back.
+            { id: "regularOperations", label: qsTr("Regular Operations") },
             { id: "manageCategories", label: qsTr("Categories") },
             // #207: the moves between two accounts of the net worth.
             { id: "internalTransfers", label: qsTr("Internal Transfers") },
@@ -379,15 +381,20 @@ ApplicationWindow {
         currentViewId: root.currentViewId === "investmentAsset" ? root.investmentAssetReturnViewId : root.currentViewId
         onViewSelected: (viewId) => root.openView(viewId)
         // The lines whose price, typed by hand, is older than a week.
-        badges: ({ investmentUpdate: priceBadge.dueCount })
+        // The regular operations to confirm.
+        badges: ({ investmentUpdate: priceBadge.dueCount, regularOperations: regularBadge.suggestionCount })
     }
-    // Read again each time the user opens a page of Investments.
+    // Read again each time the user opens a page of Investments, or of Cash Flow.
     PriceUpdateController { id: priceBadge }
+    RegularOperationsController { id: regularBadge }
     Connections {
         target: root
         function onCurrentViewIdChanged() {
             if (root.currentSection.id === "investments")
                 priceBadge.reload()
+            // The page itself tells when it has read the data.
+            else if (root.currentSection.id === "cashflow" && root.currentViewId !== "regularOperations")
+                regularBadge.reload()
         }
     }
 
@@ -570,6 +577,20 @@ ApplicationWindow {
         id: internalTransfersPageComponent
         InternalTransfersPage {
             onCloseRequested: root.openView("accountTransactions")
+        }
+    }
+
+    // ── Overlay — Regular Operations (a tab of Cash Flow). Lazily
+    //    loaded/unloaded via Loader.active. ──────────────────────────────────
+    Loader {
+        anchors {
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
+        }
+        active: root.currentViewId === "regularOperations"
+        visible: active
+        sourceComponent: RegularOperationsPage {
+            onEdited: regularBadge.reload()
         }
     }
 

@@ -27,6 +27,7 @@
 #include "CategoryController.h"
 #include "DatabaseManagementController.h"
 #include "TransfersController.h"
+#include "controllers/cashflow/RegularOperationsController.h"
 #include "controllers/common/NetWorthScope.h"
 #include "controllers/overview/NetWorthController.h"
 #include "import/AssetHistoryImport.h"
@@ -210,6 +211,7 @@ private slots:
     void assetCategoriesAreSeededRenamedAndRemoved();
     void savingsOperationsMoveTheBalance();
     void cashFlowOfOneAccount();
+    void regularOperationsOfTheCurrentAccounts();
     void currentAccountDetails();
     void investmentAccountDetails();
     void savingsValuationsAreChecked();
@@ -2083,6 +2085,102 @@ void DbWriteTest::savingsOperationsMoveTheBalance()
     SavingsController overview;
     QCOMPARE(overview.accountRows().size(), 1);
     QCOMPARE(overview.accountRows().first().toMap().value(QStringLiteral("accountId")).toInt(), livret);
+}
+
+void DbWriteTest::regularOperationsOfTheCurrentAccounts()
+{
+    Database& db = Database::instance();
+    const int main = db.addAccount(QStringLiteral("Main"), QString(), QString(), QStringLiteral("EUR"), QString());
+    const int livret = db.addAccount(QStringLiteral("Livret A"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                     Data::AccountKind::Savings);
+    const QDate last = QDate::currentDate().addDays(-2);
+    const auto row = [](const char* name, const char* category, const QDate& date, double debit, double credit) {
+        Data::Transaction tx = transaction(QString::fromUtf8(name), QString::fromUtf8(category), QString());
+        tx.operationDate = date;
+        tx.confirmationDate = date;
+        tx.debit = debit;
+        tx.credit = credit;
+        return tx;
+    };
+    QVector<Data::Transaction> rows;
+    QVector<Data::Transaction> saved;
+    for (int month = 3; month >= 0; --month) {
+        const QDate date = last.addMonths(-month);
+        rows.append(row("NETFLIX.COM", "Subscriptions", date, 15.0, 0));
+        rows.append(row("LOYER SCI", "Housing", date, 800.0, 0));
+        rows.append(row("SALAIRE ACME", "Income", date, 0, 2000.0));
+        rows.append(row("VERS LIVRET", "", date, 100.0, 0));
+        saved.append(row("DEPUIS COMPTE", "", date, 0, 100.0));
+    }
+    rows.append(row("ICLOUD ANNUEL", "Subscriptions", last.addDays(-1), 120.0, 0));
+    QVERIFY(db.insertTransactions(main, rows));
+    QVERIFY(db.insertTransactions(livret, saved));
+
+    RegularOperationsController page;
+    page.reload();
+    // The rows of the Livret A are not searched. The largest first.
+    QCOMPARE(page.suggestionCount(), 4);
+    QStringList kinds;
+    for (const QVariant& suggestion : page.suggestions()) {
+        kinds.append(suggestion.toMap().value(QStringLiteral("kind")).toString());
+    }
+    QCOMPARE(kinds, QStringList({QStringLiteral("income"), QStringLiteral("bill"), QStringLiteral("transfer"),
+                                 QStringLiteral("subscription")}));
+
+    QVERIFY(page.refuse(2));
+    QCOMPARE(page.suggestionCount(), 3);
+    QVERIFY(!page.confirm(0, QStringLiteral("subscription"))); // money received is not a cost
+    QCOMPARE(page.confirmAll(), 3);
+    QCOMPARE(page.suggestionCount(), 0);
+    QCOMPARE(page.groups().size(), 3);
+
+    // The yearly payment, seen once: marked on its row.
+    int yearly = -1;
+    for (const Data::Transaction& tx : db.transactionsForAccount(main)) {
+        if (tx.name == QStringLiteral("ICLOUD ANNUEL")) {
+            yearly = tx.id;
+        }
+    }
+    QVERIFY(page.setRhythmOfRow(yearly, 12));
+    QCOMPARE(page.periodsByRow().value(QString::number(yearly)).toInt(), 12);
+    QCOMPARE(page.periodsByRow().size(), 13);
+    // 15 + 120 ÷ 12 a month. The rent is not a subscription.
+    const auto kpi = [&page](int index) { return page.kpis().at(index).toMap(); };
+    QCOMPARE(kpi(0).value(QStringLiteral("value")).toString(), Fmt::money(25.0));
+    QCOMPARE(kpi(1).value(QStringLiteral("value")).toString(), Fmt::money(300.0));
+    QCOMPARE(kpi(2).value(QStringLiteral("value")).toString(), Fmt::money(825.0));
+    QCOMPARE(kpi(3).value(QStringLiteral("value")).toString(), Fmt::money(1175.0));
+
+    // A change, then "not regular": the app does not suggest it again.
+    const auto idOf = [&page](const char* name) {
+        for (const QVariant& group : page.groups()) {
+            for (const QVariant& line : group.toMap().value(QStringLiteral("rows")).toList()) {
+                if (line.toMap().value(QStringLiteral("name")).toString() == QString::fromUtf8(name)) {
+                    return line.toMap().value(QStringLiteral("id")).toInt();
+                }
+            }
+        }
+        return -1;
+    };
+    QVERIFY(page.change(idOf("NETFLIX.COM"), QStringLiteral(" Netflix "), QStringLiteral("bill"), 1));
+    QVERIFY(idOf("Netflix") >= 0);
+    QCOMPARE(kpi(0).value(QStringLiteral("value")).toString(), Fmt::money(10.0));
+    QVERIFY(!page.change(idOf("Netflix"), QStringLiteral(" "), QStringLiteral("bill"), 1));
+    QVERIFY(page.stop(idOf("Netflix")));
+    QCOMPARE(page.suggestionCount(), 0);
+    QVERIFY(page.setRhythmOfRow(yearly, 0));
+    QVERIFY(!page.periodsByRow().contains(QString::number(yearly)));
+
+    // Marked again: the refusal of before is gone.
+    const qsizetype answers = db.loadRegularOperations().size();
+    QVERIFY(page.setRhythmOfRow(yearly, 12));
+    QCOMPARE(db.loadRegularOperations().size(), answers);
+
+    // An account outside the net worth stays in the list, not in the totals.
+    QVERIFY(db.setAccountInNetWorth(main, false));
+    page.reload();
+    QVERIFY(idOf("ICLOUD ANNUEL") >= 0);
+    QCOMPARE(kpi(0).value(QStringLiteral("value")).toString(), Fmt::money(0.0));
 }
 
 void DbWriteTest::cashFlowOfOneAccount()
