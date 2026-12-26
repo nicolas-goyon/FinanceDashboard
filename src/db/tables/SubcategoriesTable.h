@@ -19,6 +19,8 @@
 //     UNIQUE(category_id, name)
 //   );
 //   CREATE INDEX idx_subcategories_category ON subcategories(category_id);
+//   Later column: is_transfer INTEGER NOT NULL DEFAULT 0 (schema step 18,
+//   Data::Subcategory::internalTransfer).
 //
 // Constructed with a connection name; looks up the live QSqlDatabase at call
 // time, so it is safe to construct before Database::open() is called.
@@ -35,10 +37,11 @@ public:
     // -1 on failure (including the UNIQUE(category_id, name) violation).
     // Callers check for duplicate names themselves first, same convention
     // as CategoriesTable::insert().
-    int insert(int categoryId, const QString& name, const QString& color);
+    int insert(int categoryId, const QString& name, const QString& color, bool internalTransfer = false);
 
     bool rename(int subcategoryId, const QString& newName);
     bool setColor(int subcategoryId, const QString& color);
+    bool setInternalTransfer(int subcategoryId, bool on);
     bool remove(int subcategoryId);
 
     // Delete every subcategory belonging to categoryId. Called by

@@ -250,6 +250,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the Overview (savings, and gains and losses) and on Look back (you against the index). The
   tables stay. On the Overview, "Year by year" now takes the width of the page, with the bars
   next to the table (HistoryBarChart, HistoryTotals, qml_test).
+- A subcategory can be linked to the internal transfers (Categories page → Edit). An operation
+  that gets it, in an import or in a form, is an internal transfer: not income, not spending.
+  Savings and Investments are linked by default (schema step 18, column
+  subcategories.is_transfer).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
@@ -323,6 +327,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   of the period. Before, every bar started at the bottom of the chart, so a loss looked like a
   gain. On a long period only some month labels show, so they do not overlap. New component
   WaterfallChart.
+- Fewer default categories: 13 broad categories and 41 subcategories, in place of 15 and 65
+  (doctor, pharmacy and dentist are now Care; Groceries is a subcategory of Shopping). An
+  existing database keeps its categories until you choose "Use the new categories…" on the
+  Categories page. A preview shows each change and the number of operations. The operations and
+  the learned rules follow, your own categories stay, and the past operations of Savings and
+  Investments can become internal transfers.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

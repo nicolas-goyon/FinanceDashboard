@@ -56,7 +56,8 @@ the updates and the database. Cash Flow, Savings and the Investments Overview ha
 adds an account of their kind. Cash Flow has an overview and one tab for each current account: its
 balance, its income, expenses and internal transfers of a month, and its operations, to filter and
 change. Its other tabs are the operations of every account (savings too), the categories, the
-internal transfers and the import of a statement. Savings has an
+internal transfers and the import of a statement. The Categories tab also moves a database with the
+older, more detailed default categories to the shorter list, after a preview. Savings has an
 overview and one tab for each savings account: its balance over time, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. Investments opens on its Overview: the value of
 each account against the money invested, where the gain comes from, the composition (click a box

@@ -41,6 +41,7 @@
 #include "db/Database.h"
 #include "market/SavedRates.h"
 #include "models/DefaultAccounts.h"
+#include "models/CategoryUpgrade.h"
 #include "models/DefaultCategories.h"
 #include "models/Account.h"
 #include "models/Category.h"
@@ -60,6 +61,8 @@
 #include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTranslator>
+#include <QScopeGuard>
 #include <QVariantMap>
 
 #include <algorithm>
@@ -163,6 +166,8 @@ private slots:
     void defaultsAreAllOrNothing();
     void defaultCategoriesAreAFullSet();
     void categoryResetsKeepWhatStillExists();
+    void categoryUpgradeMovesTheOldDefaults();
+    void categoryUpgradeKnowsTheNamesOfTheLanguage();
     void accountTypeAndCategoryResetsClearTheOthers();
     void mockDataHasTheSampleTransactions();
     void balanceHistoryFollowsTheBookingOrder();
@@ -1007,7 +1012,7 @@ void DbWriteTest::defaultCategoriesAreAFullSet()
         }
     }
     QCOMPARE(QSet<QString>(names.cbegin(), names.cend()).size(), names.size());
-    for (const char* expected : {"Income", "Housing", "Subscriptions", "Investments", "Health", "Other"}) {
+    for (const char* expected : {"Income", "Housing", "Subscriptions", "Savings and investments", "Health", "Other"}) {
         QVERIFY2(names.contains(QLatin1String(expected)), expected);
     }
     // The Savings page finds the interest by the word "Interest" (#211).
@@ -1015,7 +1020,13 @@ void DbWriteTest::defaultCategoriesAreAFullSet()
         return c.name == QLatin1String("Income");
     });
     QVERIFY(std::any_of(income->subcategories.cbegin(), income->subcategories.cend(),
-                        [](const Data::DefaultSubcategory& sub) { return sub.name == QLatin1String("Interest"); }));
+                        [](const Data::DefaultSubcategory& sub) { return sub.name == QLatin1String("Interest and dividends"); }));
+    // Only the subcategories of the savings and the investments are transfers.
+    for (const Data::DefaultCategory& category : defaults) {
+        for (const Data::DefaultSubcategory& sub : category.subcategories) {
+            QCOMPARE(sub.internalTransfer, category.name == QLatin1String("Savings and investments"));
+        }
+    }
 }
 
 void DbWriteTest::categoryResetsKeepWhatStillExists()
@@ -1025,34 +1036,34 @@ void DbWriteTest::categoryResetsKeepWhatStillExists()
     Database& db = Database::instance();
     const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
                                       QStringLiteral("EUR"), QStringLiteral(""));
-    const int groceries = db.addCategory(QStringLiteral("Groceries"), QStringLiteral("#a6e3a1"));
-    QVERIFY(db.addSubcategory(groceries, QStringLiteral("Supermarket"), QStringLiteral("#a6e3a1")) >= 0);
-    QVERIFY(db.addSubcategory(groceries, QStringLiteral("Organic shop"), QStringLiteral("#a6e3a1")) >= 0);
+    const int shopping = db.addCategory(QStringLiteral("Shopping"), QStringLiteral("#a6e3a1"));
+    QVERIFY(db.addSubcategory(shopping, QStringLiteral("Supermarket"), QStringLiteral("#a6e3a1")) >= 0);
+    QVERIFY(db.addSubcategory(shopping, QStringLiteral("Organic shop"), QStringLiteral("#a6e3a1")) >= 0);
     QVERIFY(db.addCategory(QStringLiteral("My own"), QStringLiteral("#89b4fa")) >= 0);
     QVERIFY(db.insertTransactions(account, {
-        transaction(QStringLiteral("CARREFOUR"), QStringLiteral("Groceries"), QStringLiteral("Supermarket")),
-        transaction(QStringLiteral("BIOCOOP"), QStringLiteral("Groceries"), QStringLiteral("Organic shop")),
+        transaction(QStringLiteral("CARREFOUR"), QStringLiteral("Shopping"), QStringLiteral("Supermarket")),
+        transaction(QStringLiteral("BIOCOOP"), QStringLiteral("Shopping"), QStringLiteral("Organic shop")),
         transaction(QStringLiteral("CLUB"), QStringLiteral("My own"), QStringLiteral("")),
     }));
-    QVERIFY(db.addCategoryRule(QStringLiteral("CARREFOUR"), QStringLiteral("Groceries"), QStringLiteral("Supermarket")) >= 0);
-    QVERIFY(db.addCategoryRule(QStringLiteral("BIOCOOP"), QStringLiteral("Groceries"), QStringLiteral("Organic shop")) >= 0);
+    QVERIFY(db.addCategoryRule(QStringLiteral("CARREFOUR"), QStringLiteral("Shopping"), QStringLiteral("Supermarket")) >= 0);
+    QVERIFY(db.addCategoryRule(QStringLiteral("BIOCOOP"), QStringLiteral("Shopping"), QStringLiteral("Organic shop")) >= 0);
     QVERIFY(db.addCategoryRule(QStringLiteral("CLUB"), QStringLiteral("My own"), QStringLiteral("")) >= 0);
 
-    // Reset to the defaults (the test runs in English): Groceries and
-    // Groceries/Supermarket exist there, "Organic shop" and "My own" do not.
+    // Reset to the defaults (the test runs in English): Shopping and
+    // Shopping/Supermarket exist there, "Organic shop" and "My own" do not.
     Database::CategoryResetStats stats;
     QVERIFY2(db.replaceCategories(Data::defaultCategories(), stats), qPrintable(db.lastError()));
     QCOMPARE(db.loadCategories().size(), Data::defaultCategories().size());
     auto rows = categoriesByName(account);
-    QCOMPARE(rows.value(QStringLiteral("CARREFOUR")), qMakePair(QStringLiteral("Groceries"), QStringLiteral("Supermarket")));
-    QCOMPARE(rows.value(QStringLiteral("BIOCOOP")), qMakePair(QStringLiteral("Groceries"), QString()));
+    QCOMPARE(rows.value(QStringLiteral("CARREFOUR")), qMakePair(QStringLiteral("Shopping"), QStringLiteral("Supermarket")));
+    QCOMPARE(rows.value(QStringLiteral("BIOCOOP")), qMakePair(QStringLiteral("Shopping"), QString()));
     QCOMPARE(rows.value(QStringLiteral("CLUB")), qMakePair(QString(), QString()));
     QCOMPARE(stats.uncategorizedTransactions, 1);
     QCOMPARE(stats.removedRules, 1);
     QVector<Data::CategoryRule> rules = db.loadCategoryRules();
     QCOMPARE(rules.size(), qsizetype(2));
     for (const Data::CategoryRule& rule : rules) {
-        QCOMPARE(rule.category, QStringLiteral("Groceries"));
+        QCOMPARE(rule.category, QStringLiteral("Shopping"));
         QCOMPARE(rule.subcategory, rule.pattern == QLatin1String("CARREFOUR") ? QStringLiteral("Supermarket") : QString());
     }
 
@@ -1075,6 +1086,152 @@ void DbWriteTest::categoryResetsKeepWhatStillExists()
     controller.resetCategoriesToDefaults();
     QCOMPARE(reset.count(), 2);
     QCOMPARE(db.loadCategories().size(), Data::defaultCategories().size());
+}
+
+// French-like names for the default categories: "Rent" becomes "fr:Rent".
+class FakeFrench : public QTranslator
+{
+public:
+    [[nodiscard]] bool isEmpty() const override { return false; }
+    [[nodiscard]] QString translate(const char* context, const char* source, const char*, int) const override
+    {
+        return qstrcmp(context, "DefaultCategories") == 0 ? QStringLiteral("fr:") + QLatin1String(source) : QString();
+    }
+};
+
+void DbWriteTest::categoryUpgradeMovesTheOldDefaults()
+{
+    Database& db = Database::instance();
+    const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
+                                      QStringLiteral("EUR"), QStringLiteral(""));
+    const auto add = [&db](const char* category, const char* color, const QStringList& subcategories) {
+        const int id = db.addCategory(QLatin1String(category), QLatin1String(color));
+        for (const QString& sub : subcategories) {
+            QVERIFY(db.addSubcategory(id, sub, QStringLiteral("#123456")) >= 0);
+        }
+    };
+    // Old defaults, a subcategory of the user in one of them, a colour of the
+    // user, and a category of the user. "Shopping" was removed by the user.
+    add("Groceries", "#94e2d5", {QStringLiteral("Supermarket"), QStringLiteral("Bakery"), QStringLiteral("Organic shop")});
+    add("Health", "#010203", {QStringLiteral("Doctor"), QStringLiteral("Health insurance")});
+    add("Transfers", "#89b4fa", {QStringLiteral("To my savings"), QStringLiteral("Cash withdrawal")});
+    add("Pets", "#89b4fa", {QStringLiteral("Vet")});
+    QVERIFY(!QTest::currentTestFailed());
+    const auto row = [](const char* name, const char* category, const char* subcategory) {
+        return transaction(QLatin1String(name), QLatin1String(category), QLatin1String(subcategory));
+    };
+    QVERIFY(db.insertTransactions(account, {
+        row("PAUL", "Groceries", "Bakery"), row("LIDL", "Groceries", ""), row("BIOCOOP", "Groceries", "Organic shop"),
+        row("ZARA", "Shopping", "Clothes"), row("DR HOUSE", "Health", "Doctor"), row("MGEN", "Health", "Health insurance"),
+        row("LIVRET", "Transfers", "To my savings"), row("LDDS", "Transfers", "To my savings"),
+        row("REFUSED", "Investments", "Crypto"), row("VET", "Pets", "Vet"), row("NONE", "", ""),
+    }));
+    QVERIFY(db.addCategoryRule(QStringLiteral("PAUL"), QStringLiteral("Groceries"), QStringLiteral("Bakery")) >= 0);
+    QVERIFY(db.addCategoryRule(QStringLiteral("VET"), QStringLiteral("Pets"), QStringLiteral("Vet")) >= 0);
+    int refused = -1;
+    for (const Data::Transaction& t : db.transactionsForAccount(account)) {
+        if (t.name == QLatin1String("REFUSED")) { refused = t.id; }
+    }
+    QVERIFY(db.setInternalTransfer(refused, false));
+
+    // The preview changes nothing.
+    const Database::CategoryUpgradePlan plan = db.categoryUpgradePlan();
+    QVERIFY(plan.available);
+    QCOMPARE(plan.undecidedTransfers, 2); // not the one that the user refused
+    QCOMPARE(plan.moves.first().transactions, 2);
+    QCOMPARE(plan.moves.first().to, (Data::CategoryPair{QStringLiteral("Savings and investments"), QStringLiteral("Savings")}));
+    QCOMPARE(db.loadCategories().size(), qsizetype(4));
+
+    CategoryController controller;
+    const QVariantMap preview = controller.upgradePreview();
+    QCOMPARE(preview.value(QStringLiteral("transactions")).toInt(), 8); // all but MGEN, VET and NONE
+    QCOMPARE(preview.value(QStringLiteral("ownCategories")).toStringList(), QStringList{QStringLiteral("Pets")});
+    QVERIFY(controller.upgradeToNewDefaults(true));
+
+    const auto rows = categoriesByName(account);
+    const auto pair = [](const char* category, const char* subcategory) {
+        return qMakePair(QString::fromLatin1(category), QString::fromLatin1(subcategory));
+    };
+    QCOMPARE(rows.value(QStringLiteral("PAUL")), pair("Shopping", "Supermarket"));
+    QCOMPARE(rows.value(QStringLiteral("LIDL")), pair("Shopping", "Supermarket"));
+    QCOMPARE(rows.value(QStringLiteral("BIOCOOP")), pair("Shopping", "Organic shop"));
+    QCOMPARE(rows.value(QStringLiteral("ZARA")), pair("Shopping", "Clothes and beauty"));
+    QCOMPARE(rows.value(QStringLiteral("DR HOUSE")), pair("Health", "Care"));
+    QCOMPARE(rows.value(QStringLiteral("MGEN")), pair("Health", "Health insurance"));
+    QCOMPARE(rows.value(QStringLiteral("LIVRET")), pair("Savings and investments", "Savings"));
+    QCOMPARE(rows.value(QStringLiteral("REFUSED")), pair("Savings and investments", "Investments"));
+    QCOMPARE(rows.value(QStringLiteral("VET")), pair("Pets", "Vet"));
+    QCOMPARE(rows.value(QStringLiteral("NONE")), pair("", ""));
+    for (const Data::Transaction& t : db.transactionsForAccount(account)) {
+        const bool savings = t.subcategory == QLatin1String("Savings");
+        QCOMPARE(t.transferId, savings ? t.id : (t.id == refused ? Data::kNotATransfer : 0));
+    }
+    for (const Data::CategoryRule& rule : db.loadCategoryRules()) {
+        QCOMPARE(qMakePair(rule.category, rule.subcategory),
+                 rule.pattern == QLatin1String("PAUL") ? pair("Shopping", "Supermarket") : pair("Pets", "Vet"));
+    }
+
+    // The list: the new defaults, then the category of the user. Every pair
+    // that a transaction uses is in it.
+    const QVector<Data::Category> categories = db.loadCategories();
+    QCOMPARE(categories.size(), Data::defaultCategories().size() + 1);
+    QCOMPARE(categories.last().name, QStringLiteral("Pets"));
+    for (const auto& used : rows) {
+        const auto category = std::find_if(categories.cbegin(), categories.cend(),
+                                           [&used](const Data::Category& c) { return c.name == used.first; });
+        QVERIFY2(used.first.isEmpty() || (category != categories.cend()
+                 && std::any_of(category->subcategories.cbegin(), category->subcategories.cend(),
+                                [&used](const Data::Subcategory& s) { return s.name == used.second; })),
+                 qPrintable(used.first + used.second));
+        if (used.first == QLatin1String("Health")) {
+            QCOMPARE(category->color, QStringLiteral("#010203")); // the colour of the user
+        }
+    }
+    // Once is enough.
+    QVERIFY(!db.categoryUpgradePlan().available);
+    QVERIFY(db.categoryUpgradePlan().moves.isEmpty());
+
+    // An operation saved by an import with a linked subcategory is a transfer.
+    QVERIFY(db.saveImport(account, {row("VIR PEA", "Savings and investments", "Investments"), row("LIDL 2", "Shopping", "Supermarket")},
+                          QString(), {}));
+    for (const Data::Transaction& t : db.transactionsForAccount(account)) {
+        if (t.name == QLatin1String("VIR PEA")) { QCOMPARE(t.transferId, t.id); }
+        if (t.name == QLatin1String("LIDL 2")) { QCOMPARE(t.transferId, 0); }
+    }
+    // The link of a subcategory can go.
+    const int index = static_cast<int>(controller.categories().size()) - 5; // Savings and investments
+    QCOMPARE(controller.categories().at(index).toMap().value(QStringLiteral("name")).toString(),
+             QStringLiteral("Savings and investments"));
+    QVERIFY(controller.isTransferSubcategory(QStringLiteral("Savings and investments"), QStringLiteral("Savings")));
+    controller.setSubcategoryTransfer(index, 0, false);
+    controller.reload();
+    QVERIFY(!controller.isTransferSubcategory(QStringLiteral("Savings and investments"), QStringLiteral("Savings")));
+}
+
+void DbWriteTest::categoryUpgradeKnowsTheNamesOfTheLanguage()
+{
+    using Data::CategoryPair;
+    using Data::upgradedCategory;
+    const auto pair = [](const char* category, const char* subcategory) {
+        return CategoryPair{QString::fromLatin1(category), QString::fromLatin1(subcategory)};
+    };
+    FakeFrench french;
+    QVERIFY(QCoreApplication::installTranslator(&french));
+    const auto cleanup = qScopeGuard([&french]() { QCoreApplication::removeTranslator(&french); });
+    // A database made in French, and one made in English and used in French.
+    QCOMPARE(upgradedCategory(pair("fr:Groceries", "fr:Bakery")), pair("fr:Shopping", "fr:Supermarket"));
+    QCOMPARE(upgradedCategory(pair("Groceries", "Bakery")), pair("fr:Shopping", "fr:Supermarket"));
+    QCOMPARE(upgradedCategory(pair("Housing", "Rent")), pair("fr:Housing", "fr:Rent"));
+    QCOMPARE(upgradedCategory(pair("Pets", "Vet")), pair("Pets", "Vet"));
+    // A new default is never an old one: the upgrade changes nothing twice.
+    for (const Data::DefaultCategory& category : Data::defaultCategories()) {
+        QCOMPARE(upgradedCategory({category.name, QString()}), (CategoryPair{category.name, QString()}));
+        QVERIFY(!Data::isOldDefault({category.name, QString()}));
+        for (const Data::DefaultSubcategory& sub : category.subcategories) {
+            QCOMPARE(upgradedCategory({category.name, sub.name}), (CategoryPair{category.name, sub.name}));
+            QVERIFY2(!Data::isOldDefault({category.name, sub.name}), qPrintable(sub.name));
+        }
+    }
 }
 
 void DbWriteTest::accountTypeAndCategoryResetsClearTheOthers()

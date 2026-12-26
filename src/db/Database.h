@@ -18,6 +18,7 @@
 #include "db/tables/AssetOperationsTable.h"
 #include "models/Category.h"
 #include "models/DefaultAccounts.h"
+#include "models/CategoryUpgrade.h"
 #include "models/DefaultCategories.h"
 #include "models/CategoryRule.h"
 #include "models/Account.h"
@@ -79,7 +80,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 17;
+    static constexpr int kSchemaVersion = 18;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -112,10 +113,13 @@ public:
     bool removeCategory(int categoryId);
 
     // Returns the new subcategory's row id, or -1 on failure.
-    int  addSubcategory(int categoryId, const QString& name, const QString& color);
+    int  addSubcategory(int categoryId, const QString& name, const QString& color, bool internalTransfer = false);
     bool renameSubcategory(int subcategoryId, const QString& newName);
     bool setSubcategoryColor(int subcategoryId, const QString& color);
     bool removeSubcategory(int subcategoryId);
+    // Links the subcategory to the internal transfers, or not. The next
+    // operations that get it follow. The saved operations do not change.
+    bool setSubcategoryTransfer(int subcategoryId, bool on);
 
     // ── Accounts ─────────────────────
 
@@ -391,6 +395,30 @@ public:
     };
     bool replaceCategories(const QVector<Data::DefaultCategory>& categories, CategoryResetStats& stats);
 
+    // ── Upgrade to the shorter default categories (Categories page) ───────────
+    // See models/CategoryUpgrade.h. The preview changes nothing.
+    struct CategoryUpgradeMove {
+        Data::CategoryPair from;
+        Data::CategoryPair to;
+        int transactions = 0;
+    };
+    struct CategoryUpgradePlan {
+        // The pairs of the list, the transactions and the rules that change,
+        // the ones with the most transactions first.
+        QVector<CategoryUpgradeMove> moves;
+        // The transactions that are not decided yet and whose subcategory is
+        // an internal transfer after the upgrade.
+        int undecidedTransfers = 0;
+        // False when the database has no old default (Data::isOldDefault()):
+        // there is nothing to upgrade.
+        bool available = false;
+    };
+    [[nodiscard]] CategoryUpgradePlan categoryUpgradePlan() const;
+    // Replaces the list, and moves the transactions and the category rules, in
+    // one SQL transaction. `markTransfers`: the undecidedTransfers of the plan
+    // become internal transfers. The user's "not a transfer" stays.
+    bool upgradeCategories(bool markTransfers);
+
     // ── Account type and account category resets (Database management, #239) ──
     // Replace every account type (or account category) with `types` (or
     // `categories`; empty: none at all), in one SQL transaction. An account
@@ -502,6 +530,7 @@ private:
     bool migrateTo15();                    // asset_online_prices
     bool migrateTo16();                    // investment_assets.region, sector, risk_currency
     bool migrateTo17();                    // investment_goals
+    bool migrateTo18();                    // subcategories.is_transfer
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
@@ -534,6 +563,9 @@ private:
     // COMMIT that fails makes it fail too (#49): inside an open transaction,
     // BEGIN fails, as SQLite has no nested transactions.
     bool inTransaction(const QString& what, const std::function<bool()>& steps);
+    // Deletes every category and subcategory, then writes `categories`. The
+    // caller has a transaction open.
+    bool writeCategoryList(const QVector<Data::DefaultCategory>& categories);
 
     QSqlDatabase            m_db;
     QString                 m_lastError;

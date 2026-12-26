@@ -529,6 +529,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 15: ok = migrateTo15(); break;
         case 16: ok = migrateTo16(); break;
         case 17: ok = migrateTo17(); break;
+        case 18: ok = migrateTo18(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -863,6 +864,21 @@ bool Database::migrateTo17()
 {
     if (!m_investmentGoalsTable.createTable()) {
         m_lastError = QStringLiteral("Cannot create the table of the goals (the application log has the SQLite error).");
+        return false;
+    }
+    return true;
+}
+
+// Version 18 — the subcategories that are internal transfers: the column
+// subcategories.is_transfer. No subcategory has it after the upgrade.
+bool Database::migrateTo18()
+{
+    if (columnsOf(QStringLiteral("subcategories")).contains(QLatin1String("is_transfer"))) {
+        return true;
+    }
+    QSqlQuery alter(m_db);
+    if (!alter.exec(QStringLiteral("ALTER TABLE subcategories ADD COLUMN is_transfer INTEGER NOT NULL DEFAULT 0;"))) {
+        m_lastError = sqlText(alter.lastError());
         return false;
     }
     return true;
@@ -1548,11 +1564,11 @@ bool Database::removeCategory(int categoryId)
     });
 }
 
-int Database::addSubcategory(int categoryId, const QString& name, const QString& color)
+int Database::addSubcategory(int categoryId, const QString& name, const QString& color, bool internalTransfer)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return -1; }
     if (!hasText(name)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return -1; }
-    return m_subcategoriesTable.insert(categoryId, name, color);
+    return m_subcategoriesTable.insert(categoryId, name, color, internalTransfer);
 }
 
 bool Database::renameSubcategory(int subcategoryId, const QString& newName)
@@ -1586,6 +1602,12 @@ bool Database::setSubcategoryColor(int subcategoryId, const QString& color)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
     return m_subcategoriesTable.setColor(subcategoryId, color);
+}
+
+bool Database::setSubcategoryTransfer(int subcategoryId, bool on)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    return m_subcategoriesTable.setInternalTransfer(subcategoryId, on);
 }
 
 bool Database::removeSubcategory(int subcategoryId)
@@ -1935,7 +1957,10 @@ bool Database::saveImport(int accountId, const QVector<Data::Transaction>& txs, 
         return false;
     };
 
-    if (!m_transactionsTable.insertBatch(accountId, txs, inserted)) {
+    const int lastId = m_transactionsTable.lastId();
+    // A row whose subcategory is an internal transfer becomes one.
+    if (!m_transactionsTable.insertBatch(accountId, txs, inserted)
+        || !m_transactionsTable.markTransfersBySubcategory(lastId)) {
         return fail(QCoreApplication::translate("Database", "Could not save the transactions."));
     }
     // The fingerprint from before #50 goes, whichever account had it
@@ -2727,6 +2752,127 @@ bool Database::recordDefaults(Defaults set)
     return m_settingsTable.setValue(defaultsKey(set), QStringLiteral("1"));
 }
 
+bool Database::writeCategoryList(const QVector<Data::DefaultCategory>& categories)
+{
+    QSqlQuery query(m_db);
+    if (!query.exec(QStringLiteral("DELETE FROM subcategories;")) || !query.exec(QStringLiteral("DELETE FROM categories;"))) {
+        m_lastError = sqlText(query.lastError());
+        return false;
+    }
+    for (const Data::DefaultCategory& category : categories) {
+        const int id = m_categoriesTable.insert(category.name, category.color);
+        if (id < 0) {
+            m_lastError = QCoreApplication::translate("Database", "Could not add the category.");
+            return false;
+        }
+        for (const Data::DefaultSubcategory& sub : category.subcategories) {
+            if (m_subcategoriesTable.insert(id, sub.name, sub.color, sub.internalTransfer) < 0) {
+                m_lastError = QCoreApplication::translate("Database", "Could not add the subcategory.");
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+Database::CategoryUpgradePlan Database::categoryUpgradePlan() const
+{
+    CategoryUpgradePlan plan;
+    if (!isOpen()) { return plan; }
+    const QVector<Data::Category> current = loadCategories();
+
+    QSet<std::pair<QString, QString>> linked; // the internal transfers after the upgrade
+    for (const Data::DefaultCategory& category : Data::upgradedCategories(current)) {
+        for (const Data::DefaultSubcategory& sub : category.subcategories) {
+            if (sub.internalTransfer) {
+                linked.insert({category.name, sub.name});
+            }
+        }
+    }
+
+    const auto moveOf = [&plan](const Data::CategoryPair& from) -> CategoryUpgradeMove* {
+        const Data::CategoryPair to = Data::upgradedCategory(from);
+        if (to == from) {
+            return nullptr;
+        }
+        const auto known = std::find_if(plan.moves.begin(), plan.moves.end(),
+                                        [&from](const CategoryUpgradeMove& m) { return m.from == from; });
+        if (known != plan.moves.end()) {
+            return &*known;
+        }
+        plan.moves.append(CategoryUpgradeMove{from, to, 0});
+        plan.available = plan.available || Data::isOldDefault(from);
+        return &plan.moves.last();
+    };
+    for (const Data::Category& category : current) {
+        moveOf({category.name, QString()});
+        for (const Data::Subcategory& sub : category.subcategories) {
+            moveOf({category.name, sub.name});
+        }
+    }
+    for (const Data::CategoryRule& rule : loadCategoryRules()) {
+        moveOf({rule.category, rule.subcategory});
+    }
+
+    QSqlQuery query(m_db);
+    if (!query.exec(QStringLiteral("SELECT category, subcategory, COUNT(*), SUM(transfer_id = 0) FROM transactions "
+                                   "WHERE category <> '' GROUP BY category, subcategory;"))) {
+        qWarning() << "[Database] categoryUpgradePlan:" << query.lastError().text();
+        return {};
+    }
+    while (query.next()) {
+        const Data::CategoryPair from{query.value(0).toString(), query.value(1).toString()};
+        if (CategoryUpgradeMove* move = moveOf(from)) {
+            move->transactions = query.value(2).toInt();
+        }
+        const Data::CategoryPair to = Data::upgradedCategory(from);
+        if (linked.contains({to.category, to.subcategory})) {
+            plan.undecidedTransfers += query.value(3).toInt();
+        }
+    }
+    std::stable_sort(plan.moves.begin(), plan.moves.end(), [](const CategoryUpgradeMove& a, const CategoryUpgradeMove& b) {
+        return a.transactions > b.transactions;
+    });
+    return plan;
+}
+
+bool Database::upgradeCategories(bool markTransfers)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const CategoryUpgradePlan plan = categoryUpgradePlan();
+    const QVector<Data::DefaultCategory> categories = Data::upgradedCategories(loadCategories());
+
+    return inTransaction(QStringLiteral("upgradeCategories"), [&]() {
+        if (!writeCategoryList(categories)) {
+            return false;
+        }
+        // No new pair is an old pair: the order of the moves does not matter.
+        for (const QString& table : {QStringLiteral("transactions"), QStringLiteral("category_rules")}) {
+            QSqlQuery update(m_db);
+            if (!update.prepare(QStringLiteral("UPDATE %1 SET category = ?, subcategory = ? "
+                                               "WHERE category = ? AND subcategory = ?;").arg(table))) {
+                m_lastError = sqlText(update.lastError());
+                return false;
+            }
+            for (const CategoryUpgradeMove& move : plan.moves) {
+                update.addBindValue(Sql::text(move.to.category));
+                update.addBindValue(Sql::text(move.to.subcategory));
+                update.addBindValue(Sql::text(move.from.category));
+                update.addBindValue(Sql::text(move.from.subcategory));
+                if (!update.exec()) {
+                    m_lastError = sqlText(update.lastError());
+                    return false;
+                }
+            }
+        }
+        if (markTransfers && !m_transactionsTable.markTransfersBySubcategory(0)) {
+            m_lastError = QCoreApplication::translate("Database", "Could not save the transfer.");
+            return false;
+        }
+        return true;
+    });
+}
+
 bool Database::replaceCategories(const QVector<Data::DefaultCategory>& categories, CategoryResetStats& stats)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
@@ -2750,24 +2896,10 @@ bool Database::replaceCategories(const QVector<Data::DefaultCategory>& categorie
     };
 
     return inTransaction(QStringLiteral("replaceCategories"), [&]() {
-        QSqlQuery query(m_db);
-        if (!query.exec(QStringLiteral("DELETE FROM subcategories;")) || !query.exec(QStringLiteral("DELETE FROM categories;"))) {
-            m_lastError = sqlText(query.lastError());
+        if (!writeCategoryList(categories)) {
             return false;
         }
-        for (const Data::DefaultCategory& category : categories) {
-            const int id = m_categoriesTable.insert(category.name, category.color);
-            if (id < 0) {
-                m_lastError = QCoreApplication::translate("Database", "Could not add the category.");
-                return false;
-            }
-            for (const Data::DefaultSubcategory& sub : category.subcategories) {
-                if (m_subcategoriesTable.insert(id, sub.name, sub.color) < 0) {
-                    m_lastError = QCoreApplication::translate("Database", "Could not add the subcategory.");
-                    return false;
-                }
-            }
-        }
+        QSqlQuery query(m_db);
 
         // The transactions: one UPDATE for each pair (category, subcategory).
         QVector<std::pair<QString, QString>> pairs;

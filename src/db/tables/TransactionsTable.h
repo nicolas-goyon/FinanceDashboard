@@ -146,6 +146,14 @@ public:
     // The rows of transfer `transferId` become Data::kNotATransfer.
     bool clearTransfer(int transferId);
 
+    // The rows with an id above `aboveId` that are not decided yet
+    // (transfer_id 0) and whose subcategory is an internal transfer
+    // (subcategories.is_transfer) become one: each row is its own transfer.
+    // `marked`: the number of rows, if not null.
+    bool markTransfersBySubcategory(int aboveId, int* marked = nullptr);
+    // The highest row id, 0 with no row.
+    [[nodiscard]] int lastId() const;
+
     // Every *categorized* transaction across every account, oldest first.
     // Rows with an empty category are excluded in SQL rather than filtered by
     // the caller — they carry no signal and there can be a lot of them.

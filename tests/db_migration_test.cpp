@@ -37,6 +37,7 @@
 //   - step 13 adds asset_categories and investment_assets.category.
 //   - step 14 adds the online link of the investment assets, and keeps them.
 //   - step 15 adds the table of the online prices, and keeps the links.
+//   - step 18 adds subcategories.is_transfer, and links no subcategory.
 //   - step 12 gives each account its kind (accounts.kind), from its old names
 //     or its assets.
 
@@ -152,6 +153,7 @@ private slots:
     void version13AssetsHaveNoOnlineLink();
     void version15GetsTheAssetProfile();
     void version16GetsTheGoals();
+    void version17GetsTheTransferSubcategories();
     void version14OnlinePricesAreAdded();
 
 private:
@@ -1115,6 +1117,30 @@ void DbMigrationTest::version15GetsTheAssetProfile()
     QVERIFY(!db.setAssetProfiles({{assets.first().id, {QStringLiteral("Mars"), QString(), QString()}}}));
     QVERIFY(!db.setAssetProfiles({{assets.first().id, {}}, {assets.first().id + 1, {}}}));
     QVERIFY(db.loadInvestmentAssets(1).first().profile == profile);
+}
+
+void DbMigrationTest::version17GetsTheTransferSubcategories()
+{
+    // A file of schema version 17: no column subcategories.is_transfer.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v17.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    db.close();
+    execOn(path, {
+        QStringLiteral("ALTER TABLE subcategories DROP COLUMN is_transfer;"),
+        QStringLiteral("INSERT INTO categories (id, name, color) VALUES (1, 'Transfers', '#89b4fa');"),
+        QStringLiteral("INSERT INTO subcategories (category_id, name, color) VALUES (1, 'To my savings', '#89b4fa');"),
+        QStringLiteral("PRAGMA user_version = 17;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    const Data::Subcategory sub = db.loadCategories().first().subcategories.first();
+    QCOMPARE(sub.name, QStringLiteral("To my savings"));
+    QVERIFY(!sub.internalTransfer);
+    QVERIFY(db.setSubcategoryTransfer(sub.id, true));
+    QVERIFY(db.loadCategories().first().subcategories.first().internalTransfer);
 }
 
 void DbMigrationTest::version16GetsTheGoals()

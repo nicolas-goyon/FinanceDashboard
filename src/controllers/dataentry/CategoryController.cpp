@@ -1,6 +1,7 @@
 #include "CategoryController.h"
 
 #include "db/Database.h"
+#include "models/CategoryUpgrade.h"
 #include "models/DefaultCategories.h"
 #include "models/Category.h"
 
@@ -9,12 +10,15 @@
 #include <QObject>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
 #include <Qt>
 #include <QtLogging>
 #include <QtMinMax>
 #include <qtmetamacros.h> // for the emit macro (misc-include-cleaner)
+
+#include <algorithm>
 
 namespace {
 constexpr int kStatusClearDelayMs = 3000; // how long a status message stays visible
@@ -63,7 +67,7 @@ void CategoryController::seedDefaults()
                 return false;
             }
             for (const Data::DefaultSubcategory& seedSub : seedCat.subcategories) {
-                if (database.addSubcategory(catId, seedSub.name, seedSub.color) < 0) {
+                if (database.addSubcategory(catId, seedSub.name, seedSub.color, seedSub.internalTransfer) < 0) {
                     return false;
                 }
             }
@@ -86,6 +90,7 @@ QVariantList CategoryController::categories() const
             subs.append(QVariantMap{
                 { "name",  sub.name },
                 { "color", sub.color },
+                { "internalTransfer", sub.internalTransfer },
             });
         }
         out.append(QVariantMap{
@@ -263,7 +268,7 @@ void CategoryController::removeCategory(int index)
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called
 // positionally from CategoriesManagePage.qml.
-void CategoryController::addSubcategory(int categoryIndex, const QString& name, const QString& color)
+void CategoryController::addSubcategory(int categoryIndex, const QString& name, const QString& color, bool internalTransfer)
 {
     if (categoryIndex < 0 || categoryIndex >= m_categories.size()) {
         return;
@@ -282,13 +287,13 @@ void CategoryController::addSubcategory(int categoryIndex, const QString& name, 
         }
     }
 
-    const int subcategoryId = Database::instance().addSubcategory(cat.id, trimmed, color);
+    const int subcategoryId = Database::instance().addSubcategory(cat.id, trimmed, color, internalTransfer);
     if (subcategoryId < 0) {
         setStatus(StatusMessage::Level::Danger, tr("⚠  Could not save the subcategory"));
         return;
     }
 
-    cat.subcategories.append(Data::Subcategory{ subcategoryId, trimmed, color });
+    cat.subcategories.append(Data::Subcategory{ subcategoryId, trimmed, color, internalTransfer });
     emit categoriesChanged();
     setStatus(StatusMessage::Level::Success, tr("✓  Subcategory added"));
 }
@@ -372,4 +377,92 @@ void CategoryController::removeSubcategory(int categoryIndex, int subIndex)
     cat.subcategories.removeAt(subIndex);
     emit categoriesChanged();
     setStatus(StatusMessage::Level::Success, tr("✓  Subcategory removed"));
+}
+
+void CategoryController::setSubcategoryTransfer(int categoryIndex, int subIndex, bool on)
+{
+    if (categoryIndex < 0 || categoryIndex >= m_categories.size()) {
+        return;
+    }
+    // categoryIndex bounds-checked above; QList's at() is const-only, so
+    // mutating through operator[] is genuinely required here.
+    Data::Category& cat = m_categories[categoryIndex]; // NOLINT(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    if (subIndex < 0 || subIndex >= cat.subcategories.size() || cat.subcategories.at(subIndex).internalTransfer == on) {
+        return;
+    }
+    if (!Database::instance().setSubcategoryTransfer(cat.subcategories.at(subIndex).id, on)) {
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not save the subcategory"));
+        return;
+    }
+    // subIndex bounds-checked above; same const-only at() limitation.
+    cat.subcategories[subIndex].internalTransfer = on; // NOLINT(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    emit categoriesChanged();
+}
+
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called
+// positionally from the forms of an operation.
+bool CategoryController::isTransferSubcategory(const QString& categoryName, const QString& subcategoryName) const
+{
+    for (const Data::Category& cat : m_categories) {
+        if (cat.name == categoryName) {
+            return std::any_of(cat.subcategories.cbegin(), cat.subcategories.cend(),
+                               [&subcategoryName](const Data::Subcategory& sub) {
+                                   return sub.internalTransfer && sub.name == subcategoryName;
+                               });
+        }
+    }
+    return false;
+}
+
+QVariantMap CategoryController::upgradePreview() const
+{
+    const auto textOf = [](const Data::CategoryPair& pair) {
+        return pair.subcategory.isEmpty() ? pair.category : pair.category + QStringLiteral(" › ") + pair.subcategory;
+    };
+    const Database::CategoryUpgradePlan plan = Database::instance().categoryUpgradePlan();
+    QVariantList moves;
+    int transactions = 0;
+    int otherNames = 0;
+    for (const Database::CategoryUpgradeMove& move : plan.moves) {
+        if (move.transactions == 0) {
+            ++otherNames;
+            continue;
+        }
+        transactions += move.transactions;
+        moves.append(QVariantMap{
+            { "from",         textOf(move.from) },
+            { "to",           textOf(move.to) },
+            { "transactions", move.transactions },
+        });
+    }
+    QStringList defaults;
+    for (const Data::DefaultCategory& category : Data::defaultCategories()) {
+        defaults.append(category.name);
+    }
+    QStringList own;
+    for (const Data::DefaultCategory& category : Data::upgradedCategories(m_categories)) {
+        if (!defaults.contains(category.name)) {
+            own.append(category.name);
+        }
+    }
+    return QVariantMap{
+        { "available",          plan.available },
+        { "moves",              moves },
+        { "otherNames",         otherNames },
+        { "transactions",       transactions },
+        { "undecidedTransfers", plan.undecidedTransfers },
+        { "ownCategories",      own },
+    };
+}
+
+bool CategoryController::upgradeToNewDefaults(bool markTransfers)
+{
+    if (!Database::instance().upgradeCategories(markTransfers)) {
+        qWarning().noquote() << "[CategoryController] category upgrade failed:" << Database::instance().lastError();
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not change the categories. See the application log."));
+        return false;
+    }
+    reload();
+    setStatus(StatusMessage::Level::Success, tr("✓  The new categories are in place"));
+    return true;
 }

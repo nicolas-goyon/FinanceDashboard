@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QString>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QVector>
 #include <QtQml/qqml.h>
 
@@ -49,7 +50,7 @@
 // are kept internally only, not exposed in this QVariantList — QML still
 // addresses categories/subcategories by list index, unchanged from before
 // the DB-backed rewrite:
-//   categories: [{ name, color, subcategories: [{ name, color }, ...] }, ...]
+//   categories: [{ name, color, subcategories: [{ name, color, internalTransfer }, ...] }, ...]
 
 class CategoryController : public QObject
 {
@@ -98,10 +99,25 @@ public:
 
     // Subcategory CRUD (categoryIndex into categories, subIndex into that
     // category's subcategories). Same write-through-then-update convention.
-    Q_INVOKABLE void addSubcategory(int categoryIndex, const QString& name, const QString& color);
+    Q_INVOKABLE void addSubcategory(int categoryIndex, const QString& name, const QString& color,
+                                    bool internalTransfer = false);
     Q_INVOKABLE void renameSubcategory(int categoryIndex, int subIndex, const QString& newName);
     Q_INVOKABLE void setSubcategoryColor(int categoryIndex, int subIndex, const QString& color);
     Q_INVOKABLE void removeSubcategory(int categoryIndex, int subIndex);
+    // Links a subcategory to the internal transfers: an operation that gets it
+    // is not income and not spending. The saved operations do not change.
+    Q_INVOKABLE void setSubcategoryTransfer(int categoryIndex, int subIndex, bool on);
+    // True when an operation of this subcategory is an internal transfer. The
+    // forms of an operation tick their box with it.
+    Q_INVOKABLE [[nodiscard]] bool isTransferSubcategory(const QString& categoryName, const QString& subcategoryName) const;
+
+    // ── The shorter default categories (models/CategoryUpgrade.h) ────────────
+    // What the upgrade changes: { available, moves: [{ from, to, transactions }]
+    // (the ones with operations), otherNames, transactions, undecidedTransfers,
+    // ownCategories }. Reads the database, so call it when the page needs it.
+    Q_INVOKABLE [[nodiscard]] QVariantMap upgradePreview() const;
+    // Database::upgradeCategories(). False when it fails: nothing changed.
+    Q_INVOKABLE bool upgradeToNewDefaults(bool markTransfers);
 
     // Re-reads categories/subcategories from Database — no auto-reseed, even
     // if the result is empty (deliberately: this is also what "Reset

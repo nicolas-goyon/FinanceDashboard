@@ -319,8 +319,18 @@ database, the files and the logs must see nothing more than the user sees in the
 - "Reset Database" keeps the records. So the default data does not come back, also after a
   restart.
 - `Data::defaultCategories()` (`src/models/DefaultCategories.h`) is the one list of the
-  default categories: 15 categories (income, housing, subscriptions, investments, transfers,
-  taxes…) and their subcategories. The first run, the mock data and the category resets use it.
+  default categories: 13 broad categories (income, housing, shopping, subscriptions, savings and
+  investments…) and their subcategories. The first run, the mock data and the category resets
+  use it.
+- The list of before v0.3.3 had 15 categories and more detail. `src/models/CategoryUpgrade.h` maps
+  each old default to its new one, in English and in the language of the app. The app never
+  applies it alone: the Categories page offers it while the database has an old default
+  (`Database::categoryUpgradePlan()`, then `CategoryUpgradeDialog`).
+- `Database::upgradeCategories()` replaces the list and moves the transactions and the category
+  rules, in one SQL transaction. The names and the colours of the user stay. A transaction of a
+  category that the user removed still has its name, so it moves too.
+- Keep an old default name in `CategoryUpgrade.cpp` when it leaves the default list. Do not
+  change the French translation of a default name: the saved names would not be known any more.
 - The names are translated at the time of the write (context `DefaultCategories`). After that
   they are data: a change of language does not rename them.
 - The Database Management page has two category resets: "Reset to defaults" and "Remove all"
@@ -458,6 +468,11 @@ file on another computer. The user carries the file. The app sends nothing.
 - `TransferMatcher` (`src/calc/`) suggests the pairs: a debit and a credit of the same amount in
   cents, on two accounts of the net worth, 3 days apart or less, both not decided. The smallest
   gap wins. It uses no bank identifier.
+- A subcategory can be an internal transfer: `subcategories.is_transfer` (schema step 18,
+  `Data::Subcategory::internalTransfer`). By default, Savings and Investments are. The import
+  (`Database::saveImport()`) marks the new rows of such a subcategory, each one as its own
+  transfer. The forms of an operation tick their box when the user picks it. The rows that are
+  already saved do not change when the user changes this setting.
 - The user confirms or refuses each pair on the Internal Transfers page
   (`TransfersController`), or marks one row on the transactions page.
 - A page that adds income and spending must leave out the rows with `transfer_id > 0`
