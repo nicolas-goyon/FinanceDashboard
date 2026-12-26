@@ -308,7 +308,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   of its row. The charts show short amounts on their value axis (12 k, 1,2 M), rounded bars,
   and a soft fill under the value line of the investment charts.
 - Every table lights the line under the cursor, with a bar on its left edge, so that the eye
-  can follow the line across the columns (`TableRow`, `Theme.rowHover`).
+  can follow the line across the columns (`TableRow`, `Theme.rowHover`). The list of the
+  Categories page does the same, so that you see which category or subcategory a button
+  changes.
 - The dock splits Admin in two: Accounts (the accounts, the account types and asset categories)
   and Settings (the language, the updates, the database). Cash Flow, Savings and the
   Investments Overview get a button that adds an account of their kind, and the Investments
