@@ -70,7 +70,7 @@ Landing page — "how am I doing overall?"
 
 The tabs: Overview, My positions, Update, History, and the analysis pages.
 
-- **My positions**: the lines held in every investment account. They are in groups by account, by category, or in one list. In a group by account, the lines of each category have a sub-group when the account holds more than one category. A search and two filters (account, category) select them. The view "Gains of the year" gives, in total and for each line, the gain of the units held at the start of a year and the gain of the units bought during it.
+- **My positions**: the lines held in every investment account. They are in groups by account, by category, or in one list. In a group by account, the lines of each category have a sub-group when the account holds more than one category. A search and two filters (account, category) select them. The view "Gains of the year" splits the gain of a year, in total and for each line. One part is for the units held at its start, the other for the units bought during it.
 - Each line shows its units, cost of a unit, last price and price over 12 months. It also shows its value, share of the portfolio and unrealized gain.
 - A typed price older than 7 days is orange. Under the cursor: Buy and Sell. A click opens the page of the line.
 - **Update**: the linked lines and their last online price. "Read the prices" reads them again.
