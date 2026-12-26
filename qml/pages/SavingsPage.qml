@@ -7,7 +7,8 @@ import QtGraphs
 import FinanceDashboard
 
 // ── Savings — PROJECT.md page 3 ───────────────────────────────────────────────
-// Balance lines per account · ceiling progress bars · yearly interest bars.
+// Value against money paid in, gains and return per year · balance lines per
+// account · ceiling progress bars · gains of each year.
 // From the savings accounts of the net worth (#211).
 
 Item {
@@ -21,7 +22,7 @@ Item {
     SavingsController { id: controller }
 
     // The name and colour of slot i (controller.seriesSlots). An unused slot
-    // has an empty name: its line and its bars are hidden.
+    // has an empty name: its line is hidden.
     function slotName(i) {
         return i < controller.seriesSlots.length ? controller.seriesSlots[i].name : ""
     }
@@ -38,10 +39,6 @@ Item {
             for (var i = 0; i < v.length; i++)
                 lines[k].append(t[i], v[i])
         }
-        yearAxis.categories = controller.yearLabels
-        var sets = [interest0, interest1, interest2, interest3]
-        for (var j = 0; j < sets.length; j++)
-            sets[j].values = controller.interestValues(j)
     }
 
     Component.onCompleted: page.fill()
@@ -137,8 +134,9 @@ Item {
                     anchors.fill: parent
                     spacing: 0
 
-                    // A narrow window hides the interest and the ceiling.
-                    readonly property bool wide: width > 780
+                    // A narrow window hides the ceiling, the money paid in
+                    // and the return per year.
+                    readonly property bool wide: width > 880
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -158,20 +156,29 @@ Item {
                         }
                         InfoLabel {
                             visible: accountsCol.wide
-                            Layout.preferredWidth: 180
-                            Layout.maximumWidth: 180
+                            Layout.preferredWidth: 130
+                            Layout.maximumWidth: 130
                             alignRight: true
-                            text: qsTr("Interest this year")
-                            info: qsTr("The interest that the account received this year.")
-                            method: qsTr("the sum of the credits since 1 January whose category, name or description says \"interest\".")
+                            text: qsTr("Money paid in")
+                            info: qsTr("The money that you put in the account and that is still there, without what it earned.")
+                            method: qsTr("deposits − withdrawals, without the interest. The money already there when the data of the account begins counts as paid in.")
+                        }
+                        InfoLabel {
+                            visible: accountsCol.wide
+                            Layout.preferredWidth: 150
+                            Layout.maximumWidth: 150
+                            alignRight: true
+                            text: qsTr("Return per year")
+                            info: qsTr("The rate of a year that gives the same result, to compare with the rate of the bank. A dash: less than 90 days of data.")
+                            method: qsTr("the yearly rate at which each deposit, from its date to today, grows to the balance.")
                         }
                         InfoLabel {
                             Layout.preferredWidth: 180
                             Layout.maximumWidth: 180
                             alignRight: true
-                            text: qsTr("Change this year")
-                            info: qsTr("How much the balance changed this year, with the interest. The money already there when the data of the account begins does not count.")
-                            method: qsTr("balance today − balance on 1 January, or the first balance when the account starts later.")
+                            text: qsTr("Gains")
+                            info: qsTr("What the account earned (or lost) since its first data: the interest, and the part of the valuations that no operation explains.")
+                            method: qsTr("balance − money paid in. In %: gains ÷ money paid in.")
                         }
                         Text { Layout.preferredWidth: 120; horizontalAlignment: Text.AlignRight; text: qsTr("Balance"); font.pixelSize: 13; color: Theme.overlay0 }
                         Item { Layout.preferredWidth: 16 }
@@ -216,14 +223,16 @@ Item {
                                     }
                                 }
                                 Text { visible: accountsCol.wide; Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.ceilingText.length > 0 ? accountRow.modelData.ceilingText : "—"; font.pixelSize: 14; color: Theme.subtext0 }
-                                Text { visible: accountsCol.wide; Layout.preferredWidth: 180; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.interestText; font.pixelSize: 14; color: Theme.subtext0 }
+                                Text { visible: accountsCol.wide; Layout.preferredWidth: 130; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.paidInText; font.pixelSize: 14; color: Theme.subtext0 }
+                                Text { visible: accountsCol.wide; Layout.preferredWidth: 150; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.annualText; font.pixelSize: 14; color: Theme.subtext0 }
                                 Text {
                                     Layout.preferredWidth: 180
                                     horizontalAlignment: Text.AlignRight
-                                    text: accountRow.modelData.changeText
+                                    text: [accountRow.modelData.gainText, accountRow.modelData.gainPctText]
+                                        .filter(function (t) { return t.length > 0 }).join(" · ")
                                     font.pixelSize: 14
-                                    color: accountRow.modelData.changeTone > 0 ? Theme.green
-                                         : accountRow.modelData.changeTone < 0 ? Theme.red : Theme.subtext0
+                                    color: accountRow.modelData.gainTone > 0 ? Theme.green
+                                         : accountRow.modelData.gainTone < 0 ? Theme.red : Theme.subtext0
                                 }
                                 Text { Layout.preferredWidth: 120; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.balanceText; font.pixelSize: 15; font.bold: true; color: Theme.text }
                                 Text { Layout.preferredWidth: 16; horizontalAlignment: Text.AlignRight; text: "›"; font.pixelSize: 18; color: Theme.overlay0 }
@@ -358,37 +367,29 @@ Item {
                 }
             }
 
-            // ── Interest per year ─────────────────────────────────────────────
+            // ── Gains per year ────────────────────────────────────────────────
             ChartCard {
                 Layout.fillWidth: true
                 implicitHeight: 320
-                title: qsTr("Interest earned per year (€)")
-                info: qsTr("The interest that the same four accounts received each year.")
-                method: qsTr("the sum of the credits of the year whose category, name or description says \"interest\".")
+                title: qsTr("Gains per year (€)")
+                info: qsTr("What all the savings accounts of your net worth earned (or lost) each year.")
+                method: qsTr("Interest: the credits of the year whose category, name or description says \"interest\". Valuations: the part of the valuations that no operation explains, in the year of the valuation.")
 
-                GraphsView {
+                HistoryBarChart {
+                    id: gainsChart
                     anchors.fill: parent
-                    theme: ChartTheme {}
-
-                    axisY: ValueAxis {
-                        subGridVisible: false
-                        lineVisible: false
-                        min: 0
-                        max: controller.interestMax
-                        labelFormat: "%.0f"
-                        labelDelegate: Component { MoneyAxisLabel {} }
-                    }
-
-                    BarSeries {
-                        barDelegate: Component { HoverBar {} }
-
-                        // Filled by page.fill().
-                        axisX: BarCategoryAxis { id: yearAxis; gridVisible: false; subGridVisible: false }
-                        BarSet { id: interest0; label: page.slotName(0); color: page.slotColor(0) }
-                        BarSet { id: interest1; label: page.slotName(1); color: page.slotColor(1) }
-                        BarSet { id: interest2; label: page.slotName(2); color: page.slotColor(2) }
-                        BarSet { id: interest3; label: page.slotName(3); color: page.slotColor(3) }
-                    }
+                    labels: controller.yearLabels
+                    // The first series always keeps its place: with no row of
+                    // interest, the valuations are the first.
+                    readonly property bool hasInterest: controller.yearInterest.some(value => value !== 0)
+                    firstLabel: gainsChart.hasInterest ? qsTr("Interest") : qsTr("Valuations")
+                    firstValues: gainsChart.hasInterest ? controller.yearInterest : controller.yearValuationGains
+                    firstColor: gainsChart.hasInterest ? Theme.green : Theme.blue
+                    secondLabel: qsTr("Valuations")
+                    secondValues: gainsChart.hasInterest ? controller.yearValuationGains : []
+                    secondColor: Theme.blue
+                    signedValues: true
+                    decimals: 2
                 }
             }
 

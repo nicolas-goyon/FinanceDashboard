@@ -1,8 +1,10 @@
 #include "SavingsAccountController.h"
 
+#include "calc/InvestmentCalc.h"
 #include "calc/SavingsCalc.h"
 #include "controllers/common/KpiHelp.h"
 #include "controllers/investments/InvestmentsController.h"
+#include "controllers/savings/SavingsText.h"
 #include "db/Database.h"
 #include "utils/Formatter.h"
 #include "utils/Money.h"
@@ -185,32 +187,54 @@ void SavingsAccountController::compute()
 void SavingsAccountController::computeKpis()
 {
     m_kpis.clear();
+    m_gainNote.clear();
     if (!exists()) {
         return;
     }
     const QDate today = QDate::currentDate();
     const QDate yearStart(today.year(), 1, 1);
     const qint64 value = NetWorthCalc::valueCentsAt(m_history, today);
-    const qint64 atYearStart = NetWorthCalc::startCents(m_history, yearStart, today);
-    const qint64 interest = SavingsCalc::interestCents(m_history.rows, yearStart, today);
-    const qint64 added = value - atYearStart - interest;
+    const SavingsCalc::PaidIn paid = SavingsCalc::paidIn(m_history);
+    const qint64 paidCents = paid.centsAt(today);
+    const qint64 gain = SavingsCalc::gainCents(m_history, paid, QDate(), today);
+    const qint64 gainThisYear = SavingsCalc::gainCents(m_history, paid, yearStart, today);
+    const double gainPct = InvestmentCalc::gainPercent(gain, paidCents);
+    const double annualPct = InvestmentCalc::annualizedReturnPercent(paid.flows(today), today, value);
 
-    m_kpis.append(explained(kpi(tr("Balance"), money(value),
+    m_kpis.append(explained(kpi(tr("Valuation"), money(value),
                       m_lastValuationText.isEmpty() ? tr("from the operations")
                                                     : tr("last valuation: %1").arg(m_lastValuationText),
                       0),
-                  tr("What the account holds today."),
+                  tr("What the account holds today, with what it earned."),
                   tr("the last valuation, plus the operations after it. With no valuation: the balance before the first operation, plus every operation.")));
-    m_kpis.append(explained(kpi(tr("Added This Year"), money(added, true), tr("change since 1 January, without the interest"),
-                      toneOf(added)),
-                  tr("How much the account grew this year without the interest. The money already there when its data begins does not count; the gap between a valuation and your operations does."),
-                  tr("balance today − balance on 1 January (or the first balance, when it starts later) − interest of the year.")));
-    m_kpis.append(explained(kpi(tr("Interest This Year"), money(interest),
-                      tr("%1 last year").arg(money(SavingsCalc::interestCents(
-                          m_history.rows, yearStart.addYears(-1), yearStart.addDays(-1)))),
-                      toneOf(interest)),
-                  tr("The interest that the account received this year."),
-                  tr("the sum of the credits since 1 January whose category, name or description says \"interest\".")));
+    m_kpis.append(explained(kpi(tr("Money Paid In"), money(paidCents),
+                      tr("%1 this year").arg(money(paid.addedCents(yearStart, today), true)), 0),
+                  tr("The money that you put in the account and that is still there, without what it earned."),
+                  tr("deposits − withdrawals, without the interest. The money already there when the data of the account begins counts as paid in.")));
+    const QString gainThisYearText = tr("%1 this year").arg(money(gainThisYear, gainThisYear != 0));
+    m_kpis.append(explained(kpi(tr("Gains"), money(gain, gain != 0),
+                      std::isfinite(gainPct) ? tr("%1 · %2").arg(SavingsText::percent(gainPct), gainThisYearText)
+                                             : gainThisYearText,
+                      toneOf(gain)),
+                  tr("What the account earned (or lost) since its first data: the interest, and the part of the valuations that no operation explains."),
+                  tr("valuation − money paid in. In %: gains ÷ money paid in.")));
+    const bool longEnough = paid.firstDate.isValid()
+                            && paid.firstDate.daysTo(today) >= InvestmentCalc::kMinAnnualizedDays;
+    m_kpis.append(explained(kpi(tr("Return per Year"), SavingsText::percent(annualPct),
+                      longEnough ? tr("since %1").arg(Fmt::dateOrDash(paid.firstDate))
+                                 : tr("after %1 days of data").arg(InvestmentCalc::kMinAnnualizedDays),
+                      std::isfinite(annualPct) ? toneOf(gain) : 0),
+                  tr("The rate of a year that gives the same result, to compare with the rate that your bank announces. Interest that is not paid yet and not in a valuation does not count."),
+                  tr("the yearly rate at which each deposit, from its date to today, grows to the valuation (money-weighted return).")));
+    const qint64 fromValuations = gain - SavingsCalc::interestCents(m_history.rows, QDate(), today);
+    if (fromValuations != 0) {
+        const QString source = gain == fromValuations
+            ? tr("The gains come from the valuations: the part that no operation explains.")
+            : tr("Of the gains, %1 come from the operations of interest and %2 from the valuations: the part that no "
+                 "operation explains.").arg(money(gain - fromValuations, true), money(fromValuations, true));
+        m_gainNote = source + QLatin1Char(' ')
+                     + tr("If a deposit or a withdrawal is missing, add it: it then counts as money paid in, not as a gain.");
+    }
     const qint64 ceiling = SavingsCalc::ceilingCents(m_account.type);
     if (ceiling > 0) {
         const qint64 room = std::max<qint64>(0, ceiling - value);
@@ -226,6 +250,7 @@ void SavingsAccountController::computeChart()
 {
     m_timestamps.clear();
     m_values.clear();
+    m_paidIn.clear();
     m_valuationPoints.clear();
     m_valueMin = 0;
     m_valueMax = 1;
@@ -240,14 +265,17 @@ void SavingsAccountController::computeChart()
     m_minTimeMs = msOf(start);
     m_maxTimeMs = msOf(today);
 
+    const SavingsCalc::PaidIn paid = SavingsCalc::paidIn(m_history);
     double highest = 0;
     double lowest = 0;
     for (const SavingsCalc::BalancePoint& point : points) {
         const double value = Money::fromCents(point.cents);
         m_timestamps.append(msOf(point.date));
+        const double paidIn = Money::fromCents(paid.centsAt(point.date));
         m_values.append(value);
-        highest = std::max(highest, value);
-        lowest = std::min(lowest, value);
+        m_paidIn.append(paidIn);
+        highest = std::max({highest, value, paidIn});
+        lowest = std::min({lowest, value, paidIn});
     }
     for (const Data::AccountBalanceCheckpoint& valuation : m_history.checkpoints) {
         if (!valuation.date.isValid() || valuation.date < start || valuation.date > today) {
