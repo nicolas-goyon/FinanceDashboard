@@ -9,7 +9,7 @@
 
 // ── RegularOperationsTable ───────────────────────────────────────────────────
 //
-// Owns the SQL of the `regular_operations` table (schema step 18): the answers
+// Owns the SQL of the `regular_operations` table (schema step 19): the answers
 // of the user on the Regular Operations page.
 //
 //   CREATE TABLE regular_operations (
@@ -29,7 +29,7 @@ class RegularOperationsTable
 public:
     explicit RegularOperationsTable(QString connectionName);
 
-    // CREATE TABLE IF NOT EXISTS: schema step 18, not the base schema.
+    // CREATE TABLE IF NOT EXISTS: schema step 19, not the base schema.
     bool createTable();
 
     // The id of the new row, or -1.

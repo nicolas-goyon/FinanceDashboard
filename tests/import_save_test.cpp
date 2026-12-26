@@ -228,6 +228,7 @@ private slots:
     void failedSaveWritesNothing();
     void retryAfterFailureStoresEachRowOnce();
     void reimportAddsNothing();
+    void roundUpsAreInternalTransfers();
     void overlappingStatementAddsOnlyNewRows();
     void laterExportMatchesByBankReference();
     void bankReferenceIsTheLastExactLabel();
@@ -346,6 +347,65 @@ void ImportSaveTest::waitForTheWorker()
 QString ImportSaveTest::rowCategory(const SnapshotImportController& controller, int row)
 {
     return controller.transactionRows().at(row).toMap().value(QStringLiteral("category")).toString();
+}
+
+void ImportSaveTest::roundUpsAreInternalTransfers()
+{
+    QByteArray csv;
+    csv += "IBAN,";
+    csv += kIban;
+    csv += "\nBIC,";
+    csv += kBic;
+    csv += "\nPeriod,From 03/01/2026 to 03/31/2026\n";
+    csv += "Account balance on 03/01/2026,500.00 \xE2\x82\xAC\n";
+    csv += "Account balance on 03/31/2026,472.00 \xE2\x82\xAC\n";
+    csv += "Confirmation date/ value,Operation date,Description and identifier,Debit (-),Credit (+),Balance\n";
+    csv += "03/02,03/02,\"Card payment 1234: CARREFOUR\nInternal ref.: R1\",-20.40,,479.60\n";
+    csv += "03/02,03/02,\"Round-up\nInternal ref.: R2\",-0.60,,479.00\n";
+    csv += "03/05,03/05,\"Card payment 1234: SNCF\nInternal ref.: R3\",-6.25,,472.75\n";
+    csv += "03/05,03/05,\"Round-up\nInternal ref.: R4\",-0.75,,472.00\n";
+
+    Database& db = Database::instance();
+    SnapshotImportController controller;
+    parse(controller, csv);
+    QCOMPARE(controller.roundUpCount(), 2);
+    QVERIFY(!controller.transactionRows().at(1).toMap().value(QStringLiteral("roundUp")).toBool()); // off
+    QVERIFY(!controller.accountHasRoundUps(m_account));
+    controller.setRoundUps(true);
+    QVERIFY(controller.transactionRows().at(1).toMap().value(QStringLiteral("roundUp")).toBool());
+    controller.setRowCategory(1, QStringLiteral("Groceries")); // a suggestion: a round-up has none
+    controller.refuseRoundUp(3);
+    QCOMPARE(controller.roundUpCount(), 1);
+    QVERIFY(controller.save(m_account, QStringLiteral("Checking")));
+    QVERIFY(controller.accountHasRoundUps(m_account));
+    int roundUps = 0;
+    int debitId = -1;
+    for (const Data::Transaction& row : db.transactionsForAccount(m_account)) {
+        if (Data::isRoundUp(row)) {
+            ++roundUps;
+            debitId = row.id;
+            QCOMPARE(row.debit, 0.6);
+            QCOMPARE(row.transferId, row.id);
+            QVERIFY(row.category.isEmpty());
+        } else {
+            QCOMPARE(row.transferId, 0);
+        }
+    }
+    QCOMPARE(roundUps, 1);
+
+    // The other side arrives: one transfer, a round-up on both sides.
+    const int livret = db.addAccount(QStringLiteral("Livret"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                     Data::AccountKind::Savings);
+    Data::Transaction in;
+    in.operationDate = QDate(2026, 3, 3);
+    in.credit = 0.6;
+    const int creditId = db.addTransaction(livret, in);
+    QVERIFY(db.linkRoundUps({{debitId, creditId}}));
+    QVERIFY(Data::isRoundUp(db.transactionsForAccount(livret).first()));
+    QCOMPARE(db.transactionsForAccount(livret).first().transferId, debitId);
+    // Not a transfer any more: not a round-up either.
+    QVERIFY(db.setInternalTransfer(debitId, false));
+    QVERIFY(!Data::isRoundUp(db.transactionsForAccount(livret).first()));
 }
 
 void ImportSaveTest::saveMarchWithThreeCategories()

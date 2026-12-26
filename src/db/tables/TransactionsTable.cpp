@@ -49,11 +49,12 @@ constexpr int kColCategory = 9;
 constexpr int kColSubcategory = 10;
 constexpr int kColSourceTemplate = 11;
 constexpr int kColTransferId = 12;
+constexpr int kColRoundUp = 13;
 
 // The columns of the row-reading SELECTs, in the kCol order above.
 constexpr const char* kRowColumns =
     "id, account_id, confirmation_date, operation_date, name, description,"
-    " debit, credit, balance_after, category, subcategory, source_template, transfer_id";
+    " debit, credit, balance_after, category, subcategory, source_template, transfer_id, round_up";
 } // namespace
 
 TransactionsTable::TransactionsTable(QString connectionName)
@@ -265,8 +266,12 @@ bool TransactionsTable::insertBatch(int accountId, const QVector<Data::Transacti
             qWarning() << "[TransactionsTable] insertBatch error:" << query.lastError().text();
             return false;
         }
+        const int written = query.numRowsAffected(); // 0 when the row was ignored
         if (inserted != nullptr) {
-            *inserted += query.numRowsAffected(); // 0 when the row was ignored
+            *inserted += written;
+        }
+        if (written == 1 && transaction.roundUp && !markRoundUp(query.lastInsertId().toInt())) {
+            return false;
         }
     }
     return true;
@@ -321,6 +326,7 @@ QVector<Data::Transaction> TransactionsTable::allForAccount(int accountId) const
         transaction.subcategory       = query.value(kColSubcategory).toString();
         transaction.sourceTemplate    = query.value(kColSourceTemplate).toString();
         transaction.transferId        = query.value(kColTransferId).toInt();
+        transaction.roundUp           = query.value(kColRoundUp).toBool();
         result.append(transaction);
     }
     return result;
@@ -352,6 +358,7 @@ QVector<Data::Transaction> TransactionsTable::allCategorized() const
         transaction.subcategory       = query.value(kColSubcategory).toString();
         transaction.sourceTemplate    = query.value(kColSourceTemplate).toString();
         transaction.transferId        = query.value(kColTransferId).toInt();
+        transaction.roundUp           = query.value(kColRoundUp).toBool();
         result.append(transaction);
     }
     return result;
@@ -381,6 +388,7 @@ QVector<Data::Transaction> TransactionsTable::all() const
         transaction.subcategory       = query.value(kColSubcategory).toString();
         transaction.sourceTemplate    = query.value(kColSourceTemplate).toString();
         transaction.transferId        = query.value(kColTransferId).toInt();
+        transaction.roundUp           = query.value(kColRoundUp).toBool();
         result.append(transaction);
     }
     return result;
@@ -397,6 +405,24 @@ bool TransactionsTable::setTransferId(int transactionId, int transferId)
     query.addBindValue(transactionId);
     if (!query.exec() || query.numRowsAffected() != 1) {
         qWarning() << "[TransactionsTable] setTransferId error:" << query.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+bool TransactionsTable::markRoundUp(int transactionId)
+{
+    QSqlQuery query(db());
+    // A row that has its other side keeps it.
+    if (!query.prepare(QStringLiteral("UPDATE transactions SET round_up = 1,"
+                                      " transfer_id = CASE WHEN transfer_id > 0 THEN transfer_id ELSE id END"
+                                      " WHERE id = ?;"))) {
+        Sql::logPrepareError(query, "[TransactionsTable] markRoundUp");
+        return false;
+    }
+    query.addBindValue(transactionId);
+    if (!query.exec() || query.numRowsAffected() != 1) {
+        qWarning() << "[TransactionsTable] markRoundUp error:" << query.lastError().text();
         return false;
     }
     return true;
@@ -612,6 +638,7 @@ std::optional<Data::Transaction> TransactionsTable::latestOnOrBefore(int account
     transaction.subcategory      = query.value(kColSubcategory).toString();
     transaction.sourceTemplate   = query.value(kColSourceTemplate).toString();
     transaction.transferId       = query.value(kColTransferId).toInt();
+    transaction.roundUp          = query.value(kColRoundUp).toBool();
     return transaction;
 }
 std::optional<Data::Transaction> TransactionsTable::byId(int transactionId) const
@@ -639,5 +666,6 @@ std::optional<Data::Transaction> TransactionsTable::byId(int transactionId) cons
     transaction.subcategory      = query.value(kColSubcategory).toString();
     transaction.sourceTemplate   = query.value(kColSourceTemplate).toString();
     transaction.transferId       = query.value(kColTransferId).toInt();
+    transaction.roundUp          = query.value(kColRoundUp).toBool();
     return transaction;
 }

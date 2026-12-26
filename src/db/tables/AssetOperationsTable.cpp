@@ -13,7 +13,7 @@
 
 namespace {
 
-constexpr const char* kSelect = "SELECT id, asset_id, date, kind, quantity, unit_price, fees FROM asset_operations";
+constexpr const char* kSelect = "SELECT id, asset_id, date, kind, quantity, unit_price, fees, transfer_id FROM asset_operations";
 
 // One row of kSelect; false when its kind is not known.
 bool readRow(const QSqlQuery& query, Data::AssetOperation& op)
@@ -24,6 +24,7 @@ bool readRow(const QSqlQuery& query, Data::AssetOperation& op)
     op.quantity = query.value(4).toDouble();
     op.unitPrice = query.value(5).toDouble();
     op.fees = query.value(6).toDouble();
+    op.transferId = query.value(7).toInt();
     return Data::assetOperationKindFromDb(query.value(3).toString(), op.kind);
 }
 
@@ -210,4 +211,58 @@ Data::AssetOperation AssetOperationsTable::byId(int operationId) const
         return Data::AssetOperation{};
     }
     return op;
+}
+
+QVector<Data::AssetTrade> AssetOperationsTable::allTrades() const
+{
+    QVector<Data::AssetTrade> result;
+    QSqlQuery query(db());
+    if (!query.exec(QStringLiteral(
+            "SELECT o.id, o.asset_id, o.date, o.kind, o.quantity, o.unit_price, o.fees, o.transfer_id,"
+            " a.account_id, a.name"
+            " FROM asset_operations o JOIN investment_assets a ON a.id = o.asset_id"
+            " WHERE o.kind <> 'price' ORDER BY o.date ASC, o.id ASC;"))) {
+        qWarning() << "[AssetOperationsTable] allTrades error:" << query.lastError().text();
+        return result;
+    }
+    while (query.next()) {
+        Data::AssetTrade trade;
+        if (readRow(query, trade.operation)) {
+            trade.accountId = query.value(8).toInt();
+            trade.assetName = query.value(9).toString();
+            result.append(trade);
+        }
+    }
+    return result;
+}
+
+bool AssetOperationsTable::setTransferId(int operationId, int transferId)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("UPDATE asset_operations SET transfer_id = ? WHERE id = ? AND kind <> 'price';"))) {
+        Sql::logPrepareError(query, "[AssetOperationsTable] setTransferId");
+        return false;
+    }
+    query.addBindValue(transferId);
+    query.addBindValue(operationId);
+    if (!query.exec() || query.numRowsAffected() != 1) {
+        qWarning() << "[AssetOperationsTable] setTransferId error:" << query.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+bool AssetOperationsTable::reopenTransfer(int transferId)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("UPDATE asset_operations SET transfer_id = 0 WHERE transfer_id = ?;"))) {
+        Sql::logPrepareError(query, "[AssetOperationsTable] reopenTransfer");
+        return false;
+    }
+    query.addBindValue(transferId);
+    if (!query.exec()) {
+        qWarning() << "[AssetOperationsTable] reopenTransfer error:" << query.lastError().text();
+        return false;
+    }
+    return true;
 }

@@ -135,6 +135,7 @@ set(FD_CORE_SOURCES
     src/models/AssetProfile.h
     src/models/InvestmentGoal.h
     src/models/RegularOperation.h
+    src/models/Transfer.h
     src/models/Investment.h
     src/db/tables/CategoriesTable.h
     src/db/tables/CategoriesTable.cpp
@@ -166,6 +167,8 @@ set(FD_CORE_SOURCES
     src/db/tables/InvestmentGoalsTable.cpp
     src/db/tables/RegularOperationsTable.h
     src/db/tables/RegularOperationsTable.cpp
+    src/db/tables/TransferRefusalsTable.h
+    src/db/tables/TransferRefusalsTable.cpp
     src/db/tables/AssetOperationsTable.h
     src/db/tables/AssetOperationsTable.cpp
     src/db/tables/SqlPrepare.h
@@ -179,6 +182,8 @@ set(FD_CORE_SOURCES
     src/calc/TransferMatcher.cpp
     src/calc/RegularCalc.h
     src/calc/RegularCalc.cpp
+    src/calc/RoundUps.h
+    src/calc/RoundUps.cpp
     src/calc/NetWorthCalc.h
     src/calc/NetWorthCalc.cpp
     src/calc/CashFlowCalc.h
@@ -457,6 +462,8 @@ qt_add_qml_module(FinanceDashboard
         qml/components/Sparkline.qml
         qml/components/TradeAmountFields.qml
         qml/components/SavingsOperationDialog.qml
+        qml/components/TransferLinkDialog.qml
+        qml/components/TransferSuggestions.qml
         qml/components/SavingsValuationDialog.qml
         qml/components/TextSelectionLayer.qml
         qml/components/Theme.qml

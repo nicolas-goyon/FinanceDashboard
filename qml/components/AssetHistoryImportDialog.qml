@@ -19,6 +19,8 @@ FormDialog {
     id: root
 
     required property InvestmentsController investments
+    // Proposes to link the buys and the sells to the operations of the other accounts.
+    required property TransferLinkDialog linker
     // What the last import added, for the page (InvestmentsController.importResult).
     signal imported(string summary)
 
@@ -212,9 +214,11 @@ FormDialog {
     }
 
     onSaveClicked: {
+        root.linker.begin()
         if (root.investments.importHistory(root.fileText)) {
             root.imported(root.investments.importResult)
             close()
+            root.linker.propose()
         } else {
             root.message = root.investments.error
             root.refresh()

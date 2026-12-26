@@ -118,9 +118,15 @@ void RegularOperationsController::reload()
     // A transfer that the user has not confirmed yet is still a transfer here.
     QSet<int> transferDebits;
     QSet<int> transferCredits;
-    for (const TransferMatcher::Pair& pair : TransferMatcher::find(everyRow, netWorth)) {
-        transferDebits.insert(pair.debitId);
-        transferCredits.insert(pair.creditId);
+    const Database& db = Database::instance();
+    for (const TransferMatcher::Pair& pair :
+         TransferMatcher::find(everyRow, db.allAssetTrades(), netWorth, db.loadTransferRefusals())) {
+        if (pair.from.isTransaction()) {
+            transferDebits.insert(pair.from.id);
+        }
+        if (pair.to.isTransaction()) {
+            transferCredits.insert(pair.to.id);
+        }
     }
     m_found.removeIf([&](const RegularCalc::Series& series) {
         return transferCredits.contains(series.payments.constLast().id);

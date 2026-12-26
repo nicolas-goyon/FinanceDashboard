@@ -140,6 +140,9 @@ public:
     // The transfer_id of one row (#207, see Data::Transaction::transferId).
     // False when no row changes.
     bool setTransferId(int transactionId, int transferId);
+    // The row becomes a round-up (Data::Transaction::roundUp), so an internal
+    // transfer too.
+    bool markRoundUp(int transactionId);
     // The rows of transfer `transferId` become not decided (0): the app can
     // suggest another pair for them.
     bool reopenTransfer(int transferId);

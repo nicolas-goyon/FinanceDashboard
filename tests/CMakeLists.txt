@@ -302,8 +302,11 @@ qt_add_executable(calc_test
     ${CMAKE_SOURCE_DIR}/src/predict/LabelNormalizer.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/RegularCalc.h
     ${CMAKE_SOURCE_DIR}/src/calc/RegularCalc.cpp
+    ${CMAKE_SOURCE_DIR}/src/models/Transfer.h
     ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.h
     ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/RoundUps.h
+    ${CMAKE_SOURCE_DIR}/src/calc/RoundUps.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/NetWorthCalc.h
     ${CMAKE_SOURCE_DIR}/src/calc/NetWorthCalc.cpp
     ${CMAKE_SOURCE_DIR}/src/models/Account.h
