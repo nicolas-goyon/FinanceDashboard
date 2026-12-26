@@ -72,7 +72,7 @@ Landing page — "how am I doing overall?"
 
 The tabs: Overview, My positions, Update, History, and the analysis pages.
 
-- **My positions**: the lines held in every investment account. They are in groups by account, by category, or in one list. In a group by account, the lines of each category have a sub-group when the account holds more than one category. A search and two filters (account, category) select them.
+- **My positions**: the lines held in every investment account. They are in groups by account, by category, or in one list. In a group by account, the lines of each category have a sub-group when the account holds more than one category. A search and two filters (account, category) select them. The view "Gains of the year" splits the gain of a year, in total and for each line. One part is for the units held at its start, the other for the units bought during it.
 - Each line shows its units, cost of a unit, last price and price over 12 months. It also shows its value, share of the portfolio and unrealized gain.
 - A typed price older than 7 days is orange. Under the cursor: Buy and Sell. A click opens the page of the line.
 - **Update**: the linked lines and their last online price. "Read the prices" reads them again.
@@ -119,6 +119,7 @@ Per project:
 - **Import a statement**: choose a statement file, review each row (name, category, subcategory, keep or not), choose the account, then save. The import removes the bank identifiers of each row before it shows or saves it. A check compares the balances of the statement with the balances of the account. A report shows the income, the spending and the categories of the import.
 - **All operations**: the saved transactions of every account or of one, with filters (income, expenses, no category, a text). They are **editable**, including **re-categorizing past transactions**.
 - **Categories**: add, rename, recolour, remove (see Category System).
+- **Regular Operations**: find and confirm the payments that come back (subscriptions, bills, income, automatic transfers), and see what they weigh in a month.
 - **Internal Transfers**: find, confirm and mark the moves of money between two accounts of the net worth. The buys and sells of an investment account are included. The round-ups of the payments are apart. A credit with no other side can be the starting balance of a savings account.
 
 The yearly summary (savings and net worth, year by year) is on the Overview.

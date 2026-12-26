@@ -224,15 +224,15 @@ builds, source archives). Then CI opens a pull request that merges the release b
   still opens its page, and the hover of the pages stays (new component TextSelectionLayer).
 - Investments → "Forecast": what you put in and gained over the last 3, 6 or 12 months, this
   year or since the start, then what your portfolio can become in 1 to 15 years. Three
-  scenarios (worse, the same, better) and three sliders (payment a month, return a year, time)
-  change the chart, the amount at the end and the line of each year, with next year in bold.
-  The amounts can be in the money of today. "Worse" and "better" come from your plan played
-  again on each month of the MSCI World since 1985. "The same" is the long-term return of this
-  index plus a part of your lead on it, and the page shows the calculation. You can save goals:
-  an amount to put in each year, an amount to have at the end of a year, or a better return
-  than the MSCI World. Each goal says where you are, how many past periods reached it, and
-  which payment reaches it. The prices of the index come from Yahoo Finance when the page
-  opens.
+  scenarios (worse, the same, better) and three sliders (payment a month, with its amount a
+  year, return a year, time) change the chart, the amount at the end and the line of each year,
+  with next year in bold. The amounts can be in the money of today. "Worse" and "better" come
+  from your plan played again on each month of the MSCI World since 1985. "The same" is the
+  long-term return of this index plus a part of your lead on it, and the page shows the
+  calculation. You can save goals: an amount to put in each year, an amount to have at the end
+  of a year, or a better return than the MSCI World. Each goal says where you are, how many
+  past periods reached it, and which payment reaches it. The prices of the index come from
+  Yahoo Finance when the page opens.
 - Sync two computers (Settings → Database Management): **Export…** writes all the data to a
   `.fdsync` file encrypted with a password, and **Import…** on the other computer replaces its
   data with those of the file. Before the import, the app compares the file with the data of
@@ -247,6 +247,17 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the Overview (savings, and gains and losses) and on Look back (you against the regular
   investor). The tables stay. On the Overview, "Year by year" now takes the width of the page,
   with the bars next to the table (HistoryBarChart, HistoryTotals, qml_test).
+- Regular operations (Cash Flow → **Regular Operations**): the app finds the payments that come
+  back on the current accounts (subscriptions, bills and rent, income, automatic transfers):
+  every month, every 2, 3 or 6 months, or every year, with a similar amount and the same name.
+  A payment moved by a weekend or a public holiday, and a price that goes up a little, stay in
+  the series. The user confirms or refuses each suggestion, and the tab shows how many wait for
+  an answer. The page shows what the subscriptions and all the regular expenses cost a month (a
+  yearly payment is spread over 12 months), their share of the usual income, the next payment
+  of each operation, and the operations that have probably stopped. In the tables of
+  operations, "↻" marks a regular operation, a chip shows only these, and "✎ Edit" sets the
+  rhythm by hand, for a yearly payment seen only once (`RegularCalc`,
+  `RegularOperationsController`, schema step 19: table regular_operations).
 - The performance of the savings, as for the investments: the money paid in (deposits −
   withdrawals) is apart from the value, and the difference is the gains, in the currency and in
   %, with the return per year to compare with the rate of the bank. The gains hold the interest
@@ -280,8 +291,15 @@ builds, source archives). Then CI opens a pull request that merges the release b
   a payment each month: the balance, the interest by fortnight paid on 31 December, and the
   month when the ceiling is reached. A project can be on a savings account: its projection
   counts the interest and the ceiling (SavingsForecast, SavingsForecastController,
-  SavingsTermsDialog, schema step 19: table savings_rates, column accounts.ceiling_cents,
+  SavingsTermsDialog, schema step 20: table savings_rates, column accounts.ceiling_cents,
   calc_test, db_write_test, db_migration_test).
+- Investments → My positions: a view "Gains of the year" splits the gain of a year in two, in
+  total and for each line: what the investments held on 1 January gained, and what the buys of
+  the year gained, each in money and in %. It also shows the sells, the total gain and the
+  value. You can choose a past year, and the search and the filters of the page apply. A sell
+  takes the oldest units first, and money that you invest again counts once in the total. A
+  line sold during the year is in the table. A warning names the lines with no recent price at
+  the start of the year (YearGains, PositionsController, calc_test, db_write_test).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

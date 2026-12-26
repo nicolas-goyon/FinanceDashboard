@@ -33,7 +33,7 @@
 //   );
 //   Later columns (Database migrations): in_net_worth (step 8), kind (step 12,
 //   "current", "investment" or "savings", see Data::AccountKind),
-//   ceiling_cents (step 19, NULL for the legal ceiling of the type).
+//   ceiling_cents (step 20, NULL for the legal ceiling of the type).
 
 class AccountsTable
 {

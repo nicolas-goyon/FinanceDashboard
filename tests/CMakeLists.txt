@@ -102,7 +102,7 @@ set_tests_properties(db_migration_test PROPERTIES
 #   writes, the checks of a sell, the value of the account in the net worth, the
 #   bulk import of their history: AssetHistoryImport and the controller), and
 #   the operations and valuations of a savings account (its page), and the
-#   cash flow of one current account, and the figures of the net worth: the
+#   cash flow of one current account, the regular operations, and the figures of the net worth: the
 #   opening balances, the same period of last year, the accounts in another
 #   currency (SavedRates). It compiles the core sources plus the controllers
 #   below and NetWorthScope.
@@ -124,6 +124,8 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetDetailController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CashFlowController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CashFlowController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/RegularOperationsController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/RegularOperationsController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CurrentAccountController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CurrentAccountController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PositionsController.h
@@ -269,8 +271,9 @@ set_tests_properties(update_test PROPERTIES
 #   assets (InvestmentCalc), the allocation and the effect of the euro
 #   (Allocation), the money format
 #   (#48), the whole cents of Money (#33) and the internal transfers that
-#   TransferMatcher finds (#207). It opens no database. It compiles the core
-#   sources (ProjectsController reads the savings accounts) and the page
+#   TransferMatcher finds (#207), and the regular operations (RegularCalc). It opens
+#   no database. It compiles the core sources (ProjectsController reads the
+#   savings accounts) and the page
 #   controllers that it tests.
 
 qt_add_executable(calc_test

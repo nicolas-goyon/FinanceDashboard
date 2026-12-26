@@ -105,6 +105,7 @@ Database::Database()
     , m_assetOperationsTable(kConnection)
     , m_assetOnlinePricesTable(kConnection)
     , m_investmentGoalsTable(kConnection)
+    , m_regularOperationsTable(kConnection)
     , m_transferRefusalsTable(kConnection)
     , m_savingsRatesTable(kConnection)
 {}
@@ -533,6 +534,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 17: ok = migrateTo17(); break;
         case 18: ok = migrateTo18(); break;
         case 19: ok = migrateTo19(); break;
+        case 20: ok = migrateTo20(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -901,11 +903,22 @@ bool Database::migrateTo18()
     return true;
 }
 
-// Version 19 — the rates and the ceiling of a savings account (maintainer
+// Version 19 — the regular operations (maintainer request of 2026-12-26): the
+// table regular_operations. It is empty after the upgrade.
+bool Database::migrateTo19()
+{
+    if (!m_regularOperationsTable.createTable()) {
+        m_lastError = QStringLiteral("Cannot create the table of the regular operations (the application log has the SQLite error).");
+        return false;
+    }
+    return true;
+}
+
+// Version 20 — the rates and the ceiling of a savings account (maintainer
 // request of 2026-12-26): the table savings_rates, and the column
 // accounts.ceiling_cents. After the upgrade, no account has a rate, and each one
 // keeps the legal ceiling of its type (NULL).
-bool Database::migrateTo19()
+bool Database::migrateTo20()
 {
     if (!m_savingsRatesTable.createTable()) {
         m_lastError = QStringLiteral("Cannot create the table of the savings rates (the application log has the "
@@ -1781,6 +1794,7 @@ bool Database::removeAccount(int accountId)
         return m_accountHashesTable.removeForAccount(accountId)      &&
                m_transactionsTable.removeForAccount(accountId)       &&
                m_balanceCheckpointsTable.removeForAccount(accountId) &&
+               m_regularOperationsTable.removeForAccount(accountId)  &&
                m_assetOperationsTable.removeForAccount(accountId)    &&
                m_assetOnlinePricesTable.removeForAccount(accountId)  &&
                m_investmentAssetsTable.removeForAccount(accountId)   &&
@@ -2587,6 +2601,42 @@ bool Database::removeInvestmentGoal(int goalId)
     return ok;
 }
 
+QVector<Data::RegularOperation> Database::loadRegularOperations() const
+{
+    if (!isOpen()) { return {}; }
+    return m_regularOperationsTable.all();
+}
+
+int Database::addRegularOperation(const Data::RegularOperation& operation)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
+    const int id = Data::isValidRegularOperation(operation) ? m_regularOperationsTable.insert(operation) : -1;
+    if (id < 0) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the regular operation.");
+    }
+    return id;
+}
+
+bool Database::updateRegularOperation(const Data::RegularOperation& operation)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const bool ok = Data::isValidRegularOperation(operation) && m_regularOperationsTable.update(operation);
+    if (!ok) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the regular operation.");
+    }
+    return ok;
+}
+
+bool Database::removeRegularOperation(int operationId)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const bool ok = m_regularOperationsTable.remove(operationId);
+    if (!ok) {
+        m_lastError = QCoreApplication::translate("Database", "Could not remove the regular operation.");
+    }
+    return ok;
+}
+
 QVector<Data::AssetCategory> Database::loadAssetCategories() const
 {
     if (!isOpen()) { return {}; }
@@ -3093,13 +3143,13 @@ bool Database::resetAll()
     // this schema — but listed in roughly the same order tables were
     // introduced for readability). Not the settings table: it records that
     // the defaults were written, so that they do not come back (#37).
-    static const std::array<const char*, 16> kTables = {
+    static const std::array<const char*, 17> kTables = {
         "subcategories", "categories",
         "account_hashes", "transactions", "account_balance_checkpoints", "accounts",
         "account_categories", "account_types",
         "category_rules",
         "asset_operations", "asset_online_prices", "investment_assets", "asset_categories",
-        "investment_goals", "transfer_refusals", "savings_rates",
+        "investment_goals", "regular_operations", "transfer_refusals", "savings_rates",
     };
 
     QSqlQuery query(m_db);

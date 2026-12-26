@@ -30,7 +30,8 @@ database").
 ```
 qml/Main.qml          The window (top bar, tabs, page, dock), the sections and their pages, and the
                       navigation (currentViewId). The section Cash Flow holds the current accounts,
-                      the operations, their categories, the internal transfers and the import.
+                      the operations, the regular operations, their categories, the internal
+                      transfers and the import.
                       The section Accounts holds the accounts and the
                       lists that classify them. The section Settings holds the app settings.
 qml/pages/            One file for each page. Display only.
@@ -107,8 +108,9 @@ src/db/               Database (connection, transactions, upgrades) and tables/ 
 src/models/           Plain data structs (Account, Transaction, Category, InvestmentAsset, …).
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
-src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, RoundUps, NetWorthCalc,
-                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective,
+src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, RoundUps, RegularCalc,
+                      NetWorthCalc, CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile,
+                      YearGains, Retrospective,
                       Allocation, Forecast).
                       calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
@@ -518,6 +520,29 @@ file on another computer. The user carries the file. The app sends nothing.
   spending of the last 12 months, by category, without the internal transfers. The heat map of
   the page ("Categories month by month") shows the 5 categories with the most spending and
   "Other": each cell against the 12-month average of its category.
+- A regular operation is a payment that comes back: a subscription, a bill, a salary, an automatic
+  transfer (asked by the maintainer on 2026-12-26). `RegularCalc` (`src/calc/`) finds them in the
+  rows of the current accounts:
+  - The payments of a series have the same account, the same side, the same merchant key
+    (`LabelNormalizer`) and similar amounts (20 % or 1 apart, each against the one before it).
+  - The rhythm is 1, 2, 3, 6 or 12 months. A payment can be 6 days early or late each month, 10
+    days for 2 to 6 months, and 20 days each year (`slackDays()`): a bank moves the payments due
+    on a weekend or on a public holiday.
+  - A monthly series needs 3 payments, or 2 with the same amount. A yearly one needs 2, and the
+    others need 3.
+  - Other payments to the same merchant in the same period refuse the series: the weekly shopping
+    is not regular. With a fixed price, only the other payments of that amount count.
+  - The round-ups, the starting balances and the credit side of an internal transfer do not count.
+  - The app suggests only a series that still runs. It compares the expected date with the last
+    row of the account, not with today: the user can import a statement late.
+- The answers of the user are in the table `regular_operations` (`RegularOperationsTable`, schema
+  step 19), confirmed or `refused`. The table does not link the transactions.
+  `RegularCalc::follow()` finds the payments again at each reading, so a new import adds its rows
+  with no write. A missing payment does not stop it.
+- `RegularOperationsController` backs the page and marks the rows of `TransactionTable`. It guesses
+  the kind from the category and from the internal transfers. Its totals leave out the operations
+  that stopped and the accounts outside the net worth. A yearly payment counts for one
+  twelfth in a month. `Main.qml` shows the number of suggestions on the tab.
 - Each current account has a tab of Cash Flow, also when it is outside the net worth. `Main.qml`
   makes the tabs from `AccountController.accounts` (`accountViews()`): the view id is
   `currentAccount_<accounts.id>`. The tab is `CashFlowPage` with an `accountId`, which
@@ -540,7 +565,7 @@ file on another computer. The user carries the file. The app sends nothing.
     `PaidIn::flows()`. It needs 90 days of data.
   - `PaidIn` is in the currency of the account. `SavingsController` converts the results for the
     totals.
-- The rate and the ceiling of a savings account (schema step 19, `SavingsTermsDialog.qml`,
+- The rate and the ceiling of a savings account (schema step 20, `SavingsTermsDialog.qml`,
   `SavingsAccountController`). They are for each account, so a new kind of account needs no new type:
   - The table `savings_rates` (`SavingsRatesTable`, `Data::SavingsRate`) has a rate and its first day.
     A rate counts until the next one. There is one rate a day. A day after today is a change that
@@ -642,6 +667,17 @@ file on another computer. The user carries the file. The app sends nothing.
   of a line is its share of the investment accounts in its currency. The 12-month line of a row is a
   `Sparkline` (QtQuick.Shapes, not Qt Graphs: one chart a row would be heavy). Buy, Sell and
   "＋ Line" go through `InvestmentsController`, set to the account of the line.
+- The view "Gains of the year" of the My positions tab splits the gain of a year in two parts: the
+  units held at the start of the year, and the units bought during it (`YearGains::between()`,
+  `src/calc/`, with the same filters as the lines).
+  - The units held at the start count at their value on the evening of 31 December. The units bought
+    count at what they cost, with the fees.
+  - A sell takes the units held at the start first. Its money goes to the part of its units. So the
+    two gains add up to the change of `Totals::gainCents()` over the year.
+  - In the percent of the total, a buy paid by an earlier sell of the year does not count twice
+    (`reinvestedCents`). In the percent of the buys, it counts as a buy.
+  - A line sold out during the year is in the table. There is one total for each currency.
+  - A warning names the lines whose price at the start is more than 7 days old.
 - The Update tab (`InvestmentUpdatePage.qml`, `PriceUpdateController`) shows the linked lines and
   their last online price (`OnlineHistoryController` reads and saves them), and the other lines with
   two fields: the price of a unit and the value of the line. `preview()` gives the new value of the
@@ -799,7 +835,8 @@ file on another computer. The user carries the file. The app sends nothing.
   over a period, then what the portfolio can become with a payment each month (asked by the
   maintainer on 2026-12-23). The calculation is in `src/calc/Forecast.h`. The page saves the goals only.
   - The accounts, the assets and the comparison with the MSCI World come from a
-    `RetrospectiveController` that the page owns, over the whole history.
+    `RetrospectiveController` that the page owns, over the whole history
+    (`setPeriod(kWholePeriod)`: the Look back page itself opens on this year).
   - "Worse" and "better" are no fixed rates. `Forecast::replay()` starts the same plan (the value of
     today and the payments) on each month of the MSCI World since 1985. They are the results at
     10 % and 90 %. `rateFor()` gives the return a year that ends at the same value. The periods
@@ -1292,9 +1329,10 @@ reason.
 | Category prediction | `src/predict/CategoryPredictor.h`, `src/predict/LabelNormalizer.h` |
 | Categories, accounts, account types | `src/controllers/dataentry/CategoryController.h`, `AccountController.h` |
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
+| Regular operations | `src/calc/RegularCalc.h`, `src/models/RegularOperation.h`, `src/controllers/cashflow/RegularOperationsController.h`, `qml/pages/RegularOperationsPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
 | Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `AssetOnlinePricesTable.h`, `src/controllers/investments/InvestmentsController.h`, `OnlineHistoryController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
-| My positions, Update tabs | `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
+| My positions, Update tabs | `src/calc/YearGains.h`, `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
 | Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Account Details (one dashboard for each kind of account) | `qml/pages/AccountHistoryPage.qml`, `CurrentAccountDetails.qml`, `SavingsAccountDetails.qml`, `InvestmentAccountDetails.qml`, `src/controllers/cashflow/CurrentAccountController.h` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |

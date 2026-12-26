@@ -11,12 +11,17 @@
 //         of a buy and of a price update, the gain of a sell, a sell of too
 //         many units, the deposit of a month is not performance, and the value
 //         of an account with assets in NetWorthCalc
+//   YearGains: the gain of the units held at the start of a year and of the
+//         units bought during it, with sells and money invested again
 //   InvestorProfile: the money of each month, the size and the rhythm of the
 //         buys, the sells, and no style from too few buys or months
 //   #48   Fmt::money(): rounded to cents before the sign, "—" for NaN and
 //         infinity, and the currency of the amount
 //   #207  TransferMatcher: a debit and a credit of a similar amount on two
 //         accounts of the net worth, 2 days apart or less, are one transfer
+//   RegularCalc: a subscription with payments moved by weekends and holidays, a
+//         price that goes up, yearly payments, the shopping that is not
+//         regular, a stopped operation, the answers of the user
 //   #208  NetWorthCalc: the value of an investment account between two
 //         valuations, and savings + gains = change of the net worth
 //   #211  SavingsCalc: the ceilings of the regulated accounts, the rows of
@@ -32,10 +37,12 @@
 #include "calc/InvestorProfile.h"
 #include "calc/Retrospective.h"
 #include "calc/NetWorthCalc.h"
+#include "calc/RegularCalc.h"
 #include "calc/SavingsCalc.h"
 #include "calc/SavingsForecast.h"
 #include "calc/RoundUps.h"
 #include "calc/TransferMatcher.h"
+#include "calc/YearGains.h"
 #include "utils/Formatter.h"
 #include "utils/Money.h"
 
@@ -115,6 +122,11 @@ private slots:
     void moneyFlowSavesTheLeftover();
     void rollingAverageStartsAtTheThirdMonth();
     void cashFlowLeavesTheTransfersOut();
+    void regularPaymentsMoveWithTheWeekends();
+    void regularPaymentsOfAYearAndOfAQuarter();
+    void shoppingIsNotRegular();
+    void regularAnswersAreNotSuggestedAgain();
+    void regularOperationIsFollowed();
     void monthlyPerformanceLeavesTheDepositOut();
     void monthlyGainsLeaveTheDepositOut();
     void annualizedReturnOfOneBuyIsItsYearlyGrowth();
@@ -164,6 +176,8 @@ private slots:
     void movedMoneyCountsOnce();
     void yearsAndFragilityOfTheVerdict();
     void aPeriodStartsWithTheValueHeld();
+    void theGainsOfAYearHaveTwoParts();
+    void aSellTakesTheUnitsOfTheStartFirst();
     void returnsOverTimeEndOnTheResult();
     void regularInvestorGetsTheNewMoneyOfTheYear();
     void youngMoneyHasNoVerdict();
@@ -183,6 +197,155 @@ Data::Transaction row(int id, int account, const QDate& date, double debit, doub
     return transaction;
 }
 } // namespace
+
+namespace {
+
+Data::Transaction paid(int id, const QDate& date, const char* name, double debit)
+{
+    Data::Transaction transaction = row(id, 1, date, debit, 0.0);
+    transaction.name = QString::fromUtf8(name);
+    return transaction;
+}
+
+} // namespace
+
+void CalcTest::regularPaymentsMoveWithTheWeekends()
+{
+    // A rent due on the 1st: Saturday 1 August 2026 → Monday 3. Sunday 1
+    // November is a public holiday → Monday 2. The price of the subscription
+    // goes up. The two months of the gym have the same amount: enough.
+    const QVector<Data::Transaction> rows = {
+        paid(1, QDate(2026, 8, 3), "PRLV LOYER SCI DU PARC", 980.0),
+        paid(2, QDate(2026, 9, 1), "PRLV LOYER SCI DU PARC", 980.0),
+        paid(3, QDate(2026, 10, 1), "PRLV LOYER SCI DU PARC", 980.0),
+        paid(4, QDate(2026, 11, 2), "PRLV LOYER SCI DU PARC", 980.0),
+        paid(5, QDate(2026, 9, 14), "CARTE 14/09 NETFLIX.COM", 13.49),
+        paid(6, QDate(2026, 10, 14), "CARTE 14/10 NETFLIX.COM", 13.49),
+        paid(7, QDate(2026, 11, 16), "CARTE 16/11 NETFLIX.COM", 14.99),
+        paid(8, QDate(2026, 10, 5), "BASIC FIT", 24.99),
+        paid(9, QDate(2026, 11, 5), "BASIC FIT", 24.99),
+        // Two months with two amounts: not enough yet.
+        paid(10, QDate(2026, 10, 8), "ORANGE", 20.0),
+        paid(11, QDate(2026, 11, 8), "ORANGE", 21.0),
+    };
+    const QVector<RegularCalc::Series> found = RegularCalc::detect(RegularCalc::paymentsOf(rows), {});
+    QCOMPARE(found.size(), qsizetype(3)); // the largest first
+    QCOMPARE(found.at(0).payments.size(), qsizetype(4));
+    QCOMPARE(found.at(0).operation.amountCents, qint64(98000));
+    QCOMPARE(found.at(0).nextDate, QDate(2026, 12, 2));
+    QCOMPARE(found.at(1).operation.amountCents, qint64(2499));
+    QCOMPARE(found.at(2).payments.size(), qsizetype(3));
+    QCOMPARE(found.at(2).operation.amountCents, qint64(1499)); // the last price
+    for (const RegularCalc::Series& series : found) {
+        QCOMPARE(series.operation.periodMonths, 1);
+    }
+}
+
+void CalcTest::regularPaymentsOfAYearAndOfAQuarter()
+{
+    const QVector<Data::Transaction> rows = {
+        paid(1, QDate(2025, 10, 3), "ASSURANCE MAIF", 240.0),
+        paid(2, QDate(2026, 10, 12), "ASSURANCE MAIF", 252.0),
+        paid(3, QDate(2026, 5, 20), "EAU DE LYON", 60.0),
+        paid(4, QDate(2026, 8, 24), "EAU DE LYON", 66.0),
+        paid(5, QDate(2026, 11, 20), "EAU DE LYON", 58.0),
+        // One payment only: nothing to compare with.
+        paid(6, QDate(2026, 3, 1), "CARTE AMAZON PRIME", 69.90),
+    };
+    const QVector<RegularCalc::Series> found = RegularCalc::detect(RegularCalc::paymentsOf(rows), {});
+    QCOMPARE(found.size(), qsizetype(2));
+    QCOMPARE(found.at(0).operation.periodMonths, 12);
+    QCOMPARE(RegularCalc::monthlyCents(found.at(0).operation.amountCents, 12), qint64(2100));
+    QCOMPARE(found.at(1).operation.periodMonths, 3);
+}
+
+void CalcTest::shoppingIsNotRegular()
+{
+    QVector<Data::Transaction> rows;
+    int id = 1;
+    // Each week, 40 to 48: there is always one near the same day of the month.
+    for (QDate day(2026, 6, 3); day < QDate(2026, 12, 1); day = day.addDays(7)) {
+        rows.append(paid(id, day, "CARREFOUR MARKET", 40.0 + (id * 3 % 9)));
+        ++id;
+    }
+    // A subscription at a shop where the user also buys other things.
+    for (int month = 6; month <= 11; ++month) {
+        rows.append(paid(id++, QDate(2026, month, 18), "AMAZON", 6.99));
+        rows.append(paid(id++, QDate(2026, month, 2 + month), "AMAZON", 7.10 + (month * 0.05)));
+        rows.append(paid(id++, QDate(2026, month, 22), "AMAZON", 5.0 * month));
+    }
+    // It stopped in August, and the account has later rows.
+    for (int month = 5; month <= 8; ++month) {
+        rows.append(paid(id++, QDate(2026, month, 9), "CANAL PLUS", 22.99));
+    }
+    // The credit side of an internal transfer.
+    for (int month = 9; month <= 11; ++month) {
+        Data::Transaction received = row(id++, 1, QDate(2026, month, 5), 0.0, 300.0, 1);
+        received.name = QStringLiteral("DEPUIS COMPTE COURANT");
+        rows.append(received);
+    }
+    // The round-ups of a subscription.
+    for (int month = 9; month <= 11; ++month) {
+        Data::Transaction roundUp = row(id++, 1, QDate(2026, month, 7), 0.51, 0.0, 1);
+        roundUp.name = QStringLiteral("NETFLIX COM");
+        roundUp.roundUp = true;
+        rows.append(roundUp);
+    }
+    const QVector<RegularCalc::Series> found = RegularCalc::detect(RegularCalc::paymentsOf(rows), {});
+    QCOMPARE(found.size(), qsizetype(1));
+    QCOMPARE(found.first().operation.amountCents, qint64(699));
+    QCOMPARE(found.first().payments.size(), qsizetype(6));
+}
+
+void CalcTest::regularAnswersAreNotSuggestedAgain()
+{
+    QVector<Data::Transaction> rows;
+    for (int month = 8; month <= 11; ++month) {
+        rows.append(paid(month, QDate(2026, month, 14), "SPOTIFY", 10.99));
+    }
+    const QVector<RegularCalc::Payment> payments = RegularCalc::paymentsOf(rows);
+    QVector<RegularCalc::Series> found = RegularCalc::detect(payments, {});
+    QCOMPARE(found.size(), qsizetype(1));
+    Data::RegularOperation answer = found.first().operation;
+    QVERIFY(RegularCalc::detect(payments, {answer}).isEmpty());
+    answer.refused = true;
+    QVERIFY(RegularCalc::detect(payments, {answer}).isEmpty());
+    // Another account has its own answer.
+    answer.accountId = 2;
+    QCOMPARE(RegularCalc::detect(payments, {answer}).size(), qsizetype(1));
+}
+
+void CalcTest::regularOperationIsFollowed()
+{
+    // October is missing. The purchase of 11.50 is not a payment of the series.
+    const QVector<Data::Transaction> rows = {
+        paid(1, QDate(2026, 7, 14), "SPOTIFY", 10.99),
+        paid(2, QDate(2026, 8, 14), "SPOTIFY", 10.99),
+        paid(3, QDate(2026, 9, 14), "SPOTIFY", 10.99),
+        paid(4, QDate(2026, 9, 25), "SPOTIFY", 11.50),
+        paid(5, QDate(2026, 11, 16), "SPOTIFY", 12.14),
+    };
+    Data::RegularOperation operation;
+    operation.accountId = 1;
+    operation.pattern = QStringLiteral("SPOTIFY");
+    operation.amountCents = 1099;
+    operation.date = QDate(2026, 8, 14);
+    RegularCalc::Series series = RegularCalc::follow(operation, RegularCalc::paymentsOf(rows));
+    QCOMPARE(series.payments.size(), qsizetype(4));
+    QCOMPARE(series.payments.last().id, 5);
+    QCOMPARE(series.nextDate, QDate(2026, 12, 16));
+    QVERIFY(series.active);
+
+    // The account has data long after the expected payment: it has stopped.
+    QVector<Data::Transaction> later = rows;
+    later.append(paid(6, QDate(2026, 12, 30), "BOULANGERIE", 3.0));
+    series = RegularCalc::follow(operation, RegularCalc::paymentsOf(later));
+    QVERIFY(!series.active);
+
+    // The transactions were cleared.
+    series = RegularCalc::follow(operation, {});
+    QVERIFY(series.payments.isEmpty() && !series.active);
+}
 
 void CalcTest::projectWithNoMonthlyContributionIsNeverDone()
 {
@@ -1584,6 +1747,71 @@ void CalcTest::yearsAndFragilityOfTheVerdict()
     QCOMPARE(Retrospective::compare({late}, index, QDate(2026, 5, 31))->decisiveLine, -1);
     QVERIFY(Retrospective::compare({late}, index, QDate(2026, 5, 31))->isFragile());
     QVERIFY(!Retrospective::compare({late}, index, QDate(2026, 12, 31))->isFragile());
+}
+
+void CalcTest::theGainsOfAYearHaveTwoParts()
+{
+    using Kind = Data::AssetOperationKind;
+    const QDate before(2025, 12, 31);
+    const QDate end(2026, 12, 26);
+    // 1 000 € at the start of the year (bought for 800 €), +8 %. 500 € during the
+    // year (with 4 € of fees), then 2 units at 540 €.
+    Data::InvestmentAsset asset = assetWith({trade(Kind::Buy, QDate(2024, 5, 2), 400), trade(Kind::Buy, QDate(2024, 5, 2), 400),
+                                             trade(Kind::Price, QDate(2025, 12, 30), 500),
+                                             trade(Kind::Buy, QDate(2026, 6, 1), 496, 4),
+                                             trade(Kind::Price, QDate(2026, 12, 24), 540)});
+    const YearGains::Gains gains = YearGains::between({asset}, before, end);
+    QVERIFY(gains.active);
+    QCOMPARE(gains.held.putInCents, qint64(100000));
+    QCOMPARE(gains.held.gainCents(), qint64(8000));
+    QCOMPARE(gains.held.gainPercent(), 8.0);
+    QCOMPARE(gains.bought.putInCents, qint64(50000));
+    QCOMPARE(gains.bought.gainCents(), qint64(4000));
+    QCOMPARE(gains.bought.gainPercent(), 8.0);
+    QCOMPARE(gains.gainCents(), qint64(12000));
+    QCOMPARE(gains.valueCents(), qint64(162000));
+
+    // The year before the first buy: nothing. Its first year: only buys.
+    QVERIFY(!YearGains::between({asset}, QDate(2022, 12, 31), QDate(2023, 12, 31)).active);
+    const YearGains::Gains first = YearGains::between({asset}, QDate(2023, 12, 31), QDate(2024, 12, 31));
+    QCOMPARE(first.held.putInCents, qint64(0));
+    QVERIFY(std::isnan(first.held.gainPercent()));
+    QCOMPARE(first.bought.putInCents, qint64(80000));
+}
+
+void CalcTest::aSellTakesTheUnitsOfTheStartFirst()
+{
+    using Kind = Data::AssetOperationKind;
+    const QDate before(2025, 12, 31);
+    const QDate end(2026, 12, 31);
+    // One unit held (100 €), one bought at 120 €, then 1.5 units sold at 200 €
+    // with 3 € of fees: 297 €, 198 € of them for the unit held at the start.
+    Data::AssetOperation sell = trade(Kind::Sell, QDate(2026, 5, 4), 200, 3);
+    sell.quantity = 1.5;
+    const Data::InvestmentAsset sold = assetWith({trade(Kind::Buy, QDate(2025, 1, 6), 90), trade(Kind::Price, before, 100),
+                                                  trade(Kind::Buy, QDate(2026, 2, 2), 120), sell,
+                                                  trade(Kind::Price, QDate(2026, 12, 30), 220)});
+    const YearGains::Gains gains = YearGains::between({sold}, before, end);
+    QCOMPARE(gains.held.soldCents, qint64(19800));
+    QCOMPARE(gains.held.valueCents, qint64(0));
+    QCOMPARE(gains.held.gainCents(), qint64(9800));
+    QCOMPARE(gains.bought.soldCents, qint64(9900));
+    QCOMPARE(gains.bought.valueCents, qint64(11000));
+    QCOMPARE(gains.bought.gainCents(), qint64(8900));
+    QCOMPARE(gains.reinvestedCents, qint64(0));
+
+    // The money of the sell buys another line on the same day: it counts once in
+    // the money of the year, and as a buy of the other line.
+    const Data::InvestmentAsset other = assetWith({trade(Kind::Buy, QDate(2026, 5, 4), 400)});
+    const YearGains::Gains both = YearGains::between({other, sold}, before, end);
+    QCOMPARE(both.reinvestedCents, qint64(29700));
+    QCOMPARE(both.bought.putInCents, qint64(52000));
+    QCOMPARE(both.gainCents(), gains.gainCents());
+    // 187 € of gain on 100 € + 520 € − 297 €.
+    QVERIFY(std::abs(both.gainPercent() - 18700.0 / 323.0) < 1e-9);
+    // The two parts are the gain of InvestmentCalc over the year.
+    QCOMPARE(both.gainCents(), InvestmentCalc::totalsAt({other, sold}, end).gainCents()
+                                   - InvestmentCalc::totalsAt({other, sold}, before).gainCents());
 }
 
 void CalcTest::aPeriodStartsWithTheValueHeld()
