@@ -346,6 +346,15 @@ builds, source archives). Then CI opens a pull request that merges the release b
   of the period. Before, every bar started at the bottom of the chart, so a loss looked like a
   gain. On a long period only some month labels show, so they do not overlap. New component
   WaterfallChart.
+- Home → Account Details: one dashboard for each kind of account. Current account: the balance,
+  the income, the expenses, what is left, the internal transfers (not counted as income or
+  expenses), the balance over time, the income and expenses of each month, and the categories
+  (a click on one shows its subcategories). Savings account: the value against the money paid
+  in, the gains, the return per year, what each year added and gained, the valuations and the
+  operations. Investment account: the value, the money invested, the gains, the return, the
+  lines held, the performance of each month and the last buys and sells. The preset of 7 days
+  is now a choice of two dates (CurrentAccountController, PaidInChart, CategoryDonutCard,
+  db_write_test).
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
@@ -388,6 +397,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   amount was added as if it was in euros. With no rate yet, the totals leave the account out
   and a message names it. The card of an account shows its own currency. No new network call
   (NetWorthScope, SavedRates, RateNote, db_write_test, asset_link_test).
+- Home → Account Details: an investment account showed 0 everywhere, because the page read only
+  the transactions and an investment account has none. The value now comes from its assets, or
+  from its valuations when it has no asset.
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.

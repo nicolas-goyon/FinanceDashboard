@@ -126,8 +126,12 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CashFlowController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/RegularOperationsController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/RegularOperationsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CurrentAccountController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CurrentAccountController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PositionsController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PositionsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentOverviewController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentOverviewController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PriceUpdateController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PriceUpdateController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsController.h

@@ -6,6 +6,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QVariantList>
 #include <QtQml/qqml.h>
 
@@ -24,6 +25,9 @@
 // (lastValuationIso, for the hint of the form).
 //
 // The write functions return false with a message in `error`.
+//
+// An investment account with no asset, followed by its valuations only, has the
+// same figures: Account Details shows it with this class.
 class SavingsAccountController : public QObject
 {
     Q_OBJECT
@@ -52,6 +56,12 @@ class SavingsAccountController : public QObject
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
     Q_PROPERTY(QVariantList valuationPoints READ valuationPoints NOTIFY changed)
 
+    // Each year since the first data, oldest first (kMaxYears at most): the
+    // deposits less the withdrawals, and the gains.
+    Q_PROPERTY(QStringList yearLabels READ yearLabels NOTIFY changed)
+    Q_PROPERTY(QVariantList yearAdded READ yearAdded NOTIFY changed)
+    Q_PROPERTY(QVariantList yearGains READ yearGains NOTIFY changed)
+
     // The operations, newest first: [{ id, kind ("deposit", "withdrawal",
     // "interest"), kindText, dateIso, dateText, name, category, subcategory,
     // internalTransfer, imported, amountText, balanceText, amountField }].
@@ -69,6 +79,8 @@ class SavingsAccountController : public QObject
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 
 public:
+    static constexpr int kMaxYears = 12;
+
     explicit SavingsAccountController(QObject* parent = nullptr);
 
     [[nodiscard]] int accountId() const { return m_accountId; }
@@ -87,6 +99,9 @@ public:
     [[nodiscard]] double minTimeMs() const { return m_minTimeMs; }
     [[nodiscard]] double maxTimeMs() const { return m_maxTimeMs; }
     [[nodiscard]] QVariantList valuationPoints() const { return m_valuationPoints; }
+    [[nodiscard]] QStringList yearLabels() const { return m_yearLabels; }
+    [[nodiscard]] QVariantList yearAdded() const { return m_yearAdded; }
+    [[nodiscard]] QVariantList yearGains() const { return m_yearGains; }
     [[nodiscard]] QVariantList operations() const { return m_operations; }
     [[nodiscard]] QVariantList valuations() const { return m_valuations; }
     [[nodiscard]] QString lastValuationIso() const { return m_lastValuationIso; }
@@ -130,6 +145,7 @@ private:
     void compute();
     void computeKpis();
     void computeChart();
+    void computeYears();
     void computeRows();
     [[nodiscard]] QString money(qint64 cents, bool plus = false) const;
 
@@ -149,6 +165,9 @@ private:
     double m_valueMax = 1;
     double m_minTimeMs = 0;
     double m_maxTimeMs = 0;
+    QStringList m_yearLabels;
+    QVariantList m_yearAdded;
+    QVariantList m_yearGains;
     QVariantList m_operations;
     QVariantList m_valuations;
     QString m_lastValuationIso;

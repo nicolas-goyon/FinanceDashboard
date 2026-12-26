@@ -40,6 +40,7 @@ Landing page — "how am I doing overall?"
 - Donut: current allocation across account types
 - Bar chart: monthly net change over last 12 months (green/red bars)
 - Spending by category: from 1 January to today, against the same days of last year
+- Account Details tab: one dashboard for each kind of account. Current: balance, income, expenses, categories. Savings: value against the money paid in, gains, return per year. Investment: value, gains, lines, performance
 - The totals convert an account in another currency with the last known euro rate. With no rate, they leave it out, and the page names it
 
 ### 2. Cash Flow (checking accounts)

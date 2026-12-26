@@ -184,47 +184,6 @@ public:
     Q_INVOKABLE bool addBalanceCheckpoint(int accountIndex, const QString& dateIso, double balance, const QString& note);
     Q_INVOKABLE void removeBalanceCheckpoint(int accountIndex, int checkpointIndex);
 
-    // ── Account History (AccountHistoryPage.qml — read-only) ─────────────────────────────────
-    // The balance at the end of each day that has a transaction (its booking
-    // date, #36) or a balance checkpoint, with the rules of
-    // NetWorthCalc::valueCentsAt(): the last checkpoint plus the rows booked
-    // after it. With no checkpoint, the balance starts from the declared
-    // balanceAfter of the first row, less its own amount.
-    // Returns [] if the account has no dated transactions at all.
-    // [{ dateIso, dateText, timeMs, balance, balanceText }, ...] ascending.
-    Q_INVOKABLE [[nodiscard]] QVariantList accountBalanceHistory(int accountIndex) const;
-    // Current balance = the last point of accountBalanceHistory(), or (if
-    // there are no dated transactions at all) the latest balance checkpoint
-    // on or before today, or empty/zero if neither exists.
-    // { currentBalanceText, currentBalanceRaw, currencySymbol, asOfDateText,
-    //   transactionCount }. The texts of the amounts of an account
-    //   use its currency, and currencySymbol is "€" or "$" for the labels of
-    //   the page (#48).
-    Q_INVOKABLE [[nodiscard]] QVariantMap accountBalanceSummary(int accountIndex) const;
-
-    // Category/subcategory breakdown for the account's two new "Income by
-    // category" / "Expenses by category" nested pie charts on
-    // AccountHistoryPage.qml. Income/expense is derived per-transaction from
-    // credit/debit — NOT a property on Category/CategoryController — a
-    // transaction with credit > 0 contributes its credit magnitude to the
-    // income side, one with debit > 0 contributes its debit magnitude to the
-    // expense side (both, additively, for the rare row that has both). This
-    // mirrors SnapshotImportController::buildImportReport()'s byCategory
-    // aggregation but split by direction and by magnitude rather than net,
-    // since a pie slice needs a positive magnitude, not a signed net that
-    // could cancel out. Uses every persisted transaction for the account
-    // (same source data as accountBalanceHistory()/transactionsForAccount()),
-    // not just dated ones.
-    // { income: [{ category, totalRaw, totalText,
-    //              subcategories: [{ subcategory, totalRaw, totalText }, ...] }, ...],
-    //   expenses: [ ...same shape... ] }
-    // Categories/subcategories are alphabetical (QMap's natural key order) —
-    // deliberately, so the flattened sub-slice order the QML builds from
-    // "subcategories" for a given category always matches the top-level
-    // slice order used to build the category ring, keeping the native
-    // PieSlice sub-slice rings aligned to their parent.
-    Q_INVOKABLE [[nodiscard]] QVariantMap accountCategoryBreakdown(int accountIndex) const;
-
     // Re-reads accounts/account-categories/account-types from Database — no
     // auto-reseed, even if the result comes back completely empty
     // (deliberately: "Reset Database" in Database Management uses this to

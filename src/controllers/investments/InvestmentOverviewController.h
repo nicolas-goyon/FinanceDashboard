@@ -31,6 +31,9 @@ class InvestmentOverviewController : public QObject
     // each investment account.
     Q_PROPERTY(QStringList accountNames READ accountNames NOTIFY changed)
     Q_PROPERTY(int accountIndex READ accountIndex WRITE setAccountIndex NOTIFY changed)
+    // One account by its id (accounts.id), for Account Details: accountIndex
+    // then does not count. -1: accountIndex counts.
+    Q_PROPERTY(int accountId READ accountId WRITE setAccountId NOTIFY changed)
     Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
     // A short period in days (1 week, 1 month, 3 months); 0: `months` counts.
     Q_PROPERTY(int days READ days WRITE setDays NOTIFY changed)
@@ -65,7 +68,8 @@ class InvestmentOverviewController : public QObject
     Q_PROPERTY(QString realizedText READ realizedText NOTIFY changed)
 
     // The assets held, for the composition (the page groups them):
-    // [{ name, account, category, value, invested, valueText }]
+    // [{ name, account, category, value, invested, valueText, quantityText,
+    // priceText, gainText, gainPercentText, tone, shareText }]
     Q_PROPERTY(QVariantList holdings READ holdings NOTIFY changed)
 
     // The performance of the last 12 months, without the new money:
@@ -78,16 +82,24 @@ class InvestmentOverviewController : public QObject
     // gainText, tone, shareText, priceDateText }]
     Q_PROPERTY(QVariantList accountRows READ accountRows NOTIFY changed)
 
+    // The last buys and sells of the scope, newest first, kMaxTrades at most:
+    // [{ dateText, kindText, name, quantityText, amountText }]. The amount has
+    // the fees.
+    Q_PROPERTY(QVariantList trades READ trades NOTIFY changed)
+
 public:
     static constexpr int kStalePriceDays = 7;
     // The layers of the chart (the page has this many area series).
     static constexpr int kMaxLayers = 3;
+    static constexpr int kMaxTrades = 10;
 
     explicit InvestmentOverviewController(QObject* parent = nullptr);
 
     [[nodiscard]] QStringList accountNames() const { return m_accountNames; }
     [[nodiscard]] int accountIndex() const { return m_accountIndex; }
     void setAccountIndex(int index);
+    [[nodiscard]] int accountId() const { return m_accountId; }
+    void setAccountId(int accountId);
     [[nodiscard]] int months() const { return m_months; }
     void setMonths(int months);
     [[nodiscard]] int days() const { return m_days; }
@@ -109,6 +121,7 @@ public:
     [[nodiscard]] QStringList monthLabels() const { return m_monthLabels; }
     [[nodiscard]] QVariantList monthlyRows() const { return m_monthlyRows; }
     [[nodiscard]] QVariantList accountRows() const { return m_accountRows; }
+    [[nodiscard]] QVariantList trades() const { return m_trades; }
 
     // The points of the chart (ms since the epoch) and the money invested at
     // each point.
@@ -137,12 +150,14 @@ private:
     };
 
     void compute();
+    void computeTrades(const QVector<Data::InvestmentAsset>& assets);
     [[nodiscard]] QVector<const Account*> scope() const;
     [[nodiscard]] QString money(qint64 cents, bool plus = false) const;
 
     QVector<Account> m_accounts;
     bool m_hasAll = false;
     int m_accountIndex = 0;
+    int m_accountId = -1;
     int m_months = kDefaultMonths;
     int m_days = 0;
     QString m_currency;
@@ -166,6 +181,7 @@ private:
     QStringList m_monthLabels;
     QVariantList m_monthlyRows;
     QVariantList m_accountRows;
+    QVariantList m_trades;
 };
 
 #endif // FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_INVESTMENTOVERVIEWCONTROLLER_H

@@ -120,10 +120,6 @@
             <translation>✓  Point de solde supprimé</translation>
         </message>
         <message>
-            <source>Uncategorized</source>
-            <translation>Sans catégorie</translation>
-        </message>
-        <message>
             <source>⚠  Could not add the asset category</source>
             <translation>⚠  Impossible d'ajouter la catégorie d'actifs</translation>
         </message>
@@ -270,184 +266,16 @@
     <context>
         <name>AccountHistoryPage</name>
         <message>
-            <source>Category</source>
-            <translation>Catégorie</translation>
-        </message>
-        <message>
-            <source>Subcategory</source>
-            <translation>Sous-catégorie</translation>
-        </message>
-        <message>
-            <source>Account Details — %1</source>
-            <translation>Détails du compte — %1</translation>
-        </message>
-        <message>
             <source>Account Details</source>
             <translation>Détails du compte</translation>
         </message>
         <message>
+            <source>not in your net worth</source>
+            <translation>hors de votre patrimoine</translation>
+        </message>
+        <message>
             <source>No accounts yet — add one from Accounts → Manage Accounts.</source>
             <translation>Aucun compte pour l'instant — ajoutez-en un depuis Comptes → Gérer les comptes.</translation>
-        </message>
-        <message>
-            <source>Current balance</source>
-            <translation>Solde actuel</translation>
-        </message>
-        <message>
-            <source>The balance of the account after its last operation or its last valuation.</source>
-            <translation>Le solde du compte après sa dernière opération ou sa dernière valorisation.</translation>
-        </message>
-        <message>
-            <source>the last balance read at the bank (statement or valuation), plus the credits and minus the debits after it. With none: the balance before the first operation, plus every operation.</source>
-            <translation>le dernier solde lu à la banque (relevé ou valorisation), plus les crédits et moins les débits qui le suivent. Sans aucun : le solde avant la première opération, plus toutes les opérations.</translation>
-        </message>
-        <message>
-            <source>as of %1</source>
-            <translation>au %1</translation>
-        </message>
-        <message>
-            <source>Transactions</source>
-            <translation>Opérations</translation>
-        </message>
-        <message>
-            <source>The number of operations of this account saved in the app, since the first one.</source>
-            <translation>Le nombre d'opérations de ce compte enregistrées dans l'application, depuis la première.</translation>
-        </message>
-        <message>
-            <source>All time</source>
-            <translation>Depuis le début</translation>
-        </message>
-        <message>
-            <source>Type / Category</source>
-            <translation>Type / Catégorie</translation>
-        </message>
-        <message>
-            <source>Balance over time (%1) — computed from every transaction</source>
-            <translation>Évolution du solde (%1) — calculée à partir de toutes les opérations</translation>
-        </message>
-        <message>
-            <source>RANGE</source>
-            <translation>PÉRIODE</translation>
-        </message>
-        <message>
-            <source>7D</source>
-            <translation>7 J</translation>
-        </message>
-        <message>
-            <source>1M</source>
-            <translation>1 M</translation>
-        </message>
-        <message>
-            <source>6M</source>
-            <translation>6 M</translation>
-        </message>
-        <message>
-            <source>1Y</source>
-            <translation>1 A</translation>
-        </message>
-        <message>
-            <source>From start</source>
-            <translation>Depuis le début</translation>
-        </message>
-        <message>
-            <source>Custom</source>
-            <translation>Personnalisée</translation>
-        </message>
-        <message>
-            <source>From</source>
-            <translation>Du</translation>
-        </message>
-        <message>
-            <source>to</source>
-            <translation>au</translation>
-        </message>
-        <message>
-            <source>Y AXIS</source>
-            <translation>AXE Y</translation>
-        </message>
-        <message>
-            <source>Auto</source>
-            <translation>Auto</translation>
-        </message>
-        <message>
-            <source>From 0</source>
-            <translation>Depuis 0</translation>
-        </message>
-        <message>
-            <source>No dated transactions to chart yet for this account.</source>
-            <translation>Aucune opération datée à afficher pour ce compte pour l'instant.</translation>
-        </message>
-        <message>
-            <source>Income by category</source>
-            <translation>Revenus par catégorie</translation>
-        </message>
-        <message>
-            <source>Where the money that came into the account comes from, over its whole history. The internal transfers count.</source>
-            <translation>D'où vient l'argent entré sur le compte, sur tout son historique. Les virements internes comptent.</translation>
-        </message>
-        <message>
-            <source>the sum of the credits of each category.</source>
-            <translation>la somme des crédits de chaque catégorie.</translation>
-        </message>
-        <message>
-            <source>No income transactions for this account yet.</source>
-            <translation>Aucune opération de revenu pour ce compte pour l'instant.</translation>
-        </message>
-        <message>
-            <source>Click a category (inner ring) or subcategory (outer ring) slice for details</source>
-            <translation>Cliquez sur une part de catégorie (anneau intérieur) ou de sous-catégorie (anneau extérieur) pour les détails</translation>
-        </message>
-        <message>
-            <source>Expenses by category</source>
-            <translation>Dépenses par catégorie</translation>
-        </message>
-        <message>
-            <source>Where the money that left the account went, over its whole history. The internal transfers count.</source>
-            <translation>Où est parti l'argent sorti du compte, sur tout son historique. Les virements internes comptent.</translation>
-        </message>
-        <message>
-            <source>the sum of the debits of each category.</source>
-            <translation>la somme des débits de chaque catégorie.</translation>
-        </message>
-        <message>
-            <source>No expense transactions for this account yet.</source>
-            <translation>Aucune opération de dépense pour ce compte pour l'instant.</translation>
-        </message>
-        <message>
-            <source>Transaction history</source>
-            <translation>Historique des opérations</translation>
-        </message>
-        <message>
-            <source>DATE</source>
-            <translation>DATE</translation>
-        </message>
-        <message>
-            <source>NAME</source>
-            <translation>NOM</translation>
-        </message>
-        <message>
-            <source>DEBIT</source>
-            <translation>DÉBIT</translation>
-        </message>
-        <message>
-            <source>CREDIT</source>
-            <translation>CRÉDIT</translation>
-        </message>
-        <message>
-            <source>BALANCE</source>
-            <translation>SOLDE</translation>
-        </message>
-        <message>
-            <source>CATEGORY</source>
-            <translation>CATÉGORIE</translation>
-        </message>
-        <message>
-            <source>SUBCATEGORY</source>
-            <translation>SOUS-CATÉGORIE</translation>
-        </message>
-        <message>
-            <source>No transactions saved for this account yet.</source>
-            <translation>Aucune opération enregistrée pour ce compte pour l'instant.</translation>
         </message>
     </context>
     <context>
@@ -2552,6 +2380,13 @@
         </message>
     </context>
     <context>
+        <name>CategoryDonutCard</name>
+        <message>
+            <source>Click a category to see its subcategories</source>
+            <translation>Cliquez sur une catégorie pour voir ses sous-catégories</translation>
+        </message>
+    </context>
+    <context>
         <name>CategoryPredictor</name>
         <message>
             <source> — recurs monthly at this amount</source>
@@ -2617,6 +2452,260 @@
         <message>
             <source>Cancel</source>
             <translation>Annuler</translation>
+        </message>
+    </context>
+    <context>
+        <name>CurrentAccountController</name>
+        <message>
+            <source>%1 a month on average</source>
+            <translation>%1 par mois en moyenne</translation>
+        </message>
+        <message>
+            <source>%1 to %2</source>
+            <translation>%1 à %2</translation>
+        </message>
+        <message>
+            <source>Current balance</source>
+            <translation>Solde actuel</translation>
+        </message>
+        <message>
+            <source>last operation: %1</source>
+            <translation>dernière opération : %1</translation>
+        </message>
+        <message>
+            <source>What this account holds today.</source>
+            <translation>Ce que contient ce compte aujourd'hui.</translation>
+        </message>
+        <message>
+            <source>the last balance read at the bank, plus the operations after it. With none: the balance before the first operation, plus every operation.</source>
+            <translation>le dernier solde lu à la banque, plus les opérations qui le suivent. Sans aucun : le solde avant la première opération, plus toutes les opérations.</translation>
+        </message>
+        <message>
+            <source>Change of the balance</source>
+            <translation>Variation du solde</translation>
+        </message>
+        <message>
+            <source>How much the balance went up or down over the period, internal transfers included.</source>
+            <translation>De combien le solde a monté ou baissé sur la période, virements internes compris.</translation>
+        </message>
+        <message>
+            <source>balance at the end of the period − balance before its first day.</source>
+            <translation>solde à la fin de la période − solde avant son premier jour.</translation>
+        </message>
+        <message>
+            <source>Income</source>
+            <translation>Revenus</translation>
+        </message>
+        <message>
+            <source>The money that came into the account over the period, without the internal transfers.</source>
+            <translation>L'argent entré sur le compte pendant la période, sans les virements internes.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits. The average counts the full months of the period.</source>
+            <translation>la somme des crédits. La moyenne porte sur les mois complets de la période.</translation>
+        </message>
+        <message>
+            <source>Expenses</source>
+            <translation>Dépenses</translation>
+        </message>
+        <message>
+            <source>The money that left the account over the period, without the internal transfers.</source>
+            <translation>L'argent sorti du compte pendant la période, sans les virements internes.</translation>
+        </message>
+        <message>
+            <source>the sum of the debits. The average counts the full months of the period.</source>
+            <translation>la somme des débits. La moyenne porte sur les mois complets de la période.</translation>
+        </message>
+        <message>
+            <source>%1 % of the income</source>
+            <translation>%1 % des revenus</translation>
+        </message>
+        <message>
+            <source>Left over</source>
+            <translation>Reste</translation>
+        </message>
+        <message>
+            <source>What is left of the income after the expenses. Below 0, the account spent more than it received.</source>
+            <translation>Ce qu'il reste des revenus après les dépenses. En dessous de 0, le compte a plus dépensé que reçu.</translation>
+        </message>
+        <message>
+            <source>income − expenses of the period.</source>
+            <translation>revenus − dépenses de la période.</translation>
+        </message>
+        <message>
+            <source>Internal transfers</source>
+            <translation>Virements internes</translation>
+        </message>
+        <message>
+            <source>received %1 · sent %2</source>
+            <translation>reçus %1 · envoyés %2</translation>
+        </message>
+        <message>
+            <source>The money that moved between this account and your other accounts. It is neither income nor spending.</source>
+            <translation>L'argent passé entre ce compte et vos autres comptes. Ce n'est ni un revenu ni une dépense.</translation>
+        </message>
+        <message>
+            <source>transfers received − transfers sent over the period.</source>
+            <translation>virements reçus − virements envoyés sur la période.</translation>
+        </message>
+        <message>
+            <source>No subcategory</source>
+            <translation>Sans sous-catégorie</translation>
+        </message>
+        <message>
+            <source>⇄ Internal transfer</source>
+            <translation>⇄ Virement interne</translation>
+        </message>
+    </context>
+    <context>
+        <name>CurrentAccountDetails</name>
+        <message>
+            <source>1 M</source>
+            <translation>1 mois</translation>
+        </message>
+        <message>
+            <source>3 M</source>
+            <translation>3 mois</translation>
+        </message>
+        <message>
+            <source>6 M</source>
+            <translation>6 mois</translation>
+        </message>
+        <message>
+            <source>1 Y</source>
+            <translation>1 an</translation>
+        </message>
+        <message>
+            <source>2 Y</source>
+            <translation>2 ans</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Tout</translation>
+        </message>
+        <message>
+            <source>Custom</source>
+            <translation>Personnalisée</translation>
+        </message>
+        <message>
+            <source>From</source>
+            <translation>Du</translation>
+        </message>
+        <message>
+            <source>to</source>
+            <translation>au</translation>
+        </message>
+        <message>
+            <source>Apply</source>
+            <translation>Appliquer</translation>
+        </message>
+        <message>
+            <source>Choose two dates, the first before the second and before today.</source>
+            <translation>Choisissez deux dates, la première avant la seconde et avant aujourd'hui.</translation>
+        </message>
+        <message>
+            <source>Balance over time (%1)</source>
+            <translation>Solde dans le temps (%1)</translation>
+        </message>
+        <message>
+            <source>Fitted axis</source>
+            <translation>Axe ajusté</translation>
+        </message>
+        <message>
+            <source>Axis from 0</source>
+            <translation>Axe depuis 0</translation>
+        </message>
+        <message>
+            <source>Balance</source>
+            <translation>Solde</translation>
+        </message>
+        <message>
+            <source>No operation yet: import a statement of this account.</source>
+            <translation>Aucune opération pour l'instant : importez un relevé de ce compte.</translation>
+        </message>
+        <message>
+            <source>Income and expenses (%1)</source>
+            <translation>Revenus et dépenses (%1)</translation>
+        </message>
+        <message>
+            <source>What came into the account and what left it, month by month (year by year for a long period).</source>
+            <translation>Ce qui est entré sur le compte et ce qui en est sorti, mois par mois (année par année pour une longue période).</translation>
+        </message>
+        <message>
+            <source>the sum of the credits, and the sum of the debits, without the internal transfers.</source>
+            <translation>la somme des crédits, et la somme des débits, sans les virements internes.</translation>
+        </message>
+        <message>
+            <source>Income</source>
+            <translation>Revenus</translation>
+        </message>
+        <message>
+            <source>Expenses</source>
+            <translation>Dépenses</translation>
+        </message>
+        <message>
+            <source>Expenses by category</source>
+            <translation>Dépenses par catégorie</translation>
+        </message>
+        <message>
+            <source>Where the money that left the account went over the period, without the internal transfers.</source>
+            <translation>Où est parti l'argent sorti du compte pendant la période, sans les virements internes.</translation>
+        </message>
+        <message>
+            <source>the sum of the debits of each category.</source>
+            <translation>la somme des débits de chaque catégorie.</translation>
+        </message>
+        <message>
+            <source>No expense in this period.</source>
+            <translation>Aucune dépense sur cette période.</translation>
+        </message>
+        <message>
+            <source>Income by category</source>
+            <translation>Revenus par catégorie</translation>
+        </message>
+        <message>
+            <source>Where the money that came into the account comes from over the period, without the internal transfers.</source>
+            <translation>D'où vient l'argent entré sur le compte pendant la période, sans les virements internes.</translation>
+        </message>
+        <message>
+            <source>the sum of the credits of each category.</source>
+            <translation>la somme des crédits de chaque catégorie.</translation>
+        </message>
+        <message>
+            <source>No income in this period.</source>
+            <translation>Aucun revenu sur cette période.</translation>
+        </message>
+        <message>
+            <source>Operations of the period (%1)</source>
+            <translation>Opérations de la période (%1)</translation>
+        </message>
+        <message>
+            <source>No operation in this period.</source>
+            <translation>Aucune opération sur cette période.</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Category</source>
+            <translation>Catégorie</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>Balance after</source>
+            <translation>Solde après</translation>
+        </message>
+        <message>
+            <source>Show %1 more</source>
+            <translation>Afficher %1 de plus</translation>
         </message>
     </context>
     <context>
@@ -4390,6 +4479,117 @@ Les données d'avant l'import sont dans :
         </message>
     </context>
     <context>
+        <name>InvestmentAccountDetails</name>
+        <message>
+            <source>No line in this account yet: add its buys in Investments → My positions.</source>
+            <translation>Aucune ligne dans ce compte pour l'instant : ajoutez ses achats dans Investissements → Mes positions.</translation>
+        </message>
+        <message>
+            <source>Prices of %1 · older than a week: %2</source>
+            <translation>Cours du %1 · plus vieux qu'une semaine : %2</translation>
+        </message>
+        <message>
+            <source>Prices of %1</source>
+            <translation>Cours du %1</translation>
+        </message>
+        <message>
+            <source>Value and money invested (%1)</source>
+            <translation>Valeur et argent investi (%1)</translation>
+        </message>
+        <message>
+            <source>Money invested</source>
+            <translation>Argent investi</translation>
+        </message>
+        <message>
+            <source>Lines held (%1)</source>
+            <translation>Lignes détenues (%1)</translation>
+        </message>
+        <message>
+            <source>Every line of this account is sold.</source>
+            <translation>Toutes les lignes de ce compte sont vendues.</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Ligne</translation>
+        </message>
+        <message>
+            <source>Category</source>
+            <translation>Catégorie</translation>
+        </message>
+        <message>
+            <source>Units</source>
+            <translation>Parts</translation>
+        </message>
+        <message>
+            <source>Last price</source>
+            <translation>Dernier cours</translation>
+        </message>
+        <message>
+            <source>Value</source>
+            <translation>Valeur</translation>
+        </message>
+        <message>
+            <source>Gain</source>
+            <translation>Gain</translation>
+        </message>
+        <message>
+            <source>What you would gain or lose if you sold the line at the last known price.</source>
+            <translation>Ce que vous gagneriez ou perdriez en vendant la ligne au dernier prix connu.</translation>
+        </message>
+        <message>
+            <source>value of the line − cost of the units held, with the buying fees.</source>
+            <translation>valeur de la ligne − coût des parts détenues, frais d'achat compris.</translation>
+        </message>
+        <message>
+            <source>Gain in %</source>
+            <translation>Gain en %</translation>
+        </message>
+        <message>
+            <source>Share</source>
+            <translation>Part</translation>
+        </message>
+        <message>
+            <source>Performance of each month: %1 over 12 months</source>
+            <translation>Performance de chaque mois : %1 sur 12 mois</translation>
+        </message>
+        <message>
+            <source>Performance of each month</source>
+            <translation>Performance de chaque mois</translation>
+        </message>
+        <message>
+            <source>How each month went, whatever the money that you added or took out. The total chains the 12 months.</source>
+            <translation>Comment s'est passé chaque mois, quel que soit l'argent ajouté ou retiré. Le total enchaîne les 12 mois.</translation>
+        </message>
+        <message>
+            <source>gain of the month ÷ (value at its start + new money of the month, when it is above 0).</source>
+            <translation>gain du mois ÷ (valeur au début du mois + argent ajouté dans le mois, s'il est positif).</translation>
+        </message>
+        <message>
+            <source>Performance</source>
+            <translation>Performance</translation>
+        </message>
+        <message>
+            <source>Share of each line</source>
+            <translation>Part de chaque ligne</translation>
+        </message>
+        <message>
+            <source>Last buys and sells</source>
+            <translation>Derniers achats et ventes</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Operation</source>
+            <translation>Opération</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+    </context>
+    <context>
         <name>InvestmentAllocationPage</name>
         <message>
             <source>Asset Allocation</source>
@@ -5163,6 +5363,14 @@ Les données d'avant l'import sont dans :
             <source>needs 3 months of history</source>
             <translation>demande 3 mois d&apos;historique</translation>
         </message>
+        <message>
+            <source>Buy</source>
+            <translation>Achat</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vente</translation>
+        </message>
     </context>
     <context>
         <name>InvestmentOverviewPage</name>
@@ -5344,7 +5552,7 @@ Les données d'avant l'import sont dans :
         </message>
         <message>
             <source>1 m</source>
-            <translation>1 m</translation>
+            <translation>1 mois</translation>
         </message>
         <message>
             <source>3 m</source>
@@ -6858,6 +7066,49 @@ Les données d'avant l'import sont dans :
         </message>
     </context>
     <context>
+        <name>PaidInChart</name>
+        <message>
+            <source>Value</source>
+            <translation>Valeur</translation>
+        </message>
+        <message>
+            <source>Money paid in</source>
+            <translation>Montant versé</translation>
+        </message>
+        <message>
+            <source>Valuation of %1: %2</source>
+            <translation>Valorisation du %1 : %2</translation>
+        </message>
+        <message>
+            <source>3 M</source>
+            <translation>3 mois</translation>
+        </message>
+        <message>
+            <source>6 M</source>
+            <translation>6 mois</translation>
+        </message>
+        <message>
+            <source>1 Y</source>
+            <translation>1 an</translation>
+        </message>
+        <message>
+            <source>2 Y</source>
+            <translation>2 ans</translation>
+        </message>
+        <message>
+            <source>5 Y</source>
+            <translation>5 ans</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Tout</translation>
+        </message>
+        <message>
+            <source>valuation</source>
+            <translation>valorisation</translation>
+        </message>
+    </context>
+    <context>
         <name>PeriodStepper</name>
         <message>
             <source>Next</source>
@@ -7441,11 +7692,90 @@ Les données d'avant l'import sont dans :
         </message>
     </context>
     <context>
-        <name>SavingsAccountPage</name>
+        <name>SavingsAccountDetails</name>
         <message>
-            <source>Valuation of %1: %2</source>
-            <translation>Valorisation du %1 : %2</translation>
+            <source>No data yet: add a valuation or an operation on the page of this account, in Savings.</source>
+            <translation>Aucune donnée pour l'instant : ajoutez une valorisation ou une opération sur la page de ce compte, dans Épargne.</translation>
         </message>
+        <message>
+            <source>Valuation and money paid in (%1)</source>
+            <translation>Valorisation et montant versé (%1)</translation>
+        </message>
+        <message>
+            <source>Year by year (%1)</source>
+            <translation>Année par année (%1)</translation>
+        </message>
+        <message>
+            <source>What you added to the account each year, and what it earned. The money already there when its data begins is not in the bars.</source>
+            <translation>Ce que vous avez ajouté au compte chaque année, et ce qu'il a rapporté. L'argent déjà présent au début des données n'est pas dans les barres.</translation>
+        </message>
+        <message>
+            <source>added = deposits − withdrawals. Gains = change of the value − added.</source>
+            <translation>ajouté = versements − retraits. Gains = variation de la valeur − ajouté.</translation>
+        </message>
+        <message>
+            <source>Added</source>
+            <translation>Ajouté</translation>
+        </message>
+        <message>
+            <source>Gains</source>
+            <translation>Gains</translation>
+        </message>
+        <message>
+            <source>No deposit and no gain yet.</source>
+            <translation>Aucun versement et aucun gain pour l'instant.</translation>
+        </message>
+        <message>
+            <source>Last valuations</source>
+            <translation>Dernières valorisations</translation>
+        </message>
+        <message>
+            <source>No valuation yet: the value comes from the operations.</source>
+            <translation>Aucune valorisation pour l'instant : la valeur vient des opérations.</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Value</source>
+            <translation>Valeur</translation>
+        </message>
+        <message>
+            <source>Gap</source>
+            <translation>Écart</translation>
+        </message>
+        <message>
+            <source>The part of the balance that your operations do not explain: interest, or a missing operation.</source>
+            <translation>La part du solde que vos opérations n'expliquent pas : des intérêts, ou une opération manquante.</translation>
+        </message>
+        <message>
+            <source>this valuation − (the valuation before it + the operations since).</source>
+            <translation>cette valorisation − (la valorisation précédente + les opérations depuis).</translation>
+        </message>
+        <message>
+            <source>Last operations</source>
+            <translation>Dernières opérations</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Operation</source>
+            <translation>Opération</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>Balance after</source>
+            <translation>Solde après</translation>
+        </message>
+    </context>
+    <context>
+        <name>SavingsAccountPage</name>
         <message>
             <source>Account not found</source>
             <translation>Compte introuvable</translation>
@@ -7467,32 +7797,8 @@ Les données d'avant l'import sont dans :
             <translation>Ce compte n'est plus dans vos comptes d'épargne.</translation>
         </message>
         <message>
-            <source>3 M</source>
-            <translation>3 mois</translation>
-        </message>
-        <message>
-            <source>6 M</source>
-            <translation>6 mois</translation>
-        </message>
-        <message>
-            <source>1 Y</source>
-            <translation>1 an</translation>
-        </message>
-        <message>
-            <source>2 Y</source>
-            <translation>2 ans</translation>
-        </message>
-        <message>
-            <source>5 Y</source>
-            <translation>5 ans</translation>
-        </message>
-        <message>
             <source>All</source>
             <translation>Tout</translation>
-        </message>
-        <message>
-            <source>valuation</source>
-            <translation>valorisation</translation>
         </message>
         <message>
             <source>Balance</source>
@@ -7505,14 +7811,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Valuation and money paid in (%1)</source>
             <translation>Valorisation et montant versé (%1)</translation>
-        </message>
-        <message>
-            <source>Value</source>
-            <translation>Valeur</translation>
-        </message>
-        <message>
-            <source>Money paid in</source>
-            <translation>Montant versé</translation>
         </message>
         <message>
             <source>Operations (%1)</source>

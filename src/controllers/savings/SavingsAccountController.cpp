@@ -163,7 +163,9 @@ void SavingsAccountController::reload()
     m_history = {};
     Database& db = Database::instance();
     for (const Data::Account& account : db.loadAccounts()) {
-        if (account.id == m_accountId && Data::isSavings(account)) {
+        if (account.id == m_accountId
+            && (Data::isSavings(account)
+                || (Data::isInvestment(account) && db.loadInvestmentAssets(account.id).isEmpty()))) {
             m_account = account;
             break;
         }
@@ -182,6 +184,7 @@ void SavingsAccountController::compute()
     computeRows();
     computeKpis();
     computeChart();
+    computeYears();
 }
 
 void SavingsAccountController::computeKpis()
@@ -258,7 +261,8 @@ void SavingsAccountController::computeChart()
     const QDate from = m_months > 0 ? today.addMonths(-m_months) : QDate();
     const QVector<SavingsCalc::BalancePoint> points = SavingsCalc::balancePoints(m_history, from, today);
 
-    QDate start = m_months > 0 ? from : (points.isEmpty() ? today : points.first().date);
+    // The axis starts with the data: no empty months before it.
+    QDate start = points.isEmpty() ? (m_months > 0 ? from : today) : points.first().date;
     if (start >= today) {
         start = today.addDays(-1); // an axis needs a width
     }
@@ -292,6 +296,25 @@ void SavingsAccountController::computeChart()
     }
     m_valueMin = lowest * kValueAxisHeadroom;
     m_valueMax = highest > 0 ? highest * kValueAxisHeadroom : 1.0;
+}
+
+void SavingsAccountController::computeYears()
+{
+    m_yearLabels.clear();
+    m_yearAdded.clear();
+    m_yearGains.clear();
+    const QDate today = QDate::currentDate();
+    const SavingsCalc::PaidIn paid = SavingsCalc::paidIn(m_history);
+    if (!paid.firstDate.isValid() || paid.firstDate > today) {
+        return;
+    }
+    for (int year = std::max(paid.firstDate.year(), today.year() - kMaxYears + 1); year <= today.year(); ++year) {
+        const QDate first(year, 1, 1);
+        const QDate last = std::min(QDate(year, 12, 31), today);
+        m_yearLabels.append(QString::number(year));
+        m_yearAdded.append(Money::fromCents(paid.addedCents(first, last)));
+        m_yearGains.append(Money::fromCents(SavingsCalc::gainCents(m_history, paid, first, last)));
+    }
 }
 
 void SavingsAccountController::computeRows()
