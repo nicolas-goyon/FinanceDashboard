@@ -73,7 +73,8 @@ qml/components/DataTable.qml  A read-only table of rows (a list of maps) in a Ta
 qml/components/TableRow.qml  The background of a line of a table: odd lines on Theme.mantle
                       (`striped: false` for a table with rules), and under the cursor
                       Theme.rowHover with an accent bar on the left edge. Every table of the
-                      pages uses it for its lines.
+                      pages uses it for its lines, and the Categories page for its categories
+                      and subcategories.
 qml/components/PeriodStepper.qml  "‹ period ›" in one pill, with round arrows that have no box
                       (the month of Cash Flow). An arrow that cannot move is faint and sends
                       nothing.
@@ -531,6 +532,17 @@ file on another computer. The user carries the file. The app sends nothing.
   "interest" or "intérêts" in its category, name or description). A chart has 4 fixed series:
   the 4 accounts with the highest balance. A series with no account has an empty name and is
   hidden.
+- The performance of the savings (`SavingsCalc::paidIn()`, `gainCents()`):
+  - The money paid in = the balance when the data of the account starts + the deposits − the
+    withdrawals. The interest is not in it.
+  - The gains = the value − the money paid in: the rows of interest and the gaps of the
+    valuations. So a deposit that is missing counts as a gain until the user adds it. The page of the
+    account tells it (`SavingsAccountController::gainNote`).
+  - The gains of a period = the gains at its end − the gains the day before its start.
+  - The return per year is `InvestmentCalc::annualizedReturnPercent()` (as XIRR) on
+    `PaidIn::flows()`. It needs 90 days of data.
+  - `PaidIn` is in the currency of the account. `SavingsController` converts the results for the
+    totals.
 - Each savings account has a tab of Savings, also when it is outside the net worth
   (`SavingsAccountPage.qml`, `SavingsAccountController`). `Main.qml` makes the tabs from
   `AccountController.accounts`: the view id is `savingsAccount_<accounts.id>`.

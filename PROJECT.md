@@ -59,8 +59,9 @@ Landing page — "how am I doing overall?"
 
 - Line per account: balance over time
 - Progress bars toward livret ceilings (Livret A 22 950 €, LDDS 12 000 €) and personal goals
-- Bar: interest/gains earned per year per account
-- KPI: blended yield across all savings
+- Line per account: the value against the money paid in (deposits − withdrawals)
+- Bar: gains of each year, from the interest and from the valuations
+- KPIs: total, money paid in, gains (€ and % of the money paid in), return per year across all savings and for each account
 
 ### 4. Investments (trading account)
 

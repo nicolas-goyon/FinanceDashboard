@@ -283,6 +283,7 @@ qt_add_qml_module(FinanceDashboard
         # The payments that come back: subscriptions, rents, salaries.
         src/controllers/cashflow/RegularOperationsController.h
         src/controllers/cashflow/RegularOperationsController.cpp
+        src/controllers/savings/SavingsText.h
         src/controllers/savings/SavingsController.h
         src/controllers/savings/SavingsController.cpp
         # The page of one savings account.

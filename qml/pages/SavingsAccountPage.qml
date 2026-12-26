@@ -7,9 +7,9 @@ import QtGraphs
 import FinanceDashboard
 
 // ── Savings → one account ────────────────────────────────────────────────────
-// A tab for each savings account (Main.qml). Its balance, what was added and
-// the interest of the year, the room under its ceiling; the balance over time
-// with its valuations; the operations and the valuations, to add, change or
+// A tab for each savings account (Main.qml). Its value against the money paid
+// in, its gains and its return per year, the room under its ceiling; the value
+// and the money paid in over time, with its valuations; the operations and the valuations, to add, change or
 // remove. Read and written by SavingsAccountController.
 Item {
     id: page
@@ -42,11 +42,15 @@ Item {
 
     function fillChart() {
         balanceLine.clear()
+        paidInLine.clear()
         valuationMarks.clear()
         const t = controller.timestamps()
         const v = controller.values()
-        for (let i = 0; i < t.length; ++i)
+        const p = controller.paidInValues()
+        for (let i = 0; i < t.length; ++i) {
             balanceLine.append(t[i], v[i])
+            paidInLine.append(t[i], p[i])
+        }
         for (const mark of controller.valuationPoints)
             valuationMarks.append(mark.t, mark.value)
     }
@@ -149,15 +153,26 @@ Item {
                 objectName: "savingsAccountKpis"
                 visible: controller.exists
                 Layout.fillWidth: true
+                maxColumns: 5
                 kpis: controller.kpis
             }
 
-            // ── Balance over time ─────────────────────────────────────────────
+            Text {
+                objectName: "savingsGainNote"
+                visible: text.length > 0
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: controller.gainNote
+                font.pixelSize: 13
+                color: Theme.overlay0
+            }
+
+            // ── Value and money paid in over time ─────────────────────────────
             ChartCard {
                 visible: controller.exists
                 Layout.fillWidth: true
                 implicitHeight: 340
-                title: qsTr("Balance over time (%1)").arg(controller.currencySymbol)
+                title: qsTr("Valuation and money paid in (%1)").arg(controller.currencySymbol)
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -179,6 +194,29 @@ Item {
                             ]
                             current: controller.months
                             onPicked: (value) => controller.months = value
+                        }
+                        Repeater {
+                            model: [
+                                { label: qsTr("Value"), color: Theme.groupSavings },
+                                { label: qsTr("Money paid in"), color: Theme.overlay0 }
+                            ]
+                            delegate: Row {
+                                id: legendItem
+                                required property var modelData
+                                height: 26
+                                spacing: 6
+                                Rectangle {
+                                    width: 14; height: 3; radius: 1.5
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: legendItem.modelData.color
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: legendItem.modelData.label
+                                    font.pixelSize: 12
+                                    color: Theme.overlay0
+                                }
+                            }
                         }
                         Row {
                             visible: controller.valuationPoints.length > 0
@@ -236,12 +274,25 @@ Item {
                                 upperSeries: balanceLine
                             }
                             LineSeries {
+                                id: paidInLine
+                                color: Theme.overlay0
+                                width: 1.5
+                                pointDelegate: Component {
+                                    HoverPoint {
+                                        seriesName: qsTr("Money paid in")
+                                        suffix: " " + controller.currencySymbol
+                                        decimals: 2
+                                        dateFormat: "d MMM yyyy"
+                                    }
+                                }
+                            }
+                            LineSeries {
                                 id: balanceLine
                                 color: Theme.groupSavings
                                 width: 2
                                 pointDelegate: Component {
                                     HoverPoint {
-                                        seriesName: qsTr("Balance")
+                                        seriesName: qsTr("Value")
                                         suffix: " " + controller.currencySymbol
                                         decimals: 2
                                         dateFormat: "d MMM yyyy"
