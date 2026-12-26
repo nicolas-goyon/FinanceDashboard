@@ -933,6 +933,7 @@ void AssetLinkTest::forecastStartsFromTheAccount()
     // 1200 € in 12 months: 100 € a month. The index did not move and the user
     // gained: the same is above the market, but far under the past return.
     QCOMPARE(page.monthly(), 100.0);
+    QCOMPARE(page.yearlyText().remove(QRegularExpression(QStringLiteral("\\D"))), QStringLiteral("1200"));
     QCOMPARE(page.scenario(), QStringLiteral("same"));
     QVERIFY(page.annualPercent() > 6.0 && page.annualPercent() < 20.0);
     QVERIFY(std::abs(page.worsePercent() - 6) < 0.01 && std::abs(page.betterPercent() - 6) < 0.01);

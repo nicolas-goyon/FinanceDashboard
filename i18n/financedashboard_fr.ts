@@ -10163,6 +10163,10 @@ Les données d'avant l'import sont dans :
             <translation>Mieux</translation>
         </message>
         <message>
+            <source>= %1 a year</source>
+            <translation>= %1 par an</translation>
+        </message>
+        <message>
             <source>your last 12 months: %1</source>
             <translation>vos 12 derniers mois : %1</translation>
         </message>

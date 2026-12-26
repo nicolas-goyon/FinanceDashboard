@@ -449,6 +449,11 @@ QString ForecastController::monthlyText() const
     return money(m_monthly * Money::kCentsPerUnit);
 }
 
+QString ForecastController::yearlyText() const
+{
+    return tr("= %1 a year").arg(money(m_monthly * Money::kCentsPerUnit * Forecast::kMonthsPerYear));
+}
+
 QString ForecastController::usualMonthlyText() const
 {
     return tr("your last 12 months: %1").arg(money(usualMonthly() * Money::kCentsPerUnit));

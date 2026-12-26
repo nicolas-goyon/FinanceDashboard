@@ -59,6 +59,8 @@ class ForecastController : public QObject
     Q_PROPERTY(double monthly READ monthly WRITE setMonthly NOTIFY changed)
     Q_PROPERTY(double monthlyMax READ monthlyMax NOTIFY changed)
     Q_PROPERTY(QString monthlyText READ monthlyText NOTIFY changed)
+    // The same payment over a year: "= 5 700 € a year".
+    Q_PROPERTY(QString yearlyText READ yearlyText NOTIFY changed)
     Q_PROPERTY(QString usualMonthlyText READ usualMonthlyText NOTIFY changed)
     Q_PROPERTY(double annualPercent READ annualPercent WRITE setAnnualPercent NOTIFY changed)
     Q_PROPERTY(QString annualText READ annualText NOTIFY changed)
@@ -127,6 +129,7 @@ public:
     void setMonthly(double amount);
     [[nodiscard]] double monthlyMax() const;
     [[nodiscard]] QString monthlyText() const;
+    [[nodiscard]] QString yearlyText() const;
     [[nodiscard]] QString usualMonthlyText() const;
     [[nodiscard]] double annualPercent() const { return m_annualPercent; }
     void setAnnualPercent(double percent);
