@@ -162,6 +162,7 @@ private slots:
     void yearsAndFragilityOfTheVerdict();
     void aPeriodStartsWithTheValueHeld();
     void returnsOverTimeEndOnTheResult();
+    void regularInvestorGetsTheNewMoneyOfTheYear();
     void youngMoneyHasNoVerdict();
     void pricePaidIsComparedWithTheDaysAround();
 };
@@ -1385,7 +1386,10 @@ void CalcTest::indexGetsTheSameMoneyAtTheSameDates()
     // The money: 1000 € for 731 days and 500 € for 365 days.
     QCOMPARE(result->ageDays, (2 * 731 + 365) / 3);
     QVERIFY(result->verdict != Retrospective::Verdict::TooEarly);
-    QVERIFY(result->gapPoints() < 0);
+    // Less than the index on the same dates, but more than the regular investor:
+    // 900 € against 720 € of gain, for 1500 € and two years.
+    QVERIFY(result->you.annualPercent < result->index.annualPercent);
+    QVERIFY(std::abs(result->gapPoints - 6.0) < 0.02);
     // The chart starts at the first buy and ends at the end.
     QCOMPARE(result->points.first().date, first);
     QCOMPARE(result->points.first().yourCents, qint64(100000));
@@ -1461,8 +1465,7 @@ void CalcTest::movedMoneyCountsOnce()
     QVERIFY(same.has_value());
     QCOMPARE(same->index.wealthCents, qint64(30000));
     QCOMPARE(same->lineEffectCents(), qint64(0));
-    QVERIFY(std::abs(same->gapPoints()) < 1e-6);
-    QCOMPARE(same->verdict, Retrospective::Verdict::SameAsIndex);
+    QVERIFY(std::abs(same->you.annualPercent - same->index.annualPercent) < 1e-6);
 }
 
 void CalcTest::yearsAndFragilityOfTheVerdict()
@@ -1498,10 +1501,12 @@ void CalcTest::yearsAndFragilityOfTheVerdict()
     QCOMPARE(result->lines.at(result->decisiveLine).assetId, 1);
     QVERIFY(result->isFragile());
 
-    // The same star alone: ahead for less than 6 months, then for longer.
-    QCOMPARE(Retrospective::compare({star}, index, QDate(2026, 5, 31))->decisiveLine, -1);
-    QVERIFY(Retrospective::compare({star}, index, QDate(2026, 5, 31))->isFragile());
-    QVERIFY(!Retrospective::compare({star}, index, QDate(2026, 12, 31))->isFragile());
+    // A line that wakes up at the end of 2025: ahead of the regular investor for
+    // less than 6 months, then for longer.
+    const Data::InvestmentAsset late = assetWith({trade(Kind::Buy, first, 100), trade(Kind::Price, QDate(2025, 12, 31), 220)});
+    QCOMPARE(Retrospective::compare({late}, index, QDate(2026, 5, 31))->decisiveLine, -1);
+    QVERIFY(Retrospective::compare({late}, index, QDate(2026, 5, 31))->isFragile());
+    QVERIFY(!Retrospective::compare({late}, index, QDate(2026, 12, 31))->isFragile());
 }
 
 void CalcTest::aPeriodStartsWithTheValueHeld()
@@ -1525,14 +1530,13 @@ void CalcTest::aPeriodStartsWithTheValueHeld()
     QCOMPARE(result->index.wealthCents, qint64(60000 + 23000));
     QCOMPARE(result->you.wealthCents, qint64(46000)); // two units at 230
     QCOMPARE(result->lines.first().gainCents, result->you.gainCents);
-    // The regular investor: the value of the start at once, then equal parts.
-    // 25 parts of 9.20 €, on the last day of each month, 12 before the index doubles.
-    QCOMPARE(result->regularParts, 25);
-    QCOMPARE(result->regularPartCents, qint64(920));
-    QCOMPARE(result->points.first().regularCents, qint64(30000 + 920));
-    QCOMPARE(result->regular.gainCents, qint64(30000 + (13 * 920)));
-    // The parts are a year old on average, as the one buy of the period.
-    QVERIFY(std::abs(result->regularAgeDays - result->ageDays) <= 1);
+    // The regular investor: the value of the start at once, then 24 equal parts
+    // on the first day of each month, 12 of them before the index doubles.
+    QCOMPARE(result->regularParts, 24);
+    QCOMPARE(result->regularPartCents, qint64(958));
+    QCOMPARE(result->points.first().regularCents, qint64(30000));
+    QCOMPARE(result->regular.gainCents, qint64(30000 + (23000 / 2)));
+    QVERIFY(std::abs(result->regularAgeDays - result->ageDays) <= 10);
     // Only the buy of the period is judged.
     QCOMPARE(result->buys.size(), qsizetype(1));
     QCOMPARE(result->years.size(), qsizetype(2));
@@ -1570,10 +1574,52 @@ void CalcTest::returnsOverTimeEndOnTheResult()
     QVERIFY(result->leadDays <= 31);
     QVERIFY(result->leadPercent > 45 && result->leadPercent < 60);
     // 20 % in two years, and 20 % for the second year alone.
-    QVERIFY(std::abs(result->marketAnnualPercent - 9.54) < 0.05);
+    QVERIFY(std::abs(last.market.annualPercent - 9.54) < 0.05);
     QCOMPARE(result->years.last().from, first);
     QCOMPARE(result->years.last().marketPercent, 0.0);
     QVERIFY(std::abs(result->years.at(1).marketPercent - 20.0) < 1e-9);
+}
+
+void CalcTest::regularInvestorGetsTheNewMoneyOfTheYear()
+{
+    using Kind = Data::AssetOperationKind;
+    const QDate start(2025, 12, 31);
+    const QDate end(2026, 12, 26);
+    // 5000 € at the start of the year. 2000 € move from a line to another, and a
+    // bonus of 3000 € comes in March: 250 € a month, not 5000 € ÷ 12.
+    Data::InvestmentAsset old = assetWith({trade(Kind::Buy, QDate(2025, 3, 3), 4000), trade(Kind::Price, QDate(2025, 9, 1), 5000)});
+    Data::AssetOperation sell = trade(Kind::Sell, QDate(2026, 2, 2), 5000);
+    sell.quantity = 0.4;
+    old.operations.append(sell);
+    old.id = 1;
+    Data::InvestmentAsset moved = assetWith({trade(Kind::Buy, QDate(2026, 2, 3), 2000)});
+    moved.id = 2;
+    Data::InvestmentAsset bonus = assetWith({trade(Kind::Buy, QDate(2026, 3, 10), 3000)});
+    bonus.id = 3;
+    // The market does +20 % in July.
+    const QVector<Data::DatedPrice> index = {{QDate(2025, 3, 3), 100}, {QDate(2026, 7, 15), 120}};
+    const auto result = Retrospective::compare({old, moved, bonus}, index, end, start);
+    QVERIFY(result.has_value());
+    QCOMPARE(result->regularParts, 12);
+    QCOMPARE(result->regularPartCents, qint64(25000));
+    // The two start from the same point and put in the same money.
+    QCOMPARE(result->openingCents, qint64(500000));
+    QCOMPARE(result->points.last().regularInvestedCents, qint64(800000));
+    QCOMPARE(result->investedCents, qint64(800000));
+    // The start and 7 parts get the 20 %, the user gets nothing.
+    QCOMPARE(result->regular.gainCents, qint64(135000));
+    QCOMPARE(result->you.gainCents, qint64(0));
+    QVERIFY(std::abs(result->gapPoints + 16.875) < 1e-9);
+    QCOMPARE(result->verdict, Retrospective::Verdict::MuchWorse);
+    QVERIFY(std::abs(result->points.last().market.gainPercent - 20.0) < 1e-9);
+    // The same figures as the row of the year, also in the whole history.
+    QCOMPARE(result->years.first().gapCents, qint64(-135000));
+    QVERIFY(std::abs(result->years.first().gapPoints() + 16.875) < 1e-9);
+    const auto whole = Retrospective::compare({old, moved, bonus}, index, end);
+    QCOMPARE(whole->years.first().gapCents, qint64(-135000));
+    // A period of less than 6 months has no verdict.
+    QCOMPARE(Retrospective::compare({old, moved, bonus}, index, end, QDate(2026, 9, 1))->verdict,
+             Retrospective::Verdict::TooEarly);
 }
 
 void CalcTest::youngMoneyHasNoVerdict()
