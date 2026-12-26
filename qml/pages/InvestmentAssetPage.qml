@@ -866,13 +866,18 @@ Item {
         }
 
         onSaveClicked: {
+            transferLinkDialog.begin()
             if (invest.addTrade(page.assetIndex, tradeDialog.sell, tradeFields.dateText,
-                                tradeFields.unitsText, tradeFields.price(), tradeFields.fees()))
+                                tradeFields.unitsText, tradeFields.price(), tradeFields.fees())) {
                 close()
-            else
+                transferLinkDialog.propose()
+            } else {
                 message = invest.error
+            }
         }
     }
+
+    TransferLinkDialog { id: transferLinkDialog }
 
     OperationEditDialog {
         id: editDialog

@@ -81,6 +81,7 @@ Item {
 
     function goToReview() {
         readMatches()
+        controller.roundUps = false
         selectAccountIndex(matchedAccountIndex)
         page.step = 1
     }
@@ -89,6 +90,9 @@ Item {
         selectedAccountIndex = index
         selectedAccountId = index >= 0 && index < AccountController.accounts.length
             ? AccountController.accounts[index].id : -1
+        // Never off here: the user can turn it on before the choice of the account.
+        if (controller.accountHasRoundUps(selectedAccountId))
+            controller.roundUps = true
     }
 
     Connections {
@@ -124,6 +128,8 @@ Item {
         onTriggered: page.saveBusy = false
     }
 
+    TransferLinkDialog { id: transferLinkDialog }
+
     function requestSave() {
         if (page.saveBusy || page.selectedAccount === null) {
             return
@@ -142,6 +148,7 @@ Item {
         saveButtonResetTimer.restart()
         var accountId = page.selectedAccount !== null ? page.selectedAccount.id : -1
         var label = page.selectedAccount !== null ? page.selectedAccount.name : qsTr("(no account selected)")
+        transferLinkDialog.begin()
         if (!controller.save(accountId, label)) {
             // Nothing was saved: stay on the review step. The status badge
             // tells why, in red (#39).
@@ -154,6 +161,7 @@ Item {
         AccountController.reload()
         CategoryController.reload()
         page.step = 2
+        transferLinkDialog.propose()
     }
 
     // ── Confidence display ──────────────────────────────────────────────────
@@ -531,6 +539,37 @@ Item {
                             }
                         }
 
+                        // The round-ups of the payments (calc/RoundUps.h): about one row
+                        // in two on an account that has them, so the table hides them.
+                        CheckBox {
+                            objectName: "roundUpsBox"
+                            visible: controller.roundUpCount > 0
+                            checked: controller.roundUps
+                            onToggled: controller.roundUps = checked
+                            text: qsTr("This account rounds up its payments: %1 round-up(s) found, %2 in all")
+                                .arg(controller.roundUpCount).arg(controller.roundUpTotalText)
+                            palette.windowText: Theme.text
+                        }
+                        Text {
+                            visible: controller.roundUpCount > 0
+                            Layout.fillWidth: true
+                            Layout.bottomMargin: controller.roundUps ? 0 : 8
+                            wrapMode: Text.WordWrap
+                            text: controller.roundUps
+                                ? qsTr("Save writes them as internal transfers, with no category to choose.")
+                                : qsTr("A debit below 1 that completes a payment to the next euro. Turn this on if your bank "
+                                    + "moves the difference to another account.")
+                            font.pixelSize: 12
+                            color: Theme.overlay0
+                        }
+                        CheckBox {
+                            id: showRoundUpsBox
+                            visible: controller.roundUps && controller.roundUpCount > 0
+                            Layout.bottomMargin: 8
+                            text: qsTr("Show the round-ups in the table")
+                            palette.windowText: Theme.text
+                        }
+
                         // The columns need more width than the card has at the default window
                         // size (1280 px), so the header and the rows scroll horizontally (#60).
                         // The rows fill the card when it is wider than the columns.
@@ -669,6 +708,7 @@ Item {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 44
                                         rowIndex: index
+                                        visible: !modelData.roundUp || showRoundUpsBox.checked
                                         opacity: modelData.included ? 1.0 : 0.4
 
                                         RowLayout {
@@ -719,8 +759,22 @@ Item {
                                             // "＋ New…" adds a category or a
                                             // subcategory and gives it to this row
                                             // (#237, newRowOptionDialog below).
+                                            StatusBadge {
+                                                visible: txRow.modelData.roundUp
+                                                Layout.preferredWidth: columnWidths.category
+                                                pillHeight: 24
+                                                variant: "success"
+                                                text: qsTr("⇄ Round-up")
+                                            }
+                                            GhostButton {
+                                                visible: txRow.modelData.roundUp
+                                                Layout.preferredWidth: columnWidths.subcategory
+                                                text: qsTr("Not a round-up")
+                                                onClicked: controller.refuseRoundUp(txRow.modelData.index)
+                                            }
                                             ColorComboBox {
                                                 id: categoryBox
+                                                visible: !txRow.modelData.roundUp
                                                 Layout.preferredWidth: columnWidths.category
                                                 Layout.preferredHeight: 36
                                                 items: CategoryController.categories
@@ -732,6 +786,7 @@ Item {
 
                                             ColorComboBox {
                                                 id: subcategoryBox
+                                                visible: !txRow.modelData.roundUp
                                                 Layout.preferredWidth: columnWidths.subcategory
                                                 Layout.preferredHeight: 36
                                                 readonly property int categoryIndex:

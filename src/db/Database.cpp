@@ -106,6 +106,7 @@ Database::Database()
     , m_assetOnlinePricesTable(kConnection)
     , m_investmentGoalsTable(kConnection)
     , m_regularOperationsTable(kConnection)
+    , m_transferRefusalsTable(kConnection)
 {}
 
 Database& Database::instance()
@@ -531,6 +532,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 16: ok = migrateTo16(); break;
         case 17: ok = migrateTo17(); break;
         case 18: ok = migrateTo18(); break;
+        case 19: ok = migrateTo19(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -870,9 +872,38 @@ bool Database::migrateTo17()
     return true;
 }
 
-// Version 18 — the regular operations (maintainer request of 2026-12-26): the
-// table regular_operations. It is empty after the upgrade.
+// Version 18 — an internal transfer can have a buy or a sell on its other side
+// (maintainer request of 2026-12-26): the column asset_operations.transfer_id,
+// the table transfer_refusals, and the column transactions.round_up. No buy and no sell has a link after the
+// upgrade. The rows that the user refused before stay refused
+// (transactions.transfer_id = -1).
 bool Database::migrateTo18()
+{
+    if (!m_transferRefusalsTable.createTable()) {
+        m_lastError = QStringLiteral("Cannot create the table of the refused transfers (the application log has the "
+                                     "SQLite error).");
+        return false;
+    }
+    if (!columnsOf(QStringLiteral("asset_operations")).contains(QLatin1String("transfer_id"))) {
+        QSqlQuery alter(m_db);
+        if (!alter.exec(QStringLiteral("ALTER TABLE asset_operations ADD COLUMN transfer_id INTEGER NOT NULL DEFAULT 0;"))) {
+            m_lastError = sqlText(alter.lastError());
+            return false;
+        }
+    }
+    if (!columnsOf(QStringLiteral("transactions")).contains(QLatin1String("round_up"))) {
+        QSqlQuery alter(m_db);
+        if (!alter.exec(QStringLiteral("ALTER TABLE transactions ADD COLUMN round_up INTEGER NOT NULL DEFAULT 0;"))) {
+            m_lastError = sqlText(alter.lastError());
+            return false;
+        }
+    }
+    return true;
+}
+
+// Version 19 — the regular operations (maintainer request of 2026-12-26): the
+// table regular_operations. It is empty after the upgrade.
+bool Database::migrateTo19()
 {
     if (!m_regularOperationsTable.createTable()) {
         m_lastError = QStringLiteral("Cannot create the table of the regular operations (the application log has the SQLite error).");
@@ -2026,6 +2057,13 @@ bool Database::keepOpening(int accountId, qint64 openingCents)
         first->id, Money::fromCents(openingCents + Money::toCents(first->credit) - Money::toCents(first->debit)));
 }
 
+namespace {
+
+constexpr const char* kStartingBalanceIsACredit = QT_TRANSLATE_NOOP(
+    "Database", "Only money that is in the account can be a starting balance: choose an operation with a credit.");
+
+} // namespace
+
 int Database::addTransaction(int accountId, const Data::Transaction& tx)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return -1; }
@@ -2033,6 +2071,10 @@ int Database::addTransaction(int accountId, const Data::Transaction& tx)
     if (!m_lastError.isEmpty()) { return -1; }
     if (accountKindOf(accountId) == Data::AccountKind::Investment) {
         m_lastError = QCoreApplication::translate("Database", "An investment account has no transactions.");
+        return -1;
+    }
+    if (Data::isStartingBalance(tx) && tx.credit <= 0.0) {
+        m_lastError = QCoreApplication::translate("Database", kStartingBalanceIsACredit);
         return -1;
     }
     const qint64 opening = NetWorthCalc::openingCents(m_transactionsTable.allForAccount(accountId));
@@ -2048,7 +2090,8 @@ int Database::addTransaction(int accountId, const Data::Transaction& tx)
         for (const Data::Transaction& saved : m_transactionsTable.allForAccount(accountId)) {
             newId = std::max(newId, saved.id);
         }
-        return newId >= 0 && (!Data::isInternalTransfer(tx) || m_transactionsTable.setTransferId(newId, newId))
+        const int transferId = Data::isInternalTransfer(tx) ? newId : tx.transferId;
+        return newId >= 0 && (transferId == 0 || m_transactionsTable.setTransferId(newId, transferId))
             && keepOpening(accountId, opening);
     });
     return done ? newId : -1;
@@ -2081,7 +2124,9 @@ bool Database::removeTransaction(int transactionId)
     const qint64 opening = NetWorthCalc::openingCents(m_transactionsTable.allForAccount(before->accountId));
     return inTransaction(QStringLiteral("removeTransaction"), [&]() {
         return m_transactionsTable.removeById(transactionId)
-            && (!Data::isInternalTransfer(*before) || m_transactionsTable.reopenTransfer(before->transferId))
+            && (!Data::isInternalTransfer(*before)
+                || (m_transactionsTable.reopenTransfer(before->transferId)
+                    && m_assetOperationsTable.reopenTransfer(before->transferId)))
             && keepOpening(before->accountId, opening);
     });
 }
@@ -2104,11 +2149,26 @@ QVector<Data::Transaction> Database::allTransactions() const
     return m_transactionsTable.all();
 }
 
-bool Database::confirmTransfer(int debitId, int creditId)
+QVector<Data::AssetTrade> Database::allAssetTrades() const
+{
+    if (!isOpen()) { return {}; }
+    return m_assetOperationsTable.allTrades();
+}
+
+bool Database::confirmTransfer(const Data::TransferSide& from, const Data::TransferSide& to)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    if (!from.isTransaction() && !to.isTransaction()) {
+        m_lastError = QStringLiteral("a transfer needs a transaction"); // a bug of the caller, not shown
+        return false;
+    }
+    const int transferId = from.isTransaction() ? from.id : to.id;
+    const auto link = [&](const Data::TransferSide& side) {
+        return side.isTransaction() ? m_transactionsTable.setTransferId(side.id, transferId)
+                                    : m_assetOperationsTable.setTransferId(side.id, transferId);
+    };
     return inTransaction(QStringLiteral("confirmTransfer"), [&]() {
-        if (!m_transactionsTable.setTransferId(debitId, debitId) || !m_transactionsTable.setTransferId(creditId, debitId)) {
+        if (!link(from) || !link(to)) {
             m_lastError = QCoreApplication::translate("Database", "Could not save the transfer.");
             return false;
         }
@@ -2116,16 +2176,67 @@ bool Database::confirmTransfer(int debitId, int creditId)
     });
 }
 
-bool Database::refuseTransfer(int debitId, int creditId)
+bool Database::linkRoundUps(const QVector<std::pair<int, int>>& pairs)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    return inTransaction(QStringLiteral("refuseTransfer"), [&]() {
-        if (!m_transactionsTable.setTransferId(debitId, Data::kNotATransfer)
-            || !m_transactionsTable.setTransferId(creditId, Data::kNotATransfer)) {
-            m_lastError = QCoreApplication::translate("Database", "Could not save the answer.");
-            return false;
-        }
+    return inTransaction(QStringLiteral("linkRoundUps"), [&]() {
+        return std::all_of(pairs.cbegin(), pairs.cend(), [this](const std::pair<int, int>& pair) {
+            const auto [debitId, creditId] = pair;
+            return m_transactionsTable.setTransferId(debitId, debitId) && m_transactionsTable.setTransferId(creditId, debitId)
+                && m_transactionsTable.markRoundUp(debitId) && m_transactionsTable.markRoundUp(creditId);
+        });
+    });
+}
+
+bool Database::markRoundUps(const QVector<int>& transactionIds)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    return inTransaction(QStringLiteral("markRoundUps"), [&]() {
+        return std::all_of(transactionIds.cbegin(), transactionIds.cend(),
+                           [this](int id) { return m_transactionsTable.markRoundUp(id); });
+    });
+}
+
+bool Database::refuseTransfer(const Data::TransferSide& from, const Data::TransferSide& to)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    if (!m_transferRefusalsTable.insert({from, to})) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the answer.");
+        return false;
+    }
+    return true;
+}
+
+QVector<Data::TransferRefusal> Database::loadTransferRefusals() const
+{
+    if (!isOpen()) { return {}; }
+    return m_transferRefusalsTable.all();
+}
+
+bool Database::setStartingBalance(int transactionId, bool on)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const std::optional<Data::Transaction> row = m_transactionsTable.byId(transactionId);
+    if (!row) {
+        m_lastError = QCoreApplication::translate("Database", "The transaction does not exist.");
+        return false;
+    }
+    if (on && row->credit <= 0.0) {
+        m_lastError = QCoreApplication::translate("Database", kStartingBalanceIsACredit);
+        return false;
+    }
+    if (on == Data::isStartingBalance(*row)) {
         return true;
+    }
+    return inTransaction(QStringLiteral("setStartingBalance"), [&]() {
+        const bool done = (!Data::isInternalTransfer(*row)
+                           || (m_transactionsTable.reopenTransfer(row->transferId)
+                               && m_assetOperationsTable.reopenTransfer(row->transferId)))
+            && m_transactionsTable.setTransferId(transactionId, on ? Data::kStartingBalance : 0);
+        if (!done) {
+            m_lastError = QCoreApplication::translate("Database", "Could not change the transaction.");
+        }
+        return done;
     });
 }
 
@@ -2141,7 +2252,10 @@ bool Database::setInternalTransfer(int transactionId, bool on)
     if (on) {
         done = Data::isInternalTransfer(*row) || m_transactionsTable.setTransferId(transactionId, transactionId);
     } else if (Data::isInternalTransfer(*row)) {
-        done = m_transactionsTable.clearTransfer(row->transferId);
+        done = inTransaction(QStringLiteral("setInternalTransfer"), [&]() {
+            return m_transactionsTable.clearTransfer(row->transferId)
+                && m_assetOperationsTable.reopenTransfer(row->transferId);
+        });
     } else {
         done = m_transactionsTable.setTransferId(transactionId, Data::kNotATransfer);
     }
@@ -2575,7 +2689,13 @@ bool Database::removeAssetOperation(int operationId)
             return false;
         }
     }
-    return m_assetOperationsTable.remove(operationId);
+    if (operation.transferId <= 0) {
+        return m_assetOperationsTable.remove(operationId);
+    }
+    return inTransaction(QStringLiteral("removeAssetOperation"), [&]() {
+        return m_assetOperationsTable.remove(operationId) && m_transactionsTable.reopenTransfer(operation.transferId)
+            && m_assetOperationsTable.reopenTransfer(operation.transferId);
+    });
 }
 
 bool Database::updateAssetOperation(const Data::AssetOperation& operation)
@@ -2953,13 +3073,13 @@ bool Database::resetAll()
     // this schema — but listed in roughly the same order tables were
     // introduced for readability). Not the settings table: it records that
     // the defaults were written, so that they do not come back (#37).
-    static const std::array<const char*, 15> kTables = {
+    static const std::array<const char*, 16> kTables = {
         "subcategories", "categories",
         "account_hashes", "transactions", "account_balance_checkpoints", "accounts",
         "account_categories", "account_types",
         "category_rules",
         "asset_operations", "asset_online_prices", "investment_assets", "asset_categories",
-        "investment_goals", "regular_operations",
+        "investment_goals", "regular_operations", "transfer_refusals",
     };
 
     QSqlQuery query(m_db);

@@ -128,7 +128,8 @@ QVector<Payment> paymentsOf(const QVector<Data::Transaction>& rows)
         payment.date = Data::bookingDate(row);
         payment.credit = row.credit > 0.0;
         payment.cents = Money::toCents(payment.credit ? row.credit : row.debit);
-        if (!payment.date.isValid() || payment.cents <= 0 || (payment.credit && Data::isInternalTransfer(row))) {
+        if (!payment.date.isValid() || payment.cents <= 0 || Data::isRoundUp(row)
+            || (payment.credit && !Data::isIncomeOrSpending(row))) {
             continue;
         }
         payment.key = Predict::LabelNormalizer::normalize(row.name, row.description).key;

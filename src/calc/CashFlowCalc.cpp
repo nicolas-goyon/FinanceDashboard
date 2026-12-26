@@ -42,6 +42,9 @@ Result compute(const QVector<Data::Transaction>& rows, const QDate& today)
         if (m < 0 || m >= kMonths) {
             continue;
         }
+        if (Data::isStartingBalance(row)) {
+            continue;
+        }
         if (Data::isInternalTransfer(row)) {
             result.transferCents[m] += Money::toCents(row.credit) - Money::toCents(row.debit);
             continue;

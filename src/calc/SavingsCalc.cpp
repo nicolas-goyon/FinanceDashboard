@@ -32,7 +32,7 @@ qint64 ceilingCents(const QString& type)
 
 bool isInterest(const Data::Transaction& row)
 {
-    if (row.credit <= 0.0) {
+    if (row.credit <= 0.0 || Data::isStartingBalance(row)) {
         return false;
     }
     static const QRegularExpression kInterest(QStringLiteral("\\b(interest|int\u00e9r\u00eats?|interets?)\\b"),
@@ -147,7 +147,11 @@ qint64 PaidIn::centsAt(const QDate& date) const
     if (!firstDate.isValid() || date < firstDate) {
         return 0;
     }
-    return openingCents + addedCents(firstDate, date);
+    qint64 cents = openingCents + addedCents(firstDate, date);
+    for (const InvestmentCalc::CashFlow& balance : startingBalances) {
+        cents += balance.date <= date ? balance.cents : 0;
+    }
+    return cents;
 }
 
 qint64 PaidIn::addedCents(const QDate& from, const QDate& to) const
@@ -167,8 +171,12 @@ QVector<InvestmentCalc::CashFlow> PaidIn::flows(const QDate& to) const
     if (openingCents != 0 && firstDate <= to) {
         result.append({firstDate, openingCents});
     }
-    std::copy_if(moves.cbegin(), moves.cend(), std::back_inserter(result),
-                 [&to](const InvestmentCalc::CashFlow& move) { return move.date <= to; });
+    for (const QVector<InvestmentCalc::CashFlow>& part : {startingBalances, moves}) {
+        std::copy_if(part.cbegin(), part.cend(), std::back_inserter(result),
+                     [&to](const InvestmentCalc::CashFlow& move) { return move.date <= to; });
+    }
+    std::stable_sort(result.begin(), result.end(),
+                     [](const InvestmentCalc::CashFlow& a, const InvestmentCalc::CashFlow& b) { return a.date < b.date; });
     return result;
 }
 
@@ -184,7 +192,9 @@ PaidIn paidIn(const NetWorthCalc::AccountHistory& account)
             result.firstDate = booked;
         }
         const qint64 cents = Money::toCents(row.credit) - Money::toCents(row.debit);
-        if (cents != 0 && !isInterest(row)) {
+        if (Data::isStartingBalance(row)) {
+            result.startingBalances.append({booked, cents});
+        } else if (cents != 0 && !isInterest(row)) {
             result.moves.append({booked, cents});
         }
     }
@@ -199,6 +209,9 @@ PaidIn paidIn(const NetWorthCalc::AccountHistory& account)
         NetWorthCalc::AccountHistory own = account;
         own.rate = 1.0;
         result.openingCents = NetWorthCalc::startCents(own, result.firstDate, result.firstDate);
+        // startCents() counts the starting balances of the first day.
+        result.startingBalances.removeIf(
+            [&result](const InvestmentCalc::CashFlow& balance) { return balance.date == result.firstDate; });
     }
     return result;
 }

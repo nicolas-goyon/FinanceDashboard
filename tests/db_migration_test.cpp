@@ -152,7 +152,8 @@ private slots:
     void version13AssetsHaveNoOnlineLink();
     void version15GetsTheAssetProfile();
     void version16GetsTheGoals();
-    void version17GetsTheRegularOperations();
+    void version17GetsTheLinksOfTheTrades();
+    void version18GetsTheRegularOperations();
     void version14OnlinePricesAreAdded();
 
 private:
@@ -1118,6 +1119,37 @@ void DbMigrationTest::version15GetsTheAssetProfile()
     QVERIFY(db.loadInvestmentAssets(1).first().profile == profile);
 }
 
+void DbMigrationTest::version17GetsTheLinksOfTheTrades()
+{
+    // A file of schema version 17: no column transfer_id on the operations of
+    // the assets, no table transfer_refusals.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v17.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    const int account = db.addAccount(QStringLiteral("PEA"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                      Data::AccountKind::Investment);
+    QVERIFY(db.addInvestmentAsset(account, QStringLiteral("ETF"),
+                                  {-1, -1, QDate(2026, 3, 2), Data::AssetOperationKind::Buy, 2, 50.0, 1.0}) >= 0);
+    db.close();
+    execOn(path, {
+        QStringLiteral("DROP TABLE transfer_refusals;"),
+        QStringLiteral("ALTER TABLE asset_operations DROP COLUMN transfer_id;"),
+        QStringLiteral("ALTER TABLE transactions DROP COLUMN round_up;"),
+        QStringLiteral("PRAGMA user_version = 17;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    const QVector<Data::AssetTrade> trades = db.allAssetTrades();
+    QCOMPARE(trades.size(), qsizetype(1));
+    QCOMPARE(trades.first().operation.quantity, 2.0);
+    QCOMPARE(trades.first().operation.transferId, 0);
+    QVERIFY(db.loadTransferRefusals().isEmpty());
+    QVERIFY(db.refuseTransfer({Data::TransferSource::Transaction, 1}, {Data::TransferSource::AssetOperation, 1}));
+    QCOMPARE(db.loadTransferRefusals().size(), qsizetype(1));
+}
+
 void DbMigrationTest::version16GetsTheGoals()
 {
     // A file of schema version 16: no table investment_goals.
@@ -1164,16 +1196,16 @@ void DbMigrationTest::version16GetsTheGoals()
     QVERIFY(db.loadInvestmentGoals().isEmpty());
 }
 
-void DbMigrationTest::version17GetsTheRegularOperations()
+void DbMigrationTest::version18GetsTheRegularOperations()
 {
-    // A file of schema version 17: no table regular_operations.
+    // A file of schema version 18: no table regular_operations.
     Database& db = Database::instance();
-    const QString path = m_dir->filePath(QStringLiteral("v17.db"));
+    const QString path = m_dir->filePath(QStringLiteral("v18.db"));
     QVERIFY2(db.open(path), qPrintable(db.lastError()));
     db.close();
     execOn(path, {
         QStringLiteral("DROP TABLE regular_operations;"),
-        QStringLiteral("PRAGMA user_version = 17;"),
+        QStringLiteral("PRAGMA user_version = 18;"),
     });
     QVERIFY(!QTest::currentTestFailed());
 

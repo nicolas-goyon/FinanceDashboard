@@ -4,6 +4,7 @@
 #include "utils/Formatter.h"
 #include "utils/AccountHashing.h"
 #include "utils/Money.h"
+#include "calc/RoundUps.h"
 #include "db/Database.h"
 #include "db/tables/TransactionsTable.h"
 #include "models/Account.h"
@@ -204,6 +205,7 @@ QVariantList SnapshotImportController::transactionRows() const
             { "merchantKey",       Predict::LabelNormalizer::normalize(transaction.name,
                                                                         transaction.description).key },
             { "included",          transaction.included },
+            { "roundUp",           m_roundUps && transaction.roundUp },
         });
     }
     return rows;
@@ -329,6 +331,7 @@ void SnapshotImportController::parseFile(const QUrl& fileUrl, const QString& tem
         m_hasParsed = success;
         m_lastParseFailed = !success;
         if (success) {
+            findRoundUps();
             // Pre-fill categories, in the worker thread (#52): the rows show
             // now, and their suggestions come when the job is done. Rows the
             // predictor isn't confident enough about are left blank on
@@ -479,6 +482,60 @@ int SnapshotImportController::legacyHashAccountIndex(const QVariantList& account
         }
     }
     return -1;
+}
+
+void SnapshotImportController::findRoundUps()
+{
+    QVector<RoundUps::Row> rows;
+    rows.reserve(m_statement.transactions.size());
+    for (const Data::ImportedTransaction& transaction : std::as_const(m_statement.transactions)) {
+        rows.append({transaction.confirmationDate.isValid() ? transaction.confirmationDate : transaction.operationDate,
+                     Money::toCents(transaction.debit), transaction.name});
+    }
+    const QSet<int> found = RoundUps::find(rows);
+    int index = 0;
+    for (Data::ImportedTransaction& transaction : m_statement.transactions) {
+        transaction.roundUp = found.contains(index++);
+    }
+}
+
+void SnapshotImportController::setRoundUps(bool on)
+{
+    if (m_roundUps != on) {
+        m_roundUps = on;
+        emit statementChanged();
+    }
+}
+
+int SnapshotImportController::roundUpCount() const
+{
+    return static_cast<int>(std::count_if(m_statement.transactions.cbegin(), m_statement.transactions.cend(),
+                                          [](const Data::ImportedTransaction& row) { return row.roundUp; }));
+}
+
+QString SnapshotImportController::roundUpTotalText() const
+{
+    qint64 cents = 0;
+    for (const Data::ImportedTransaction& transaction : m_statement.transactions) {
+        cents += transaction.roundUp ? Money::toCents(transaction.debit) : 0;
+    }
+    return Fmt::money(Money::fromCents(cents));
+}
+
+void SnapshotImportController::refuseRoundUp(int row)
+{
+    if (row < 0 || row >= m_statement.transactions.size()) {
+        return;
+    }
+    m_statement.transactions[row].roundUp = false; // NOLINT(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    emit statementChanged();
+}
+
+bool SnapshotImportController::accountHasRoundUps(int accountId) const
+{
+    const QVector<Data::Transaction> rows = Database::instance().transactionsForAccount(accountId);
+    return std::any_of(rows.cbegin(), rows.cend(),
+                       [](const Data::Transaction& row) { return Data::isRoundUp(row) && row.debit > 0.0; });
 }
 
 void SnapshotImportController::reset()
@@ -792,6 +849,11 @@ bool SnapshotImportController::save(int accountId, const QString& accountLabel)
         // confidence), never persisted alongside the category/subcategory
         // it helped the user land on.
         row.sourceTemplate   = m_templateId;
+        if (m_roundUps && transaction.roundUp) {
+            row.roundUp = true;
+            row.category.clear();
+            row.subcategory.clear();
+        }
         toSave.append(row);
     }
 
@@ -1088,7 +1150,8 @@ void SnapshotImportController::buildImportReport(const QString& accountLabel, co
         totalIncomeCents  += Money::toCents(transaction.credit);
         totalExpenseCents += Money::toCents(transaction.debit);
 
-        const QString category    = transaction.category.isEmpty() ? tr("Uncategorized") : transaction.category;
+        const QString category    = transaction.roundUp ? tr("Round-ups (internal transfers)")
+            : transaction.category.isEmpty() ? tr("Uncategorized") : transaction.category;
         const QString subcategory = transaction.subcategory.isEmpty() ? QStringLiteral("—") : transaction.subcategory;
         const qint64 net = Money::toCents(transaction.credit) - Money::toCents(transaction.debit);
 

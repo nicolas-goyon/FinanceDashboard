@@ -259,7 +259,7 @@ builds, source archives). Then CI opens a pull request that merges the release b
   of each operation, and the operations that have probably stopped. In the tables of
   operations, "↻" marks a regular operation, a chip shows only these, and "✎ Edit" sets the
   rhythm by hand, for a yearly payment seen only once (`RegularCalc`,
-  `RegularOperationsController`, schema step 18: table regular_operations).
+  `RegularOperationsController`, schema step 19: table regular_operations).
 - The performance of the savings, as for the investments: the money paid in (deposits −
   withdrawals) is apart from the value, and the difference is the gains, in the currency and in
   %, with the return per year to compare with the rate of the bank. The gains hold the interest
@@ -271,6 +271,20 @@ builds, source archives). Then CI opens a pull request that merges the release b
   Savings, or My positions filtered on this account for an investment account. Under the
   cursor, the border of the card takes the accent colour (AccountCard,
   OverviewPage.accountRequested, Main.qml openAccount, tst_accountcard, db_write_test).
+- Internal transfers: when you add an operation to a savings or investment account, or import a
+  statement or a history, the app proposes to link it to the same money on another account, in
+  both directions. A buy or a sell can be the other side of a transaction. The amounts can
+  differ a little (1 %, or 5 % with a buy or a sell), 2 days apart or less (3 before). "Not a
+  transfer" now refuses the pair only: each operation can still go with another one (schema
+  step 18).
+- Starting balance of a savings account: a kind of operation for the money that was already
+  there when you started to use the app. It has no other side to find, it is not income, and it
+  counts as money paid in but not as added this year. On the Internal Transfers page, a credit
+  alone on a savings account can become one.
+- Round-ups of payments: at the import of a statement, an option finds the debits that round
+  each payment up to the next euro and saves them as internal transfers, with their own badge
+  and filter. The app remembers it for the account. The Internal Transfers page keeps them
+  apart, marks the ones that are already saved, and links them all at once.
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

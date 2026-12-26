@@ -37,26 +37,29 @@ ChartCard {
         .filter((index) => index < AccountController.accounts.length)
         .map((index) => AccountController.accounts[index].currency === "USD" ? "$" : "€")))
     readonly property var totals: HistoryTotals.compute(root.chartShown && root.currencies.length === 1
-        ? root.rows.filter((row) => !row.internalTransfer).map((row) => ({
+        ? root.rows.filter((row) => root.isIncomeOrSpending(row)).map((row) => ({
             dateIso: root.bookingIso(row), first: row.credit, second: row.debit
         })) : [])
 
     readonly property bool severalAccounts: root.accountIndexes.length > 1
     // The month only, or every month.
     property bool monthOnly: true
-    // "all", "income", "expense", "regular" or "uncategorized".
+    // "all", "income", "expense", "regular", "uncategorized", "roundUp" or "notRoundUp".
     property string kindFilter: "all"
 
     property var allRows: []
     readonly property var monthRows: root.month.length > 0 && root.monthOnly
         ? root.allRows.filter((row) => root.bookingIso(row).startsWith(root.month)) : root.allRows
+    readonly property int roundUpCount: root.monthRows.filter((row) => row.roundUp).length
     readonly property int uncategorizedCount: root.monthRows.filter((row) => root.isUncategorized(row)).length
     readonly property var rows: {
         const text = searchField.text.trim().toLowerCase()
         return root.monthRows.filter((row) =>
             (root.kindFilter === "all"
-                || (root.kindFilter === "income" && row.credit > 0 && !row.internalTransfer)
-                || (root.kindFilter === "expense" && row.debit > 0 && !row.internalTransfer)
+                || (root.kindFilter === "income" && row.credit > 0 && root.isIncomeOrSpending(row))
+                || (root.kindFilter === "expense" && row.debit > 0 && root.isIncomeOrSpending(row))
+                || (root.kindFilter === "roundUp" && row.roundUp)
+                || (root.kindFilter === "notRoundUp" && !row.roundUp)
                 || (root.kindFilter === "regular" && row.regularMonths > 0)
                 || (root.kindFilter === "uncategorized" && root.isUncategorized(row)))
             && (text.length === 0 || root.searchText(row).includes(text)))
@@ -69,8 +72,12 @@ ChartCard {
     function bookingIso(row) {
         return row.confirmationDateIso.length > 0 ? row.confirmationDateIso : row.operationDateIso
     }
+    // As Data::isIncomeOrSpending().
+    function isIncomeOrSpending(row) {
+        return !row.internalTransfer && !row.startingBalance
+    }
     function isUncategorized(row) {
-        return row.category.length === 0 && !row.internalTransfer
+        return row.category.length === 0 && root.isIncomeOrSpending(row)
     }
     function searchText(row) {
         const amount = Number(row.debit > 0 ? row.debit : row.credit).toFixed(2)
@@ -86,7 +93,7 @@ ChartCard {
             const account = AccountController.accounts[index]
             for (const row of AccountController.transactionsForAccount(index)) {
                 row.accountName = account ? account.name : ""
-                row.canBeRegular = account !== undefined && account.kind === "current"
+                row.canBeRegular = account !== undefined && account.kind === "current" && !row.roundUp
                 row.regularMonths = periods[row.id] || 0
                 list.push(row)
             }
@@ -138,7 +145,10 @@ ChartCard {
                     { value: "expense", label: qsTr("Expenses") },
                     { value: "regular", label: qsTr("Regular") },
                     { value: "uncategorized", label: qsTr("No category (%1)").arg(root.uncategorizedCount) }
-                ]
+                ].concat(root.roundUpCount > 0 || root.kindFilter === "roundUp" ? [
+                    { value: "roundUp", label: qsTr("Round-ups (%1)").arg(root.roundUpCount) },
+                    { value: "notRoundUp", label: qsTr("Without the round-ups") }
+                ] : [])
                 current: root.kindFilter
                 onPicked: (value) => root.kindFilter = value
             }
@@ -324,14 +334,15 @@ ChartCard {
                             // #207: an internal transfer has no spending category.
                             StatusBadge {
                                 Layout.preferredWidth: 130
-                                visible: txRow.modelData.internalTransfer
+                                visible: !root.isIncomeOrSpending(txRow.modelData)
                                 pillHeight: 20
                                 variant: "success"
-                                text: qsTr("⇄ Internal transfer")
+                                text: txRow.modelData.startingBalance ? qsTr("Starting balance")
+                                    : txRow.modelData.roundUp ? qsTr("⇄ Round-up") : qsTr("⇄ Internal transfer")
                             }
                             Rectangle {
                                 Layout.preferredWidth: 130
-                                visible: !txRow.modelData.internalTransfer && txRow.modelData.category.length > 0
+                                visible: root.isIncomeOrSpending(txRow.modelData) && txRow.modelData.category.length > 0
                                 Layout.preferredHeight: 20
                                 radius: 10
                                 color: Theme.chipBg
@@ -345,7 +356,7 @@ ChartCard {
                                     width: Math.min(implicitWidth, 118)
                                 }
                             }
-                            Text { Layout.preferredWidth: 130; visible: !txRow.modelData.internalTransfer && txRow.modelData.category.length === 0; text: "—"; font.pixelSize: 14; color: Theme.overlay0 }
+                            Text { Layout.preferredWidth: 130; visible: root.isIncomeOrSpending(txRow.modelData) && txRow.modelData.category.length === 0; text: "—"; font.pixelSize: 14; color: Theme.overlay0 }
 
                             Rectangle {
                                 Layout.preferredWidth: 130

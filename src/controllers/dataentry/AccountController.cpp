@@ -635,6 +635,8 @@ QVariantList AccountController::transactionsForAccount(int accountIndex) const
             { "category",           transaction.category },
             { "subcategory",        transaction.subcategory },
             { "internalTransfer",   Data::isInternalTransfer(transaction) },
+            { "startingBalance",    Data::isStartingBalance(transaction) },
+            { "roundUp",            Data::isRoundUp(transaction) },
         });
     }
     return rows;

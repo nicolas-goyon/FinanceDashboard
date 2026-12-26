@@ -36,7 +36,8 @@ struct Payment {
     QString key;
 };
 
-// The payments of `rows`, oldest first.
+// The payments of `rows`, oldest first. The round-ups, the starting balances and
+// the credit side of the internal transfers are not payments.
 [[nodiscard]] QVector<Payment> paymentsOf(const QVector<Data::Transaction>& rows);
 
 // At most 20 % or 1 apart: the larger of the two limits.

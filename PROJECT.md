@@ -118,7 +118,7 @@ Per project:
 - **All operations**: the saved transactions of every account or of one, with filters (income, expenses, no category, a text). They are **editable**, including **re-categorizing past transactions**.
 - **Categories**: add, rename, recolour, remove (see Category System).
 - **Regular Operations**: find and confirm the payments that come back (subscriptions, bills, income, automatic transfers), and see what they weigh in a month.
-- **Internal Transfers**: find, confirm and mark the moves of money between two accounts of the net worth.
+- **Internal Transfers**: find, confirm and mark the moves of money between two accounts of the net worth. The buys and sells of an investment account are included. The round-ups of the payments are apart. A credit with no other side can be the starting balance of a savings account.
 
 The yearly summary (savings and net worth, year by year) is on the Overview.
 
