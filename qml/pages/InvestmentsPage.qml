@@ -25,6 +25,14 @@ Item {
     // "Import a history": the History tab, where the import is.
     signal historyRequested()
 
+    // Shows the lines of one account only (a card of the Overview). The other
+    // filters are cleared: they could hide its lines.
+    function showAccount(accountId) {
+        positions.search = ""
+        positions.category = ""
+        positions.accountId = accountId
+    }
+
     PositionsController { id: positions }
 
     // The lines of one account: new line, buy, sell.

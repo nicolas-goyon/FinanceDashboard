@@ -53,11 +53,12 @@ that do not fit are in the menu of the round "⋯" button at the right. **Ctrl+K
 field at the top) opens any page by its name. **Accounts** holds the accounts, the account types
 and the asset categories. **Settings** holds the language,
 the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
-adds an account of their kind. **Home** has the overview and **Account Details**: choose an account
-to see the dashboard of its kind. A current account shows its balance, its income, its expenses and
-their categories. A savings account shows its value against the money paid in, its gains and its
-return per year. An investment account shows its value, its gains, its lines and its performance.
-Cash Flow has an overview and one tab for each current account: its
+adds an account of their kind. On the Home page, a click on the card of an account opens the account:
+its tab in Cash Flow or Savings, or its lines in Investments → My positions. **Account Details**
+(Home) shows the dashboard of the kind of the account that you choose. A current account shows its
+balance, its income, its expenses and their categories. A savings account shows its value against
+the money paid in, its gains and its return per year. An investment account shows its value, its
+gains, its lines and its performance. Cash Flow has an overview and one tab for each current account: its
 balance, its income, expenses and internal transfers of a month, and its operations, to filter and
 change. Its other tabs are the operations of every account (savings too), the categories, the
 internal transfers and the import of a statement. Savings has an

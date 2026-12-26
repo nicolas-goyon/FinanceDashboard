@@ -223,7 +223,7 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Select and copy any text or amount, in the pages and in the dialogs: drag over a text,
   double-click a word or an amount, triple-click the whole text, then Ctrl+C. A right click
   opens "Copy", which also copies the end of a text cut by "…". A click on the line of a table
-  still opens its page (new component TextSelectionLayer).
+  still opens its page, and the hover of the pages stays (new component TextSelectionLayer).
 - Investments → "Forecast": what you put in and gained over the last 3, 6 or 12 months, this
   year or since the start, then what your portfolio can become in 1 to 15 years. Three
   scenarios (worse, the same, better) and three sliders (payment a month, return a year, time)
@@ -256,6 +256,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   operations counted as money added. The page of an account and the overview show them, the
   chart of an account has a line for the money paid in, and "Gains per year" replaces "Interest
   earned per year" (SavingsCalc::paidIn(), gainCents(), calc_test, db_write_test).
+- A click on the card of an account on the Overview opens the account: its tab in Cash Flow or
+  Savings, or My positions filtered on this account for an investment account. Under the
+  cursor, the border of the card takes the accent colour (AccountCard,
+  OverviewPage.accountRequested, Main.qml openAccount, tst_accountcard, db_write_test).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

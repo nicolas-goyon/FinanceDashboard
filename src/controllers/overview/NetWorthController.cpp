@@ -111,6 +111,7 @@ void NetWorthController::reload()
             const qint64 now = NetWorthCalc::valueCentsAt(history, ends.last());
             const qint64 change = now - NetWorthCalc::startCents(history, thisMonth, today);
             m_accountCards.append(QVariantMap{
+                {"accountId", account.account.id},
                 {"name", account.account.name},
                 {"type", account.account.type},
                 {"group", static_cast<int>(group)},
