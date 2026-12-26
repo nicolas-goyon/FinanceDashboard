@@ -2319,6 +2319,30 @@
             <source>This will remove “%1” and all of its subcategories. This cannot be undone.</source>
             <translation>Cela supprimera « %1 » et toutes ses sous-catégories. Cette action est irréversible.</translation>
         </message>
+        <message>
+            <source>A shorter list of categories</source>
+            <translation>Une liste de catégories plus courte</translation>
+        </message>
+        <message>
+            <source>The default categories have less detail now: 13 categories, and one subcategory where there were several (doctor, pharmacy and dentist become Care). Your operations and your rules follow. You see what changes before you accept.</source>
+            <translation>Les catégories par défaut sont moins détaillées : 13 catégories, et une seule sous-catégorie là où il y en avait plusieurs (médecin, pharmacie et dentiste deviennent Soins). Vos opérations et vos règles suivent. Vous voyez ce qui change avant d'accepter.</translation>
+        </message>
+        <message>
+            <source>Use the new categories…</source>
+            <translation>Passer aux nouvelles catégories…</translation>
+        </message>
+        <message>
+            <source>%1  ⇄ internal transfer</source>
+            <translation>%1  ⇄ virement interne</translation>
+        </message>
+        <message>
+            <source>Internal transfer (not income, not spending)</source>
+            <translation>Virement interne (ni revenu, ni dépense)</translation>
+        </message>
+        <message>
+            <source>For money that goes to another account of yours. The next operations that get this subcategory are internal transfers. The saved operations do not change.</source>
+            <translation>Pour l'argent qui va sur un autre de vos comptes. Les prochaines opérations de cette sous-catégorie seront des virements internes. Les opérations déjà enregistrées ne changent pas.</translation>
+        </message>
     </context>
     <context>
         <name>CategoryController</name>
@@ -2377,6 +2401,14 @@
         <message>
             <source>✓  Subcategory removed</source>
             <translation>✓  Sous-catégorie supprimée</translation>
+        </message>
+        <message>
+            <source>⚠  Could not change the categories. See the application log.</source>
+            <translation>⚠  Impossible de changer les catégories. Voir le journal de l'application.</translation>
+        </message>
+        <message>
+            <source>✓  The new categories are in place</source>
+            <translation>✓  Les nouvelles catégories sont en place</translation>
         </message>
     </context>
     <context>
@@ -4008,6 +4040,90 @@ Les données d'avant l'import sont dans :
             <source>Other</source>
             <translation>Autre</translation>
         </message>
+        <message>
+            <source>Salary and bonuses</source>
+            <translation>Salaire et primes</translation>
+        </message>
+        <message>
+            <source>Interest and dividends</source>
+            <translation>Intérêts et dividendes</translation>
+        </message>
+        <message>
+            <source>Other income</source>
+            <translation>Autres revenus</translation>
+        </message>
+        <message>
+            <source>Furniture and repairs</source>
+            <translation>Ameublement et travaux</translation>
+        </message>
+        <message>
+            <source>Clothes and beauty</source>
+            <translation>Vêtements et beauté</translation>
+        </message>
+        <message>
+            <source>Home and electronics</source>
+            <translation>Maison et électronique</translation>
+        </message>
+        <message>
+            <source>Other shopping</source>
+            <translation>Autres achats</translation>
+        </message>
+        <message>
+            <source>Streaming and music</source>
+            <translation>Streaming et musique</translation>
+        </message>
+        <message>
+            <source>Sport</source>
+            <translation>Sport</translation>
+        </message>
+        <message>
+            <source>Other subscription</source>
+            <translation>Autre abonnement</translation>
+        </message>
+        <message>
+            <source>Train, plane and rideshare</source>
+            <translation>Train, avion et VTC</translation>
+        </message>
+        <message>
+            <source>Care</source>
+            <translation>Soins</translation>
+        </message>
+        <message>
+            <source>Restaurants and bars</source>
+            <translation>Restaurants et bars</translation>
+        </message>
+        <message>
+            <source>Outings and hobbies</source>
+            <translation>Sorties et hobbies</translation>
+        </message>
+        <message>
+            <source>School and activities</source>
+            <translation>École et activités</translation>
+        </message>
+        <message>
+            <source>Savings and investments</source>
+            <translation>Épargne et investissements</translation>
+        </message>
+        <message>
+            <source>Savings</source>
+            <translation>Épargne</translation>
+        </message>
+        <message>
+            <source>Taxes</source>
+            <translation>Impôts</translation>
+        </message>
+        <message>
+            <source>Bank fees and fines</source>
+            <translation>Frais bancaires et amendes</translation>
+        </message>
+        <message>
+            <source>Transfer to a person</source>
+            <translation>Virement à une personne</translation>
+        </message>
+        <message>
+            <source>Vehicle costs</source>
+            <translation>Frais de véhicule</translation>
+        </message>
     </context>
     <context>
         <name>Dock</name>
@@ -4446,6 +4562,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Not a round-up</source>
             <translation>Pas un arrondi</translation>
+        </message>
+        <message>
+            <source>⇄ Saved as an internal transfer</source>
+            <translation>⇄ Enregistrée comme virement interne</translation>
         </message>
     </context>
     <context>
@@ -11082,6 +11202,45 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Not a transfer</source>
             <translation>Pas un virement</translation>
+        </message>
+    </context>
+    <context>
+        <name>CategoryUpgradeDialog</name>
+        <message>
+            <source>Use the new categories?</source>
+            <translation>Passer aux nouvelles catégories ?</translation>
+        </message>
+        <message>
+            <source>Use the new categories</source>
+            <translation>Passer aux nouvelles catégories</translation>
+        </message>
+        <message>
+            <source>%1 operation(s) change category. No operation loses its category.</source>
+            <translation>%1 opération(s) changent de catégorie. Aucune opération ne perd sa catégorie.</translation>
+        </message>
+        <message>
+            <source>No saved operation changes category.</source>
+            <translation>Aucune opération enregistrée ne change de catégorie.</translation>
+        </message>
+        <message>
+            <source>%1 other name(s) with no operation change too.</source>
+            <translation>%1 autre(s) nom(s) sans opération changent aussi.</translation>
+        </message>
+        <message>
+            <source>Your own categories stay: %1.</source>
+            <translation>Vos propres catégories restent : %1.</translation>
+        </message>
+        <message>
+            <source>Also mark %1 past operation(s) as internal transfers</source>
+            <translation>Marquer aussi %1 opération(s) passée(s) comme virements internes</translation>
+        </message>
+        <message>
+            <source>These are the operations of Savings and Investments. They then leave your income and your spending, also in the past months.</source>
+            <translation>Ce sont les opérations d'Épargne et d'Investissements. Elles ne comptent alors plus dans vos revenus ni dans vos dépenses, y compris pour les mois passés.</translation>
+        </message>
+        <message>
+            <source>This cannot be undone.</source>
+            <translation>Cette action est irréversible.</translation>
         </message>
     </context>
 </TS>

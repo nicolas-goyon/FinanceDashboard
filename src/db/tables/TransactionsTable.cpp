@@ -459,6 +459,39 @@ bool TransactionsTable::reopenTransfer(int transferId)
     return true;
 }
 
+bool TransactionsTable::markTransfersBySubcategory(int aboveId, int* marked)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral(
+        "UPDATE transactions SET transfer_id = id"
+        " WHERE transfer_id = 0 AND id > ? AND EXISTS ("
+        "  SELECT 1 FROM subcategories s JOIN categories c ON c.id = s.category_id"
+        "  WHERE s.is_transfer <> 0 AND c.name = transactions.category AND s.name = transactions.subcategory);"
+    ))) {
+        Sql::logPrepareError(query, "[TransactionsTable] markTransfersBySubcategory");
+        return false;
+    }
+    query.addBindValue(aboveId);
+    if (!query.exec()) {
+        qWarning() << "[TransactionsTable] markTransfersBySubcategory error:" << query.lastError().text();
+        return false;
+    }
+    if (marked != nullptr) {
+        *marked = query.numRowsAffected();
+    }
+    return true;
+}
+
+int TransactionsTable::lastId() const
+{
+    QSqlQuery query(db());
+    if (!query.exec(QStringLiteral("SELECT COALESCE(MAX(id), 0) FROM transactions;")) || !query.next()) {
+        qWarning() << "[TransactionsTable] lastId error:" << query.lastError().text();
+        return 0;
+    }
+    return query.value(0).toInt();
+}
+
 bool TransactionsTable::removeById(int transactionId)
 {
     QSqlQuery query(db());

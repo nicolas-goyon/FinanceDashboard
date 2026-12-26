@@ -45,6 +45,17 @@ FormDialog {
         subcategoryBox.currentIndex = subcategory.length > 0 ? names.indexOf(subcategory, 1) : 0
     }
 
+    // The box follows a subcategory that is an internal transfer: on when the
+    // user picks one, off when the user leaves it. The user can change it.
+    property bool linkedSubcategory: false
+    function followSubcategory() {
+        const linked = subcategoryBox.currentIndex > 0
+            && CategoryController.isTransferSubcategory(categoryBox.currentText, subcategoryBox.currentText)
+        if (linked !== linkedSubcategory)
+            transferBox.checked = linked
+        linkedSubcategory = linked
+    }
+
     function openNew(kind) {
         operationId = -1
         message = ""
@@ -54,6 +65,7 @@ FormDialog {
         nameRow.text = ""
         selectCategory("", "")
         transferBox.checked = false
+        linkedSubcategory = false
         open()
     }
     function openFor(row) {
@@ -65,6 +77,7 @@ FormDialog {
         nameRow.text = row.name
         selectCategory(row.category, row.subcategory)
         transferBox.checked = row.internalTransfer
+        linkedSubcategory = CategoryController.isTransferSubcategory(row.category, row.subcategory)
         open()
     }
 
@@ -93,6 +106,7 @@ FormDialog {
                 subcategoryBox.model = root.subcategoryNames(
                     CategoryController.categories.findIndex(function (c) { return c.name === categoryBox.currentText }) + 1)
                 subcategoryBox.currentIndex = 0
+                root.followSubcategory()
             }
         }
     }
@@ -100,7 +114,7 @@ FormDialog {
         visible: categoryBox.currentIndex > 0
         spacing: 10
         Text { Layout.preferredWidth: 100; text: qsTr("Subcategory"); font.pixelSize: 15; color: Theme.overlay0 }
-        SelectBox { id: subcategoryBox; Layout.fillWidth: true }
+        SelectBox { id: subcategoryBox; Layout.fillWidth: true; onActivated: root.followSubcategory() }
     }
     CheckBox {
         id: transferBox

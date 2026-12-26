@@ -243,7 +243,7 @@ bool DatabaseManagementController::seedMockData() // static, see header
             continue;
         }
         for (const Data::DefaultSubcategory& seedSub : seedCat.subcategories) {
-            check(database.addSubcategory(catId, seedSub.name, seedSub.color) >= 0, "a subcategory");
+            check(database.addSubcategory(catId, seedSub.name, seedSub.color, seedSub.internalTransfer) >= 0, "a subcategory");
         }
     }
 
@@ -295,12 +295,12 @@ bool DatabaseManagementController::seedMockData() // static, see header
         // The categories of the defaults, in the language of the app.
         const auto cat = [](const char* name) { return QCoreApplication::translate("DefaultCategories", name); };
         const QVector<SeedTx> kTxSeed = {
-            { 28, "Salary",          0.0,    2800.00, 3120.50, cat("Income"),    cat("Salary")         },
+            { 28, "Salary",          0.0,    2800.00, 3120.50, cat("Income"),    cat("Salary and bonuses") },
             { 25, "Monthly rent",    950.00,    0.0,  2170.50, cat("Housing"),   cat("Rent")           },
-            { 20, "Carrefour",        86.40,    0.0,  2084.10, cat("Groceries"), cat("Supermarket")    },
+            { 20, "Carrefour",        86.40,    0.0,  2084.10, cat("Shopping"),  cat("Supermarket")    },
             { 14, "SNCF ticket",      42.00,    0.0,  2042.10, cat("Transport"), cat("Public transit") },
             { 9,  "EDF electricity", 118.50,    0.0,  1923.60, cat("Utilities"), cat("Electricity")    },
-            { 3,  "Cinema + dinner",  64.90,    0.0,  1858.70, cat("Leisure"),   cat("Restaurants")    },
+            { 3,  "Cinema + dinner",  64.90,    0.0,  1858.70, cat("Leisure"),   cat("Restaurants and bars") },
         };
         QVector<Data::Transaction> txs;
         txs.reserve(kTxSeed.size());

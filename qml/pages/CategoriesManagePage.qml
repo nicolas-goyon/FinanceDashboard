@@ -21,7 +21,8 @@ import FinanceDashboard
 // picked manually everywhere.
 //
 // Built from the shared qml/components/ (PageHeader, GhostButton,
-// FormDialog, FormRow, ColorPickerRow, ConfirmDialog, EmptyState, TableRow).
+// FormDialog, FormRow, ColorPickerRow, ConfirmDialog, EmptyState, TableRow,
+// CategoryUpgradeDialog).
 
 Item {
     id: page
@@ -29,6 +30,16 @@ Item {
     signal closeRequested()
 
     readonly property color defaultNewColor: Theme.blue
+
+    // The move to the shorter default categories: offered while the database
+    // has old default categories.
+    property var upgrade: CategoryController.upgradePreview()
+    Connections {
+        target: CategoryController
+        function onCategoriesChanged() { page.upgrade = CategoryController.upgradePreview() }
+    }
+
+    CategoryUpgradeDialog { id: upgradeDialog }
 
     ScrollView {
         anchors.fill: parent
@@ -65,6 +76,34 @@ Item {
                     + "them yet.")
                 font.pixelSize: 14
                 color: Theme.overlay0
+            }
+
+            // ── The shorter default categories ───────────────────────────────
+            ChartCard {
+                visible: page.upgrade.available
+                Layout.fillWidth: true
+                implicitHeight: upgradeFlow.implicitHeight + 50
+                title: qsTr("A shorter list of categories")
+
+                ColumnLayout {
+                    id: upgradeFlow
+                    anchors { left: parent.left; right: parent.right; top: parent.top }
+                    spacing: 10
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: qsTr("The default categories have less detail now: 13 categories, and one subcategory "
+                            + "where there were several (doctor, pharmacy and dentist become Care). Your operations "
+                            + "and your rules follow. You see what changes before you accept.")
+                        font.pixelSize: 14
+                        color: Theme.subtext0
+                    }
+                    PillButton {
+                        text: qsTr("Use the new categories…")
+                        variant: "primary"
+                        onClicked: upgradeDialog.openWith(CategoryController.upgradePreview())
+                    }
+                }
             }
 
             // ── Category list ────────────────────────────────────────────────
@@ -133,7 +172,7 @@ Item {
                                         textColor: Theme.green
                                         onClicked: subcategoryDialog.openFor(
                                             catRow.index, -1, "",
-                                            CategoryController.suggestSubcategoryColor(catRow.index))
+                                            CategoryController.suggestSubcategoryColor(catRow.index), false)
                                     }
                                     GhostButton {
                                         text: "×"
@@ -170,7 +209,10 @@ Item {
                                         }
                                         Text {
                                             Layout.fillWidth: true
-                                            text: subRow.modelData.name
+                                            text: subRow.modelData.internalTransfer
+                                                ? qsTr("%1  ⇄ internal transfer").arg(subRow.modelData.name)
+                                                : subRow.modelData.name
+                                            elide: Text.ElideRight
                                             font.pixelSize: 15
                                             color: Theme.subtext0
                                         }
@@ -178,7 +220,8 @@ Item {
                                             text: qsTr("✎ Edit")
                                             textColor: Theme.blue
                                             fontSize: 12
-                                            onClicked: subcategoryDialog.openFor(catRow.index, subRow.index, subRow.modelData.name, subRow.modelData.color)
+                                            onClicked: subcategoryDialog.openFor(catRow.index, subRow.index, subRow.modelData.name, subRow.modelData.color,
+                                                                                  subRow.modelData.internalTransfer)
                                         }
                                         GhostButton {
                                             text: "×"
@@ -248,11 +291,12 @@ Item {
         property int parentCategoryIndex: -1
         property int editSubIndex: -1
 
-        function openFor(catIndex, subIndex, name, color) {
+        function openFor(catIndex, subIndex, name, color, internalTransfer) {
             parentCategoryIndex = catIndex
             editSubIndex = subIndex
             subNameRow.text = name
             subColorRow.selectedColor = color
+            subTransferBox.checked = internalTransfer
             open()
         }
 
@@ -264,15 +308,30 @@ Item {
             ColorPickerRow { id: subColorRow; dialogTitle: qsTr("Choose subcategory color") }
         }
 
+        CheckBox {
+            id: subTransferBox
+            text: qsTr("Internal transfer (not income, not spending)")
+            palette.windowText: Theme.text
+        }
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: qsTr("For money that goes to another account of yours. The next operations that get this "
+                + "subcategory are internal transfers. The saved operations do not change.")
+            font.pixelSize: 12
+            color: Theme.overlay0
+        }
+
         onSaveClicked: {
             var trimmed = subNameRow.text.trim()
             if (trimmed.length === 0 || parentCategoryIndex < 0)
                 return
             if (editSubIndex < 0) {
-                CategoryController.addSubcategory(parentCategoryIndex, trimmed, subColorRow.selectedColor)
+                CategoryController.addSubcategory(parentCategoryIndex, trimmed, subColorRow.selectedColor, subTransferBox.checked)
             } else {
                 CategoryController.renameSubcategory(parentCategoryIndex, editSubIndex, trimmed)
                 CategoryController.setSubcategoryColor(parentCategoryIndex, editSubIndex, subColorRow.selectedColor)
+                CategoryController.setSubcategoryTransfer(parentCategoryIndex, editSubIndex, subTransferBox.checked)
             }
             close()
         }

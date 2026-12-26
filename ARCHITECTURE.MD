@@ -328,8 +328,18 @@ database, the files and the logs must see nothing more than the user sees in the
 - "Reset Database" keeps the records. So the default data does not come back, also after a
   restart.
 - `Data::defaultCategories()` (`src/models/DefaultCategories.h`) is the one list of the
-  default categories: 15 categories (income, housing, subscriptions, investments, transfers,
-  taxes…) and their subcategories. The first run, the mock data and the category resets use it.
+  default categories: 13 broad categories (income, housing, shopping, subscriptions, savings and
+  investments…) and their subcategories. The first run, the mock data and the category resets
+  use it.
+- The list of before v0.3.3 had 15 categories and more detail. `src/models/CategoryUpgrade.h` maps
+  each old default to its new one, in English and in the language of the app. The app never
+  applies it alone: the Categories page offers it while the database has an old default
+  (`Database::categoryUpgradePlan()`, then `CategoryUpgradeDialog`).
+- `Database::upgradeCategories()` replaces the list and moves the transactions and the category
+  rules, in one SQL transaction. The names and the colours of the user stay. A transaction of a
+  category that the user removed still has its name, so it moves too.
+- Keep an old default name in `CategoryUpgrade.cpp` when it leaves the default list. Do not
+  change the French translation of a default name: the saved names would not be known any more.
 - The names are translated at the time of the write (context `DefaultCategories`). After that
   they are data: a change of language does not rename them.
 - The Database Management page has two category resets: "Reset to defaults" and "Remove all"
@@ -476,6 +486,11 @@ file on another computer. The user carries the file. The app sends nothing.
 - `TransferLinkDialog.qml` proposes the pairs of what the user just added: an operation of a savings
   account, a buy or a sell, the history of an investment account, a statement. The page calls
   `begin()` before the write and `propose()` after it.
+- A subcategory can be an internal transfer: `subcategories.is_transfer` (schema step 20,
+  `Data::Subcategory::internalTransfer`). By default, Savings and Investments are. The import
+  (`Database::saveImport()`) marks the new rows of such a subcategory, each one as its own
+  transfer. The forms of an operation tick their box when the user picks it. The rows that are
+  already saved do not change when the user changes this setting.
 - A starting balance is one credit that stands for the money already in the account when its data
   starts (a savings account with no history). The matcher ignores it. It is not income. It counts
   as money paid in (`SavingsCalc::paidIn()`), but not as added in the period, and

@@ -1,6 +1,6 @@
 """Fills a Finance Dashboard database with a year of sample data for the
 screenshots of snap.py: 6 accounts (2 checking, 2 livrets, a PEA and an
-assurance vie), 8 categories, ~240 transactions, balance checkpoints and the
+assurance vie), 9 categories, ~240 transactions, balance checkpoints and the
 assets of the 2 investment accounts. Long names on purpose, to show the text
 that does not fit.
 
@@ -16,7 +16,7 @@ for t in ["accounts","transactions","categories","subcategories","investment_ass
 cats = {"Income":("#a6e3a1",["Salary","Bonus"]),"Housing":("#b4befe",["Rent","Charges"]),
  "Groceries":("#94e2d5",["Supermarket","Bakery"]),"Utilities":("#f9e2af",["Electricity","Internet"]),
  "Subscriptions":("#f5c2e7",["Streaming","Software and cloud"]),"Transport":("#89dceb",["Public transit","Fuel"]),
- "Health":("#f38ba8",["Pharmacy"]),"Leisure":("#cba6f7",["Restaurants","Travel and holidays abroad"])}
+ "Health":("#f38ba8",["Pharmacy"]),"Transfers":("#89b4fa",["To my savings"]),"Leisure":("#cba6f7",["Restaurants","Travel and holidays abroad"])}
 for n,(col,subs) in cats.items():
     c.execute("insert or ignore into categories(name,color) values(?,?)",(n,col)); cid=c.lastrowid
     for s in subs: c.execute("insert or ignore into subcategories(category_id,name,color) values(?,?,?)",(cid,s,col))
@@ -47,7 +47,7 @@ while d<=dt.date(2026,12,15):
     if due and (d.day==20 or (d.weekday()==0 and d.day in (21,22))): rows.append(("PRLV SEPA ORANGE MOBILE",16.99,0,"Utilities","Internet"))
     if d in (dt.date(2025,12,8),dt.date(2026,12,9)): rows.append(("PRLV MAIF ASSURANCE HABITATION",184.0 if d.year==2025 else 193.2,0,"Housing","Charges"))
     if d.day==5 and d<dt.date(2026,7,1): rows.append(("CARTE BASIC FIT",24.99,0,"Subscriptions",""))
-    if d.day==5: rows.append(("VIR VERS LIVRET A",300.0,0,"",""))
+    if d.day==5: rows.append(("VIR VERS LIVRET A",300.0,0,"Transfers","To my savings") if d.month<6 else ("VIR VERS LIVRET A",300.0,0,"",""))
     for n,deb,cre,cat,sub in rows:
         bal=round(bal-deb+cre,2); fp+=1
         c.execute("insert into transactions(account_id,confirmation_date,operation_date,name,description,debit,credit,balance_after,category,subcategory,fingerprint) values(?,?,?,?,?,?,?,?,?,?,?)",

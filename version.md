@@ -50,6 +50,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   click on a day writes it, "Today" writes the date of today. The date can still be typed
   (yyyy-MM-dd). The calendar stays inside the window, also in a small window (new component
   DateField).
+- A subcategory can be linked to the internal transfers (Categories page → Edit). An operation
+  that gets it, in an import or in a form, is an internal transfer: not income, not spending.
+  Savings and Investments are linked by default (schema step 20, column
+  subcategories.is_transfer).
 - tools/ui-snapshots: screenshots of every page at 8 window sizes, landscape and portrait, in
   English or French, dark or light, on a virtual screen (Linux), to find the text and the
   controls that a small window cuts
@@ -314,6 +318,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   a slice or a legend row shows its name, value and share in the centre. The 2-level pies of
   Account details get the gaps too. A long chart title is cut with an ellipsis instead of going
   past its card.
+- Fewer default categories: 13 broad categories and 41 subcategories, in place of 15 and 65
+  (doctor, pharmacy and dentist are now Care; Groceries is a subcategory of Shopping). An
+  existing database keeps its categories until you choose "Use the new categories…" on the
+  Categories page. A preview shows each change and the number of operations. The operations and
+  the learned rules follow, your own categories stay, and the past operations of Savings and
+  Investments can become internal transfers.
 - A new look and a new navigation ("Orbite", first part of the redesign): a dock at the bottom
   of the window opens the sections (Home, Cash Flow, Savings, Investments, Projects,
   Transactions, Admin), and its "+" button imports a statement; the tabs under the top bar open
