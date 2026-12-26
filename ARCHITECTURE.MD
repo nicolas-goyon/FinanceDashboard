@@ -189,6 +189,9 @@ window. A page has nothing to do: use a plain `Text`.
   small move during a click stays a click. A click area that shows data sets
   `property bool selectableText: true`: a click still does its action, and a drag selects.
   `TableRow` has it.
+- The `HoverHandler` of the layer is on the root item of the window. Qt gives the hover to the item
+  on top and to its ancestors only, so a `HoverHandler` on an item over the window takes the hover
+  from every page (row highlight, tooltips of the charts), also when it is not `blocking`.
 - While a popup is open, only its own texts are selectable: a press outside must close a menu.
 - The copy has plain spaces and a plain "-", not the no-break spaces and the minus sign of the
   screen.
@@ -520,6 +523,10 @@ file on another computer. The user carries the file. The app sends nothing.
     The form tells it.
   - A row typed by hand has an empty `source_template` and a fingerprint `manual-<uuid>`: an
     import never matches it, so a later import of the same operation adds a second row.
+- A click on an account card of the Overview (`AccountCard.qml`, from `accountCards`, with
+  `accountId` and `group`) emits `accountRequested`. `openAccount()` in Main.qml opens the tab of the account in Cash Flow or
+  Savings. An investment account has no tab of its own: My positions opens with the filter on this
+  account (`InvestmentsPage.showAccount()`), and its other filters are cleared.
 - The yearly summary of the Overview (#212) shows this year (to date) and the 2 years before:
   income, spending, savings, savings rate, gains and other changes, change of the net worth,
   and the spending by category, from 1 January to today, against the same days of last year

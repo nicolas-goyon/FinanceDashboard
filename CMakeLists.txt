@@ -409,6 +409,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/RowActionsMenu.qml
         qml/components/StatusBadge.qml
         qml/components/AccountKindBadge.qml
+        qml/components/AccountCard.qml
         qml/components/AccountFormDialog.qml
         qml/components/DateAxisLabel.qml
         qml/components/MoneyAxisLabel.qml

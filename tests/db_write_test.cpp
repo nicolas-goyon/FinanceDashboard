@@ -651,6 +651,9 @@ void DbWriteTest::netWorthConvertsTheAccountsInDollars()
     QVERIFY(controller.rateNote().value(QStringLiteral("warning")).toBool());
     QVERIFY(controller.rateNote().value(QStringLiteral("text")).toString().contains(QStringLiteral("US account")));
     QCOMPARE(controller.accountCards().size(), qsizetype(2));
+    // The account that a click on the card opens.
+    QCOMPARE(controller.accountCards().at(0).toMap().value(QStringLiteral("accountId")).toInt(), euros);
+    QCOMPARE(controller.accountCards().at(1).toMap().value(QStringLiteral("accountId")).toInt(), dollars);
     QCOMPARE(controller.accountCards().at(1).toMap().value(QStringLiteral("balanceText")).toString(),
              Fmt::money(500.0, Fmt::Currency::USD));
 
