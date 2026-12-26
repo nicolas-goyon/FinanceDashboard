@@ -251,6 +251,19 @@ ApplicationWindow {
         root.currentViewId = viewId
     }
 
+    // Opens the page of an account, from its card on the Overview: its tab of
+    // Cash Flow or Savings, or "My positions" with the lines of this account.
+    // group: 0 day-to-day, 1 savings, 2 investments.
+    function openAccount(accountId, group) {
+        if (group === 2) {
+            // The page first: it reads the accounts again when it is shown.
+            root.openView("investments")
+            investmentsPage.showAccount(accountId)
+        } else {
+            root.openView((group === 1 ? root.savingsAccountPrefix : root.currentAccountPrefix) + accountId)
+        }
+    }
+
     // ── Top bar ───────────────────────────────────────────────────────────────
     TopBar {
         id: topBar
@@ -426,7 +439,9 @@ ApplicationWindow {
         visible: !root.isOverlayView
         currentIndex: root.stackIndex
 
-        OverviewPage                  {}
+        OverviewPage {
+            onAccountRequested: (accountId, group) => root.openAccount(accountId, group)
+        }
         CashFlowPage {
             onImportRequested: root.openView("importTransactions")
             onAccountRequested: (accountId) => root.openView(root.currentAccountPrefix + accountId)
@@ -437,6 +452,7 @@ ApplicationWindow {
             onAccountRequested: (accountId) => root.openView(root.savingsAccountPrefix + accountId)
         }
         InvestmentsPage {
+            id: investmentsPage
             onAssetRequested: (assetId) => root.openInvestmentAsset(assetId, "investments")
             onHistoryRequested: root.openView("investmentHistory")
         }
