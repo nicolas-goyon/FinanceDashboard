@@ -12,6 +12,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QVector>
 #include <QtQml/qqml.h>
 
@@ -41,7 +42,8 @@ class RetrospectiveController : public QObject
     Q_PROPERTY(int indexIndex READ indexIndex WRITE setIndexIndex NOTIFY changed)
     Q_PROPERTY(QString indexName READ indexName NOTIFY changed)
     // The period: { value, label } for a ChipGroup. The value is a number of
-    // years, kWholePeriod or kOwnPeriod. Only the ones shorter than the history.
+    // years, kWholePeriod, kThisYear (since the 1st of January, the default) or
+    // kOwnPeriod. Only the ones shorter than the history.
     Q_PROPERTY(QVariantList periodOptions READ periodOptions NOTIFY changed)
     Q_PROPERTY(int period READ period WRITE setPeriod NOTIFY changed)
     Q_PROPERTY(bool ownPeriod READ ownPeriod NOTIFY changed)
@@ -61,7 +63,7 @@ class RetrospectiveController : public QObject
     Q_PROPERTY(bool tooEarly READ tooEarly NOTIFY changed)
     Q_PROPERTY(QString headline READ headline NOTIFY changed)
     Q_PROPERTY(QString summary READ summary NOTIFY changed)
-    // "-9,7 points", and its place on a scale of five equal parts (0 to 1).
+    // "-9,7 € for 100 € invested", and its place on a scale of five equal parts (0 to 1).
     Q_PROPERTY(QString gapText READ gapText NOTIFY changed)
     Q_PROPERTY(double gapPosition READ gapPosition NOTIFY changed)
     // "15 months": the average age of the money; its part of the first year.
@@ -71,8 +73,7 @@ class RetrospectiveController : public QObject
     // Why the place against the index can change soon (it is recent, or comes
     // from one line), or empty.
     Q_PROPERTY(QString cautionText READ cautionText NOTIFY changed)
-    // What the gap compares, and why more euros and a better return are not the
-    // same thing.
+    // What the regular investor invests, and where the amount comes from.
     Q_PROPERTY(QString gapNote READ gapNote NOTIFY changed)
     // The lines whose price is older than a week, or empty.
     Q_PROPERTY(QString oldPricesText READ oldPricesText NOTIFY changed)
@@ -85,14 +86,16 @@ class RetrospectiveController : public QObject
     //   stepRows: [{ dateText, amountText, priceText, todayText }] }: "1 200 €
     //   less than you", and the detail of what this way did.
     Q_PROPERTY(QVariantList ways READ ways NOTIFY changed)
+    // The index alone, with no payment: { name, value, annual, detail, info, method }.
+    Q_PROPERTY(QVariantMap market READ market NOTIFY changed)
     // The choice of the lines, the choice of the dates: [{ label, value, tone,
     //   sub, info, method }]
     Q_PROPERTY(QVariantList effects READ effects NOTIFY changed)
     // [{ name, assetId, gap, gapText, tone }], the best gap first.
     Q_PROPERTY(QVariantList lineRows READ lineRows NOTIFY changed)
-    // [{ periodText, year, yourPercent, indexPercent, yourText, indexText, marketText, gapText, gapMoneyText, tone }], a row
-    // a year, newest first; and "You did better than the index in 2 years of 3",
-    // with the change of the index alone, a year.
+    // [{ periodText, year, yourPercent, indexPercent, regularPercent, yourText,
+    //   regularText, marketText, gapText, gapMoneyText, tone }], a row a year,
+    // newest first; and "You did better than the regular investor in 2 years of 3".
     Q_PROPERTY(QVariantList yearRows READ yearRows NOTIFY changed)
     Q_PROPERTY(QString yearsText READ yearsText NOTIFY changed)
     // [{ name, assetId, dateText, paidText, resultText, indexText, gapText,
@@ -118,6 +121,7 @@ class RetrospectiveController : public QObject
 public:
     static constexpr int kWholePeriod = 0;
     static constexpr int kOwnPeriod = -1;
+    static constexpr int kThisYear = -2;
 
     explicit RetrospectiveController(QObject* parent = nullptr);
 
@@ -159,6 +163,7 @@ public:
     [[nodiscard]] QString oldPricesText() const;
 
     [[nodiscard]] QVariantList ways() const;
+    [[nodiscard]] QVariantMap market() const;
     [[nodiscard]] QVariantList effects() const;
     [[nodiscard]] QVariantList lineRows() const;
     [[nodiscard]] QVariantList yearRows() const;
@@ -180,7 +185,7 @@ public:
     Q_INVOKABLE [[nodiscard]] QVariantList points() const;
 
     // The points of the chart of the returns, in the chosen view, in percent:
-    // [{ time, you, index, regular }].
+    // [{ time, you, market, regular }].
     Q_INVOKABLE [[nodiscard]] QVariantList returnPoints() const;
 
     // Reads the accounts and the assets again, then the prices of the index.
@@ -197,6 +202,7 @@ private:
     void compare();
     void compareAgain();
     [[nodiscard]] QDate startDate() const;
+    [[nodiscard]] int usualPeriod() const;
     // What a reference adds to its entry of ways().
     [[nodiscard]] QVariantMap referenceDetail(const Retrospective::Outcome& outcome, const Retrospective::Return& last,
                                               int ageDays, int aheadPercent,
@@ -212,8 +218,9 @@ private:
     int m_accountIndex = -1;
     int m_indexIndex = 0;
     int m_period = kWholePeriod;
+    bool m_periodChosen = false; // by the user: a reload keeps it
     QDate m_ownStart; // the first day of kOwnPeriod
-    bool m_annualReturns = true;
+    bool m_annualReturns = false;
 
     QVector<Data::InvestmentAsset> m_assets;
     QDate m_firstDate; // the first buy; invalid when there is none

@@ -24,12 +24,16 @@
 //     the index holds less than a sell, it sells all, and the next buys are
 //     smaller by the missing amount: that money does not exist in this way.
 //   - The regular investor: the same new money, in equal parts, one part a
-//     month from the first buy to the end date. The money of a sell that never
-//     bought again goes out of it too, on the same day.
+//     month. For a year, that is the new money of the year ÷ 12. The money of a
+//     sell that never bought again goes out of it too, on the same day.
 // New money: a buy takes the money of the earlier sells first, and the rest is
 // new. Money moved from a line to another counts once.
-// So the lines explain "you − index", and the dates "index − regular". The
-// regular investor is a computed reference, not a statistic on real people.
+// The regular investor is the reference of the verdict (asked by the maintainer
+// on 2026-12-26): somebody who invests on the same days as the user is not an
+// average investor. The two start from the same point and put in the same money,
+// so their gains compare. The lines explain "you − index", and the dates
+// "index − regular". The regular investor is a computed reference, not a
+// statistic on real people.
 //
 // A period can start after the first buy. What the user held on the evening of
 // its first date is then money put in on that day, at its value: in the index
@@ -69,6 +73,7 @@ struct Point {
     Return you;
     Return index;
     Return regular;
+    Return market; // the price of the index alone, with no payment
 };
 
 // A line of the portfolio against the index with the same money and dates. What
@@ -83,13 +88,12 @@ struct Line {
     [[nodiscard]] qint64 gapCents() const { return gainCents - indexGainCents; }
 };
 
-// A year (or the part of it since the first buy, or up to the end date) with
-// the same money on both sides: the index starts the year with the value of the
-// portfolio, then has the same buys and sells. The two results are divided by
-// the same amount, the average money at work (modified Dietz), so the gap in
-// points and the gap in money agree. Not a rate a year.
-// So the result of the index depends on the dates of the payments. The change
-// of its price alone, over the same dates, is `marketPercent`.
+// A year (or the part of it since the start, or up to the end date) as a period
+// of its own: the three ways start it with the value of the portfolio, then get
+// the new money of the year. The regular investor gets it in equal parts, one a
+// month. The results are the gain for 100 of the money put in (the value at the
+// start and the new money), so the gaps in points and in money agree.
+// The change of the price of the index alone is `marketPercent`.
 // The gaps in money do not add up to the total gap: each year starts again from
 // the value of the portfolio, and a past lead no longer grows with the index.
 struct Year {
@@ -97,10 +101,11 @@ struct Year {
     QDate  to;
     double yourPercent = 0;
     double indexPercent = 0;
+    double regularPercent = 0;
     double marketPercent = 0;
-    qint64 gapCents = 0;
+    qint64 gapCents = 0; // your gain − the one of the regular investor
 
-    [[nodiscard]] double gapPoints() const { return yourPercent - indexPercent; }
+    [[nodiscard]] double gapPoints() const { return yourPercent - regularPercent; }
 };
 
 // A buy, from its day to the end date. The result is the one of the units
@@ -131,16 +136,18 @@ struct Step {
     qint64 todayCents = 0; // the same units at the price of the end date
 };
 
-// The gap of the return a year with the index, in points.
+// Result::gapPoints.
 enum class Verdict : std::uint8_t {
     TooEarly,    // the money is at work for less than kMinAgeDays on average
-    MuchWorse,   // 5 points or more under the index
+    MuchWorse,   // 5 points or more under the regular investor
     Worse,       // 1 to 5 points under
     SameAsIndex, // less than 1 point of gap
     Better,
     MuchBetter,
 };
 inline constexpr int kMinAgeDays = 365;
+// For a period that the user chose, its length counts, not the age of the money.
+inline constexpr int kMinPeriodDays = 183;
 // Under this age, the verdict is still fragile.
 inline constexpr int kSolidAgeDays = 3 * 365;
 [[nodiscard]] Verdict verdictOf(double gapPoints);
@@ -164,20 +171,20 @@ struct Result {
     Outcome you;
     Outcome index;
     Outcome regular;
+    // Your gain − the one of the regular investor, for 100 of money put in and a
+    // year (the whole period when it is shorter).
+    double  gapPoints = 0;
     Verdict verdict = Verdict::TooEarly;
 
-    // For how many days the user is on the same side of the index as today.
+    // For how many days the user is on the same side of the regular
+    // investor as today, by the gain.
     int leadDays = 0;
     // On the same side before that too, with a change of side between the two.
     bool leadIsBack = false;
     // The part of the time that the user spent on that side, in percent.
     int leadPercent = 0;
-    // The line without which the user is on the other side of the index, or -1.
+    // The line without which the user is on the other side of the regular investor, or -1.
     int decisiveLine = -1; // in `lines`
-
-    // The change of the price of the index a year since the start, with no
-    // payment in it. NaN before kMinAgeDays.
-    double marketAnnualPercent = 0;
 
     QVector<Point> points; // oldest first, the last one on the end date
     QVector<Line>  lines;  // the best gap with the index first
@@ -186,8 +193,7 @@ struct Result {
     QVector<Step>  indexSteps;   // newest first
     QVector<Step>  regularSteps; // newest first
 
-    [[nodiscard]] double gapPoints() const { return you.annualPercent - index.annualPercent; }
-    // The place against the index is recent, or comes from one line only.
+    // The place against the regular investor is recent, or comes from one line only.
     [[nodiscard]] bool isFragile() const { return leadDays < kSteadyLeadDays || decisiveLine >= 0; }
     // What the choice of the lines, and the choice of the dates, gave.
     [[nodiscard]] qint64 lineEffectCents() const { return you.gainCents - index.gainCents; }
