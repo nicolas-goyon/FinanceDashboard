@@ -124,7 +124,8 @@ ApplicationWindow {
         "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers",
         // The pages of the Investments sub-menu, and the market explorer.
         "investmentOverview", "investmentUpdate", "investmentHistory", "investmentAsset", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance",
-        "investmentRetrospective", "investmentForecast", "exploreMarkets"
+        "investmentRetrospective", "investmentForecast", "exploreMarkets",
+        "savingsForecast"
     ]
     readonly property bool isOverlayView: root.overlayViewIds.indexOf(root.currentViewId) !== -1
                                           || root.savingsAccountId >= 0 || root.currentAccountId >= 0
@@ -166,10 +167,12 @@ ApplicationWindow {
             { id: "internalTransfers", label: qsTr("Internal Transfers") },
             { id: "importTransactions", label: qsTr("Import a statement") }
         ]) },
-        // The overview, and one tab for each savings account.
+        // The overview, one tab for each savings account, and their forecast.
         { id: "savings", label: qsTr("Savings"), icon: "savings", views: [
             { id: "savings", label: qsTr("Overview") }
-        ].concat(root.accountViews("savings", root.savingsAccountPrefix)) },
+        ].concat(root.accountViews("savings", root.savingsAccountPrefix), [
+            { id: "savingsForecast", label: qsTr("Forecast") }
+        ]) },
         { id: "investments", label: qsTr("Investments"), icon: "invest", views: [
             { id: "investmentOverview", label: qsTr("Overview") },
             // The lines of every account, by account (InvestmentsPage).
@@ -616,6 +619,15 @@ ApplicationWindow {
         active: root.savingsAccountId >= 0
         visible: active
         sourceComponent: SavingsAccountPage { accountId: root.savingsAccountId }
+    }
+    Loader {
+        anchors {
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
+        }
+        active: root.currentViewId === "savingsForecast"
+        visible: active
+        sourceComponent: SavingsForecastPage {}
     }
 
     Loader {

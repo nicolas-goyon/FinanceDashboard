@@ -1,11 +1,14 @@
 #ifndef FINANCEDASHBOARD_CONTROLLERS_PROJECTS_PROJECTSCONTROLLER_H
 #define FINANCEDASHBOARD_CONTROLLERS_PROJECTS_PROJECTSCONTROLLER_H
 
+#include "calc/SavingsForecast.h"
+
 #include <QDate>
 #include <QObject>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+#include <QVector>
 #include <QtQml/qqml.h>
 
 // ── ProjectsController ────────────────────────────────────────────────────────
@@ -13,6 +16,11 @@
 // Backend for qml/pages/ProjectsPage.qml (PROJECT.md page 5 — Projects).
 // Projects are MOCK; the loan simulator uses the real annuity formula
 // (fixed-rate amortization) computed in C++.
+//
+// A project can be on a savings account. Its projection then follows the rate
+// and the ceiling of the account (calc/SavingsForecast.h). The other money of
+// the account takes its part of the ceiling. A payment that does not fit under
+// the ceiling still counts, without interest: the user keeps it elsewhere.
 
 class ProjectsController : public QObject
 {
@@ -21,8 +29,14 @@ class ProjectsController : public QObject
 
     Q_PROPERTY(QStringList projectNames READ projectNames NOTIFY projectsChanged)
     // [{ name, targetText, earmarkedText, monthlyText, completionText,
-    //    targetDateText, progressPct, gapText, onTrack }] — list-page cards
+    //    targetDateText, progressPct, gapText, onTrack, accountText ("Livret A · 1,70 %",
+    //    or empty) }] — list-page cards
     Q_PROPERTY(QVariantList projectCards READ projectCards NOTIFY projectsChanged)
+    // The savings accounts in the main currency, for the form: [{ id, name,
+    // balance, monthly (the usual payment) }], "no account" (id -1) first.
+    Q_PROPERTY(QVariantList savingsAccounts READ savingsAccounts NOTIFY projectsChanged)
+    // About the account of the selected project, or empty.
+    Q_PROPERTY(QString accountNote READ accountNote NOTIFY projectChanged)
     Q_PROPERTY(int currentProject READ currentProject WRITE setCurrentProject NOTIFY projectChanged)
 
     // [{ label, value, sub, color }] — amount needed, projected completion, gap
@@ -43,15 +57,21 @@ public:
 
     [[nodiscard]] QStringList projectNames() const { return m_projectNames; }
     [[nodiscard]] QVariantList projectCards() const { return m_projectCards; }
+    [[nodiscard]] QVariantList savingsAccounts() const;
+    [[nodiscard]] QString accountNote() const { return m_accountNote; }
     [[nodiscard]] int  currentProject() const { return m_currentProject; }
     void setCurrentProject(int index);
 
     // Create a new project (mock — not persisted). monthsToTarget from today.
     // Returns false, and adds nothing, for an empty name, a target that is not
     // more than 0, or a month count outside 1..kMaxMonths (#75).
+    // accountId: the savings account of the project, or -1.
     Q_INVOKABLE bool addProject(const QString& name, double target,
                                 int monthsToTarget, double earmarked,
-                                double monthly);
+                                double monthly, int accountId = -1);
+
+    // Reads the savings accounts again, with their rates and ceilings.
+    Q_INVOKABLE void reload();
 
     [[nodiscard]] QVariantList kpis() const { return m_kpis; }
     [[nodiscard]] double targetAmount() const { return m_targetAmount; }
@@ -80,13 +100,26 @@ private:
         QDate   targetDate;
         double  earmarked;
         double  monthly;
+        int     accountId = -1;
     };
+    struct SavingsAccount {
+        int     id = -1;
+        QString name;
+        SavingsForecast::Plan plan;
+        double  usualMonthly = 0;
+    };
+    // The account of a project, or null: none, or removed since.
+    [[nodiscard]] const SavingsAccount* accountOf(const Project& project) const;
+    // The amount saved today, then after each of `months` months.
+    [[nodiscard]] QVector<double> amounts(const Project& project, int months) const;
 
     void recomputeProject();
     void recomputeLoan();
     void rebuildCards();
 
     QVector<Project> m_projects;
+    QVector<SavingsAccount> m_accounts;
+    QString m_accountNote;
     QStringList m_projectNames;
     QVariantList m_projectCards;
     int m_currentProject = 0;

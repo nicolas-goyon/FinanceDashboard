@@ -153,6 +153,7 @@ private slots:
     void version15GetsTheAssetProfile();
     void version16GetsTheGoals();
     void version17GetsTheLinksOfTheTrades();
+    void version18GetsTheSavingsRates();
     void version14OnlinePricesAreAdded();
 
 private:
@@ -1147,6 +1148,60 @@ void DbMigrationTest::version17GetsTheLinksOfTheTrades()
     QVERIFY(db.loadTransferRefusals().isEmpty());
     QVERIFY(db.refuseTransfer({Data::TransferSource::Transaction, 1}, {Data::TransferSource::AssetOperation, 1}));
     QCOMPARE(db.loadTransferRefusals().size(), qsizetype(1));
+}
+
+void DbMigrationTest::version18GetsTheSavingsRates()
+{
+    // A file of schema version 18: no table savings_rates, no column ceiling_cents.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v18.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    const int livret = db.addAccount(QStringLiteral("Livret"), QStringLiteral("Livret A"), QString(),
+                                     QStringLiteral("EUR"), QString(), Data::AccountKind::Savings);
+    const QByteArray digest = db.contentDigest();
+    db.close();
+    execOn(path, {
+        QStringLiteral("DROP TABLE savings_rates;"),
+        QStringLiteral("ALTER TABLE accounts DROP COLUMN ceiling_cents;"),
+        QStringLiteral("PRAGMA user_version = 18;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    QVERIFY(!db.loadAccounts().first().ceilingCents); // the legal one
+    QVERIFY(db.loadSavingsRates(livret).isEmpty());
+    // The upgrade does not look like a change of the data to the sync.
+    QCOMPARE(db.contentDigest(), digest);
+
+    QVERIFY(db.setAccountCeiling(livret, 160000));
+    QCOMPARE(db.loadAccounts().first().ceilingCents.value_or(-1), qint64(160000));
+    QVERIFY(db.setAccountCeiling(livret, 0));
+    QCOMPARE(db.loadAccounts().first().ceilingCents.value_or(-1), qint64(0));
+    QVERIFY(!db.setAccountCeiling(livret, -1));
+    QVERIFY(!db.setAccountCeiling(livret + 1, 100));
+    QVERIFY(db.setAccountCeiling(livret, std::nullopt));
+    QVERIFY(!db.loadAccounts().first().ceilingCents);
+
+    // Oldest first, one a day, a rate that has a sense.
+    const int august = db.addSavingsRate({-1, livret, QDate(2026, 8, 1), 1.7});
+    QVERIFY(august >= 0);
+    QVERIFY(db.addSavingsRate({-1, livret, QDate(2026, 2, 1), 1.5}) >= 0);
+    QCOMPARE(db.loadSavingsRates(livret).first().percent, 1.5);
+    QCOMPARE(db.addSavingsRate({-1, livret, QDate(2026, 8, 1), 2.0}), -1);
+    QCOMPARE(db.addSavingsRate({-1, livret, QDate(), 2.0}), -1);
+    QCOMPARE(db.addSavingsRate({-1, livret, QDate(2026, 9, 1), -1.0}), -1);
+    QVERIFY(db.updateSavingsRate({august, livret, QDate(2026, 8, 2), 1.75}));
+    QCOMPARE(db.loadSavingsRates(livret).last().since, QDate(2026, 8, 2));
+    QVERIFY(db.removeSavingsRate(august));
+    QCOMPARE(db.loadSavingsRates(livret).size(), qsizetype(1));
+
+    // The rates go with the account.
+    QVERIFY(db.removeAccount(livret));
+    QVERIFY(db.loadSavingsRates(livret).isEmpty());
+    QVERIFY(db.addSavingsRate({-1, livret, QDate(2026, 2, 1), 1.5}) >= 0);
+    QVERIFY2(db.resetAll(), qPrintable(db.lastError()));
+    QVERIFY(db.loadSavingsRates(livret).isEmpty());
 }
 
 void DbMigrationTest::version16GetsTheGoals()

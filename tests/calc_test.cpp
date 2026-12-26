@@ -33,6 +33,7 @@
 #include "calc/Retrospective.h"
 #include "calc/NetWorthCalc.h"
 #include "calc/SavingsCalc.h"
+#include "calc/SavingsForecast.h"
 #include "calc/RoundUps.h"
 #include "calc/TransferMatcher.h"
 #include "utils/Formatter.h"
@@ -150,6 +151,8 @@ private slots:
     void savingsPlusGainsIsTheChangeOfTheNetWorth();
     void savingsCeilingsAndInterest();
     void savingsBalancesFollowTheValuations();
+    void savingsInterestCountsByFortnight();
+    void savingsForecastStopsAtTheCeiling();
     void savingsGainsAreNotMoneyPaidIn();
     void accountGroupsInEnglishAndFrench();
     void accountKindDecidesTheGroup();
@@ -972,6 +975,80 @@ void CalcTest::savingsCeilingsAndInterest()
     Data::Transaction other = row(3, 1, QDate(2026, 12, 31), 0.0, 10.0);
     other.name = QStringLiteral("DISINTERESTED");
     QVERIFY(!SavingsCalc::isInterest(other));
+}
+
+void CalcTest::savingsInterestCountsByFortnight()
+{
+    const QVector<Data::SavingsRate> rates = {{2, 1, QDate(2026, 2, 1), 1.2}, {1, 1, QDate(2025, 8, 1), 2.4}};
+    QVERIFY(!SavingsForecast::percentAt(rates, QDate(2025, 7, 31)));
+    QCOMPARE(SavingsForecast::percentAt(rates, QDate(2026, 1, 31)).value_or(0), 2.4);
+    QCOMPARE(SavingsForecast::percentAt(rates, QDate(2026, 2, 1)).value_or(0), 1.2);
+    QCOMPARE(SavingsForecast::fortnightStart(QDate(2026, 2, 15)), QDate(2026, 2, 1));
+    QCOMPARE(SavingsForecast::fortnightStart(QDate(2026, 2, 16)), QDate(2026, 2, 16));
+
+    NetWorthCalc::AccountHistory livret;
+    livret.checkpoints = {Data::AccountBalanceCheckpoint{1, 1, QDate(2025, 12, 31), 1000.0, QString()}};
+    livret.rows = {row(1, 1, QDate(2026, 1, 10), 0.0, 100.0), row(2, 1, QDate(2026, 2, 3), 50.0, 0.0)};
+    // A deposit counts from the next fortnight. A withdrawal removes its own.
+    QCOMPARE(SavingsForecast::earningCents(livret, QDate(2026, 1, 15)), qint64(100000));
+    QCOMPARE(SavingsForecast::earningCents(livret, QDate(2026, 1, 31)), qint64(110000));
+    QCOMPARE(SavingsForecast::earningCents(livret, QDate(2026, 2, 15)), qint64(105000));
+    // 1 000 x 2.4 % / 24 + 1 100 x 2.4 % / 24 + 1 050 x 1.2 % / 24, in cents.
+    // The fortnight of today is not over.
+    const QDate today(2026, 2, 20);
+    QCOMPARE(SavingsForecast::pendingInterestCents(livret, rates, today), 262.5);
+    QCOMPARE(SavingsForecast::pendingInterestCents(livret, {}, today), 0.0);
+
+    // The interest of last year, booked in January, changes nothing. The one
+    // that the bank already paid for this year is not to come.
+    Data::Transaction interest = row(3, 1, QDate(2026, 2, 18), 0.0, 2.0);
+    interest.name = QStringLiteral("INTERETS");
+    livret.rows.append(interest);
+    QCOMPARE(SavingsForecast::pendingInterestCents(livret, rates, today), 62.5);
+}
+
+void CalcTest::savingsForecastStopsAtTheCeiling()
+{
+    SavingsForecast::Plan plan;
+    plan.today = QDate(2026, 11, 20);
+    plan.startCents = 100000;
+    plan.earningCents = 100000;
+    plan.pendingCents = 1000;
+    plan.monthlyCents = 10000;
+    plan.ceilingCents = 115000;
+    plan.rates = {{1, 1, QDate(2026, 1, 1), 2.4}}; // 0.1 % a fortnight
+    QCOMPARE(SavingsForecast::monthsToEndOf(2026, plan.today), 2);
+    QVector<SavingsForecast::Point> points = SavingsForecast::project(plan, 2);
+    QCOMPARE(points.size(), qsizetype(3));
+    QCOMPARE(points.at(1).date, QDate(2026, 11, 30));
+    QCOMPARE(points.at(1).valueCents, 110000.0);
+    // December: 50 of the 100 fit, then the interest goes above the ceiling:
+    // 10 + 1 (November) + 2 x 1.10 (December).
+    QCOMPARE(points.at(2).date, QDate(2026, 12, 31));
+    QCOMPARE(points.at(2).paidCents, 15000.0);
+    QCOMPARE(points.at(2).refusedCents, 5000.0);
+    QCOMPARE(points.at(2).interestCents, 1320.0);
+    QCOMPARE(points.at(2).valueCents, 116320.0);
+
+    // A year later: no payment, and the interest earns interest.
+    points = SavingsForecast::project(plan, 14);
+    QCOMPARE(points.last().paidCents, 15000.0);
+    QCOMPARE(points.last().valueCents, 116320.0 * 1.024);
+
+    // No ceiling, the payment of the month already made, another rate.
+    plan.ceilingCents.reset();
+    plan.payThisMonth = false;
+    plan.percent = 0.0;
+    points = SavingsForecast::project(plan, 2);
+    QCOMPARE(points.at(1).valueCents, 100000.0);
+    QCOMPARE(points.at(2).valueCents, 111000.0);
+
+    // A rate that the bank announced counts from its day.
+    plan.percent.reset();
+    plan.pendingCents = 0;
+    plan.monthlyCents = 0;
+    plan.rates.append({2, 1, QDate(2026, 12, 1), 4.8});
+    QCOMPARE(SavingsForecast::project(plan, 2).last().interestCents, 500.0);
 }
 
 void CalcTest::savingsBalancesFollowTheValuations()

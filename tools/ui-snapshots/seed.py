@@ -50,6 +50,11 @@ la=ids["Livret A"]; b=5000
 for m in range(13):
     y,mo=2025+(11+m)//12,(11+m)%12+1; b+=300; fp+=1
     c.execute("insert into transactions(account_id,confirmation_date,operation_date,name,debit,credit,balance_after,fingerprint) values(?,?,?,?,0,300,?,?)",(la,"%d-%02d-05"%(y,mo),"%d-%02d-05"%(y,mo),"VIR DEPUIS COMPTE COURANT",b,"fp%d"%fp))
+# The rates of the savings accounts, and a ceiling of the user.
+for since,pct in [("2025-08-01",1.7),("2026-02-01",1.5),("2026-08-01",1.7)]:
+    c.execute("insert into savings_rates(account_id,since,percent) values(?,?,?)",(la,since,pct))
+c.execute("insert into savings_rates(account_id,since,percent) values(?,?,?)",(ids["LDDS"],"2026-01-01",1.5))
+c.execute("update accounts set ceiling_cents=900000 where id=?",(ids["LDDS"],))
 # The joint account: money received each month, marked as an internal transfer,
 # then its spending. Some rows have no category.
 cj=ids["Compte joint"]; b=400.0

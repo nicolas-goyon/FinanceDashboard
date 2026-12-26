@@ -89,6 +89,7 @@ qml/components/HistoryBarChart.qml, HistoryTotals.qml  The bars of the history o
                       totals of each month of its rows (see § Chart style).
 qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms of an operation and of
                       a valuation of a savings account (SavingsAccountPage).
+qml/components/SavingsTermsDialog.qml  The rate (with its history) and the ceiling of a savings account.
 qml/components/PaidInChart.qml  The value of an account over time against the money paid in, with its
                       valuations as diamonds and its periods. CategoryDonutCard.qml: a DonutChart of
                       categories, where a click on one shows its subcategories.
@@ -524,7 +525,7 @@ file on another computer. The user carries the file. The app sends nothing.
   transfers of the month apart (`CashFlowCalc::Result::transferCents`), and a `TransactionTable`
   in place of the heat map, the biggest expenses and the money flow.
 - The Savings page (#211) shows the accounts of the savings group. `SavingsCalc` gives the
-  ceiling of a regulated account from its type, and finds the rows of interest (a credit with
+  ceiling of an account (the one of the user, else the legal one of its type), and finds the rows of interest (a credit with
   "interest" or "intérêts" in its category, name or description). A chart has 4 fixed series:
   the 4 accounts with the highest balance. A series with no account has an empty name and is
   hidden.
@@ -539,6 +540,25 @@ file on another computer. The user carries the file. The app sends nothing.
     `PaidIn::flows()`. It needs 90 days of data.
   - `PaidIn` is in the currency of the account. `SavingsController` converts the results for the
     totals.
+- The rate and the ceiling of a savings account (schema step 19, `SavingsTermsDialog.qml`,
+  `SavingsAccountController`). They are for each account, so a new kind of account needs no new type:
+  - The table `savings_rates` (`SavingsRatesTable`, `Data::SavingsRate`) has a rate and its first day.
+    A rate counts until the next one. There is one rate a day. A day after today is a change that
+    the bank announced.
+  - `accounts.ceiling_cents`: NULL is the legal ceiling of the type, 0 is no ceiling. NULL also keeps
+    the digest of the sync the same after the upgrade.
+- The forecast of the savings (`calc/SavingsForecast`, `SavingsForecastController`,
+  `SavingsForecastPage.qml`, the view `savingsForecast`):
+  - It follows the rules of the regulated accounts. The interest counts by fortnight (the 1st and the
+    16th), on the money that stays for all of it. The bank pays it on 31 December. No payment goes in
+    when the balance is at the ceiling, but the interest can go above it.
+  - `pendingInterestCents()` is the interest earned since 1 January that the bank did not pay yet.
+    It uses the rate history. The interest booked in January is the one of last year.
+  - The payment comes at the end of each month. The usual one is the deposits less the withdrawals of
+    the last 12 months, divided by 12. The sliders change one account, and are not saved.
+  - "All accounts" adds the accounts of the net worth, each with its own payment and rate.
+  - `ProjectsController` uses the same calculation for a project on a savings account. The other money
+    of the account takes its part of the ceiling. A payment that does not fit counts without interest.
 - Account Details (Home) has one dashboard for each kind of account (`accounts.kind`).
   `AccountHistoryPage.qml` has the choice of the account and loads the dashboard of its kind:
   - Current account (`CurrentAccountDetails.qml`, `CurrentAccountController`): the balance, the

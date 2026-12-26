@@ -3,9 +3,11 @@
 #include "calc/InvestmentCalc.h"
 #include "calc/NetWorthCalc.h"
 #include "calc/SavingsCalc.h"
+#include "calc/SavingsForecast.h"
 #include "controllers/common/KpiHelp.h"
 #include "controllers/common/NetWorthScope.h"
 #include "controllers/savings/SavingsText.h"
+#include "db/Database.h"
 #include "utils/Formatter.h"
 #include "utils/Money.h"
 
@@ -20,6 +22,7 @@
 #include <array>
 #include <cmath>
 #include <iterator>
+#include <optional>
 
 using KpiHelp::explained;
 
@@ -114,7 +117,7 @@ void SavingsController::reload()
     // ── Ceilings ─────────────────────────────────────────────────────────────
     m_goals.clear();
     for (qsizetype i = 0; i < savings.size(); ++i) {
-        const qint64 ceiling = SavingsCalc::ceilingCents(savings.at(i).account.type);
+        const qint64 ceiling = SavingsCalc::ceilingCents(savings.at(i).account);
         if (ceiling <= 0) {
             continue;
         }
@@ -191,8 +194,10 @@ void SavingsController::buildAccountRows(const QVector<NetWorthScope::ScopeAccou
         const qint64 gain = SavingsCalc::gainCents(history, paid, QDate(), today);
         const double gainPct = InvestmentCalc::gainPercent(gain, paid.centsAt(today));
         const double annualPct = InvestmentCalc::annualizedReturnPercent(paid.flows(today), today, value);
-        const qint64 ceiling = SavingsCalc::ceilingCents(account.account.type);
+        const qint64 ceiling = SavingsCalc::ceilingCents(account.account);
         const double pct = ceiling > 0 ? static_cast<double>(value) / static_cast<double>(ceiling) * kPercent : 0.0;
+        const std::optional<double> rate =
+            SavingsForecast::percentAt(Database::instance().loadSavingsRates(account.account.id), today);
         m_accountRows.append(QVariantMap{
             {"accountId", account.account.id},
             {"name", account.account.name},
@@ -204,6 +209,7 @@ void SavingsController::buildAccountRows(const QVector<NetWorthScope::ScopeAccou
             {"gainTone", gain > 0 ? 1 : (gain < 0 ? -1 : 0)},
             {"annualText", SavingsText::percent(annualPct)},
             {"ceilingText", ceiling > 0 ? QStringLiteral("%1 %").arg(QLocale().toString(std::floor(pct), 'f', 0)) : QString()},
+            {"rateText", rate ? SavingsText::rate(*rate) : QString()},
             {"inNetWorth", account.account.inNetWorth},
         });
     }

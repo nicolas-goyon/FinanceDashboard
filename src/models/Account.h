@@ -6,6 +6,9 @@
 #include <QStringView>
 #include <QDate>
 #include <QVector>
+#include <QtTypes>
+
+#include <optional>
 
 // ── Data::AccountHash / Data::Account / Data::AccountCategory / Data::AccountType /
 //    Data::AccountBalanceCheckpoint ──────────────────────────────────────────
@@ -97,6 +100,10 @@ struct Account {
     // nor spending. Off for an account that the user only follows (a joint
     // account, the account of a child): money that goes to it is spending.
     bool    inNetWorth = true;
+    // The ceiling of a savings account, in cents, when the user set one. 0: no
+    // ceiling. No value: the legal ceiling of its type
+    // (SavingsCalc::ceilingCents()).
+    std::optional<qint64> ceilingCents;
     QVector<AccountHash> hashes;
     // No iban/bic/number: deliberately NOT stored, the app does not keep them — removed after having been MOCK
     // fields used only to demo hash derivation. Statement import still

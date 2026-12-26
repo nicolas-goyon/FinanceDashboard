@@ -106,6 +106,7 @@ Database::Database()
     , m_assetOnlinePricesTable(kConnection)
     , m_investmentGoalsTable(kConnection)
     , m_transferRefusalsTable(kConnection)
+    , m_savingsRatesTable(kConnection)
 {}
 
 Database& Database::instance()
@@ -531,6 +532,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 16: ok = migrateTo16(); break;
         case 17: ok = migrateTo17(); break;
         case 18: ok = migrateTo18(); break;
+        case 19: ok = migrateTo19(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -892,6 +894,27 @@ bool Database::migrateTo18()
     if (!columnsOf(QStringLiteral("transactions")).contains(QLatin1String("round_up"))) {
         QSqlQuery alter(m_db);
         if (!alter.exec(QStringLiteral("ALTER TABLE transactions ADD COLUMN round_up INTEGER NOT NULL DEFAULT 0;"))) {
+            m_lastError = sqlText(alter.lastError());
+            return false;
+        }
+    }
+    return true;
+}
+
+// Version 19 — the rates and the ceiling of a savings account (maintainer
+// request of 2026-12-26): the table savings_rates, and the column
+// accounts.ceiling_cents. After the upgrade, no account has a rate, and each one
+// keeps the legal ceiling of its type (NULL).
+bool Database::migrateTo19()
+{
+    if (!m_savingsRatesTable.createTable()) {
+        m_lastError = QStringLiteral("Cannot create the table of the savings rates (the application log has the "
+                                     "SQLite error).");
+        return false;
+    }
+    if (!columnsOf(QStringLiteral("accounts")).contains(QLatin1String("ceiling_cents"))) {
+        QSqlQuery alter(m_db);
+        if (!alter.exec(QStringLiteral("ALTER TABLE accounts ADD COLUMN ceiling_cents INTEGER;"))) {
             m_lastError = sqlText(alter.lastError());
             return false;
         }
@@ -1701,6 +1724,52 @@ bool Database::setAccountInNetWorth(int accountId, bool inNetWorth)
     return true;
 }
 
+bool Database::setAccountCeiling(int accountId, std::optional<qint64> cents)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    if ((cents && *cents < 0) || !m_accountsTable.setCeiling(accountId, cents)) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the ceiling of the account.");
+        return false;
+    }
+    return true;
+}
+
+QVector<Data::SavingsRate> Database::loadSavingsRates(int accountId) const
+{
+    if (!isOpen()) { return {}; }
+    return m_savingsRatesTable.allForAccount(accountId);
+}
+
+int Database::addSavingsRate(const Data::SavingsRate& rate)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
+    const int id = Data::isValidSavingsRate(rate) ? m_savingsRatesTable.insert(rate) : -1;
+    if (id < 0) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the rate.");
+    }
+    return id;
+}
+
+bool Database::updateSavingsRate(const Data::SavingsRate& rate)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const bool ok = Data::isValidSavingsRate(rate) && m_savingsRatesTable.update(rate);
+    if (!ok) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the rate.");
+    }
+    return ok;
+}
+
+bool Database::removeSavingsRate(int rateId)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const bool ok = m_savingsRatesTable.remove(rateId);
+    if (!ok) {
+        m_lastError = QCoreApplication::translate("Database", "Could not remove the rate.");
+    }
+    return ok;
+}
+
 bool Database::removeAccount(int accountId)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
@@ -1715,6 +1784,7 @@ bool Database::removeAccount(int accountId)
                m_assetOperationsTable.removeForAccount(accountId)    &&
                m_assetOnlinePricesTable.removeForAccount(accountId)  &&
                m_investmentAssetsTable.removeForAccount(accountId)   &&
+               m_savingsRatesTable.removeForAccount(accountId)       &&
                m_accountsTable.remove(accountId);
     });
 }
@@ -3023,13 +3093,13 @@ bool Database::resetAll()
     // this schema — but listed in roughly the same order tables were
     // introduced for readability). Not the settings table: it records that
     // the defaults were written, so that they do not come back (#37).
-    static const std::array<const char*, 15> kTables = {
+    static const std::array<const char*, 16> kTables = {
         "subcategories", "categories",
         "account_hashes", "transactions", "account_balance_checkpoints", "accounts",
         "account_categories", "account_types",
         "category_rules",
         "asset_operations", "asset_online_prices", "investment_assets", "asset_categories",
-        "investment_goals", "transfer_refusals",
+        "investment_goals", "transfer_refusals", "savings_rates",
     };
 
     QSqlQuery query(m_db);

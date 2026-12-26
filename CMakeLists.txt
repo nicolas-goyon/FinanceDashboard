@@ -132,6 +132,7 @@ set(FD_CORE_SOURCES
     src/models/CategoryRule.h
     src/models/AssetProfile.h
     src/models/InvestmentGoal.h
+    src/models/SavingsRate.h
     src/models/Transfer.h
     src/models/Investment.h
     src/db/tables/CategoriesTable.h
@@ -164,6 +165,8 @@ set(FD_CORE_SOURCES
     src/db/tables/InvestmentGoalsTable.cpp
     src/db/tables/TransferRefusalsTable.h
     src/db/tables/TransferRefusalsTable.cpp
+    src/db/tables/SavingsRatesTable.h
+    src/db/tables/SavingsRatesTable.cpp
     src/db/tables/AssetOperationsTable.h
     src/db/tables/AssetOperationsTable.cpp
     src/db/tables/SqlPrepare.h
@@ -183,6 +186,8 @@ set(FD_CORE_SOURCES
     src/calc/CashFlowCalc.cpp
     src/calc/SavingsCalc.h
     src/calc/SavingsCalc.cpp
+    src/calc/SavingsForecast.h
+    src/calc/SavingsForecast.cpp
     src/calc/InvestmentCalc.h
     src/calc/InvestmentCalc.cpp
     src/calc/InvestorProfile.h
@@ -288,6 +293,8 @@ qt_add_qml_module(FinanceDashboard
         # The page of one savings account.
         src/controllers/savings/SavingsAccountController.h
         src/controllers/savings/SavingsAccountController.cpp
+        src/controllers/savings/SavingsForecastController.h
+        src/controllers/savings/SavingsForecastController.cpp
         src/controllers/investments/InvestmentsController.h
         src/controllers/investments/InvestmentsController.cpp
         # "Portfolio vs Deposits" and "Monthly Performance" (read only).
@@ -454,12 +461,14 @@ qt_add_qml_module(FinanceDashboard
         qml/components/TransferLinkDialog.qml
         qml/components/TransferSuggestions.qml
         qml/components/SavingsValuationDialog.qml
+        qml/components/SavingsTermsDialog.qml
         qml/components/TextSelectionLayer.qml
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
         qml/pages/CashFlowPage.qml
         qml/pages/SavingsPage.qml
         qml/pages/SavingsAccountPage.qml
+        qml/pages/SavingsForecastPage.qml
         qml/pages/InvestmentsPage.qml
         qml/pages/InvestmentOverviewPage.qml
         qml/pages/InvestmentHistoryPage.qml

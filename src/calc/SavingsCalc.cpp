@@ -30,6 +30,11 @@ qint64 ceilingCents(const QString& type)
     return 0;
 }
 
+qint64 ceilingCents(const Data::Account& account)
+{
+    return account.ceilingCents ? *account.ceilingCents : ceilingCents(account.type);
+}
+
 bool isInterest(const Data::Transaction& row)
 {
     if (row.credit <= 0.0 || Data::isStartingBalance(row)) {

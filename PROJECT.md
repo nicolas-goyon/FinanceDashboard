@@ -59,7 +59,9 @@ Landing page — "how am I doing overall?"
 "Is my safety net growing?"
 
 - Line per account: balance over time
-- Progress bars toward livret ceilings (Livret A 22 950 €, LDDS 12 000 €) and personal goals
+- Progress bars toward livret ceilings (Livret A 22 950 €, LDDS 12 000 €, or the ceiling of the user) and personal goals
+- For each account: its rate, with the history, and its ceiling
+- Forecast tab: the balance to come of each account, with a payment each month, its rate and its ceiling
 - Line per account: the value against the money paid in (deposits − withdrawals)
 - Bar: gains of each year, from the interest and from the valuations
 - KPIs: total, money paid in, gains (€ and % of the money paid in), return per year across all savings and for each account
@@ -101,7 +103,7 @@ The tabs: Overview, My positions, Update, History, and the analysis pages.
 
 "Can I afford a house / car / X, and do I need a loan?"
 
-Each project has: name, target amount, target date, savings already earmarked, monthly contribution.
+Each project has: name, target amount, target date, savings already earmarked, monthly contribution, and a savings account (optional). With an account, the projection follows its rate and its ceiling.
 
 Per project:
 

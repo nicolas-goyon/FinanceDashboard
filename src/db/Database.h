@@ -17,6 +17,7 @@
 #include "db/tables/AssetOnlinePricesTable.h"
 #include "db/tables/AssetOperationsTable.h"
 #include "db/tables/TransferRefusalsTable.h"
+#include "db/tables/SavingsRatesTable.h"
 #include "models/Category.h"
 #include "models/DefaultAccounts.h"
 #include "models/DefaultCategories.h"
@@ -81,7 +82,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 18;
+    static constexpr int kSchemaVersion = 19;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -146,6 +147,18 @@ public:
     bool removeAccount(int accountId);
     // Puts the account in the net worth, or takes it out (#206).
     bool setAccountInNetWorth(int accountId, bool inNetWorth);
+
+    // ── Rate and ceiling of a savings account (schema step 19) ─────────────────
+    // The ceiling in cents: 0 for no ceiling, no value for the legal ceiling of
+    // the type of the account. A negative one is refused.
+    bool setAccountCeiling(int accountId, std::optional<qint64> cents);
+    // The rates of an account, oldest first. The write methods refuse a rate
+    // that is not valid (Data::isValidSavingsRate()), and a second rate on the
+    // same day, with a message in lastError().
+    [[nodiscard]] QVector<Data::SavingsRate> loadSavingsRates(int accountId) const;
+    int addSavingsRate(const Data::SavingsRate& rate); // the new id, or -1
+    bool updateSavingsRate(const Data::SavingsRate& rate);
+    bool removeSavingsRate(int rateId);
 
     // An account tag (#203): 2 hexadecimal characters, in lower case
     // (AccountHashing::storedForm()); these methods take it in any case. A
@@ -523,6 +536,7 @@ private:
     bool migrateTo17();                    // investment_goals
     bool migrateTo18();                    // asset_operations.transfer_id, transfer_refusals,
                                            // transactions.round_up
+    bool migrateTo19();                    // savings_rates, accounts.ceiling_cents
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
@@ -576,6 +590,7 @@ private:
     AssetOnlinePricesTable  m_assetOnlinePricesTable;
     InvestmentGoalsTable    m_investmentGoalsTable;
     TransferRefusalsTable   m_transferRefusalsTable;
+    SavingsRatesTable       m_savingsRatesTable;
 };
 
 #endif // FINANCEDASHBOARD_DB_DATABASE_H

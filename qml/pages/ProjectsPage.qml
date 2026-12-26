@@ -45,6 +45,11 @@ Item {
     }
 
     Component.onCompleted: rebuildChart()
+    // The page stays loaded: the accounts can change on another one.
+    onVisibleChanged: {
+        if (visible)
+            controller.reload()
+    }
     Connections {
         target: controller
         function onProjectChanged() { page.rebuildChart() }
@@ -125,6 +130,16 @@ Item {
                                     pillHeight: 20
                                     text: projectCard.modelData.onTrack ? qsTr("on track") : qsTr("gap %1").arg(projectCard.modelData.gapText)
                                 }
+                            }
+
+                            Text {
+                                visible: text.length > 0
+                                Layout.fillWidth: true
+                                text: projectCard.modelData.accountText
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                font.pixelSize: 13
+                                color: Theme.overlay0
                             }
 
                             // Progress bar (earmarked / target)
@@ -226,13 +241,24 @@ Item {
                 }
             }
 
+            Text {
+                objectName: "projectAccountNote"
+                visible: text.length > 0
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                text: controller.accountNote
+                font.pixelSize: 13
+                color: Theme.overlay0
+            }
+
             // ── Projection vs target ──────────────────────────────────────────
             ChartCard {
                 Layout.fillWidth: true
                 implicitHeight: 340
                 title: qsTr("Projected savings vs target (€)")
                 info: qsTr("What you will have saved each month until the target date, against the target (red line).")
-                method: qsTr("amount already saved, plus one contribution each month.")
+                method: qsTr("amount already saved, plus one contribution each month, plus the interest when the project is on a savings account.")
 
                 GraphsView {
                     anchors.fill: parent
@@ -409,11 +435,40 @@ Item {
         saveText: qsTr("Create")
         preferredWidth: 420
 
-        FormRow { id: fName;      label: qsTr("Name");                     labelWidth: 150; placeholderText: qsTr("e.g. House deposit") }
-        FormRow { id: fTarget;    label: qsTr("Target amount (€)");        labelWidth: 150; placeholderText: "40000" }
-        FormRow { id: fMonths;    label: qsTr("Months until target");      labelWidth: 150; placeholderText: "36" }
-        FormRow { id: fEarmarked; label: qsTr("Already saved (€)");        labelWidth: 150; placeholderText: "0" }
-        FormRow { id: fMonthly;   label: qsTr("Monthly contribution (€)"); labelWidth: 150; placeholderText: "300" }
+        FormRow { id: fName;      label: qsTr("Name");                     labelWidth: 180; placeholderText: qsTr("e.g. House deposit") }
+        FormRow { id: fTarget;    label: qsTr("Target amount (€)");        labelWidth: 180; placeholderText: "40000" }
+        FormRow { id: fMonths;    label: qsTr("Months until target");      labelWidth: 180; placeholderText: "36" }
+        RowLayout {
+            visible: controller.savingsAccounts.length > 1
+            Layout.fillWidth: true
+            spacing: 10
+            Text { Layout.preferredWidth: 180; text: qsTr("Savings account"); font.pixelSize: 15; color: Theme.overlay0 }
+            SelectBox {
+                id: fAccount
+                objectName: "projectAccount"
+                Layout.fillWidth: true
+                model: controller.savingsAccounts
+                textRole: "name"
+                // The balance and the usual payment of the account, to correct.
+                onActivated: {
+                    const account = controller.savingsAccounts[currentIndex]
+                    if (account.id >= 0) {
+                        fEarmarked.text = String(account.balance)
+                        fMonthly.text = String(account.monthly)
+                    }
+                }
+            }
+        }
+        Text {
+            visible: fAccount.currentIndex > 0
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: qsTr("The projection follows the rate and the ceiling of this account. Lower \"Already saved\" if only a part of it is for the project.")
+            font.pixelSize: 13
+            color: Theme.overlay0
+        }
+        FormRow { id: fEarmarked; label: qsTr("Already saved (€)");        labelWidth: 180; placeholderText: "0" }
+        FormRow { id: fMonthly;   label: qsTr("Monthly contribution (€)"); labelWidth: 180; placeholderText: "300" }
 
         // Why Create did nothing (#75). Empty when the form is correct.
         Text {
@@ -425,6 +480,10 @@ Item {
             color: Theme.red
         }
 
+        onAboutToShow: {
+            controller.reload()
+            fAccount.currentIndex = 0
+        }
         onOpened: newProjectError.text = ""
 
         onSaveClicked: {
@@ -443,7 +502,8 @@ Item {
                 newProjectError.text = qsTr("Enter %1. Numbers can be written 40 000 or 3,5.").arg(bad.join(", "))
                 return
             }
-            if (!controller.addProject(fName.text, target, months, saved, monthly)) {
+            if (!controller.addProject(fName.text, target, months, saved, monthly,
+                                       controller.savingsAccounts[Math.max(0, fAccount.currentIndex)].id)) {
                 newProjectError.text = qsTr("The project was not created. Check the values.")
                 return
             }

@@ -23,6 +23,12 @@ namespace SavingsText {
     return QStringLiteral("%1%2 %").arg(value > 0 ? QStringLiteral("+") : QString(), QLocale().toString(value, 'f', 2));
 }
 
+// "1,70 %": the rate of an account, with no sign.
+[[nodiscard]] inline QString rate(double value)
+{
+    return QStringLiteral("%1 %").arg(QLocale().toString(value, 'f', 2));
+}
+
 } // namespace SavingsText
 
 #endif // FINANCEDASHBOARD_CONTROLLERS_SAVINGS_SAVINGSTEXT_H

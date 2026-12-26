@@ -66,7 +66,10 @@ proposes to link it to the same money on another account. The import can mark th
 payments as internal transfers. Savings has an
 overview and one tab for each savings account: its value against the money paid in, its gains, its
 return per year, its operations and its
-valuations (the balances that you read at your bank), to add, change or remove. Investments opens on its Overview: the value of
+valuations (the balances that you read at your bank), to add, change or remove. Its "Rate and ceiling"
+button keeps the rate of the account, with its history, and its ceiling (the legal one of its type, or
+yours). The Forecast tab of Savings shows what each account becomes with a payment each month, until
+its ceiling. A project can be on a savings account: its projection then counts the interest. Investments opens on its Overview: the value of
 each account against the money invested, where the gain comes from, the composition (click a box
 to see what is in it), the performance of each month and the accounts. Its My positions tab lists the lines of every account, grouped by account, and by category in each account. Each line shows its last price, its price over 12 months, its weight and its gain. Its Update tab reads the online prices and takes the prices that you type for the other lines. A banner at the top of the Overview shows the euro in dollars and its change. Its History tab lists every buy, sell and price of an account, and changes or removes each one. Its "＋ Operation" button adds one, with the asset and the kind of the filters already chosen. In the form of a buy or a sell, a button next to the price sets the amounts in dollars. The app converts them to the currency of the account with the rate of the date, and shows the total next to the title.
 A click on a line (My positions or History) opens the page of the line: its value, its

@@ -2,6 +2,7 @@
 
 #include "calc/InvestmentCalc.h"
 #include "calc/SavingsCalc.h"
+#include "calc/SavingsForecast.h"
 #include "controllers/common/KpiHelp.h"
 #include "controllers/investments/InvestmentsController.h"
 #include "controllers/savings/SavingsText.h"
@@ -33,6 +34,10 @@ const QString kDeposit = QStringLiteral("deposit");
 const QString kWithdrawal = QStringLiteral("withdrawal");
 const QString kInterest = QStringLiteral("interest");
 const QString kStarting = QStringLiteral("starting");
+
+const QString kLegalCeiling = QStringLiteral("legal");
+const QString kOwnCeiling = QStringLiteral("own");
+const QString kNoCeiling = QStringLiteral("none");
 
 int toneOf(qint64 cents)
 {
@@ -165,6 +170,7 @@ void SavingsAccountController::reload()
 {
     m_account = {};
     m_history = {};
+    m_rates.clear();
     Database& db = Database::instance();
     for (const Data::Account& account : db.loadAccounts()) {
         if (account.id == m_accountId
@@ -178,6 +184,7 @@ void SavingsAccountController::reload()
         m_history.accountId = m_account.id;
         m_history.rows = db.transactionsForAccount(m_account.id);
         m_history.checkpoints = db.loadBalanceCheckpoints(m_account.id);
+        m_rates = db.loadSavingsRates(m_account.id);
     }
     compute();
     emit changed();
@@ -242,13 +249,35 @@ void SavingsAccountController::computeKpis()
         m_gainNote = source + QLatin1Char(' ')
                      + tr("If a deposit or a withdrawal is missing, add it: it then counts as money paid in, not as a gain.");
     }
-    const qint64 ceiling = SavingsCalc::ceilingCents(m_account.type);
+    addTermsKpis();
+}
+
+// The rate and the room under the ceiling.
+void SavingsAccountController::addTermsKpis()
+{
+    if (!isSavings()) {
+        return;
+    }
+    const QDate today = QDate::currentDate();
+    const std::optional<double> percent = SavingsForecast::percentAt(m_rates, today);
+    QString sub = tr("not set");
+    if (percent) {
+        // The interest of the year up to today, that the bank pays in December.
+        const double pending = SavingsForecast::pendingInterestCents(m_history, m_rates, today);
+        sub = tr("about %1 to come for this year").arg(money(qRound64(pending)));
+    }
+    m_kpis.append(explained(kpi(tr("Rate"), percent ? SavingsText::rate(*percent) : QStringLiteral("—"), sub, 0),
+                      tr("The rate that your bank pays today, and the interest already earned this year that it has not paid yet."),
+                      tr("the interest counts by fortnight, with the rate of each period, on the money that stays for all of the fortnight. The bank pays it on 31 December.")));
+
+    const qint64 ceiling = SavingsCalc::ceilingCents(m_account);
     if (ceiling > 0) {
+        const qint64 value = NetWorthCalc::valueCentsAt(m_history, today);
         const qint64 room = std::max<qint64>(0, ceiling - value);
         const double pct = std::max(0.0, static_cast<double>(value) / static_cast<double>(ceiling) * kPercent);
         m_kpis.append(explained(kpi(tr("Room Under the Ceiling"), money(room),
                           tr("%1 % of %2").arg(QLocale().toString(std::floor(pct), 'f', 0), money(ceiling)), 0),
-                  tr("What you can still put in this regulated account before its legal ceiling."),
+                  tr("What you can still put in this account before its ceiling: yours, or else the legal one of its type."),
                   tr("ceiling − balance, never below 0. In %: balance ÷ ceiling.")));
     }
 }
@@ -523,6 +552,107 @@ bool SavingsAccountController::removeValuation(int id)
 {
     Database& db = Database::instance();
     const bool done = db.removeBalanceCheckpoint(id);
+    setError(done ? QString() : db.lastError());
+    reload();
+    return done;
+}
+
+// ── Rate and ceiling ─────────────────────────────────────────────────────────
+
+QVariantList SavingsAccountController::rates() const
+{
+    const QDate today = QDate::currentDate();
+    QVariantList rows;
+    bool currentFound = false;
+    for (auto rate = m_rates.crbegin(); rate != m_rates.crend(); ++rate) {
+        const bool later = rate->since > today;
+        const bool current = !later && !currentFound;
+        currentFound = currentFound || current;
+        QLocale locale;
+        locale.setNumberOptions(QLocale::OmitGroupSeparator);
+        rows.append(QVariantMap{
+            {"id", rate->id},
+            {"dateIso", rate->since.toString(Qt::ISODate)},
+            {"dateText", Fmt::dateOrDash(rate->since)},
+            {"percentText", SavingsText::rate(rate->percent)},
+            {"percentField", locale.toString(rate->percent, 'f', 2)},
+            {"state", later ? QStringLiteral("later") : current ? QStringLiteral("now") : QString()},
+        });
+    }
+    return rows;
+}
+
+QString SavingsAccountController::ceilingMode() const
+{
+    if (!m_account.ceilingCents) {
+        return kLegalCeiling;
+    }
+    return *m_account.ceilingCents > 0 ? kOwnCeiling : kNoCeiling;
+}
+
+QString SavingsAccountController::ceilingField() const
+{
+    return m_account.ceilingCents.value_or(0) > 0 ? fieldText(*m_account.ceilingCents) : QString();
+}
+
+QString SavingsAccountController::legalCeilingText() const
+{
+    const qint64 legal = SavingsCalc::ceilingCents(m_account.type);
+    return legal > 0 ? money(legal) : QString();
+}
+
+bool SavingsAccountController::saveRate(int id, const QString& dateIso, const QString& percent)
+{
+    const QDate since = QDate::fromString(dateIso.trimmed(), Qt::ISODate);
+    if (!since.isValid()) {
+        setError(tr("The date is not valid: use yyyy-MM-dd."));
+        return false;
+    }
+    double value = 0.0;
+    if (percent.trimmed().isEmpty() || !InvestmentsController::parseNumber(percent, value) || value < 0.0
+        || value > Data::kMaxSavingsPercent) {
+        setError(tr("The rate must be a number from 0 to %1.").arg(QLocale().toString(Data::kMaxSavingsPercent, 'f', 0)));
+        return false;
+    }
+    const bool taken = std::any_of(m_rates.cbegin(), m_rates.cend(), [&](const Data::SavingsRate& other) {
+        return other.since == since && other.id != id;
+    });
+    if (taken) {
+        setError(tr("There is already a rate from that day: change it instead."));
+        return false;
+    }
+    Database& db = Database::instance();
+    const Data::SavingsRate rate{id, m_accountId, since, value};
+    const bool done = id < 0 ? db.addSavingsRate(rate) >= 0 : db.updateSavingsRate(rate);
+    setError(done ? QString() : db.lastError());
+    reload();
+    return done;
+}
+
+bool SavingsAccountController::removeRate(int id)
+{
+    Database& db = Database::instance();
+    const bool done = db.removeSavingsRate(id);
+    setError(done ? QString() : db.lastError());
+    reload();
+    return done;
+}
+
+bool SavingsAccountController::saveCeiling(const QString& mode, const QString& amount)
+{
+    std::optional<qint64> cents;
+    if (mode == kNoCeiling) {
+        cents = 0;
+    } else if (mode == kOwnCeiling) {
+        double value = 0.0;
+        if (!InvestmentsController::parseNumber(amount, value) || !Money::isValid(value) || Money::toCents(value) <= 0) {
+            setError(tr("The ceiling must be a number above 0."));
+            return false;
+        }
+        cents = Money::toCents(value);
+    }
+    Database& db = Database::instance();
+    const bool done = db.setAccountCeiling(m_accountId, cents);
     setError(done ? QString() : db.lastError());
     reload();
     return done;

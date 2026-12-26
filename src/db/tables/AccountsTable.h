@@ -7,6 +7,9 @@
 #include <QStringList>
 #include <QVector>
 #include <QSqlDatabase>
+#include <QtTypes>
+
+#include <optional>
 
 // ── AccountsTable ─────────────────────────────────────────────────────────────
 //
@@ -29,7 +32,8 @@
 //     notes    TEXT    NOT NULL DEFAULT ''
 //   );
 //   Later columns (Database migrations): in_net_worth (step 8), kind (step 12,
-//   "current", "investment" or "savings", see Data::AccountKind).
+//   "current", "investment" or "savings", see Data::AccountKind),
+//   ceiling_cents (step 19, NULL for the legal ceiling of the type).
 
 class AccountsTable
 {
@@ -56,6 +60,9 @@ public:
 
     // The net worth flag of the account (#206). False when no row changes.
     bool setInNetWorth(int accountId, bool inNetWorth);
+    // The ceiling of a savings account (Data::Account::ceilingCents). False
+    // when no row changes.
+    bool setCeiling(int accountId, std::optional<qint64> cents);
 
     // Renames (#34). The accounts store their type and category names as
     // text, not as ids: Database::renameAccountType()/renameAccountCategory()

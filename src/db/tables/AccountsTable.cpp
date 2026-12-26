@@ -12,6 +12,8 @@
 #include <QVector>
 #include <QDebug>
 #include <QtLogging>
+#include <QtTypes>
+#include <optional>
 #include <utility>
 
 namespace {
@@ -24,6 +26,7 @@ constexpr int kColCurrency = 4;
 constexpr int kColNotes = 5;
 constexpr int kColInNetWorth = 6;
 constexpr int kColKind = 7;
+constexpr int kColCeiling = 8;
 } // namespace
 
 AccountsTable::AccountsTable(QString connectionName)
@@ -126,6 +129,22 @@ bool AccountsTable::setInNetWorth(int accountId, bool inNetWorth)
     const bool success = query.exec() && query.numRowsAffected() == 1;
     if (!success) {
         qWarning() << "[AccountsTable] setInNetWorth error:" << query.lastError().text();
+    }
+    return success;
+}
+
+bool AccountsTable::setCeiling(int accountId, std::optional<qint64> cents)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("UPDATE accounts SET ceiling_cents = ? WHERE id = ?;"))) {
+        Sql::logPrepareError(query, "[AccountsTable] setCeiling");
+        return false;
+    }
+    query.addBindValue(cents ? QVariant(*cents) : QVariant()); // NULL: the legal ceiling
+    query.addBindValue(accountId);
+    const bool success = query.exec() && query.numRowsAffected() == 1;
+    if (!success) {
+        qWarning() << "[AccountsTable] setCeiling error:" << query.lastError().text();
     }
     return success;
 }
@@ -233,7 +252,7 @@ QVector<Data::Account> AccountsTable::all() const
     QVector<Data::Account> result;
     QSqlQuery query(db());
     if (!query.exec(QStringLiteral(
-            "SELECT id, name, type, category, currency, notes, in_net_worth, kind"
+            "SELECT id, name, type, category, currency, notes, in_net_worth, kind, ceiling_cents"
             " FROM accounts ORDER BY id ASC;"))) {
         qWarning() << "[AccountsTable] all error:" << query.lastError().text();
         return result;
@@ -249,6 +268,9 @@ QVector<Data::Account> AccountsTable::all() const
         acc.notes    = query.value(kColNotes).toString();
         acc.inNetWorth = query.value(kColInNetWorth).toInt() != 0;
         acc.kind     = Data::kindFromString(query.value(kColKind).toString());
+        if (const QVariant ceiling = query.value(kColCeiling); !ceiling.isNull()) {
+            acc.ceilingCents = ceiling.toLongLong();
+        }
         result << acc;
     }
     return result;
