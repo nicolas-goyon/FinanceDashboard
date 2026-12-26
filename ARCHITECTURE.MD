@@ -108,8 +108,8 @@ src/models/           Plain data structs (Account, Transaction, Category, Invest
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
 src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, RoundUps, RegularCalc,
-                      NetWorthCalc, CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, YearGains,
-                      Retrospective,
+                      NetWorthCalc, CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile,
+                      YearGains, Retrospective,
                       Allocation, Forecast).
                       calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
