@@ -7,7 +7,7 @@ import QtGraphs
 import FinanceDashboard
 
 // ── Investments → Look back ──────────────────────────────────────────────────
-// The investments against an index with the same money (RetrospectiveController,
+// The investments against a regular investor and an index (RetrospectiveController,
 // calc/Retrospective.h), over the whole history or a chosen period: a verdict,
 // the three ways to invest, their value and their return over time, each year,
 // where the gap comes from, and each buy. Under 12 months of average age
@@ -24,8 +24,16 @@ Item {
     // You, the index, the regular investor: also the colours of the lines.
     readonly property var wayColors: [Theme.groupDayToDay, Theme.groupSavings, Theme.groupInvestments]
 
-    readonly property var wayEntries:
-        controller.ways.map((way, i) => ({ label: way.name, color: page.wayColors[i] }))
+    // The cards: you, the regular investor, and the market alone (in the colour
+    // of the index). The index at the dates of the user is in "Where the gap
+    // comes from": who buys on the same days is not an average investor.
+    readonly property var cards: controller.ways.length < 3 ? [] : [
+        Object.assign({ wayIndex: 0 }, controller.ways[0]),
+        Object.assign({ wayIndex: 2 }, controller.ways[2]),
+        Object.assign({ wayIndex: 1, gain: "", tone: 0 }, controller.market)
+    ]
+    readonly property var cardEntries:
+        page.cards.map(card => ({ label: card.name, color: page.wayColors[card.wayIndex] }))
 
     // The buys in the table before "Show all the buys".
     readonly property int fewBuys: 8
@@ -49,20 +57,18 @@ Item {
     function fill() {
         investedLine.clear()
         regularLine.clear()
-        indexLine.clear()
         yourLine.clear()
         for (const point of controller.points()) {
             investedLine.append(point.time, point.invested)
             regularLine.append(point.time, point.regular)
-            indexLine.append(point.time, point.index)
             yourLine.append(point.time, point.you)
         }
         regularReturnLine.clear()
-        indexReturnLine.clear()
+        marketReturnLine.clear()
         yourReturnLine.clear()
         for (const point of controller.returnPoints()) {
             regularReturnLine.append(point.time, point.regular)
-            indexReturnLine.append(point.time, point.index)
+            marketReturnLine.append(point.time, point.market)
             yourReturnLine.append(point.time, point.you)
         }
         if (wayDialog.visible)
@@ -292,7 +298,7 @@ Item {
                     }
                 }
 
-                // The gap with the index, or the way to the first verdict.
+                // The gap with the regular investor, or the way to the first verdict.
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 2
@@ -300,16 +306,17 @@ Item {
                     spacing: 6
 
                     InfoLabel {
+                        visible: !controller.tooEarly || controller.period === 0
                         Layout.fillWidth: true
                         text: controller.tooEarly ? qsTr("Average age of your money")
-                                                  : qsTr("Gap of the return a year with the index")
+                                                  : qsTr("Gap with the regular investor")
                         info: controller.tooEarly
                             ? qsTr("How long your money has been invested, on average. A large buy counts more than a small one.")
-                            : qsTr("How much more or less than the index your money gave each year.")
+                            : qsTr("How much more or less than the regular investor you gained, with the same start and the same money.")
                         method: controller.tooEarly
                             ? qsTr("sum of (money of each buy × its days until today) ÷ money of the buys.")
-                            : qsTr("your return a year − return a year of the index at your dates. The parts of the "
-                                + "scale change at −5, −1, +1 and +5 points.")
+                            : qsTr("(your gain − gain of the regular investor) ÷ money invested, a year when the period is "
+                                + "longer. The parts of the scale change at −5, −1, +1 and +5.")
                     }
 
                     ColumnLayout {
@@ -364,7 +371,7 @@ Item {
                             Repeater {
                                 model: [
                                     { label: qsTr("clearly worse"), align: Text.AlignLeft },
-                                    { label: qsTr("as the market"), align: Text.AlignHCenter },
+                                    { label: qsTr("the same"), align: Text.AlignHCenter },
                                     { label: qsTr("clearly better"), align: Text.AlignRight }
                                 ]
                                 delegate: Text {
@@ -420,7 +427,8 @@ Item {
                     }
 
                     ColumnLayout {
-                        visible: controller.tooEarly
+                        // The length of a chosen period is in the summary.
+                        visible: controller.tooEarly && controller.period === 0
                         Layout.fillWidth: true
                         spacing: 6
                         Text {
@@ -465,13 +473,12 @@ Item {
                 rowSpacing: 16
 
                 Repeater {
-                    model: controller.ways
+                    model: page.cards
                     delegate: ColumnLayout {
                         id: way
                         property bool selectableText: true // see TextSelectionLayer
                         required property var modelData
-                        required property int index
-                        // The index and the regular investor: against the user.
+                        // The regular investor: against the user.
                         readonly property bool isReference: way.modelData.gapText !== undefined
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
@@ -482,7 +489,7 @@ Item {
                         TapHandler {
                             enabled: way.isReference
                             gesturePolicy: TapHandler.ReleaseWithinBounds
-                            onTapped: wayDialog.show(way.index)
+                            onTapped: wayDialog.show(way.modelData.wayIndex)
                         }
 
                         RowLayout {
@@ -490,7 +497,7 @@ Item {
                             spacing: 8
                             Rectangle {
                                 implicitWidth: 16; implicitHeight: 4; radius: 2
-                                color: page.wayColors[way.index]
+                                color: page.wayColors[way.modelData.wayIndex]
                             }
                             InfoLabel {
                                 Layout.fillWidth: true
@@ -521,8 +528,8 @@ Item {
                                 color: way.isReference ? Theme.text : page.toneColor(way.modelData.tone)
                             }
                             Text {
-                                visible: !controller.tooEarly
-                                text: "· " + way.modelData.annual
+                                visible: !controller.tooEarly && way.modelData.annual.length > 0
+                                text: (way.modelData.gain.length > 0 ? "· " : "") + way.modelData.annual
                                 font.pixelSize: 14
                                 color: Theme.subtext0
                             }
@@ -549,7 +556,7 @@ Item {
                 visible: controller.hasResult
                 Layout.fillWidth: true
                 implicitHeight: 400
-                title: qsTr("The same money, three ways to invest it (%1)").arg(controller.currencySymbol)
+                title: qsTr("The same money, you and the regular investor (%1)").arg(controller.currencySymbol)
                 info: qsTr("What each way was worth over time, with the money of the sells not invested again.")
                 method: qsTr("money invested: your new money only. Money moved from a line to another counts once.")
 
@@ -558,7 +565,7 @@ Item {
                     spacing: 4
 
                     ChartLegend {
-                        entries: page.wayEntries.concat([{ label: qsTr("Money invested"), color: Theme.overlay0 }])
+                        entries: page.cardEntries.slice(0, 2).concat([{ label: qsTr("Your money invested"), color: Theme.overlay0 }])
                     }
 
                     GraphsView {
@@ -592,10 +599,10 @@ Item {
                         // last one: it stays above the others.
                         LineSeries {
                             id: investedLine
-                            name: qsTr("Money invested")
+                            name: qsTr("Your money invested")
                             color: Theme.overlay0
                             width: 1.5
-                            pointDelegate: Component { ChartPoint { seriesName: qsTr("Money invested") } }
+                            pointDelegate: Component { ChartPoint { seriesName: qsTr("Your money invested") } }
                         }
                         LineSeries {
                             id: regularLine
@@ -603,13 +610,6 @@ Item {
                             color: page.wayColors[2]
                             width: 2
                             pointDelegate: Component { ChartPoint { seriesName: qsTr("Regular investor") } }
-                        }
-                        LineSeries {
-                            id: indexLine
-                            name: qsTr("Index at your dates")
-                            color: page.wayColors[1]
-                            width: 2
-                            pointDelegate: Component { ChartPoint { seriesName: qsTr("Index at your dates") } }
                         }
                         LineSeries {
                             id: yourLine
@@ -629,9 +629,8 @@ Item {
                 visible: controller.hasResult
                 Layout.fillWidth: true
                 implicitHeight: 440
-                title: qsTr("Your return against the market, over time")
-                info: qsTr("Where your line is above the one of the index, your lines did better than the index bought "
-                    + "on the same days.")
+                title: qsTr("You, the regular investor and the market over time")
+                info: qsTr("Where your line is above the one of the regular investor, you gained more for the same money.")
                 method: qsTr("return a year: the rate that gives the value of the date, from the date of each buy and "
                     + "sell. Gain for 100: gain up to the date ÷ money put in up to the date.")
 
@@ -658,7 +657,7 @@ Item {
                         font.pixelSize: 14
                         color: Theme.subtext0
                     }
-                    ChartLegend { entries: page.wayEntries }
+                    ChartLegend { entries: page.cardEntries }
 
                     GraphsView {
                         Layout.fillWidth: true
@@ -693,11 +692,11 @@ Item {
                             pointDelegate: Component { ReturnPoint { seriesName: qsTr("Regular investor") } }
                         }
                         LineSeries {
-                            id: indexReturnLine
-                            name: qsTr("Index at your dates")
+                            id: marketReturnLine
+                            name: qsTr("Average of the market")
                             color: page.wayColors[1]
                             width: 2
-                            pointDelegate: Component { ReturnPoint { seriesName: qsTr("Index at your dates") } }
+                            pointDelegate: Component { ReturnPoint { seriesName: qsTr("Average of the market") } }
                         }
                         LineSeries {
                             id: yourReturnLine
@@ -712,12 +711,13 @@ Item {
 
             // ── Year by year ─────────────────────────────────────────────────
             ChartCard {
-                visible: controller.hasResult && (!controller.tooEarly || controller.period !== 0)
-                    && controller.yearRows.length > 0
+                // One year is already in the figures above.
+                visible: controller.hasResult && controller.yearRows.length > 1
                 Layout.fillWidth: true
                 implicitHeight: yearColumn.implicitHeight + 60
-                title: qsTr("Year by year, against the index")
-                info: qsTr("A good year for everybody is not a merit: what counts is the gap with the index over the same year.")
+                title: qsTr("Year by year, against the regular investor")
+                info: qsTr("Each year, the regular investor starts with the value of your portfolio on the 1st of January, then "
+                    + "invests your new money of the year in equal parts, one a month.")
 
                 ColumnLayout {
                     id: yearColumn
@@ -745,9 +745,9 @@ Item {
                         firstLabel: qsTr("You")
                         firstValues: yearChart.years.map(year => year.yourPercent)
                         firstColor: page.wayColors[0]
-                        secondLabel: qsTr("Index, your dates")
-                        secondValues: yearChart.years.map(year => year.indexPercent)
-                        secondColor: page.wayColors[1]
+                        secondLabel: qsTr("Regular investor")
+                        secondValues: yearChart.years.map(year => year.regularPercent)
+                        secondColor: page.wayColors[2]
                         suffix: " %"
                         decimals: 1
                         signedValues: true
@@ -762,21 +762,20 @@ Item {
                             { title: qsTr("Year"), role: "periodText", width: 0 },
                             { title: qsTr("You"), role: "yourText", width: 90, align: "right",
                               info: qsTr("What your lines gave during the year."),
-                              method: qsTr("gain of the year ÷ average money at work in the year.") },
-                            { title: qsTr("Index, your dates"), role: "indexText", width: 160, align: "right",
-                              info: qsTr("What the index would have given to you during the year: your payments, on "
-                                  + "your dates. It is not the performance of the market."),
-                              method: qsTr("same value at the start, same buys and sells, ÷ the same average money.") },
-                            { title: qsTr("Index alone"), role: "marketText", width: 105, align: "right", muted: true,
+                              method: qsTr("gain of the year ÷ (value at the start + new money of the year).") },
+                            { title: qsTr("Regular investor"), role: "regularText", width: 150, align: "right",
+                              info: qsTr("The same start and the same new money, in equal parts each month."),
+                              method: qsTr("its gain of the year ÷ (value at the start + new money of the year).") },
+                            { title: qsTr("Average of the market"), role: "marketText", width: 180, align: "right", muted: true,
                               info: qsTr("The performance of the market over the year, with no payment."),
                               method: qsTr("price of the index at the end ÷ its price at the start − 1.") },
                             { title: qsTr("Gap"), role: "gapText", width: 100, align: "right", bold: true, toneRole: "tone",
-                              info: qsTr("Above zero, you did better than the index that year."),
-                              method: qsTr("your result − result of the index at your dates, in points.") },
+                              info: qsTr("Above zero, you did better than the regular investor that year."),
+                              method: qsTr("your result − result of the regular investor, in points.") },
                             { title: qsTr("Gap in money"), role: "gapMoneyText", width: 130, align: "right", toneRole: "tone",
                               info: qsTr("The years do not add up to the total gap. Each year starts again from the "
-                                  + "value of your portfolio, so a past lead no longer grows with the index."),
-                              method: qsTr("your gain of the year − gain of the index at your dates.") }
+                                  + "value of your portfolio, so a past lead no longer grows."),
+                              method: qsTr("your gain of the year − gain of the regular investor.") }
                         ]
                         fillMinimum: 150
                     }
@@ -841,6 +840,14 @@ Item {
                             }
                         }
 
+                        PillButton {
+                            objectName: "indexButton"
+                            Layout.bottomMargin: 8
+                            text: qsTr("See the index at your dates")
+                            variant: "neutral"
+                            fontSize: 14
+                            onClicked: wayDialog.show(1)
+                        }
                         InfoLabel {
                             Layout.fillWidth: true
                             text: qsTr("Line by line")
@@ -971,8 +978,9 @@ Item {
                     }
                     Note {
                         title: qsTr("The regular investor")
-                        text: qsTr("It is a computed reference: the same total, in equal parts each month, in the "
-                            + "index. It is not a statistic on real people.")
+                        text: qsTr("It is a computed reference: the same start as you, then your new money in equal parts "
+                            + "each month, in the index. Money that you move from a line to another is not new "
+                            + "money. It is not a statistic on real people.")
                     }
                     Note {
                         title: qsTr("The past is not a promise")
