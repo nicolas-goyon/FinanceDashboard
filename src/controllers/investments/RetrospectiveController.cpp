@@ -167,7 +167,11 @@ QVariantList RetrospectiveController::periodOptions() const
 
 void RetrospectiveController::setPeriod(int period)
 {
-    if (period == m_period || period < kThisYear || period > kLongestPeriod) {
+    if (period < kThisYear || period > kLongestPeriod) {
+        return;
+    }
+    if (period == m_period) {
+        m_periodChosen = true;
         return;
     }
     if (period == kOwnPeriod) {

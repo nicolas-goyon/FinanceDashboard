@@ -197,6 +197,8 @@ private:
     [[nodiscard]] double payments(int from, int to) const;
     [[nodiscard]] double valueAt(int month) const;
     [[nodiscard]] QString periodsText() const;
+    // The line that makes the whole gap with the index, or empty.
+    [[nodiscard]] QString indexCaution() const;
     [[nodiscard]] QVariantMap paymentGoal(const Data::InvestmentGoal& goal) const;
     [[nodiscard]] QVariantMap valueGoal(const Data::InvestmentGoal& goal) const;
     [[nodiscard]] QVariantMap indexGoal() const;

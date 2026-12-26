@@ -779,7 +779,8 @@ file on another computer. The user carries the file. The app sends nothing.
   over a period, then what the portfolio can become with a payment each month (asked by the
   maintainer on 2026-12-23). The calculation is in `src/calc/Forecast.h`. The page saves the goals only.
   - The accounts, the assets and the comparison with the MSCI World come from a
-    `RetrospectiveController` that the page owns, over the whole history.
+    `RetrospectiveController` that the page owns, over the whole history
+    (`setPeriod(kWholePeriod)`: the Look back page itself opens on this year).
   - "Worse" and "better" are no fixed rates. `Forecast::replay()` starts the same plan (the value of
     today and the payments) on each month of the MSCI World since 1985. They are the results at
     10 % and 90 %. `rateFor()` gives the return a year that ends at the same value. The periods
