@@ -53,9 +53,9 @@ class NetWorthController : public QObject
     Q_PROPERTY(QVariantList yearSavings READ yearSavings NOTIFY changed)
     Q_PROPERTY(QVariantList yearGains READ yearGains NOTIFY changed)
     // One card for each account of the net worth (Orbite overview), in the
-    // order of the groups: [{ name, type, group, balanceText, changeText,
-    // changeColor, points }], in the currency of the account. changeText: the change since the end of last
-    // month; points: the value at the end of each of the 12 months shown
+    // order of the groups: [{ accountId, name, type, group, balanceText,
+    // changeText, changeColor, points }], in the currency of the account.
+    // changeText: the change since the end of last month; points: the value at the end of each of the 12 months shown
     // (the last one today), for the small line of the card.
     Q_PROPERTY(QVariantList accountCards READ accountCards NOTIFY changed)
     // What the page says about the accounts in another currency: { text,
