@@ -510,15 +510,15 @@ file on another computer. The user carries the file. The app sends nothing.
     others need 3.
   - Other payments to the same merchant in the same period refuse the series: the weekly shopping
     is not regular. With a fixed price, only the other payments of that amount count.
-  - The app suggests only a series that still runs. The expected date is compared with the last row
-    of the account, not with today: the user can import a statement late.
+  - The app suggests only a series that still runs. It compares the expected date with the last
+    row of the account, not with today: the user can import a statement late.
 - The answers of the user are in the table `regular_operations` (`RegularOperationsTable`, schema
   step 18), confirmed or `refused`. The table does not link the transactions.
   `RegularCalc::follow()` finds the payments again at each reading, so a new import adds its rows
   with no write. A missing payment does not stop it.
 - `RegularOperationsController` backs the page and marks the rows of `TransactionTable`. It guesses
   the kind from the category and from the internal transfers. Its totals leave out the operations
-  that have stopped and the accounts outside the net worth. A yearly payment counts for one
+  that stopped and the accounts outside the net worth. A yearly payment counts for one
   twelfth in a month. `Main.qml` shows the number of suggestions on the tab.
 - Each current account has a tab of Cash Flow, also when it is outside the net worth. `Main.qml`
   makes the tabs from `AccountController.accounts` (`accountViews()`): the view id is

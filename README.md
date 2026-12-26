@@ -59,8 +59,8 @@ balance, its income, expenses and internal transfers of a month, and its operati
 change. Its other tabs are the operations of every account (savings too), the regular operations,
 the categories, the internal transfers and the import of a statement. The Regular Operations tab
 finds the payments that come back (subscriptions, rent, bills, salary, automatic transfers), each
-month or up to once a year, and shows what they cost a month. You confirm or refuse each one. For a
-yearly payment that the app has seen only once, set its rhythm with "✎ Edit" in a table of
+month or up to once a year, and shows what they cost a month. You accept or refuse each one. For a
+yearly payment that is in the app only once, set its rhythm with "✎ Edit" in a table of
 operations. Savings has an
 overview and one tab for each savings account: its balance over time, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. Investments opens on its Overview: the value of
