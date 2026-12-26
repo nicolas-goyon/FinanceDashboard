@@ -52,7 +52,9 @@ FormDialog {
         const points = root.lookBack.points()
         for (const point of points) {
             const theirs = point[role]
-            const lead = point.you - theirs
+            // Before the end, the regular investor did not put in the same money yet.
+            const theirMoney = root.isRegular ? point.regularInvested : point.invested
+            const lead = (point.you - point.invested) - (theirs - theirMoney)
             yourLine.append(point.time, point.you)
             theirLine.append(point.time, theirs)
             investedLine.append(point.time, point.invested)
@@ -190,8 +192,8 @@ FormDialog {
             Layout.preferredWidth: 1
             implicitHeight: 300
             title: qsTr("Your lead or your delay (%1)").arg(root.lookBack.currencySymbol)
-            info: qsTr("Above zero, you had more money than the other. Below zero, you had less.")
-            method: qsTr("your value − the value of the other, on each date.")
+            info: qsTr("Above zero, you had gained more than the other. Below zero, you had gained less.")
+            method: qsTr("your gain − the gain of the other, on each date.")
 
             GraphsView {
                 anchors.fill: parent
@@ -261,7 +263,7 @@ FormDialog {
             implicitHeight: 300
             title: qsTr("Result of each year")
             info: qsTr("What your lines and the index gave each year, with the same money on the same dates.")
-            method: qsTr("gain of the year ÷ average money at work in the year.")
+            method: qsTr("gain of the year ÷ (value at the start + new money of the year).")
 
             ColumnLayout {
                 anchors.fill: parent

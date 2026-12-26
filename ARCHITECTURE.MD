@@ -766,45 +766,50 @@ file on another computer. The user carries the file. The app sends nothing.
   Yahoo gives the country of a company and the content of an ETF only with a session cookie, which
   the app does not use. So the user chooses the values of an ETF. The app writes nothing before "Save".
 - "Look back" (`InvestmentRetrospectivePage.qml`, `RetrospectiveController`) compares the buys and
-  the sells with an index (asked by the maintainer on 2026-12-22). The calculation is
+  the sells with a regular investor and an index (asked by the maintainer on 2026-12-22). The calculation is
   `Retrospective::compare()` (`src/calc/`), with three ways to invest the same money:
   - You: the lines and the dates of the user.
   - The index at your dates: each buy, with its fees, buys the index on the same day, and each sell
     sells the index for the same amount. So the two ways have the same money at work on each day.
     When the index holds less than a sell, it sells all, and the next buys are smaller by the
     missing amount.
-  - The regular investor: the same new money in equal parts, one part a month from the first buy.
-    The money that the user takes out for good goes out of it too. This is a computed reference,
-    not a statistic.
+  - The regular investor: the same start, then the same new money in equal parts, one part a month.
+    For a year, that is the new money of the year ÷ 12. The money that the user takes out for good
+    goes out of it too. This is a computed reference, not a statistic.
+- The regular investor is the reference of the page (asked by the maintainer on 2026-12-26): somebody
+  who invests on the same days as the user is not an average investor. The index at your dates only
+  explains the gap ("Where the gap comes from"). The page also shows the market alone
+  (`Point::market`).
 - New money: a buy takes the money of the earlier sells first. Money moved from a line to another
   counts once in the money invested, in the average age and in the regular investor.
 - The user can choose the period (asked by the maintainer on 2026-12-23): the last 1, 2 or 3 years,
-  or from a date. `compare()` then starts on the evening before. The value held on that evening
+  this year, or from a date. The page opens on this year, or on the last 12 months when the year is
+  younger than 6 months (`usualPeriod()`). `compare()` then starts on the evening before. The value held on that evening
   (`openingCents`) counts as money invested on that day, for the three ways. The regular investor
   spreads only the new money of the period. Another period sends no request.
-- "Your return against the market, over time" (`Point::you`, `index`, `regular`) shows the return a
-  year on each date. Its last point is the gap of the verdict. The first year has no return a year.
-  The second view is the gain for 100 of money put in. A button next to the verdict goes to this chart.
-- Under the index and the regular investor, the page writes the difference with the user in words
+- "You, the regular investor and the market over time" (`Point::you`, `regular`, `market`) shows the
+  gain for 100 of money put in on each date. The second view is the return a year. The first year has
+  no return a year. A button next to the verdict goes to this chart.
+- Under the regular investor, the page writes the difference with the user in words
   ("less than you", asked by the maintainer on 2026-12-23). A click opens a dashboard
   (`ReferenceDialog.qml`, asked by the maintainer on 2026-12-25): key figures, the two values over
-  time, and the lead of the user. For the index it also shows the result of each year. For the
+  time, and the lead of the user by the gain. For the index it also shows the result of each year. For the
   regular investor it shows when the money went in (`regularInvestedCents`). A button opens the list
   of the buys (`indexSteps`, `regularSteps`).
-- "Year by year" (`Result::years`) compares each calendar year. The index starts the year with the
-  value of the portfolio, then has the same buys and sells. The app divides the two results by the same
-  average money at work, so the gap in points and the gap in money agree.
-  The result of the index then depends on the dates of the payments. `marketPercent` is the change
-  of its price alone. The gaps in money do not add up to the total gap, because each year starts
+- "Year by year" (`Result::years`) compares each calendar year as a period of its own. The regular
+  investor starts the year with the value of the portfolio, then gets the new money of the year in 12
+  parts. The app divides the results by the same money (the value at the start and the new money), so
+  the gap in points and the gap in money agree. `marketPercent` is the change of the index alone. The gaps in money do not add up to the total gap, because each year starts
   again from the value of the portfolio.
-- The verdict does not say "clearly" when the place against the index is fragile
+- The verdict does not say "clearly" when the place against the regular investor is fragile
   (`Result::isFragile()`): it is younger than 6 months (`kSteadyLeadDays`), or it comes from one
   line only (`decisiveLine`). The page then gives the reason, and the part of the time that the user
-  was on this side of the index (`leadPercent`).
+  was on this side (`leadPercent`).
 - "You − index" is the effect of the lines, and "index − regular" is the effect of the dates. The
-  verdict is the gap of the return a year with the index, with limits at 1 and 5 points
-  (`verdictOf()`). There is no verdict when the money has an average age of less than 12 months
-  (`kMinAgeDays`). Under 3 years, the page says that the verdict is fragile.
+  verdict is the gap of the gain with the regular investor for 100 of money put in, a year
+  (`gapPoints`), with limits at 1 and 5 (`verdictOf()`). So "ahead" always means more euros. There is no
+  verdict for a chosen period of less than 6 months (`kMinPeriodDays`), or for the whole history when
+  the money has an average age of less than 12 months (`kMinAgeDays`). Under 3 years, the page says that the verdict is fragile.
 - An index is an accumulating ETF in euros: `EUNL.DE` (MSCI World), `SXR8.DE` (S&P 500) or
   `CACC.PA` (CAC 40). Its price contains its dividends. The app does not know the dividends of the
   user, and the page says so. The controller reads the prices each time the page opens, and

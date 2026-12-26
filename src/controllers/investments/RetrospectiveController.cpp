@@ -34,6 +34,7 @@ constexpr std::array<Index, 3> kIndices = {{
 
 constexpr double kPercent = 100.0;
 constexpr int kDaysPerMonth = 30;
+constexpr int kDaysPerYear = 366;
 constexpr int kOldPriceDays = 7;
 constexpr int kMinAxisDays = 7;
 constexpr int kLongestPeriod = 3; // years
@@ -48,6 +49,11 @@ constexpr double kScalePoints = 15.0; // the ends of the scale
 double msOf(const QDate& date)
 {
     return static_cast<double>(date.startOfDay().toMSecsSinceEpoch());
+}
+
+QDate startOfYear()
+{
+    return QDate(QDate::currentDate().year(), 1, 1);
 }
 
 int toneOf(double value)
@@ -68,12 +74,15 @@ QString percentText(double pct)
     return std::isfinite(pct) ? QStringLiteral("%1 %").arg(signedNumber(pct)) : QStringLiteral("—");
 }
 
-// The part of the time in which the user has more than a reference, in percent.
-int aheadPercentOf(const QVector<Retrospective::Point>& points, qint64 Retrospective::Point::* reference)
+// The part of the time in which the gain of the user is above the one of a
+// reference (its value, its money put in), in percent.
+int aheadPercentOf(const QVector<Retrospective::Point>& points, qint64 Retrospective::Point::* value,
+                   qint64 Retrospective::Point::* putIn)
 {
     qint64 ahead = 0;
     for (qsizetype i = 1; i < points.size(); ++i) {
-        if (points.at(i).yourCents > points.at(i).*reference) {
+        const Retrospective::Point& point = points.at(i);
+        if (point.yourCents - point.investedCents > point.*value - point.*putIn) {
             ahead += points.at(i - 1).date.daysTo(points.at(i).date);
         }
     }
@@ -149,13 +158,16 @@ QVariantList RetrospectiveController::periodOptions() const
             options.append(QVariantMap{{"value", years}, {"label", tr("%n year(s)", nullptr, years)}});
         }
     }
+    if (m_firstDate.isValid() && m_firstDate < startOfYear()) {
+        options.append(QVariantMap{{"value", kThisYear}, {"label", tr("This year")}});
+    }
     options.append(QVariantMap{{"value", kOwnPeriod}, {"label", tr("From a date")}});
     return options;
 }
 
 void RetrospectiveController::setPeriod(int period)
 {
-    if (period == m_period || period < kOwnPeriod || period > kLongestPeriod) {
+    if (period == m_period || period < kThisYear || period > kLongestPeriod) {
         return;
     }
     if (period == kOwnPeriod) {
@@ -163,6 +175,7 @@ void RetrospectiveController::setPeriod(int period)
         m_ownStart = startDate().isValid() ? startDate() : m_firstDate;
     }
     m_period = period;
+    m_periodChosen = true;
     compareAgain();
 }
 
@@ -172,7 +185,24 @@ QDate RetrospectiveController::startDate() const
     if (m_period == kOwnPeriod) {
         return m_ownStart;
     }
+    if (m_period == kThisYear) {
+        return startOfYear();
+    }
     return m_period > 0 ? QDate::currentDate().addYears(-m_period) : QDate();
+}
+
+// This year, the last 12 months when the year is too young for a verdict, or
+// everything when the first buy is later than that.
+int RetrospectiveController::usualPeriod() const
+{
+    const QDate today = QDate::currentDate();
+    if (!m_firstDate.isValid()) {
+        return kWholePeriod;
+    }
+    if (startOfYear().daysTo(today) >= Retrospective::kMinPeriodDays) {
+        return m_firstDate < startOfYear() ? kThisYear : kWholePeriod;
+    }
+    return m_firstDate < today.addYears(-1) ? 1 : kWholePeriod;
 }
 
 QString RetrospectiveController::startText() const
@@ -189,6 +219,7 @@ void RetrospectiveController::setStartText(const QString& text)
         return;
     }
     m_period = kOwnPeriod;
+    m_periodChosen = true;
     m_ownStart = date;
     compareAgain();
 }
@@ -272,6 +303,9 @@ void RetrospectiveController::loadAssets()
             m_firstDate = flow.date; // the flows are in the order of their dates
             break;
         }
+    }
+    if (!m_periodChosen) {
+        m_period = usualPeriod();
     }
 }
 
@@ -375,21 +409,21 @@ QString RetrospectiveController::headline() const
     const bool judged = m_result->verdict != Retrospective::Verdict::TooEarly
         && m_result->verdict != Retrospective::Verdict::SameAsIndex;
     if (judged && m_result->isFragile()) {
-        const bool ahead = m_result->gapPoints() > 0;
+        const bool ahead = m_result->gapPoints > 0;
         if (m_result->decisiveLine >= 0) {
-            return ahead ? tr("You are ahead of the market, thanks to one line only")
-                         : tr("You are behind the market, because of one line only");
+            return ahead ? tr("You are ahead of the regular investor, thanks to one line only")
+                         : tr("You are behind the regular investor, because of one line only");
         }
-        return ahead ? tr("You are ahead of the market, but your lead is not steady")
-                     : tr("You are behind the market, but it is not settled");
+        return ahead ? tr("You are ahead of the regular investor, but your lead is not steady")
+                     : tr("You are behind the regular investor, but it is not settled");
     }
     switch (m_result->verdict) {
     case Retrospective::Verdict::TooEarly: return tr("Too early to judge you");
-    case Retrospective::Verdict::MuchWorse: return tr("You do clearly worse than the market, for now");
-    case Retrospective::Verdict::Worse: return tr("You do a little worse than the market, for now");
-    case Retrospective::Verdict::SameAsIndex: return tr("You do as well as the market");
-    case Retrospective::Verdict::Better: return tr("You do a little better than the market, for now");
-    case Retrospective::Verdict::MuchBetter: return tr("You do clearly better than the market, for now");
+    case Retrospective::Verdict::MuchWorse: return tr("You do clearly worse than the regular investor");
+    case Retrospective::Verdict::Worse: return tr("You do a little worse than the regular investor");
+    case Retrospective::Verdict::SameAsIndex: return tr("You do as well as the regular investor");
+    case Retrospective::Verdict::Better: return tr("You do a little better than the regular investor");
+    case Retrospective::Verdict::MuchBetter: return tr("You do clearly better than the regular investor");
     }
     return {};
 }
@@ -401,8 +435,8 @@ QString RetrospectiveController::summary() const
     }
     const Retrospective::Result& result = *m_result;
     if (tooEarly() && m_period != kWholePeriod) {
-        return tr("Over this period, your money was invested for %1 on average. Over so short a time, a gap with the "
-                  "market is mostly luck. For a verdict, choose a longer period.").arg(ageText());
+        return tr("This period is only %1 long. Over so short a time, a gap is mostly luck. For a verdict, choose a "
+                  "period of 6 months or more.").arg(durationText(static_cast<int>(result.from.daysTo(result.points.last().date))));
     }
     if (tooEarly()) {
         return tr("Your money has been invested for %1 on average. Over so short a time, a gap with the market is "
@@ -422,37 +456,36 @@ QString RetrospectiveController::summary() const
             : tr("The %1 that you invested are worth %2.").arg(money(result.investedCents), money(result.you.wealthCents));
     }
     text += QLatin1Char(' ')
-        + tr("On the same dates in an ETF %1, they would have given %2.").arg(indexName(), money(result.index.wealthCents));
+        + tr("With the same money in equal parts each month in an ETF %1, a regular investor would have %2.")
+              .arg(indexName(), money(result.regular.wealthCents));
     // The line that explains the most of the gap, in the direction of the gap.
-    const qint64 gap = result.lineEffectCents();
+    const qint64 gap = result.you.gainCents - result.regular.gainCents;
     if (result.lines.size() >= 2 && gap != 0) {
         const Retrospective::Line& line = gap > 0 ? result.lines.first() : result.lines.last();
-        text += QLatin1Char(' ') + tr("The line that weighs the most in this gap: %1.").arg(line.name);
-    }
-    if (result.dateEffectCents() != 0) {
-        text += QLatin1Char(' ')
-            + (result.dateEffectCents() > 0
-                   ? tr("Your dates helped you: %1 against an equal amount each month.")
-                   : tr("Your dates did not help you: %1 against an equal amount each month."))
-                  .arg(money(result.dateEffectCents(), true));
+        text += QLatin1Char(' ') + tr("The line that weighs the most: %1.").arg(line.name);
     }
     return text;
 }
 
 QString RetrospectiveController::gapText() const
 {
-    return m_result && std::isfinite(m_result->gapPoints())
-        ? tr("%1 points a year").arg(signedNumber(m_result->gapPoints())) : QString();
+    if (!m_result) {
+        return {};
+    }
+    const QString gap = signedNumber(m_result->gapPoints);
+    return m_result->from.daysTo(m_result->points.last().date) > kDaysPerYear
+        ? tr("%1 %2 a year for 100 %2 invested").arg(gap, currencySymbol())
+        : tr("%1 %2 for 100 %2 invested").arg(gap, currencySymbol());
 }
 
 double RetrospectiveController::gapPosition() const
 {
-    if (!m_result || !std::isfinite(m_result->gapPoints())) {
+    if (!m_result) {
         return 0.5;
     }
     // Five equal parts, with their limits at -5, -1, 1 and 5 points, as
     // Retrospective::verdictOf().
-    const double gap = m_result->gapPoints();
+    const double gap = m_result->gapPoints;
     const double size = std::min(std::abs(gap), kScalePoints);
     double parts = size / kInnerPoints / 2.0;
     if (size > kOuterPoints) {
@@ -491,22 +524,22 @@ QString RetrospectiveController::cautionText() const
     if (!m_result || tooEarly() || m_result->verdict == Retrospective::Verdict::SameAsIndex) {
         return {};
     }
-    const bool ahead = m_result->lineEffectCents() > 0;
+    const bool ahead = m_result->gapPoints > 0;
     QStringList reasons;
     if (m_result->decisiveLine >= 0) {
         const QString name = m_result->lines.at(m_result->decisiveLine).name;
-        reasons.append((ahead ? tr("Without %1, you would not be ahead of the index.")
-                              : tr("Without %1, you would not be behind the index.")).arg(name));
+        reasons.append((ahead ? tr("With the index in place of %1, you would not be ahead.")
+                              : tr("With the index in place of %1, you would not be behind.")).arg(name));
     }
     if (m_result->leadDays < Retrospective::kSteadyLeadDays) {
         const QString since = Fmt::dateOrDash(m_result->points.last().date.addDays(-m_result->leadDays));
         if (m_result->leadIsBack) {
-            reasons.append((ahead ? tr("You went ahead of the index again on %1. You were ahead for %2 % of the period.")
-                                  : tr("You went behind the index again on %1. You were behind for %2 % of the period."))
+            reasons.append((ahead ? tr("You went ahead of the regular investor again on %1. You were ahead for %2 % of the period.")
+                                  : tr("You went behind the regular investor again on %1. You were behind for %2 % of the period."))
                                .arg(since).arg(m_result->leadPercent));
         } else {
-            reasons.append((ahead ? tr("You are ahead of the index only since %1.")
-                                  : tr("You are behind the index only since %1.")).arg(since));
+            reasons.append((ahead ? tr("You are ahead of the regular investor only since %1.")
+                                  : tr("You are behind the regular investor only since %1.")).arg(since));
         }
     }
     return reasons.join(QLatin1Char(' '));
@@ -514,27 +547,23 @@ QString RetrospectiveController::cautionText() const
 
 QString RetrospectiveController::gapNote() const
 {
-    if (!m_result || tooEarly() || !std::isfinite(m_result->gapPoints())) {
+    if (!m_result || tooEarly()) {
         return {};
     }
     const Retrospective::Result& result = *m_result;
-    QString text = tr("This scale compares you with the index at your dates, not with the regular investor.");
-    // More euros with a lower return: the money worked for longer.
-    if (result.regular.gainCents > result.you.gainCents && result.regular.annualPercent < result.you.annualPercent
-        && result.regularAgeDays > result.ageDays) {
-        text += QLatin1Char(' ')
-            + tr("The regular investor has more money at the end with a lower return a year, because that money was "
-                 "invested for longer: %1 on average, and %2 for yours.")
-                  .arg(durationText(result.regularAgeDays), ageText());
-    }
-    return text;
+    return result.openingCents > 0
+        ? tr("You and the regular investor start with the same %1. They then invest %2 a month: your new money of the "
+             "period (%3) ÷ %n month(s).", nullptr, result.regularParts)
+              .arg(money(result.openingCents), money(result.regularPartCents), money(result.investedCents - result.openingCents))
+        : tr("The regular investor invests %1 a month: your new money (%2) ÷ %n month(s).", nullptr, result.regularParts)
+              .arg(money(result.regularPartCents), money(result.investedCents));
 }
 
 bool RetrospectiveController::hasAnnualReturns() const
 {
     // Two points at least: a line of one point is not drawn.
     return m_result && std::count_if(m_result->points.cbegin(), m_result->points.cend(), [](const Retrospective::Point& point) {
-        return std::isfinite(point.you.annualPercent) && std::isfinite(point.index.annualPercent);
+        return std::isfinite(point.you.annualPercent) && std::isfinite(point.regular.annualPercent);
     }) >= 2;
 }
 
@@ -553,14 +582,15 @@ QString RetrospectiveController::returnText() const
     }
     const Retrospective::Point& last = m_result->points.last();
     if (annualReturns()) {
-        return tr("The return a year that you had on each date, since the start. Today: %1 for you, %2 for the index at "
-                  "your dates, so a gap of %3. The first year is not shown: over a few months, a return a year says "
-                  "nothing.").arg(percentText(last.you.annualPercent), percentText(last.index.annualPercent), gapText());
+        return tr("The return a year on each date, since the start. Today: %1 for you, %2 for the regular investor, %3 for "
+                  "the market. The first year is not shown: over a few months, a return a year says nothing.")
+            .arg(percentText(last.you.annualPercent), percentText(last.regular.annualPercent),
+                 percentText(last.market.annualPercent));
     }
-    return tr("For 100 %1 put in, the gain on each date. Today: %2 for you, %3 for the index at your dates, %4 for the "
-              "regular investor. A new payment has no gain yet, so it moves the lines towards zero.")
-        .arg(currencySymbol(), signedNumber(last.you.gainPercent), signedNumber(last.index.gainPercent),
-             signedNumber(last.regular.gainPercent));
+    return tr("For 100 %1 put in, the gain on each date. Today: %2 for you, %3 for the regular investor. The market gave "
+              "%4 to somebody who put in everything on the first day.")
+        .arg(currencySymbol(), signedNumber(last.you.gainPercent), signedNumber(last.regular.gainPercent),
+             signedNumber(last.market.gainPercent));
 }
 
 QVariantList RetrospectiveController::returnPoints() const
@@ -573,10 +603,10 @@ QVariantList RetrospectiveController::returnPoints() const
     const auto value = [annual](const Retrospective::Return& one) { return annual ? one.annualPercent : one.gainPercent; };
     for (const Retrospective::Point& point : m_result->points) {
         const double you = value(point.you);
-        const double index = value(point.index);
+        const double market = value(point.market);
         const double regular = value(point.regular);
-        if (std::isfinite(you) && std::isfinite(index) && std::isfinite(regular)) {
-            list.append(QVariantMap{{"time", msOf(point.date)}, {"you", you}, {"index", index}, {"regular", regular}});
+        if (std::isfinite(you) && std::isfinite(market) && std::isfinite(regular)) {
+            list.append(QVariantMap{{"time", msOf(point.date)}, {"you", you}, {"market", market}, {"regular", regular}});
         }
     }
     return list;
@@ -588,7 +618,7 @@ QPair<double, double> RetrospectiveController::returnLimits() const
     double high = 0;
     for (const QVariant& point : returnPoints()) {
         const QVariantMap map = point.toMap();
-        for (const char* role : {"you", "index", "regular"}) {
+        for (const char* role : {"you", "market", "regular"}) {
             const double value = map.value(QLatin1String(role)).toDouble();
             low = std::min(low, value);
             high = std::max(high, value);
@@ -646,9 +676,9 @@ QVariantMap RetrospectiveController::referenceDetail(const Retrospective::Outcom
         kpi(tr("Difference at the end"), gapText,
             tr("%1, and %2 for you").arg(money(outcome.wealthCents), money(result.you.wealthCents))),
         kpi(tr("Gain"), money(outcome.gainCents, true), tr("you: %1").arg(money(result.you.gainCents, true))),
-        kpi(tr("Time when you were ahead"), tr("%1 %").arg(aheadPercent), tr("of the period, in money"),
-            tr("The part of the period in which you had more money than the other."),
-            tr("days with your value above the other ÷ days of the period.")),
+        kpi(tr("Time when you were ahead"), tr("%1 %").arg(aheadPercent), tr("of the period, by the gain"),
+            tr("The part of the period in which you had gained more than the other."),
+            tr("days with your gain above the other ÷ days of the period.")),
         kpi(tr("Return a year"), percentText(outcome.annualPercent), against(outcome.annualPercent, result.you.annualPercent),
             tr("The rate that gives the result, with the date of each payment. Two ways with the same rate do not have the "
                "same gain when their money works for a different time.")),
@@ -701,18 +731,34 @@ QVariantList RetrospectiveController::ways() const
             tr("each buy, with its fees, buys the ETF at its price of the day, and each sell sells the ETF for the same "
                "amount. So both have the same money at work on each day."),
             referenceDetail(result.index, last.index, result.ageDays,
-                            aheadPercentOf(result.points, &Retrospective::Point::indexCents), result.indexSteps)),
+                            aheadPercentOf(result.points, &Retrospective::Point::indexCents,
+                                           &Retrospective::Point::investedCents), result.indexSteps)),
         way(tr("Regular investor"), result.regular,
             result.openingCents > 0
                 ? tr("%1 at the start, then %2 of %3 each month").arg(money(result.openingCents), money(result.regularPartCents), indexName())
-                : tr("%1 of %2 each month, same new money").arg(money(result.regularPartCents), indexName()),
-            tr("A simple reference for an average investor: no choice of a line, no choice of a date. It is computed, "
-               "not a statistic on real people."),
-            tr("your new money ÷ %n month(s), in the ETF on the same day of each month. Money moved from a line to "
+                : tr("%1 of %2 each month, same money as you").arg(money(result.regularPartCents), indexName()),
+            tr("An investor who does not try to be clever: the same start as you, then the same amount each month in one "
+               "ETF of the market. It is computed, not a statistic on real people."),
+            tr("your new money of the period ÷ %n month(s), in the ETF on the same day of each month. Money moved from a line to "
                "another counts once. The money that you took out for good goes out of it too.", nullptr, result.regularParts),
             referenceDetail(result.regular, last.regular, result.regularAgeDays,
-                            aheadPercentOf(result.points, &Retrospective::Point::regularCents), result.regularSteps)),
+                            aheadPercentOf(result.points, &Retrospective::Point::regularCents,
+                                           &Retrospective::Point::regularInvestedCents), result.regularSteps)),
     };
+}
+
+QVariantMap RetrospectiveController::market() const
+{
+    if (!m_result) {
+        return {};
+    }
+    const Retrospective::Return& last = m_result->points.last().market;
+    return {{"name", tr("Average of the market")},
+            {"value", percentText(last.gainPercent)},
+            {"annual", std::isfinite(last.annualPercent) ? tr("%1 a year").arg(percentText(last.annualPercent)) : QString()},
+            {"detail", tr("%1 alone, over the period").arg(indexName())},
+            {"info", tr("What the market did, with no payment and no choice of a date.")},
+            {"method", tr("price of the index at the end ÷ its price at the start − 1.")}};
 }
 
 QVariantList RetrospectiveController::effects() const
@@ -767,8 +813,9 @@ QVariantList RetrospectiveController::yearRows() const
                                 {"year", QString::number(year.from.year())},
                                 {"yourPercent", std::isfinite(year.yourPercent) ? year.yourPercent : 0.0},
                                 {"indexPercent", std::isfinite(year.indexPercent) ? year.indexPercent : 0.0},
+                                {"regularPercent", year.regularPercent},
                                 {"yourText", percentText(year.yourPercent)},
-                                {"indexText", percentText(year.indexPercent)},
+                                {"regularText", percentText(year.regularPercent)},
                                 {"marketText", percentText(year.marketPercent)},
                                 {"gapText", tr("%1 pts").arg(signedNumber(year.gapPoints()))},
                                 {"gapMoneyText", money(year.gapCents, true)},
@@ -784,13 +831,7 @@ QString RetrospectiveController::yearsText() const
     }
     const auto better = std::count_if(m_result->years.cbegin(), m_result->years.cend(),
                                       [](const Retrospective::Year& year) { return year.gapCents > 0; });
-    QString text = tr("Years in which you did better than the index: %1 out of %2.").arg(better).arg(m_result->years.size());
-    if (std::isfinite(m_result->marketAnnualPercent)) {
-        text += QLatin1Char(' ')
-            + tr("The index alone, with no payment, did %1 a year since %2.")
-                  .arg(percentText(m_result->marketAnnualPercent), Fmt::dateOrDash(m_result->from));
-    }
-    return text;
+    return tr("Years in which you did better than the regular investor: %1 out of %2.").arg(better).arg(m_result->years.size());
 }
 
 QVariantList RetrospectiveController::buyRows() const
