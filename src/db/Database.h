@@ -13,6 +13,7 @@
 #include "db/tables/SettingsTable.h"
 #include "db/tables/InvestmentAssetsTable.h"
 #include "db/tables/InvestmentGoalsTable.h"
+#include "db/tables/RegularOperationsTable.h"
 #include "db/tables/AssetCategoriesTable.h"
 #include "db/tables/AssetOnlinePricesTable.h"
 #include "db/tables/AssetOperationsTable.h"
@@ -79,7 +80,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 17;
+    static constexpr int kSchemaVersion = 18;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -252,6 +253,15 @@ public:
     // is not one yet. Off: the row, and the other side of its transfer, are
     // not a transfer any more.
     bool setInternalTransfer(int transactionId, bool on);
+
+    // ── Regular operations (schema step 18, calc/RegularCalc.h) ────────────────
+    // The answers of the user: the confirmed operations, and the refused ones.
+    // The write methods refuse an operation that is not valid
+    // (Data::isValidRegularOperation()), with a message in lastError().
+    [[nodiscard]] QVector<Data::RegularOperation> loadRegularOperations() const;
+    int addRegularOperation(const Data::RegularOperation& operation); // the new id, or -1
+    bool updateRegularOperation(const Data::RegularOperation& operation);
+    bool removeRegularOperation(int operationId);
 
     // ── Category rules (top rung of category prediction) ─────────────────────────────────────────
 
@@ -502,6 +512,7 @@ private:
     bool migrateTo15();                    // asset_online_prices
     bool migrateTo16();                    // investment_assets.region, sector, risk_currency
     bool migrateTo17();                    // investment_goals
+    bool migrateTo18();                    // regular_operations
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
@@ -554,6 +565,7 @@ private:
     AssetOperationsTable    m_assetOperationsTable;
     AssetOnlinePricesTable  m_assetOnlinePricesTable;
     InvestmentGoalsTable    m_investmentGoalsTable;
+    RegularOperationsTable  m_regularOperationsTable;
 };
 
 #endif // FINANCEDASHBOARD_DB_DATABASE_H

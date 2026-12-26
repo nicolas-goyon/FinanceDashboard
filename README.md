@@ -55,8 +55,12 @@ and the asset categories. **Settings** holds the language,
 the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
 adds an account of their kind. Cash Flow has an overview and one tab for each current account: its
 balance, its income, expenses and internal transfers of a month, and its operations, to filter and
-change. Its other tabs are the operations of every account (savings too), the categories, the
-internal transfers and the import of a statement. Savings has an
+change. Its other tabs are the operations of every account (savings too), the regular operations,
+the categories, the internal transfers and the import of a statement. The Regular Operations tab
+finds the payments that come back (subscriptions, rent, bills, salary, automatic transfers), each
+month or up to once a year, and shows what they cost a month. You confirm or refuse each one. For a
+yearly payment that the app has seen only once, set its rhythm with "✎ Edit" in a table of
+operations. Savings has an
 overview and one tab for each savings account: its balance over time, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. Investments opens on its Overview: the value of
 each account against the money invested, where the gain comes from, the composition (click a box

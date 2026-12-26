@@ -132,6 +132,7 @@ set(FD_CORE_SOURCES
     src/models/CategoryRule.h
     src/models/AssetProfile.h
     src/models/InvestmentGoal.h
+    src/models/RegularOperation.h
     src/models/Investment.h
     src/db/tables/CategoriesTable.h
     src/db/tables/CategoriesTable.cpp
@@ -161,6 +162,8 @@ set(FD_CORE_SOURCES
     src/db/tables/AssetOnlinePricesTable.cpp
     src/db/tables/InvestmentGoalsTable.h
     src/db/tables/InvestmentGoalsTable.cpp
+    src/db/tables/RegularOperationsTable.h
+    src/db/tables/RegularOperationsTable.cpp
     src/db/tables/AssetOperationsTable.h
     src/db/tables/AssetOperationsTable.cpp
     src/db/tables/SqlPrepare.h
@@ -172,6 +175,8 @@ set(FD_CORE_SOURCES
     src/utils/AccountHashing.h
     src/calc/TransferMatcher.h
     src/calc/TransferMatcher.cpp
+    src/calc/RegularCalc.h
+    src/calc/RegularCalc.cpp
     src/calc/NetWorthCalc.h
     src/calc/NetWorthCalc.cpp
     src/calc/CashFlowCalc.h
@@ -275,6 +280,9 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/overview/NetWorthController.cpp
         src/controllers/cashflow/CashFlowController.h
         src/controllers/cashflow/CashFlowController.cpp
+        # The payments that come back: subscriptions, rents, salaries.
+        src/controllers/cashflow/RegularOperationsController.h
+        src/controllers/cashflow/RegularOperationsController.cpp
         src/controllers/savings/SavingsController.h
         src/controllers/savings/SavingsController.cpp
         # The page of one savings account.
@@ -445,6 +453,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
         qml/pages/CashFlowPage.qml
+        qml/pages/RegularOperationsPage.qml
         qml/pages/SavingsPage.qml
         qml/pages/SavingsAccountPage.qml
         qml/pages/InvestmentsPage.qml

@@ -8,7 +8,8 @@ import FinanceDashboard
 // ── TransactionTable ─────────────────────────────────────────────────────────
 // The saved operations of one or more accounts, newest first: filters (month,
 // income / expenses / no category, a text), and "✎ Edit" on each row to fix it
-// (name, amounts, category, internal transfer). Used by "All operations"
+// (name, amounts, category, internal transfer, rhythm of a regular operation).
+// A row of a regular operation has a "↻" after its name. Used by "All operations"
 // (AccountTransactionsPage) and by the tab of a current account (CashFlowPage).
 //
 //   accountIndexes: indexes in AccountController.accounts
@@ -43,7 +44,7 @@ ChartCard {
     readonly property bool severalAccounts: root.accountIndexes.length > 1
     // The month only, or every month.
     property bool monthOnly: true
-    // "all", "income", "expense" or "uncategorized".
+    // "all", "income", "expense", "regular" or "uncategorized".
     property string kindFilter: "all"
 
     property var allRows: []
@@ -56,6 +57,7 @@ ChartCard {
             (root.kindFilter === "all"
                 || (root.kindFilter === "income" && row.credit > 0 && !row.internalTransfer)
                 || (root.kindFilter === "expense" && row.debit > 0 && !row.internalTransfer)
+                || (root.kindFilter === "regular" && row.regularMonths > 0)
                 || (root.kindFilter === "uncategorized" && root.isUncategorized(row)))
             && (text.length === 0 || root.searchText(row).includes(text)))
     }
@@ -78,10 +80,14 @@ ChartCard {
 
     function reload() {
         const list = []
+        regular.reload()
+        const periods = regular.periodsByRow()
         for (const index of root.accountIndexes) {
             const account = AccountController.accounts[index]
             for (const row of AccountController.transactionsForAccount(index)) {
                 row.accountName = account ? account.name : ""
+                row.canBeRegular = account !== undefined && account.kind === "current"
+                row.regularMonths = periods[row.id] || 0
                 list.push(row)
             }
         }
@@ -90,6 +96,8 @@ ChartCard {
             list.sort((a, b) => root.bookingIso(b).localeCompare(root.bookingIso(a)))
         root.allRows = list
     }
+
+    RegularOperationsController { id: regular }
 
     Component.onCompleted: root.reload()
     onAccountIndexesChanged: root.reload()
@@ -128,6 +136,7 @@ ChartCard {
                     { value: "all", label: qsTr("All") },
                     { value: "income", label: qsTr("Income") },
                     { value: "expense", label: qsTr("Expenses") },
+                    { value: "regular", label: qsTr("Regular") },
                     { value: "uncategorized", label: qsTr("No category (%1)").arg(root.uncategorizedCount) }
                 ]
                 current: root.kindFilter
@@ -267,12 +276,32 @@ ChartCard {
                             spacing: 8
                             Text { Layout.preferredWidth: 90; text: txRow.modelData.operationDate; font.pixelSize: 14; color: Theme.overlay0 }
                             Text { visible: root.severalAccounts; Layout.preferredWidth: 110; text: txRow.modelData.accountName; textFormat: Text.PlainText; elide: Text.ElideRight; font.pixelSize: 14; color: Theme.overlay0 }
-                            Text {
+                            RowLayout {
                                 Layout.preferredWidth: 240
-                                text: txRow.modelData.name.length > 0 ? txRow.modelData.name : "—"
-                                font.pixelSize: 15
-                                color: Theme.text
-                                elide: Text.ElideRight
+                                Layout.maximumWidth: 240
+                                spacing: 6
+                                Text {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    Layout.maximumWidth: Math.ceil(implicitWidth)
+                                    text: txRow.modelData.name.length > 0 ? txRow.modelData.name : "—"
+                                    font.pixelSize: 15
+                                    color: Theme.text
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    objectName: "transactionRegularMark"
+                                    visible: txRow.modelData.regularMonths > 0
+                                    text: "↻"
+                                    font.pixelSize: 15
+                                    color: Theme.blue
+                                    HoverHandler { id: regularHover }
+                                    ToolTip.visible: regularHover.hovered
+                                    ToolTip.text: qsTr("Regular operation: %1").arg(regular.rhythms
+                                        .filter((rhythm) => rhythm.value === txRow.modelData.regularMonths)
+                                        .map((rhythm) => rhythm.label).join(""))
+                                }
+                                Item { Layout.fillWidth: true; Layout.preferredWidth: 0 }
                             }
                             GhostButton {
                                 Layout.preferredWidth: 44
@@ -438,6 +467,9 @@ ChartCard {
 
         property int transactionId: -1
         property bool wasTransfer: false
+        property int wasRegularMonths: 0
+        // "Not regular", then the rhythms of the controller.
+        readonly property var rhythms: [{ value: 0, label: qsTr("Not regular") }].concat(regular.rhythms)
 
         function categoryNames() {
             return CategoryController.categories.map(function(c) { return c.name })
@@ -468,6 +500,9 @@ ChartCard {
             editSubcategoryBox.currentIndex = si
             editTransferBox.checked = row.internalTransfer
             editDialog.wasTransfer = row.internalTransfer
+            editRhythmRow.visible = row.canBeRegular
+            editDialog.wasRegularMonths = row.regularMonths
+            editRhythmBox.currentIndex = editDialog.rhythms.findIndex((rhythm) => rhythm.value === row.regularMonths)
 
             open()
         }
@@ -514,6 +549,28 @@ ChartCard {
                 onAddRequested: newEditOptionDialog.openForSubcategory(
                     editDialog.categoryNames().indexOf(editCategoryBox.currentText))
             }
+        }
+        // A subscription, a rent, a salary: the app then finds its other payments.
+        RowLayout {
+            id: editRhythmRow
+            spacing: 10
+            Text { Layout.preferredWidth: 110; text: qsTr("Rhythm"); font.pixelSize: 15; color: Theme.overlay0 }
+            SelectBox {
+                id: editRhythmBox
+                objectName: "transactionRhythm"
+                Layout.fillWidth: true
+                model: editDialog.rhythms
+                textRole: "label"
+            }
+        }
+        // The rest of the form is saved, but not the rhythm.
+        Text {
+            visible: regular.statusLevel === "danger" && regular.statusText.length > 0
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: regular.statusText
+            font.pixelSize: 13
+            color: Theme.red
         }
         // #207: a move between two accounts of the net worth. Off also
         // cancels the other side of the transfer.
@@ -589,6 +646,9 @@ ChartCard {
                 category, subcategory)
             if (ok && editTransferBox.checked !== editDialog.wasTransfer)
                 ok = AccountController.setInternalTransfer(editDialog.transactionId, editTransferBox.checked)
+            const months = editDialog.rhythms[editRhythmBox.currentIndex].value
+            if (ok && editRhythmRow.visible && months !== editDialog.wasRegularMonths)
+                ok = regular.setRhythmOfRow(editDialog.transactionId, months)
             if (ok) {
                 close()
                 root.reload()
