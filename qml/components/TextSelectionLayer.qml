@@ -26,6 +26,8 @@ Item {
     // The TextEdit over the text that has the selection, or null.
     property TextEdit editor: null
     readonly property string selectedText: root.editor ? root.editor.selectedText : ""
+    // The text under the cursor that can be selected, or null.
+    readonly property Item hoveredText: hover.text
 
     function clear() {
         if (root.editor) {
@@ -92,6 +94,18 @@ Item {
         }
     }
 
+    // On the root item of the window, not on overWindow: Qt gives the hover to
+    // the item on top and to its ancestors only. An item over the window with a
+    // HoverHandler, even one that does not block, takes the hover from the pages.
+    HoverHandler {
+        id: hover
+        parent: picker.rootItem
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        readonly property Item text: hover.hovered ? picker.textAt(hover.point.scenePosition) as Item : null
+        // A click area keeps its own cursor.
+        cursorShape: hover.text && !picker.isClickable(hover.text) ? Qt.IBeamCursor : undefined
+    }
+
     // This item stays where it is declared (it gives the window). The handlers
     // are over the whole window, popups included.
     Item {
@@ -100,14 +114,6 @@ Item {
         anchors.fill: parent
         // Over the overlay of the popups (its z is 1000001).
         z: 2000000
-
-        HoverHandler {
-            id: hover
-            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-            readonly property Item text: hover.hovered ? picker.textAt(hover.point.scenePosition) as Item : null
-            // A click area keeps its own cursor.
-            cursorShape: hover.text && !picker.isClickable(hover.text) ? Qt.IBeamCursor : undefined
-        }
 
         DragHandler {
             id: drag
