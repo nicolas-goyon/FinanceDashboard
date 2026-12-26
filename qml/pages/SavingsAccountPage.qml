@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtGraphs
 import FinanceDashboard
 
 // ── Savings → one account ────────────────────────────────────────────────────
@@ -41,47 +40,10 @@ Item {
     }
 
     function fillChart() {
-        balanceLine.clear()
-        paidInLine.clear()
-        valuationMarks.clear()
-        const t = controller.timestamps()
-        const v = controller.values()
-        const p = controller.paidInValues()
-        for (let i = 0; i < t.length; ++i) {
-            balanceLine.append(t[i], v[i])
-            paidInLine.append(t[i], p[i])
-        }
-        for (const mark of controller.valuationPoints)
-            valuationMarks.append(mark.t, mark.value)
+        chart.fill(controller.timestamps(), controller.values(), controller.paidInValues(), controller.valuationPoints)
     }
 
     Component.onCompleted: page.fillChart()
-
-    // A valuation on the chart: a diamond, with its day and its balance.
-    component ValuationMark: Item {
-        id: mark
-        property color pointColor
-        property real pointValueX
-        property real pointValueY
-        property int pointIndex: -1
-        readonly property var row: mark.pointIndex >= 0 && mark.pointIndex < controller.valuationPoints.length
-            ? controller.valuationPoints[mark.pointIndex] : null
-        width: 22
-        height: 22
-        Rectangle {
-            anchors.centerIn: parent
-            width: markHover.hovered ? 13 : 10
-            height: width
-            rotation: 45
-            color: Theme.base
-            border.color: Theme.groupSavings
-            border.width: 2
-        }
-        HoverHandler { id: markHover }
-        ToolTip.visible: markHover.hovered && mark.row !== null
-        ToolTip.text: mark.row === null ? ""
-            : qsTr("Valuation of %1: %2").arg(mark.row.dateText).arg(mark.row.valueText)
-    }
 
     component HeaderText: Text {
         font.pixelSize: 13
@@ -167,152 +129,20 @@ Item {
                 color: Theme.overlay0
             }
 
-            // ── Value and money paid in over time ─────────────────────────────
-            ChartCard {
+            PaidInChart {
+                id: chart
                 visible: controller.exists
                 Layout.fillWidth: true
-                implicitHeight: 340
                 title: qsTr("Valuation and money paid in (%1)").arg(controller.currencySymbol)
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    spacing: 6
-
-                    Flow {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        spacing: 14
-                        ChipGroup {
-                            objectName: "savingsPeriodChips"
-                            model: [
-                                { value: 3, label: qsTr("3 M") },
-                                { value: 6, label: qsTr("6 M") },
-                                { value: 12, label: qsTr("1 Y") },
-                                { value: 24, label: qsTr("2 Y") },
-                                { value: 60, label: qsTr("5 Y") },
-                                { value: 0, label: qsTr("All") }
-                            ]
-                            current: controller.months
-                            onPicked: (value) => controller.months = value
-                        }
-                        Repeater {
-                            model: [
-                                { label: qsTr("Value"), color: Theme.groupSavings },
-                                { label: qsTr("Money paid in"), color: Theme.overlay0 }
-                            ]
-                            delegate: Row {
-                                id: legendItem
-                                required property var modelData
-                                height: 26
-                                spacing: 6
-                                Rectangle {
-                                    width: 14; height: 3; radius: 1.5
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: legendItem.modelData.color
-                                }
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: legendItem.modelData.label
-                                    font.pixelSize: 12
-                                    color: Theme.overlay0
-                                }
-                            }
-                        }
-                        Row {
-                            visible: controller.valuationPoints.length > 0
-                            height: 26
-                            spacing: 6
-                            Rectangle {
-                                width: 8; height: 8; rotation: 45
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: "transparent"
-                                border.color: Theme.groupSavings
-                                border.width: 2
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: qsTr("valuation")
-                                font.pixelSize: 12
-                                color: Theme.overlay0
-                            }
-                        }
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-
-                        GraphsView {
-                            anchors.fill: parent
-                            theme: ChartTheme {}
-
-                            axisX: DateTimeAxis {
-                                gridVisible: false
-                                subGridVisible: false
-                                min: new Date(controller.minTimeMs)
-                                max: new Date(controller.maxTimeMs)
-                                labelFormat: "yyyy-MM-dd"
-                                labelDelegate: Component {
-                                    DateAxisLabel {
-                                        displayFormat: controller.maxTimeMs - controller.minTimeMs <= 100 * 86400000
-                                            ? "d MMM" : "MMM yy"
-                                    }
-                                }
-                            }
-                            axisY: ValueAxis {
-                                subGridVisible: false
-                                lineVisible: false
-                                min: controller.valueMin
-                                max: controller.valueMax
-                                labelFormat: "%.0f"
-                                labelDelegate: Component { MoneyAxisLabel {} }
-                            }
-
-                            AreaSeries {
-                                color: Qt.rgba(Theme.groupSavings.r, Theme.groupSavings.g, Theme.groupSavings.b, 0.12)
-                                borderWidth: 0
-                                upperSeries: balanceLine
-                            }
-                            LineSeries {
-                                id: paidInLine
-                                color: Theme.overlay0
-                                width: 1.5
-                                pointDelegate: Component {
-                                    HoverPoint {
-                                        seriesName: qsTr("Money paid in")
-                                        suffix: " " + controller.currencySymbol
-                                        decimals: 2
-                                        dateFormat: "d MMM yyyy"
-                                    }
-                                }
-                            }
-                            LineSeries {
-                                id: balanceLine
-                                color: Theme.groupSavings
-                                width: 2
-                                pointDelegate: Component {
-                                    HoverPoint {
-                                        seriesName: qsTr("Value")
-                                        suffix: " " + controller.currencySymbol
-                                        decimals: 2
-                                        dateFormat: "d MMM yyyy"
-                                    }
-                                }
-                            }
-                            ScatterSeries {
-                                id: valuationMarks
-                                color: "transparent"
-                                pointDelegate: Component { ValuationMark {} }
-                            }
-                        }
-
-                        EmptyState {
-                            anchors.centerIn: parent
-                            visible: controller.operations.length === 0 && controller.valuations.length === 0
-                            message: qsTr("No data yet: add a valuation (the balance of today) or an operation.")
-                        }
-                    }
-                }
+                currencySymbol: controller.currencySymbol
+                minTimeMs: controller.minTimeMs
+                maxTimeMs: controller.maxTimeMs
+                valueMin: controller.valueMin
+                valueMax: controller.valueMax
+                months: controller.months
+                onMonthsPicked: (months) => controller.months = months
+                emptyText: controller.operations.length === 0 && controller.valuations.length === 0
+                    ? qsTr("No data yet: add a valuation (the balance of today) or an operation.") : ""
             }
 
             GridLayout {

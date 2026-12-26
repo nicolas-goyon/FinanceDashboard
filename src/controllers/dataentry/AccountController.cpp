@@ -1,6 +1,5 @@
 #include "AccountController.h"
 
-#include "calc/NetWorthCalc.h"
 #include "db/Database.h"
 #include "utils/AccountHashing.h"
 #include "utils/Formatter.h"
@@ -10,9 +9,7 @@
 #include "models/Transaction.h"
 
 #include <QDate>
-#include <QDateTime>
 #include <QDebug>
-#include <QMap>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -24,8 +21,6 @@
 #include <qtmetamacros.h> // for the emit macro (misc-include-cleaner)
 
 #include <algorithm>
-#include <optional>
-#include <set>
 #include <utility>
 
 namespace {
@@ -746,153 +741,6 @@ void AccountController::removeBalanceCheckpoint(int accountIndex, int checkpoint
         return;
     }
     setStatus(StatusMessage::Level::Success, tr("✓  Balance checkpoint removed"));
-}
-
-QVariantList AccountController::accountBalanceHistory(int accountIndex) const
-{
-    QVariantList points;
-    if (accountIndex < 0 || accountIndex >= m_accounts.size()) {
-        return points;
-    }
-    // The rules of the net worth (NetWorthCalc), so the balance is the same on
-    // every page: the last balance read at the bank, plus the rows booked after
-    // it. The days are booking dates (#36): the running balance of the bank
-    // follows them, not the operation dates. The page shows the operations, so
-    // the assets of an investment account do not count here.
-    NetWorthCalc::AccountHistory history;
-    history.accountId = m_accounts.at(accountIndex).id;
-    history.rows = Database::instance().transactionsForAccount(history.accountId);
-    history.checkpoints = Database::instance().loadBalanceCheckpoints(history.accountId);
-    std::set<QDate> days;
-    for (const Data::Transaction& tx : std::as_const(history.rows)) {
-        if (Data::bookingDate(tx).isValid()) {
-            days.insert(Data::bookingDate(tx));
-        }
-    }
-    if (days.empty()) {
-        return points;
-    }
-    for (const Data::AccountBalanceCheckpoint& checkpoint : std::as_const(history.checkpoints)) {
-        if (checkpoint.date.isValid()) {
-            days.insert(checkpoint.date);
-        }
-    }
-
-    const Fmt::Currency unit = currencyOf(accountIndex);
-    for (const QDate& day : days) {
-        const double balance = Money::fromCents(NetWorthCalc::valueCentsAt(history, day));
-        points.append(QVariantMap{
-            { "dateIso",     day.toString(Qt::ISODate) },
-            { "dateText",    Fmt::dateOrDash(day) },
-            { "timeMs",      static_cast<double>(day.startOfDay().toMSecsSinceEpoch()) },
-            { "balance",     balance },
-            { "balanceText", Fmt::money(balance, unit) },
-        });
-    }
-    return points;
-}
-
-QVariantMap AccountController::accountBalanceSummary(int accountIndex) const
-{
-    QVariantMap result;
-    if (accountIndex < 0 || accountIndex >= m_accounts.size()) {
-        return result;
-    }
-    const int accountId = m_accounts.at(accountIndex).id;
-    const QVariantList history = accountBalanceHistory(accountIndex);
-
-    double currentBalance = 0.0;
-    QString asOfText = QStringLiteral("—");
-    if (!history.isEmpty()) {
-        const QVariantMap last = history.last().toMap();
-        currentBalance = last.value(QStringLiteral("balance")).toDouble();
-        asOfText = last.value(QStringLiteral("dateText")).toString();
-    } else {
-        // No dated transactions at all — fall back to the latest checkpoint
-        // on or before today, if any.
-        const std::optional<Data::AccountBalanceCheckpoint> checkpoint =
-            Database::instance().latestCheckpointOnOrBefore(accountId, QDate::currentDate());
-        if (checkpoint.has_value()) {
-            currentBalance = checkpoint->balance;
-            asOfText = Fmt::dateOrDash(checkpoint->date);
-        }
-    }
-
-    result["currentBalanceText"] = Fmt::money(currentBalance, currencyOf(accountIndex));
-    result["currentBalanceRaw"]  = currentBalance;
-    result["currencySymbol"]     = Fmt::currencySymbol(currencyOf(accountIndex));
-    result["asOfDateText"]       = asOfText;
-    result["transactionCount"]   = Database::instance().transactionCountForAccount(accountId);
-    return result;
-}
-
-QVariantMap AccountController::accountCategoryBreakdown(int accountIndex) const
-{
-    QVariantMap result;
-    QVariantList incomeList;
-    QVariantList expenseList;
-    if (accountIndex < 0 || accountIndex >= m_accounts.size()) {
-        result["income"]   = incomeList;
-        result["expenses"] = expenseList;
-        return result;
-    }
-    const int accountId = m_accounts.at(accountIndex).id;
-    const QVector<Data::Transaction> txs = Database::instance().transactionsForAccount(accountId);
-
-    // Category -> magnitude total; Category -> Subcategory -> magnitude total.
-    // Kept as two separate income/expense pairs (rather than one net-total
-    // map, like buildImportReport()'s) since a pie slice's value can't be
-    // negative — see the header doc comment. The totals are whole cents (#33).
-    QMap<QString, qint64> incomeCategoryTotals;
-    QMap<QString, qint64> expenseCategoryTotals;
-    QMap<QString, QMap<QString, qint64>> incomeSubTotals;
-    QMap<QString, QMap<QString, qint64>> expenseSubTotals;
-
-    for (const Data::Transaction& transaction : txs) {
-        const QString category    = transaction.category.isEmpty() ? tr("Uncategorized") : transaction.category;
-        const QString subcategory = transaction.subcategory.isEmpty() ? QStringLiteral("—") : transaction.subcategory;
-
-        const qint64 credit = Money::toCents(transaction.credit);
-        const qint64 debit = Money::toCents(transaction.debit);
-        if (credit > 0) {
-            incomeCategoryTotals[category] += credit;
-            incomeSubTotals[category][subcategory] += credit;
-        }
-        if (debit > 0) {
-            expenseCategoryTotals[category] += debit;
-            expenseSubTotals[category][subcategory] += debit;
-        }
-    }
-
-    const Fmt::Currency unit = currencyOf(accountIndex);
-    auto buildList = [unit](const QMap<QString, qint64>& categoryTotals,
-                             const QMap<QString, QMap<QString, qint64>>& subTotals) {
-        QVariantList list;
-        for (auto categoryIt = categoryTotals.constBegin(); categoryIt != categoryTotals.constEnd(); ++categoryIt) {
-            QVariantList subcategories;
-            const QMap<QString, qint64> subMap = subTotals.value(categoryIt.key());
-            for (auto subIt = subMap.constBegin(); subIt != subMap.constEnd(); ++subIt) {
-                const double total = Money::fromCents(subIt.value());
-                subcategories.append(QVariantMap{
-                    { "subcategory", subIt.key() },
-                    { "totalRaw",    total },
-                    { "totalText",   Fmt::money(total, unit) },
-                });
-            }
-            const double total = Money::fromCents(categoryIt.value());
-            list.append(QVariantMap{
-                { "category",      categoryIt.key() },
-                { "totalRaw",      total },
-                { "totalText",     Fmt::money(total, unit) },
-                { "subcategories", subcategories },
-            });
-        }
-        return list;
-    };
-
-    result["income"]   = buildList(incomeCategoryTotals, incomeSubTotals);
-    result["expenses"] = buildList(expenseCategoryTotals, expenseSubTotals);
-    return result;
 }
 
 Fmt::Currency AccountController::currencyOf(int accountIndex) const

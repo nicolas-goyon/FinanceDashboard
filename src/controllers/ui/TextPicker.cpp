@@ -62,7 +62,10 @@ QRectF lettersRect(const QQuickItem *text)
 
 bool isClickArea(const QQuickItem *item)
 {
-    if (item->inherits("QQuickAbstractButton") || item->inherits("QQuickMouseArea")) {
+    // A ComboBox is not an AbstractButton: without its name here, a click on its
+    // text went to the selection and did not open the list.
+    if (item->inherits("QQuickAbstractButton") || item->inherits("QQuickComboBox")
+        || item->inherits("QQuickMouseArea")) {
         return true;
     }
     const QObjectList &children = item->children();
