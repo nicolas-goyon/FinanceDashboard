@@ -471,14 +471,14 @@ file on another computer. The user carries the file. The app sends nothing.
   account, a buy or a sell, the history of an investment account, a statement. The page calls
   `begin()` before the write and `propose()` after it.
 - A starting balance is one credit that stands for the money already in the account when its data
-  begins (a savings account with no history). The matcher ignores it. It is not income. It counts
+  starts (a savings account with no history). The matcher ignores it. It is not income. It counts
   as money paid in (`SavingsCalc::paidIn()`), but not as added in the period, and
   `NetWorthCalc::startCents()` counts it in the start value.
 - A round-up is the rounding of a payment to the next euro, moved to another account
   (`transactions.round_up`, schema step 18, `Data::isRoundUp()`). `RoundUps::find()` (`src/calc/`)
   finds them by the amounts: a debit below 1 that completes a payment of the 3 days around it.
   The review of an import has an option for them (`SnapshotImportController::roundUps`). It is on when
-  the account already has saved round-ups. The Internal Transfers page keeps them apart, with one
+  the account already contains round-ups. The Internal Transfers page keeps them apart, with one
   button to mark them and one to link them all.
 - A page that adds income and spending must count only the rows with
   `Data::isIncomeOrSpending()`.
