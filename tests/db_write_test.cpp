@@ -33,8 +33,10 @@
 #include "controllers/investments/InvestmentsController.h"
 #include "controllers/investments/AssetDetailController.h"
 #include "controllers/cashflow/CashFlowController.h"
+#include "controllers/cashflow/CurrentAccountController.h"
 #include "controllers/investments/PositionsController.h"
 #include "controllers/investments/PriceUpdateController.h"
+#include "controllers/investments/InvestmentOverviewController.h"
 #include "controllers/savings/SavingsAccountController.h"
 #include "controllers/savings/SavingsController.h"
 #include "calc/NetWorthCalc.h"
@@ -68,6 +70,17 @@
 #include <utility>
 
 namespace {
+
+Data::AssetOperation buyOn(const QDate& date, double quantity, double unitPrice, double fees)
+{
+    Data::AssetOperation buy;
+    buy.date = date;
+    buy.kind = Data::AssetOperationKind::Buy;
+    buy.quantity = quantity;
+    buy.unitPrice = unitPrice;
+    buy.fees = fees;
+    return buy;
+}
 
 Data::Transaction transaction(const QString& name, const QString& category, const QString& subcategory)
 {
@@ -190,6 +203,8 @@ private slots:
     void assetCategoriesAreSeededRenamedAndRemoved();
     void savingsOperationsMoveTheBalance();
     void cashFlowOfOneAccount();
+    void currentAccountDetails();
+    void investmentAccountDetails();
     void savingsValuationsAreChecked();
     void removedTransferReopensItsOtherSide();
 
@@ -576,17 +591,18 @@ void DbWriteTest::balanceHistoryFollowsTheBookingOrder()
     QVERIFY(db.insertTransactions(withStart, {transfer, card}));
     QVERIFY(db.insertTransactions(withoutStart, {transfer, card}));
 
-    AccountController controller;
-    for (const QString& name : {QStringLiteral("With start"), QStringLiteral("Without start")}) {
-        const int index = indexOfName(controller.accounts(), name);
-        QVERIFY(index >= 0);
-        QCOMPARE(controller.accountBalanceSummary(index).value(QStringLiteral("currentBalanceRaw")).toDouble(), 850.0);
-        const QVariantList history = controller.accountBalanceHistory(index);
-        QCOMPARE(history.size(), qsizetype(2));
-        QCOMPARE(history.at(0).toMap().value(QStringLiteral("dateIso")).toString(), QStringLiteral("2026-03-01"));
-        QCOMPARE(history.at(0).toMap().value(QStringLiteral("balance")).toDouble(), 900.0);
-        QCOMPARE(history.at(1).toMap().value(QStringLiteral("dateIso")).toString(), QStringLiteral("2026-03-02"));
-        QCOMPARE(history.at(1).toMap().value(QStringLiteral("balance")).toDouble(), 850.0);
+    for (const int account : {withStart, withoutStart}) {
+        CurrentAccountController page;
+        page.setMonths(0);
+        page.setAccountId(account);
+        // The balance at the end of each day, from 1 to 2 March (then today).
+        const QVariantList balances = page.balances();
+        QVERIFY(balances.size() >= 2);
+        QCOMPARE(page.fromIso(), QStringLiteral("2026-03-01"));
+        QCOMPARE(balances.at(0).toDouble(), 900.0);
+        QCOMPARE(balances.at(1).toDouble(), 850.0);
+        QCOMPARE(balances.last().toDouble(), 850.0);
+        QCOMPARE(page.operations().first().toMap().value(QStringLiteral("balanceText")).toString(), Fmt::money(850.0));
     }
 }
 
@@ -608,12 +624,11 @@ void DbWriteTest::usdAccountShowsItsCurrency()
     const QVariantMap row = controller.transactionsForAccount(index).first().toMap();
     QCOMPARE(row.value(QStringLiteral("creditText")).toString(), Fmt::money(12.5, Fmt::Currency::USD, true));
     QCOMPARE(row.value(QStringLiteral("balanceText")).toString(), Fmt::money(112.5, Fmt::Currency::USD));
-    const QVariantMap point = controller.accountBalanceHistory(index).last().toMap();
-    QVERIFY2(point.value(QStringLiteral("balanceText")).toString().endsWith(QLatin1Char('$')),
-             qPrintable(point.value(QStringLiteral("balanceText")).toString()));
-    const QVariantMap summary = controller.accountBalanceSummary(index);
-    QCOMPARE(summary.value(QStringLiteral("currencySymbol")).toString(), QStringLiteral("$"));
-    QVERIFY(summary.value(QStringLiteral("currentBalanceText")).toString().endsWith(QLatin1Char('$')));
+    CurrentAccountController page;
+    page.setAccountId(account);
+    QCOMPARE(page.currencySymbol(), QStringLiteral("$"));
+    const QString balance = page.kpis().first().toMap().value(QStringLiteral("value")).toString();
+    QVERIFY2(balance.endsWith(QLatin1Char('$')), qPrintable(balance));
 }
 
 void DbWriteTest::currentBalanceFollowsTheValuations()
@@ -625,12 +640,12 @@ void DbWriteTest::currentBalanceFollowsTheValuations()
     QVERIFY(db.insertTransactions(account, {booked(QDate(2026, 1, 5), 100, 0, 1100), booked(QDate(2026, 3, 5), 50, 0, 1150)}));
     // The bank said 1 120 on 1 February: 20 that no row explains.
     QVERIFY(db.addBalanceCheckpoint(account, QDate(2026, 2, 1), 1120.0, QString()) >= 0);
-    AccountController controller;
-    const int index = indexOfName(controller.accounts(), QStringLiteral("Livret"));
-    QCOMPARE(controller.accountBalanceSummary(index).value(QStringLiteral("currentBalanceRaw")).toDouble(), 1170.0);
-    const QVariantList history = controller.accountBalanceHistory(index);
-    QCOMPARE(history.size(), qsizetype(3)); // two rows and the valuation
-    QCOMPARE(history.at(1).toMap().value(QStringLiteral("balance")).toDouble(), 1120.0);
+    CurrentAccountController page;
+    page.setMonths(0);
+    page.setAccountId(account);
+    QCOMPARE(page.kpis().first().toMap().value(QStringLiteral("value")).toString(), Fmt::money(1170.0));
+    QVERIFY(page.balances().contains(QVariant(1120.0)));
+    QCOMPARE(page.balances().last().toDouble(), 1170.0);
 }
 
 void DbWriteTest::netWorthConvertsTheAccountsInDollars()
@@ -1980,11 +1995,15 @@ void DbWriteTest::savingsOperationsMoveTheBalance()
                                 QString(), QString(), QString(), false));
     QCOMPARE(balance(), qint64(105250));
 
-    // Only a savings account has this page; an investment account has no rows.
+    // An investment account has no rows. With no asset, its valuations have the
+    // figures of a savings account (Account Details); with one, they do not count.
     const int pea = db.addAccount(QStringLiteral("PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"),
                                   QString(), Data::AccountKind::Investment);
     QCOMPARE(db.addTransaction(pea, first), -1);
     page.setAccountId(pea);
+    QVERIFY(page.exists());
+    QVERIFY(db.addInvestmentAsset(pea, QStringLiteral("ETF World"), buyOn(QDate(2026, 1, 5), 1, 100, 0)) >= 0);
+    page.reload();
     QVERIFY(!page.exists());
 
     // The list of the Savings overview.
@@ -2053,6 +2072,119 @@ void DbWriteTest::cashFlowOfOneAccount()
     page.setAccountId(joint + 100);
     QVERIFY(!page.exists());
     QVERIFY(!page.hasData());
+}
+
+void DbWriteTest::currentAccountDetails()
+{
+    Database& db = Database::instance();
+    const int account = db.addAccount(QStringLiteral("Main"), QStringLiteral("CCP"), QString(), QStringLiteral("EUR"), QString());
+    const QDate today = QDate::currentDate();
+    const QDate thisMonth(today.year(), today.month(), 1);
+    const auto row = [](const QDate& date, const QString& category, double credit, double debit) {
+        Data::Transaction tx = transaction(QStringLiteral("Row"), category, QString());
+        tx.operationDate = date;
+        tx.confirmationDate = date;
+        tx.credit = credit;
+        tx.debit = debit;
+        return tx;
+    };
+    QVERIFY(db.addBalanceCheckpoint(account, thisMonth.addMonths(-14), 1000.0, QString()) >= 0);
+    // Two full months in the period, and an old row before it.
+    QVERIFY(db.insertTransactions(account, {
+        row(thisMonth.addMonths(-13), QStringLiteral("Old"), 0, 100),
+        row(thisMonth.addMonths(-2), QStringLiteral("Salary"), 2000, 0),
+        row(thisMonth.addMonths(-2), QStringLiteral("Groceries"), 0, 300),
+        row(thisMonth.addMonths(-1), QStringLiteral("Salary"), 2000, 0),
+        row(thisMonth.addMonths(-1), QStringLiteral("Groceries"), 0, 500),
+        row(thisMonth.addMonths(-1), QStringLiteral("Transfer"), 0, 900),
+    }));
+    for (const Data::Transaction& tx : db.transactionsForAccount(account)) {
+        if (tx.category == QStringLiteral("Transfer")) {
+            QVERIFY(db.setInternalTransfer(tx.id, true));
+        }
+    }
+
+    CurrentAccountController page;
+    page.setAccountId(account);
+    page.setMonths(2);
+    const auto value = [&page](int kpi, const char* key) {
+        return page.kpis().at(kpi).toMap().value(QString::fromLatin1(key)).toString();
+    };
+    QCOMPARE(value(0, "value"), Fmt::money(3200.0));       // 1000 - 100 + 4000 - 800 - 900
+    QCOMPARE(value(1, "value"), Fmt::money(2300.0, true)); // from 900
+    QCOMPARE(value(2, "value"), Fmt::money(4000.0));
+    QVERIFY2(value(2, "sub").contains(Fmt::money(2000.0)), qPrintable(value(2, "sub")));
+    QCOMPARE(value(3, "value"), Fmt::money(800.0)); // the transfer is not spending
+    QVERIFY2(value(3, "sub").contains(Fmt::money(400.0)), qPrintable(value(3, "sub")));
+    QCOMPARE(value(4, "value"), Fmt::money(3200.0, true));
+    QCOMPARE(value(5, "value"), Fmt::money(-900.0));
+    QCOMPARE(page.barLabels().size(), 3);
+    QCOMPARE(page.barSpending(), QVariantList({300.0, 500.0, 0.0}));
+    QCOMPARE(page.spendingCategories().size(), 1);
+    QCOMPARE(page.spendingCategories().first().toMap().value(QStringLiteral("value")).toDouble(), 800.0);
+    QCOMPARE(page.operations().size(), 5);
+
+    // Dates of the user: the month before last only. A wrong period changes nothing.
+    QVERIFY(page.setCustomPeriod(thisMonth.addMonths(-2).toString(Qt::ISODate),
+                                 thisMonth.addMonths(-1).addDays(-1).toString(Qt::ISODate)));
+    QCOMPARE(value(2, "value"), Fmt::money(2000.0));
+    QCOMPARE(value(1, "value"), Fmt::money(1700.0, true));
+    QVERIFY(!page.setCustomPeriod(QStringLiteral("2026-13-01"), today.toString(Qt::ISODate)));
+    QVERIFY(!page.setCustomPeriod(today.toString(Qt::ISODate), today.addDays(-1).toString(Qt::ISODate)));
+    QCOMPARE(page.months(), CurrentAccountController::kCustom);
+    QCOMPARE(value(2, "value"), Fmt::money(2000.0));
+
+    // An account that is gone.
+    page.setAccountId(account + 100);
+    QVERIFY(!page.exists());
+    QVERIFY(page.kpis().isEmpty());
+}
+
+void DbWriteTest::investmentAccountDetails()
+{
+    Database& db = Database::instance();
+    const QDate today = QDate::currentDate();
+    const int pea = db.addAccount(QStringLiteral("PEA"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    const int other = db.addAccount(QStringLiteral("CTO"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                    Data::AccountKind::Investment);
+    const int etf = db.addInvestmentAsset(pea, QStringLiteral("ETF World"), buyOn(today.addMonths(-6), 10.5, 100, 2));
+    QVERIFY(etf >= 0);
+    QVERIFY(db.setAssetPrices(today, {{etf, 120.0}}));
+    QVERIFY(db.addInvestmentAsset(other, QStringLiteral("Share"), buyOn(today, 1, 5000, 0)) >= 0);
+
+    // One account by its id, not the total of the two.
+    InvestmentOverviewController page;
+    page.setAccountId(pea);
+    QVERIFY(page.hasAssets());
+    QCOMPARE(page.kpis().at(0).toMap().value(QStringLiteral("value")).toString(), Fmt::money(1260.0));
+    QCOMPARE(page.kpis().at(1).toMap().value(QStringLiteral("value")).toString(), Fmt::money(1052.0));
+    QCOMPARE(page.holdings().size(), 1);
+    const QVariantMap line = page.holdings().first().toMap();
+    QCOMPARE(line.value(QStringLiteral("gainText")).toString(), Fmt::money(208.0, true));
+    QCOMPARE(line.value(QStringLiteral("quantityText")).toString(), QLocale().toString(10.5, 'f', 1));
+    // The price updates are not trades.
+    QCOMPARE(page.trades().size(), 1);
+    QCOMPARE(page.trades().first().toMap().value(QStringLiteral("amountText")).toString(), Fmt::money(1052.0));
+
+    // An account with no line: followed by its valuations.
+    const int fund = db.addAccount(QStringLiteral("Fund"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                   Data::AccountKind::Investment);
+    QVERIFY(db.addBalanceCheckpoint(fund, today.addYears(-1), 1000.0, QString()) >= 0);
+    QVERIFY(db.addBalanceCheckpoint(fund, today, 1100.0, QString()) >= 0);
+    page.reload();
+    page.setAccountId(fund);
+    QVERIFY(!page.hasAssets());
+    SavingsAccountController valued;
+    valued.setAccountId(fund);
+    QVERIFY(valued.exists());
+    QCOMPARE(valued.kpis().first().toMap().value(QStringLiteral("value")).toString(), Fmt::money(1100.0));
+    QCOMPARE(valued.yearLabels().size(), 2);
+    double gains = 0;
+    for (const QVariant& gain : valued.yearGains()) {
+        gains += gain.toDouble();
+    }
+    QCOMPARE(gains, 100.0);
 }
 
 void DbWriteTest::savingsValuationsAreChecked()

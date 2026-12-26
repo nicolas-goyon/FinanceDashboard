@@ -275,6 +275,8 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/overview/NetWorthController.cpp
         src/controllers/cashflow/CashFlowController.h
         src/controllers/cashflow/CashFlowController.cpp
+        src/controllers/cashflow/CurrentAccountController.h
+        src/controllers/cashflow/CurrentAccountController.cpp
         src/controllers/savings/SavingsText.h
         src/controllers/savings/SavingsController.h
         src/controllers/savings/SavingsController.cpp
@@ -385,6 +387,8 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ChartFill.qml
         qml/components/HistoryTotals.qml
         qml/components/HistoryBarChart.qml
+        qml/components/PaidInChart.qml
+        qml/components/CategoryDonutCard.qml
         qml/components/DonutChart.qml
         qml/components/HoverPoint.qml
         qml/components/HoverBar.qml
@@ -469,6 +473,9 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/AccountTypesCategoriesPage.qml
         qml/pages/AccountTransactionsPage.qml
         qml/pages/AccountHistoryPage.qml
+        qml/pages/CurrentAccountDetails.qml
+        qml/pages/SavingsAccountDetails.qml
+        qml/pages/InvestmentAccountDetails.qml
         qml/pages/InternalTransfersPage.qml
         qml/pages/SettingsPage.qml
 )

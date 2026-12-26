@@ -28,7 +28,7 @@ Item {
         if (abs >= 1e6)
             return Number(value / 1e6).toLocaleString(Qt.locale(), 'f', abs >= 1e7 ? 0 : 1) + " M"
         if (abs >= 1e4)
-            return Number(value / 1e3).toLocaleString(Qt.locale(), 'f', 0) + " k"
+            return Number(value / 1e3).toLocaleString(Qt.locale(), 'f', abs < 1e5 && abs % 1000 !== 0 ? 1 : 0) + " k"
         if (abs >= 1e3)
             return Number(value / 1e3).toLocaleString(Qt.locale(), 'f', abs % 1000 === 0 ? 0 : 1) + " k"
         return Number(value).toLocaleString(Qt.locale(), 'f', root.decimals)
@@ -42,8 +42,9 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         text: {
+            // The axis keeps its spare labels, with no text: not a "0".
             const value = Number(root.text)
-            return isNaN(value) ? root.text : root.compact(value)
+            return root.text.length === 0 || isNaN(value) ? root.text : root.compact(value)
         }
         font.pixelSize: 12
         color: Theme.overlay0

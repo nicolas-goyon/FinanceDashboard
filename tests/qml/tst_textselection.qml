@@ -37,6 +37,8 @@ Item {
     PillButton { id: button; x: 20; y: 280; text: "A button"; onClicked: root.buttonClicks++ }
     TextField { id: field; x: 20; y: 330; width: 200; placeholderText: "Type here" }
 
+    SelectBox { id: selectBox; x: 260; y: 330; width: 200; model: ["First choice", "Second choice"] }
+
     ToolTip { id: tip; x: 500; y: 300; text: "A tooltip" }
     Menu {
         id: otherMenu
@@ -86,6 +88,13 @@ Item {
             compare(layer.selectedText.length, amount.text.length)
             keySequence(StandardKey.Copy)
             compare(testClipboard.clipboardText(), "Total -1 234,56 € net")
+        }
+        // A click on the text of a drop-down list opens the list.
+        function test_clickOnTheTextOfASelectBox() {
+            mouseClick(selectBox, 30, selectBox.height / 2)
+            tryVerify(() => selectBox.popup.opened)
+            selectBox.popup.close()
+            tryVerify(() => !selectBox.popup.visible)
         }
         function test_dragSelectsAPart() {
             dragOver(cut, 1, 40)
