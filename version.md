@@ -191,19 +191,17 @@ builds, source archives). Then CI opens a pull request that merges the release b
   days, or taken out), and the weight of the largest line. With too few buys or months, it says
   that it is too early. The figures follow the filters of the page (InvestorProfile,
   calc_test).
-- Investments → "Look back": your investments against the market. The page compares your buys
-  and your sells with the same money in an index (MSCI World, S&P 500 or CAC 40) at the same
-  dates, and with a regular investor who buys the index each month. It shows the gap a year,
-  each calendar year against the index, the value of the three ways over time, what comes from
-  your lines and from your dates, and each buy against the index. You can choose the period (1,
-  2 or 3 years, or from a date): what you already held counts as invested on the first day. A
-  chart shows your return a year against the market on each date. Under the index and the
-  regular investor, the page says how much more or less than you they have, and a click opens a
-  dashboard that compares it with you: key figures, the two values over time, your lead or your
-  delay, the result of each year or the dates of the payments, and the list of its buys. There
-  is no verdict before 12 months of average age, and a careful one when the lead is recent or
-  comes from one line only. The prices of the index come from Yahoo Finance when the page
-  opens.
+- Investments → "Look back": your investments against a regular investor. This investor has the
+  same start as you on the 1st of January, then invests your new money of the year in 12 equal
+  parts, one a month, in an index (MSCI World, S&P 500 or CAC 40). Money that you move from a
+  line to another is not new money. The page also shows the average of the market. It gives the
+  gap for 100 € invested, the value and the gain over time, each calendar year, what comes from
+  your lines and from your dates, and each buy against the index. The page opens on this year;
+  you can choose everything, 1, 2 or 3 years, or a date. A click on the regular investor opens
+  a dashboard that compares it with you: key figures, the two values over time, your lead or
+  your delay, the dates of the payments, and the list of its buys. There is no verdict for a
+  period of less than 6 months, and a careful one when the lead is recent or comes from one
+  line only. The prices of the index come from Yahoo Finance when the page opens.
 - Investments → Asset Allocation: a full dashboard. Every line is in one bar, by weight and by
   type. Four cards show the shares by type, location, sector and currency (the currency of the
   risk or of the price, by value or by number of lines), with the gain of each group: a click
@@ -246,9 +244,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Charts for the tables that show a history. Investments → History shows the buys and the sells
   of each month, and Cash Flow → All operations the income and the expenses of each month: both
   follow the filters of the table, and show years over 36 months. "Year by year" has bars on
-  the Overview (savings, and gains and losses) and on Look back (you against the index). The
-  tables stay. On the Overview, "Year by year" now takes the width of the page, with the bars
-  next to the table (HistoryBarChart, HistoryTotals, qml_test).
+  the Overview (savings, and gains and losses) and on Look back (you against the regular
+  investor). The tables stay. On the Overview, "Year by year" now takes the width of the page,
+  with the bars next to the table (HistoryBarChart, HistoryTotals, qml_test).
 - Regular operations (Cash Flow → **Regular Operations**): the app finds the payments that come
   back on the current accounts (subscriptions, bills and rent, income, automatic transfers):
   every month, every 2, 3 or 6 months, or every year, with a similar amount and the same name.
