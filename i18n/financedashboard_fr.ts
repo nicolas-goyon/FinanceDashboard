@@ -6111,6 +6111,62 @@ Les données d'avant l'import sont dans :
             <source>Total: %1</source>
             <translation>Total : %1</translation>
         </message>
+        <message>
+            <source>Line</source>
+            <translation>Ligne</translation>
+        </message>
+        <message>
+            <source>Value on 1 Jan.</source>
+            <translation>Valeur au 1er janv.</translation>
+        </message>
+        <message>
+            <source>Its gain</source>
+            <translation>Son gain</translation>
+        </message>
+        <message>
+            <source>What the units held at the start of the year gained since then.</source>
+            <translation>Ce que les parts détenues au début de l&apos;année ont gagné depuis.</translation>
+        </message>
+        <message>
+            <source>Bought in %1</source>
+            <translation>Acheté en %1</translation>
+        </message>
+        <message>
+            <source>What the units bought during the year gained since you bought them.</source>
+            <translation>Ce que les parts achetées pendant l&apos;année ont gagné depuis leur achat.</translation>
+        </message>
+        <message>
+            <source>Sold</source>
+            <translation>Vendu</translation>
+        </message>
+        <message>
+            <source>What the sells of the year gave, after the fees. A sell takes the oldest units first.</source>
+            <translation>Ce que les ventes de l&apos;année ont rapporté, après les frais. Une vente prend d&apos;abord les parts les plus anciennes.</translation>
+        </message>
+        <message>
+            <source>Total gain</source>
+            <translation>Gain total</translation>
+        </message>
+        <message>
+            <source>Value at the end</source>
+            <translation>Valeur à la fin</translation>
+        </message>
+        <message>
+            <source>The value today, or on 31 December of a past year.</source>
+            <translation>La valeur d&apos;aujourd&apos;hui, ou du 31 décembre pour une année passée.</translation>
+        </message>
+        <message>
+            <source>My lines</source>
+            <translation>Mes lignes</translation>
+        </message>
+        <message>
+            <source>Gains of the year</source>
+            <translation>Gains de l&apos;année</translation>
+        </message>
+        <message>
+            <source>Year: %1</source>
+            <translation>Année : %1</translation>
+        </message>
     </context>
     <context>
         <name>Language</name>
@@ -7180,6 +7236,82 @@ Les données d'avant l'import sont dans :
         <message>
             <source>No category</source>
             <translation>Sans catégorie</translation>
+        </message>
+        <message>
+            <source>%1 (price of %2)</source>
+            <translation>%1 (prix du %2)</translation>
+        </message>
+        <message>
+            <source>No recent price at the start of %1 for: %2. A part of their gain can come from the year before. Add a price near this date, or link the line to an online price.</source>
+            <translation>Pas de prix récent au début de %1 pour : %2. Une partie de leur gain peut venir de l&apos;année d&apos;avant. Ajoutez un prix proche de cette date, ou liez la ligne à un prix en ligne.</translation>
+        </message>
+        <message>
+            <source>Total</source>
+            <translation>Total</translation>
+        </message>
+        <message>
+            <source>%1 on the %2 of buys</source>
+            <translation>%1 sur les %2 d&apos;achats</translation>
+        </message>
+        <message>
+            <source>no buy in %1</source>
+            <translation>aucun achat en %1</translation>
+        </message>
+        <message>
+            <source>%1 of them come from your sells</source>
+            <translation>dont %1 venant de vos ventes</translation>
+        </message>
+        <message>
+            <source>value today: %1</source>
+            <translation>valeur aujourd&apos;hui : %1</translation>
+        </message>
+        <message>
+            <source>value on %1: %2</source>
+            <translation>valeur au %1 : %2</translation>
+        </message>
+        <message>
+            <source>Gain of what you held on %1</source>
+            <translation>Gain de ce que vous aviez au %1</translation>
+        </message>
+        <message>
+            <source>%1 on the %2 that you had</source>
+            <translation>%1 sur les %2 que vous aviez</translation>
+        </message>
+        <message>
+            <source>nothing held on this date</source>
+            <translation>rien de détenu à cette date</translation>
+        </message>
+        <message>
+            <source>What the units that you had at the start of the year gained since then. Their gains of the years before are not counted.</source>
+            <translation>Ce que les parts que vous aviez au début de l&apos;année ont gagné depuis. Leurs gains des années d&apos;avant ne sont pas comptés.</translation>
+        </message>
+        <message>
+            <source>their value at the end + what their sells gave − their value at the start. A sell takes the oldest units first. In %: gain ÷ value at the start.</source>
+            <translation>leur valeur à la fin + ce que leurs ventes ont rapporté − leur valeur au début. Une vente prend d&apos;abord les parts les plus anciennes. En % : gain ÷ valeur au début.</translation>
+        </message>
+        <message>
+            <source>Gain of the buys of %1</source>
+            <translation>Gain des achats de %1</translation>
+        </message>
+        <message>
+            <source>What the units bought during the year gained since you bought them. They had less time to grow than the units that you already had.</source>
+            <translation>Ce que les parts achetées pendant l&apos;année ont gagné depuis leur achat. Elles ont eu moins de temps pour progresser que celles que vous aviez déjà.</translation>
+        </message>
+        <message>
+            <source>their value at the end + what their sells gave − the buys with their fees. In %: gain ÷ buys.</source>
+            <translation>leur valeur à la fin + ce que leurs ventes ont rapporté − les achats avec leurs frais. En % : gain ÷ achats.</translation>
+        </message>
+        <message>
+            <source>Total gain of %1</source>
+            <translation>Gain total de %1</translation>
+        </message>
+        <message>
+            <source>The two gains together.</source>
+            <translation>Les deux gains réunis.</translation>
+        </message>
+        <message>
+            <source>In %: gain ÷ (value at the start + buys). A buy paid by the money of a sell of the year does not count twice.</source>
+            <translation>En % : gain ÷ (valeur au début + achats). Un achat payé par l&apos;argent d&apos;une vente de l&apos;année ne compte pas deux fois.</translation>
         </message>
     </context>
     <context>
@@ -10203,6 +10335,18 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Better</source>
             <translation>Mieux</translation>
+        </message>
+        <message>
+            <source>= %1 a year</source>
+            <translation>= %1 par an</translation>
+        </message>
+        <message>
+            <source>Without %1, you would not be behind the index.</source>
+            <translation>Sans %1, vous ne seriez pas derrière l'indice.</translation>
+        </message>
+        <message>
+            <source>Without %1, you would not be ahead of the index.</source>
+            <translation>Sans %1, vous ne seriez pas devant l'indice.</translation>
         </message>
         <message>
             <source>your last 12 months: %1</source>

@@ -1,6 +1,7 @@
 #include "PositionsController.h"
 
 #include "calc/InvestmentCalc.h"
+#include "calc/YearGains.h"
 #include "db/Database.h"
 #include "models/Account.h"
 #include "utils/Formatter.h"
@@ -15,6 +16,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace {
 
@@ -155,6 +157,174 @@ void PositionsController::reload()
     compute();
 }
 
+void PositionsController::setYear(int year)
+{
+    if (year == m_year || !m_years.contains(QString::number(year))) {
+        return;
+    }
+    m_year = year;
+    computeYear(QDate::currentDate());
+    emit changed();
+}
+
+bool PositionsController::isKept(const Account& account, const Data::InvestmentAsset& asset) const
+{
+    if (m_accountId >= 0 && account.id != m_accountId) {
+        return false;
+    }
+    if (m_category == QLatin1String("-") ? !asset.category.isEmpty()
+                                         : !m_category.isEmpty()
+                                               && asset.category.compare(m_category, Qt::CaseInsensitive) != 0) {
+        return false;
+    }
+    const QString needle = m_search.trimmed();
+    return needle.isEmpty() || asset.name.contains(needle, Qt::CaseInsensitive)
+        || asset.category.contains(needle, Qt::CaseInsensitive)
+        || asset.market.symbol.contains(needle, Qt::CaseInsensitive)
+        || asset.market.name.contains(needle, Qt::CaseInsensitive);
+}
+
+void PositionsController::computeYear(const QDate& today)
+{
+    m_years.clear();
+    m_yearKpis.clear();
+    m_yearRows.clear();
+    m_yearHasSells = false;
+    m_yearWarning.clear();
+
+    // The years of the menu come from every account, so that a filter does not
+    // change the chosen year.
+    QDate first;
+    for (const Account& account : std::as_const(m_accounts)) {
+        const QDate date = InvestmentCalc::firstDate(account.assets);
+        if (date.isValid() && (!first.isValid() || date < first)) {
+            first = date;
+        }
+    }
+    if (!first.isValid() || first > today) {
+        return;
+    }
+    for (int year = today.year(); year >= first.year(); --year) {
+        m_years.append(QString::number(year));
+    }
+    if (!m_years.contains(QString::number(m_year))) {
+        m_year = today.year();
+    }
+    const QDate before = QDate(m_year, 1, 1).addDays(-1);
+    const QDate end = std::min(QDate(m_year + 1, 1, 1).addDays(-1), today);
+
+    struct Line {
+        const Data::InvestmentAsset* asset = nullptr;
+        YearGains::Gains gains;
+    };
+    QMap<int, QVector<Line>> byCurrency;
+    QStringList oldPrices;
+    for (const Account& account : std::as_const(m_accounts)) {
+        for (const Data::InvestmentAsset& asset : account.assets) {
+            if (!isKept(account, asset)) {
+                continue;
+            }
+            const YearGains::Gains gains = YearGains::between({asset}, before, end);
+            if (!gains.active) {
+                continue;
+            }
+            byCurrency[static_cast<int>(Fmt::currencyFromCode(account.currency))].append(Line{&asset, gains});
+            m_yearHasSells = m_yearHasSells || gains.soldCents() != 0;
+            const InvestmentCalc::Position start = InvestmentCalc::positionAt(asset, before);
+            if (start.units > 0 && start.priceDate.daysTo(before) > kStaleDays) {
+                oldPrices.append(tr("%1 (price of %2)").arg(asset.name, Fmt::dateOrDash(start.priceDate)));
+            }
+        }
+    }
+    if (!oldPrices.isEmpty()) {
+        m_yearWarning = tr("No recent price at the start of %1 for: %2. A part of their gain can come from the year "
+                           "before. Add a price near this date, or link the line to an online price.")
+                            .arg(QString::number(m_year), oldPrices.join(QStringLiteral(", ")));
+    }
+
+    const QString none = QStringLiteral("—");
+    for (auto it = byCurrency.begin(); it != byCurrency.end(); ++it) {
+        const Fmt::Currency currency = static_cast<Fmt::Currency>(it.key());
+        const auto money = [currency](qint64 cents, bool plus = false) {
+            return Fmt::money(Money::fromCents(cents), currency, plus);
+        };
+        const auto rowOf = [&](int assetId, const QString& name, const YearGains::Gains& gains) {
+            const auto partText = [&](const YearGains::Part& part) {
+                return part.putInCents == 0 && part.gainCents() == 0
+                    ? none : QStringLiteral("%1 · %2").arg(money(part.gainCents(), true), percentText(part.gainPercent()));
+            };
+            return QVariantMap{
+                {"assetId", assetId},
+                {"name", name},
+                {"startText", gains.held.putInCents != 0 ? money(gains.held.putInCents) : none},
+                {"heldText", partText(gains.held)},
+                {"heldTone", toneOf(gains.held.gainCents())},
+                {"boughtText", gains.bought.putInCents != 0 ? money(gains.bought.putInCents) : none},
+                {"boughtGainText", partText(gains.bought)},
+                {"boughtTone", toneOf(gains.bought.gainCents())},
+                {"soldText", gains.soldCents() != 0 ? money(gains.soldCents()) : none},
+                {"gainText", QStringLiteral("%1 · %2").arg(money(gains.gainCents(), true), percentText(gains.gainPercent()))},
+                {"tone", toneOf(gains.gainCents())},
+                {"valueText", money(gains.valueCents())},
+                {"isTotal", assetId < 0},
+            };
+        };
+
+        QVector<Line>& lines = it.value();
+        // By the money of the line: a line sold out has no value at the end.
+        std::stable_sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) {
+            const auto size = [](const Line& line) {
+                return std::max(line.gains.valueCents(), line.gains.held.putInCents + line.gains.bought.putInCents);
+            };
+            return size(a) > size(b);
+        });
+        QVector<Data::InvestmentAsset> assets;
+        for (const Line& line : std::as_const(lines)) {
+            assets.append(*line.asset);
+            m_yearRows.append(rowOf(line.asset->id, line.asset->name, line.gains));
+        }
+        const YearGains::Gains total = YearGains::between(assets, before, end);
+        m_yearRows.append(rowOf(-1, tr("Total"), total));
+
+        const QString startDate = Fmt::dateOrDash(before.addDays(1));
+        QString boughtSub = total.bought.putInCents != 0
+            ? tr("%1 on the %2 of buys").arg(percentText(total.bought.gainPercent()), money(total.bought.putInCents))
+            : tr("no buy in %1").arg(m_year);
+        if (total.reinvestedCents > 0) {
+            boughtSub += QStringLiteral(" · ") + tr("%1 of them come from your sells").arg(money(total.reinvestedCents));
+        }
+        const QString valueText = end == today ? tr("value today: %1").arg(money(total.valueCents()))
+                                               : tr("value on %1: %2").arg(Fmt::dateOrDash(end), money(total.valueCents()));
+        m_yearKpis.append(QVariant(QVariantList{
+            QVariantMap{{"label", tr("Gain of what you held on %1").arg(startDate)},
+                        {"value", money(total.held.gainCents(), true)},
+                        {"sub", total.held.putInCents != 0
+                             ? tr("%1 on the %2 that you had").arg(percentText(total.held.gainPercent()), money(total.held.putInCents))
+                             : tr("nothing held on this date")},
+                        {"tone", toneOf(total.held.gainCents())},
+                        {"info", tr("What the units that you had at the start of the year gained since then. Their gains of "
+                                    "the years before are not counted.")},
+                        {"method", tr("their value at the end + what their sells gave − their value at the start. A sell "
+                                      "takes the oldest units first. In %: gain ÷ value at the start.")}},
+            QVariantMap{{"label", tr("Gain of the buys of %1").arg(m_year)},
+                        {"value", money(total.bought.gainCents(), true)},
+                        {"sub", boughtSub},
+                        {"tone", toneOf(total.bought.gainCents())},
+                        {"info", tr("What the units bought during the year gained since you bought them. They had less time "
+                                    "to grow than the units that you already had.")},
+                        {"method", tr("their value at the end + what their sells gave − the buys with their fees. In %: gain "
+                                      "÷ buys.")}},
+            QVariantMap{{"label", tr("Total gain of %1").arg(m_year)},
+                        {"value", money(total.gainCents(), true)},
+                        {"sub", percentText(total.gainPercent()) + QStringLiteral(" · ") + valueText},
+                        {"tone", toneOf(total.gainCents())},
+                        {"info", tr("The two gains together.")},
+                        {"method", tr("In %: gain ÷ (value at the start + buys). A buy paid by the money of a sell of the "
+                                      "year does not count twice.")}},
+        }));
+    }
+}
+
 void PositionsController::compute()
 {
     const QDate today = QDate::currentDate();
@@ -212,24 +382,11 @@ void PositionsController::compute()
     }
 
     // ── The filters ──────────────────────────────────────────────────────────
-    const QString needle = m_search.trimmed();
     QVector<Line> lines;
     for (const Line& line : std::as_const(held)) {
-        if (m_accountId >= 0 && line.account->id != m_accountId) {
-            continue;
+        if (isKept(*line.account, *line.asset)) {
+            lines.append(line);
         }
-        if (m_category == QLatin1String("-") ? !line.asset->category.isEmpty()
-                                             : !m_category.isEmpty()
-                                                   && line.asset->category.compare(m_category, Qt::CaseInsensitive) != 0) {
-            continue;
-        }
-        if (!needle.isEmpty() && !line.asset->name.contains(needle, Qt::CaseInsensitive)
-            && !line.asset->category.contains(needle, Qt::CaseInsensitive)
-            && !line.asset->market.symbol.contains(needle, Qt::CaseInsensitive)
-            && !line.asset->market.name.contains(needle, Qt::CaseInsensitive)) {
-            continue;
-        }
-        lines.append(line);
     }
 
     // ── The groups: in the order of the accounts, of the categories, or one ──
@@ -441,5 +598,6 @@ void PositionsController::compute()
     if (!newestPrice.isValid()) {
         m_priceDateText.clear();
     }
+    computeYear(today);
     emit changed();
 }

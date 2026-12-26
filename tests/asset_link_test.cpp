@@ -940,10 +940,14 @@ void AssetLinkTest::forecastStartsFromTheAccount()
     // 1200 € in 12 months: 100 € a month. The index did not move and the user
     // gained: the same is above the market, but far under the past return.
     QCOMPARE(page.monthly(), 100.0);
+    QCOMPARE(page.yearlyText().remove(QRegularExpression(QStringLiteral("\\D"))), QStringLiteral("1200"));
     QCOMPARE(page.scenario(), QStringLiteral("same"));
     QVERIFY(page.annualPercent() > 6.0 && page.annualPercent() < 20.0);
     QVERIFY(std::abs(page.worsePercent() - 6) < 0.01 && std::abs(page.betterPercent() - 6) < 0.01);
     QCOMPARE(page.sameRows().size(), qsizetype(5));
+    // Since the first buy, not since the 1st of January: 200 days on average,
+    // so 5 % of 10 years.
+    QVERIFY(page.sameRows().last().toMap().value(QStringLiteral("label")).toString().startsWith(QStringLiteral("5 %")));
     const QVariantList points = page.forecastPoints();
     QCOMPARE(points.size(), qsizetype((12 - today.month()) + 60 + 1));
     QCOMPARE(points.first().toMap().value(QStringLiteral("value")).toDouble(), 2100.0);
