@@ -224,15 +224,15 @@ builds, source archives). Then CI opens a pull request that merges the release b
   still opens its page, and the hover of the pages stays (new component TextSelectionLayer).
 - Investments → "Forecast": what you put in and gained over the last 3, 6 or 12 months, this
   year or since the start, then what your portfolio can become in 1 to 15 years. Three
-  scenarios (worse, the same, better) and three sliders (payment a month, return a year, time)
-  change the chart, the amount at the end and the line of each year, with next year in bold.
-  The amounts can be in the money of today. "Worse" and "better" come from your plan played
-  again on each month of the MSCI World since 1985. "The same" is the long-term return of this
-  index plus a part of your lead on it, and the page shows the calculation. You can save goals:
-  an amount to put in each year, an amount to have at the end of a year, or a better return
-  than the MSCI World. Each goal says where you are, how many past periods reached it, and
-  which payment reaches it. The prices of the index come from Yahoo Finance when the page
-  opens.
+  scenarios (worse, the same, better) and three sliders (payment a month, with its amount a
+  year, return a year, time) change the chart, the amount at the end and the line of each year,
+  with next year in bold. The amounts can be in the money of today. "Worse" and "better" come
+  from your plan played again on each month of the MSCI World since 1985. "The same" is the
+  long-term return of this index plus a part of your lead on it, and the page shows the
+  calculation. You can save goals: an amount to put in each year, an amount to have at the end
+  of a year, or a better return than the MSCI World. Each goal says where you are, how many
+  past periods reached it, and which payment reaches it. The prices of the index come from
+  Yahoo Finance when the page opens.
 - Sync two computers (Settings → Database Management): **Export…** writes all the data to a
   `.fdsync` file encrypted with a password, and **Import…** on the other computer replaces its
   data with those of the file. Before the import, the app compares the file with the data of

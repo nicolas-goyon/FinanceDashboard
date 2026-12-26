@@ -10177,6 +10177,18 @@ Les données d'avant l'import sont dans :
             <translation>Mieux</translation>
         </message>
         <message>
+            <source>= %1 a year</source>
+            <translation>= %1 par an</translation>
+        </message>
+        <message>
+            <source>Without %1, you would not be behind the index.</source>
+            <translation>Sans %1, vous ne seriez pas derrière l'indice.</translation>
+        </message>
+        <message>
+            <source>Without %1, you would not be ahead of the index.</source>
+            <translation>Sans %1, vous ne seriez pas devant l'indice.</translation>
+        </message>
+        <message>
             <source>your last 12 months: %1</source>
             <translation>vos 12 derniers mois : %1</translation>
         </message>

@@ -23,6 +23,7 @@ ColumnLayout {
 
     property string label: ""
     property string valueText: ""
+    property string valueNote: "" // small, after the value
     property string help: ""
     property color helpColor: Theme.overlay0
     property alias from: slider.from
@@ -60,6 +61,14 @@ ColumnLayout {
             font.bold: true
             font.family: Theme.displayFamily
             color: Theme.text
+        }
+        Text {
+            objectName: "sliderNote"
+            visible: root.valueNote.length > 0
+            Layout.alignment: Qt.AlignBaseline
+            text: root.valueNote
+            font.pixelSize: 14
+            color: Theme.subtext0
         }
     }
 
