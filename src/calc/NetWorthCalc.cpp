@@ -107,6 +107,16 @@ qint64 valueCentsAt(const AccountHistory& account, const QDate& date)
 
 qint64 startCents(const AccountHistory& account, const QDate& from, const QDate& to)
 {
+    // The starting balances of the period: that money was already there.
+    qint64 startingCents = 0;
+    if (account.assets.isEmpty()) {
+        for (const Data::Transaction& row : account.rows) {
+            const QDate booked = Data::bookingDate(row);
+            if (Data::isStartingBalance(row) && booked.isValid() && booked >= from && booked <= to) {
+                startingCents += netCents(row);
+            }
+        }
+    }
     const Data::Transaction* firstRow = firstBooked(account.rows);
     QDate first = firstRow == nullptr ? QDate() : Data::bookingDate(*firstRow);
     for (const Data::AccountBalanceCheckpoint& checkpoint : account.checkpoints) {
@@ -115,7 +125,7 @@ qint64 startCents(const AccountHistory& account, const QDate& from, const QDate&
         }
     }
     if (!account.assets.isEmpty() || !first.isValid() || first < from) {
-        return valueCentsAt(account, from.addDays(-1));
+        return converted(account, ownValueCentsAt(account, from.addDays(-1)) + startingCents);
     }
     if (first > to) {
         return 0;
@@ -127,7 +137,7 @@ qint64 startCents(const AccountHistory& account, const QDate& from, const QDate&
             opening -= netCents(row);
         }
     }
-    return converted(account, opening);
+    return converted(account, opening + startingCents);
 }
 
 Flows flows(const QVector<AccountHistory>& accounts, const QDate& from, const QDate& to)
@@ -138,7 +148,7 @@ Flows flows(const QVector<AccountHistory>& accounts, const QDate& from, const QD
         qint64 spendingCents = 0;
         for (const Data::Transaction& row : account.rows) {
             const QDate booked = Data::bookingDate(row);
-            if (!booked.isValid() || booked < from || booked > to || Data::isInternalTransfer(row)) {
+            if (!booked.isValid() || booked < from || booked > to || !Data::isIncomeOrSpending(row)) {
                 continue;
             }
             incomeCents += Money::toCents(row.credit);

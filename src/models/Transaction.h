@@ -36,10 +36,15 @@ struct Transaction {
                                  // from `description` (rows saved before #202).
     // Internal transfer (#207): a move of money between two accounts of the
     // net worth, not income or spending. 0: not decided; kNotATransfer: the
-    // user said no (the app does not suggest it again); > 0: a transfer. The
-    // two rows of one transfer have the same value (the id of the debit
-    // row); a row without its other side has its own id.
+    // user said no (the app does not suggest it again); kStartingBalance: see
+    // below; > 0: a transfer. The two rows of one transfer have the same value
+    // (the id of the debit row); a row without its other side has its own id.
+    // The other side can be a buy or a sell (AssetOperation::transferId).
     int     transferId{0};
+    // The rounding of a payment up to the next euro, moved to another account
+    // (calc/RoundUps.h). It counts only while the row is an internal transfer:
+    // isRoundUp().
+    bool    roundUp{false};
     QString fingerprint;       // identity of the row in its statement — see
                                  // TransactionsTable::fingerprints(). Set by the import
                                  // before it filters the rows; empty: insertBatch()
@@ -55,10 +60,30 @@ struct Transaction {
 // The running balance of the bank (balanceAfter) follows the booking order, not
 // the operation date (#36, #133).
 inline constexpr int kNotATransfer = -1;
+// The money that was already in the account when its data begins, typed as one
+// credit (a savings account with no history). It has no other side, and it is
+// not income. It is not a deposit of its day either.
+inline constexpr int kStartingBalance = -2;
 
 [[nodiscard]] inline bool isInternalTransfer(const Transaction& transaction)
 {
     return transaction.transferId > 0;
+}
+
+[[nodiscard]] inline bool isRoundUp(const Transaction& transaction)
+{
+    return transaction.roundUp && isInternalTransfer(transaction);
+}
+
+[[nodiscard]] inline bool isStartingBalance(const Transaction& transaction)
+{
+    return transaction.transferId == kStartingBalance;
+}
+
+// False for a row that is not income and not spending.
+[[nodiscard]] inline bool isIncomeOrSpending(const Transaction& transaction)
+{
+    return !isInternalTransfer(transaction) && !isStartingBalance(transaction);
 }
 
 [[nodiscard]] inline QDate bookingDate(const Transaction& transaction)

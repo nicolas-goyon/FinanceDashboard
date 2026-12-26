@@ -52,6 +52,8 @@ struct ImportedTransaction {
                                 // `confidence`, and cleared the moment the user overrides the
                                 // row by hand — a stale explanation is worse than none.
     bool    included{true};    // unchecked rows are excluded from Save
+    bool    roundUp{false};    // looks like the round-up of a payment (calc/RoundUps.h). It
+                                // counts only when the user turned the round-ups on
 };
 
 struct ImportedStatement {

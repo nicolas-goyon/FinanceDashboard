@@ -8,8 +8,9 @@ import FinanceDashboard
 // ── Internal Transfers — Cash Flow → "Internal Transfers" (#207) ─────────
 // A move of money between two accounts of the net worth (checking → Livret A)
 // is not income and not spending. This page shows the pairs that the app
-// finds (a debit and a credit of the same amount on two accounts of the net
-// worth, 3 days apart or less), and the confirmed transfers.
+// finds (TransferMatcher: two operations of a similar amount on two accounts of
+// the net worth, 2 days apart or less), and the confirmed transfers. A credit
+// alone on a savings account can become its starting balance.
 // Backed by TransfersController (src/controllers/dataentry/
 // TransfersController.h). A single row is marked by hand on the
 // transactions page ("✎ Edit" → "Internal transfer").
@@ -43,8 +44,8 @@ Item {
                     variant: transfers.statusLevel
                 }
                 PillButton {
-                    visible: transfers.suggestions.length > 0
-                    text: qsTr("Confirm all (%1)").arg(transfers.suggestions.length)
+                    visible: transfers.exactCount > 0
+                    text: qsTr("Link the %1 with the same amount").arg(transfers.exactCount)
                     variant: "primary"
                     onClicked: transfers.confirmAll()
                 }
@@ -54,11 +55,94 @@ Item {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: qsTr("A move of money between two accounts of your net worth (for example from the checking "
-                    + "account to the Livret A) is not income and not spending. The app suggests a debit and a "
-                    + "credit of the same amount on two accounts of your net worth, 3 days apart or less. "
-                    + "Confirm or refuse each one. To choose the accounts of your net worth, go to Manage Accounts.")
+                    + "account to the Livret A) is not income and not spending. The app suggests two operations "
+                    + "of a similar amount on two accounts of your net worth, 2 days apart or less. One of them can "
+                    + "be a buy or a sell of an investment account. Confirm or refuse each one. To choose the accounts of your net worth, go to Manage Accounts.")
                 font.pixelSize: 14
                 color: Theme.overlay0
+            }
+
+            // ── Round-ups ────────────────────────────────────────────────────
+            ChartCard {
+                visible: transfers.roundUps.length > 0
+                Layout.fillWidth: true
+                implicitHeight: roundUpsCol.implicitHeight + 50
+                title: qsTr("Round-ups")
+
+                ColumnLayout {
+                    id: roundUpsCol
+                    anchors.fill: parent
+                    spacing: 6
+
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: qsTr("Each payment rounded up to the next euro, with the difference moved to another "
+                            + "account. They are internal transfers, kept apart because there are many.")
+                        font.pixelSize: 13
+                        color: Theme.overlay0
+                    }
+                    Repeater {
+                        model: transfers.roundUps
+                        delegate: TableRow {
+                            id: roundUpRow
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: roundUpGrid.implicitHeight + 16
+                            rowIndex: index
+
+                            GridLayout {
+                                id: roundUpGrid
+                                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 10; rightMargin: 10 }
+                                columns: roundUpRow.width < 520 ? 1 : 2
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: roundUpRow.modelData.accountName
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        font.pixelSize: 14
+                                        color: Theme.text
+                                    }
+                                    Text {
+                                        visible: roundUpRow.modelData.savedCount > 0
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.WordWrap
+                                        text: qsTr("%1 round-ups, %2 in all").arg(roundUpRow.modelData.savedCount)
+                                            .arg(roundUpRow.modelData.savedText)
+                                        font.pixelSize: 12
+                                        color: Theme.overlay0
+                                    }
+                                    Text {
+                                        visible: roundUpRow.modelData.foundCount > 0
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.WordWrap
+                                        text: qsTr("%1 other debits (%2 in all) look like round-ups")
+                                            .arg(roundUpRow.modelData.foundCount).arg(roundUpRow.modelData.foundText)
+                                        font.pixelSize: 12
+                                        color: Theme.yellow
+                                    }
+                                }
+                                GhostButton {
+                                    objectName: "markRoundUps"
+                                    visible: roundUpRow.modelData.foundCount > 0
+                                    text: qsTr("Mark them as round-ups")
+                                    textColor: Theme.green
+                                    onClicked: transfers.markRoundUps(roundUpRow.modelData.accountId)
+                                }
+                            }
+                        }
+                    }
+                    PillButton {
+                        visible: transfers.roundUpPairCount > 0
+                        text: qsTr("Link the %1 round-ups").arg(transfers.roundUpPairCount)
+                        variant: "primary"
+                        onClicked: transfers.linkRoundUps()
+                    }
+                }
             }
 
             // ── Suggestions ──────────────────────────────────────────────────
@@ -77,54 +161,9 @@ Item {
                         message: qsTr("No transfer to confirm.")
                     }
 
-                    Repeater {
-                        model: transfers.suggestions
-                        delegate: TableRow {
-                            id: suggestionRow
-                            required property var modelData
-                            required property int index
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 40
-                            rowIndex: index
-
-                            RowLayout {
-                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                spacing: 10
-                                Text { Layout.preferredWidth: 90; text: suggestionRow.modelData.dateText; font.pixelSize: 14; color: Theme.overlay0 }
-                                Text {
-                                    Layout.preferredWidth: 110
-                                    text: suggestionRow.modelData.amountText
-                                    font.pixelSize: 15
-                                    font.bold: true
-                                    color: Theme.text
-                                    horizontalAlignment: Text.AlignRight
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: suggestionRow.modelData.fromAccount + "  →  " + suggestionRow.modelData.toAccount
-                                          + "    (" + suggestionRow.modelData.fromName + " / " + suggestionRow.modelData.toName + ")"
-                                    font.pixelSize: 14
-                                    color: Theme.text
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    visible: suggestionRow.modelData.days > 0
-                                    text: qsTr("%1 day(s) apart").arg(suggestionRow.modelData.days)
-                                    font.pixelSize: 12
-                                    color: Theme.overlay0
-                                }
-                                GhostButton {
-                                    text: qsTr("✓ Confirm")
-                                    textColor: Theme.green
-                                    onClicked: transfers.confirm(suggestionRow.index)
-                                }
-                                GhostButton {
-                                    text: qsTr("Not a transfer")
-                                    variant: "danger"
-                                    onClicked: transfers.refuse(suggestionRow.index)
-                                }
-                            }
-                        }
+                    TransferSuggestions {
+                        Layout.fillWidth: true
+                        controller: transfers
                     }
                 }
             }
@@ -140,6 +179,15 @@ Item {
                     anchors.fill: parent
                     spacing: 6
 
+                    Text {
+                        visible: transfers.transfers.some((transfer) => transfer.canStart)
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: qsTr("A credit alone on a savings account can be the money that was already there when "
+                            + "you started to use the app: choose \"Starting balance\". It then has no other side to find.")
+                        font.pixelSize: 13
+                        color: Theme.overlay0
+                    }
                     EmptyState {
                         visible: transfers.transfers.length === 0
                         message: qsTr("No confirmed transfer yet.")
@@ -179,6 +227,12 @@ Item {
                                     variant: "warning"
                                     pillHeight: 20
                                     text: qsTr("one side only")
+                                }
+                                GhostButton {
+                                    objectName: "markStartingBalance"
+                                    visible: transferRow.modelData.canStart
+                                    text: qsTr("Starting balance")
+                                    onClicked: transfers.markStartingBalance(transferRow.modelData.transferId)
                                 }
                                 GhostButton {
                                     text: qsTr("Cancel")

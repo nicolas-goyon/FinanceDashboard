@@ -24,7 +24,8 @@ namespace SavingsCalc {
 [[nodiscard]] qint64 ceilingCents(const QString& type);
 
 // A row of interest: a credit whose category, name or description says
-// "interest" (or "intérêt"/"interet", as the French banks write it).
+// "interest" (or "intérêt"/"interet", as the French banks write it). A
+// starting balance (Data::kStartingBalance) is not interest.
 [[nodiscard]] bool isInterest(const Data::Transaction& row);
 
 // The interest booked from `from` to `to` (both included), in cents.
@@ -59,6 +60,9 @@ struct PaidIn {
     QDate  firstDate; // of the data; invalid with no data
     qint64 openingCents = 0;
     QVector<InvestmentCalc::CashFlow> moves; // deposits (> 0), withdrawals (< 0), oldest first
+    // The starting balances after the first day (Data::kStartingBalance). They
+    // are money paid in, but not deposits of the period.
+    QVector<InvestmentCalc::CashFlow> startingBalances;
 
     // The money paid in at the end of `date`.
     [[nodiscard]] qint64 centsAt(const QDate& date) const;

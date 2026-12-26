@@ -4,14 +4,16 @@ import QtQuick.Layouts
 import FinanceDashboard
 
 // ── SavingsOperationDialog ───────────────────────────────────────────────────
-// The form of one operation of a savings account: deposit, withdrawal or
-// interest, its day, amount, name and category. openNew(kind) adds one,
+// The form of one operation of a savings account: deposit, withdrawal,
+// interest or starting balance, its day, amount, name and category. openNew(kind) adds one,
 // openFor(row) changes a row of SavingsAccountController.operations. Save
-// calls saveOperation(), which checks the values.
+// calls saveOperation(), which checks the values, then `linker` proposes the
+// other side of a new operation.
 FormDialog {
     id: root
 
     required property SavingsAccountController account
+    required property TransferLinkDialog linker
 
     dialogTitle: root.operationId < 0 ? qsTr("Add an operation") : qsTr("Change the operation")
     saveText: root.operationId < 0 ? qsTr("Add") : qsTr("Save")
@@ -19,7 +21,8 @@ FormDialog {
 
     property int operationId: -1
     property string message: ""
-    readonly property var kinds: ["deposit", "withdrawal", "interest"]
+    readonly property var kinds: ["deposit", "withdrawal", "interest", "starting"]
+    readonly property string kind: kinds[kindBox.currentIndex]
 
     // The first entry of both lists: no category.
     function categoryNames() {
@@ -74,7 +77,7 @@ FormDialog {
             id: kindBox
             objectName: "savingsOperationKind"
             Layout.fillWidth: true
-            model: [qsTr("Deposit"), qsTr("Withdrawal"), qsTr("Interest")]
+            model: [qsTr("Deposit"), qsTr("Withdrawal"), qsTr("Interest"), qsTr("Starting balance")]
         }
     }
     DateField { id: dateRow; label: qsTr("Date"); labelWidth: 100 }
@@ -101,7 +104,7 @@ FormDialog {
     }
     CheckBox {
         id: transferBox
-        visible: kindBox.currentIndex !== 2
+        visible: root.kind === "deposit" || root.kind === "withdrawal"
         text: qsTr("Internal transfer (not income, not spending)")
         palette.windowText: Theme.text
     }
@@ -109,8 +112,16 @@ FormDialog {
         visible: transferBox.visible && root.operationId < 0
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
-        text: qsTr("If the other account has this operation too, leave the box empty and confirm the pair in "
-            + "Cash Flow → Internal Transfers.")
+        text: qsTr("If the other account has this operation too, the app proposes to link the two after you add it.")
+        font.pixelSize: 12
+        color: Theme.overlay0
+    }
+    Text {
+        visible: root.kind === "starting"
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        text: qsTr("The money that was already in the account when you started to use the app. It counts as money "
+            + "paid in, but not as income or as a deposit of this year, and the app does not look for its other side.")
         font.pixelSize: 12
         color: Theme.overlay0
     }
@@ -135,13 +146,19 @@ FormDialog {
     }
 
     onSaveClicked: {
-        const kind = root.kinds[kindBox.currentIndex]
+        const kind = root.kind
+        const added = root.operationId < 0
+        if (added)
+            root.linker.begin()
         if (root.account.saveOperation(root.operationId, kind, dateRow.text, amountRow.text, nameRow.text,
                                        categoryBox.currentIndex > 0 ? categoryBox.currentText : "",
                                        subcategoryBox.currentIndex > 0 ? subcategoryBox.currentText : "",
-                                       kind !== "interest" && transferBox.checked))
+                                       transferBox.visible && transferBox.checked)) {
             close()
-        else
+            if (added)
+                root.linker.propose()
+        } else {
             message = root.account.error
+        }
     }
 }

@@ -19,7 +19,8 @@
 //     kind       TEXT    NOT NULL,             -- 'buy', 'sell' or 'price'
 //     quantity   REAL    NOT NULL DEFAULT 0,   -- units, 8 decimals
 //     unit_price REAL    NOT NULL DEFAULT 0,   -- 6 decimals
-//     fees       REAL    NOT NULL DEFAULT 0    -- to the cent
+//     fees       REAL    NOT NULL DEFAULT 0,   -- to the cent
+//     transfer_id INTEGER NOT NULL DEFAULT 0   -- step 18, AssetOperation::transferId
 //   );
 //   CREATE INDEX idx_asset_operations_asset ON asset_operations(asset_id);
 //
@@ -49,6 +50,14 @@ public:
     [[nodiscard]] QVector<Data::AssetOperation> allForAsset(int assetId) const;
     // One operation; id -1 when there is none.
     [[nodiscard]] Data::AssetOperation byId(int operationId) const;
+
+    // The buys and the sells of every account, oldest first, with their asset.
+    [[nodiscard]] QVector<Data::AssetTrade> allTrades() const;
+    // The internal transfer of a buy or a sell (AssetOperation::transferId).
+    // False when no operation changes. insert() and update() do not write it.
+    bool setTransferId(int operationId, int transferId);
+    // The operations of transfer `transferId` have no link any more.
+    bool reopenTransfer(int transferId);
 
 private:
     [[nodiscard]] QSqlDatabase db() const;

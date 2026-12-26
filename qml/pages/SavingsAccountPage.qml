@@ -260,7 +260,8 @@ Item {
                                                 Text {
                                                     visible: text.length > 0
                                                     Layout.fillWidth: true
-                                                    text: opRow.modelData.internalTransfer ? qsTr("⇄ Internal transfer")
+                                                    text: opRow.modelData.roundUp ? qsTr("⇄ Round-up")
+                                                        : opRow.modelData.internalTransfer ? qsTr("⇄ Internal transfer")
                                                         : [opRow.modelData.category, opRow.modelData.subcategory]
                                                             .filter(function (t) { return t.length > 0 }).join(" › ")
                                                     textFormat: Text.PlainText
@@ -271,6 +272,7 @@ Item {
                                             }
                                             Text {
                                                 Layout.preferredWidth: 80
+                                                wrapMode: Text.WordWrap
                                                 text: opRow.modelData.kindText
                                                 font.pixelSize: 14
                                                 color: opRow.modelData.kind === "interest" ? Theme.blue
@@ -454,7 +456,8 @@ Item {
         }
     }
 
-    SavingsOperationDialog { id: operationDialog; account: controller }
+    SavingsOperationDialog { id: operationDialog; account: controller; linker: transferLinkDialog }
+    TransferLinkDialog { id: transferLinkDialog; onLinked: controller.reload() }
     SavingsValuationDialog { id: valuationDialog; account: controller }
 
     ConfirmDialog {

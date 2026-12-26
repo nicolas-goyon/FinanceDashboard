@@ -16,6 +16,7 @@
 #include "db/tables/AssetCategoriesTable.h"
 #include "db/tables/AssetOnlinePricesTable.h"
 #include "db/tables/AssetOperationsTable.h"
+#include "db/tables/TransferRefusalsTable.h"
 #include "models/Category.h"
 #include "models/DefaultAccounts.h"
 #include "models/DefaultCategories.h"
@@ -37,6 +38,7 @@
 #include <QDate>
 #include <QVector>
 #include <QSqlDatabase>
+#include <utility>
 
 // ── Database ──────────────────────────────────────────────────────────────────
 //
@@ -79,7 +81,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 17;
+    static constexpr int kSchemaVersion = 18;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -217,7 +219,8 @@ public:
     // updateTransaction() above does not: it only corrects a row.
     // Returns the id of the new row, or -1. `balanceAfter`, `fingerprint` and
     // `sourceTemplate` of `tx` are ignored; `transferId` > 0 marks the row
-    // as an internal transfer with no other side.
+    // as an internal transfer with no other side, and Data::kStartingBalance
+    // as a starting balance (a credit only).
     int  addTransaction(int accountId, const Data::Transaction& tx);
     bool changeTransaction(const Data::Transaction& tx);
     // The other side of an internal transfer becomes not decided again.
@@ -243,15 +246,30 @@ public:
 
     // Every transaction of every account, oldest first.
     [[nodiscard]] QVector<Data::Transaction> allTransactions() const;
-    // The two rows become one transfer (the id of the debit row). One SQL
-    // transaction.
-    bool confirmTransfer(int debitId, int creditId);
-    // The two rows are not a transfer: the app does not suggest them again.
-    bool refuseTransfer(int debitId, int creditId);
+    // The buys and the sells of every investment account, oldest first.
+    [[nodiscard]] QVector<Data::AssetTrade> allAssetTrades() const;
+    // The two sides become one transfer: the id of the debit row, or of the
+    // only transaction when the other side is a buy or a sell. One SQL
+    // transaction. Refused for two asset operations.
+    bool confirmTransfer(const Data::TransferSide& from, const Data::TransferSide& to);
+    // The round-ups of payments (Data::Transaction::roundUp). linkRoundUps():
+    // each pair (debit id, credit id) becomes one transfer, a round-up on both
+    // sides. markRoundUps(): rows with no other side yet. One SQL transaction
+    // each.
+    bool linkRoundUps(const QVector<std::pair<int, int>>& pairs);
+    bool markRoundUps(const QVector<int>& transactionIds);
+    // The app does not suggest this pair again. Each side stays not decided,
+    // so that it can still go with another operation.
+    bool refuseTransfer(const Data::TransferSide& from, const Data::TransferSide& to);
+    [[nodiscard]] QVector<Data::TransferRefusal> loadTransferRefusals() const;
     // Marks one row by hand. On: the row becomes a transfer, alone when it
     // is not one yet. Off: the row, and the other side of its transfer, are
     // not a transfer any more.
     bool setInternalTransfer(int transactionId, bool on);
+    // Marks a credit as the starting balance of its account
+    // (Data::kStartingBalance), or as not decided again. The other side of its
+    // transfer, if any, becomes not decided.
+    bool setStartingBalance(int transactionId, bool on);
 
     // ── Category rules (top rung of category prediction) ─────────────────────────────────────────
 
@@ -334,7 +352,8 @@ public:
     // one SQL transaction. A price of the same asset and date is replaced.
     bool setAssetPrices(const QDate& date, const QHash<int, double>& prices);
     // Removes one operation. A buy is refused when a later sell would then
-    // sell more units than the asset has.
+    // sell more units than the asset has. The transaction of its internal
+    // transfer becomes not decided again.
     bool removeAssetOperation(int operationId);
     // Changes one operation (its date, kind, quantity, unit price, fees). A buy
     // stays a buy or becomes a sell, and the reverse; a price stays a price.
@@ -502,6 +521,8 @@ private:
     bool migrateTo15();                    // asset_online_prices
     bool migrateTo16();                    // investment_assets.region, sector, risk_currency
     bool migrateTo17();                    // investment_goals
+    bool migrateTo18();                    // asset_operations.transfer_id, transfer_refusals,
+                                           // transactions.round_up
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
@@ -554,6 +575,7 @@ private:
     AssetOperationsTable    m_assetOperationsTable;
     AssetOnlinePricesTable  m_assetOnlinePricesTable;
     InvestmentGoalsTable    m_investmentGoalsTable;
+    TransferRefusalsTable   m_transferRefusalsTable;
 };
 
 #endif // FINANCEDASHBOARD_DB_DATABASE_H

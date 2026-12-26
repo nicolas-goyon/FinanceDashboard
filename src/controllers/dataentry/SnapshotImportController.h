@@ -76,8 +76,16 @@ class SnapshotImportController : public QObject
     // [{ index, operationDate, name, description, debitText,
     //    creditText, balanceText, category, subcategory, confidence,
     //    confidenceText, confidenceVariant, predictionReason, merchantKey,
-    //    included }]
+    //    included, roundUp }]
     Q_PROPERTY(QVariantList transactionRows READ transactionRows NOTIFY statementChanged)
+
+    // The round-ups of the payments to the next euro (calc/RoundUps.h). On: save()
+    // writes the rows found as internal transfers, with no category, and the
+    // `roundUp` of their row is true. The user turns it on for an account that
+    // has them.
+    Q_PROPERTY(bool roundUps READ roundUps WRITE setRoundUps NOTIFY statementChanged)
+    Q_PROPERTY(int roundUpCount READ roundUpCount NOTIFY statementChanged)
+    Q_PROPERTY(QString roundUpTotalText READ roundUpTotalText NOTIFY statementChanged)
 
     // { trained, exampleCount, keyCount, ruleCount, filledCount, reviewCount,
     //   rowCount, summary } — how much the category predictor knew when this
@@ -121,6 +129,10 @@ public:
     [[nodiscard]] QVariantMap  statementInfo() const;
     [[nodiscard]] QVariantList transactionRows() const;
     [[nodiscard]] QVariantMap  predictionInfo() const;
+    [[nodiscard]] bool roundUps() const { return m_roundUps; }
+    void setRoundUps(bool on);
+    [[nodiscard]] int roundUpCount() const;
+    [[nodiscard]] QString roundUpTotalText() const;
     [[nodiscard]] bool predicting() const { return m_predicting; }
 
     [[nodiscard]] QVariantList logEntries() const;
@@ -139,6 +151,11 @@ public:
     Q_INVOKABLE void setRowCategory(int row, const QString& category);
     Q_INVOKABLE void setRowSubcategory(int row, const QString& subcategory);
     Q_INVOKABLE void setRowIncluded(int row, bool included);
+    // The row is an ordinary payment, not a round-up.
+    Q_INVOKABLE void refuseRoundUp(int row);
+    // True when the account already has saved round-ups: the page then turns
+    // `roundUps` on.
+    Q_INVOKABLE [[nodiscard]] bool accountHasRoundUps(int accountId) const;
     // Lets the user correct the auto-extracted name (see
     // extractTransactionName() in SumeriaCcpCsvExtractionTemplate.cpp) before
     // saving — the full description is unaffected and always stays as parsed.
@@ -282,6 +299,8 @@ signals:
 
 private:
     void buildTemplates();
+    void findRoundUps();
+    bool m_roundUps = false;
     bool eventFilter(QObject* watched, QEvent* event) override;
     void setStatus(StatusMessage::Level level, const QString& msg);
     // Adds `name` as a new category (neutral color) if no existing category
