@@ -12,8 +12,9 @@
 // ── SavingsAccountController ─────────────────────────────────────────────────
 //
 // The page of one savings account (qml/pages/SavingsAccountPage.qml, a tab of
-// Savings): its balance, what was added and the interest of the year, the
-// room under its ceiling, the balance over time, its operations (the rows of
+// Savings): its value against the money paid in, its gains and its return per
+// year (SavingsCalc::PaidIn, gainCents()), the room under its ceiling, the
+// value and the money paid in over time, its operations (the rows of
 // `transactions`) and its valuations (the balance checkpoints: the balance
 // read on a statement). The page adds, changes and removes both.
 //
@@ -40,6 +41,9 @@ class SavingsAccountController : public QObject
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
     // [{ label, value, sub, tone }] (KpiGrid)
     Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
+
+    // Where the gains come from, when a part comes from the valuations; or empty.
+    Q_PROPERTY(QString gainNote READ gainNote NOTIFY changed)
 
     // The chart: its axes, and the valuations on it [{ t, value, dateText, valueText }].
     Q_PROPERTY(double valueMin READ valueMin NOTIFY changed)
@@ -77,6 +81,7 @@ public:
     [[nodiscard]] bool inNetWorth() const { return m_account.inNetWorth; }
     [[nodiscard]] QString currencySymbol() const;
     [[nodiscard]] QVariantList kpis() const { return m_kpis; }
+    [[nodiscard]] QString gainNote() const { return m_gainNote; }
     [[nodiscard]] double valueMin() const { return m_valueMin; }
     [[nodiscard]] double valueMax() const { return m_valueMax; }
     [[nodiscard]] double minTimeMs() const { return m_minTimeMs; }
@@ -88,9 +93,10 @@ public:
     [[nodiscard]] QString lastValuationText() const { return m_lastValuationText; }
     [[nodiscard]] QString error() const { return m_error; }
 
-    // The points of the balance line.
+    // The points of the two lines: the value and the money paid in.
     Q_INVOKABLE [[nodiscard]] QVariantList timestamps() const { return m_timestamps; }
     Q_INVOKABLE [[nodiscard]] QVariantList values() const { return m_values; }
+    Q_INVOKABLE [[nodiscard]] QVariantList paidInValues() const { return m_paidIn; }
 
     // Today, as "yyyy-MM-dd", to fill the date fields.
     Q_INVOKABLE [[nodiscard]] QString todayIso() const;
@@ -134,8 +140,10 @@ private:
     NetWorthCalc::AccountHistory m_history;
 
     QVariantList m_kpis;
+    QString m_gainNote;
     QVariantList m_timestamps;
     QVariantList m_values;
+    QVariantList m_paidIn;
     QVariantList m_valuationPoints;
     double m_valueMin = 0;
     double m_valueMax = 1;

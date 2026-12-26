@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <set>
 #include <utility>
 
@@ -139,6 +140,75 @@ QVector<BalancePoint> balancePoints(const NetWorthCalc::AccountHistory& account,
         points.append({date, NetWorthCalc::valueCentsAt(account, date)});
     }
     return points;
+}
+
+qint64 PaidIn::centsAt(const QDate& date) const
+{
+    if (!firstDate.isValid() || date < firstDate) {
+        return 0;
+    }
+    return openingCents + addedCents(firstDate, date);
+}
+
+qint64 PaidIn::addedCents(const QDate& from, const QDate& to) const
+{
+    qint64 cents = 0;
+    for (const InvestmentCalc::CashFlow& move : moves) {
+        if (move.date >= from && move.date <= to) {
+            cents += move.cents;
+        }
+    }
+    return cents;
+}
+
+QVector<InvestmentCalc::CashFlow> PaidIn::flows(const QDate& to) const
+{
+    QVector<InvestmentCalc::CashFlow> result;
+    if (openingCents != 0 && firstDate <= to) {
+        result.append({firstDate, openingCents});
+    }
+    std::copy_if(moves.cbegin(), moves.cend(), std::back_inserter(result),
+                 [&to](const InvestmentCalc::CashFlow& move) { return move.date <= to; });
+    return result;
+}
+
+PaidIn paidIn(const NetWorthCalc::AccountHistory& account)
+{
+    PaidIn result;
+    for (const Data::Transaction& row : account.rows) {
+        const QDate booked = Data::bookingDate(row);
+        if (!booked.isValid()) {
+            continue;
+        }
+        if (!result.firstDate.isValid() || booked < result.firstDate) {
+            result.firstDate = booked;
+        }
+        const qint64 cents = Money::toCents(row.credit) - Money::toCents(row.debit);
+        if (cents != 0 && !isInterest(row)) {
+            result.moves.append({booked, cents});
+        }
+    }
+    for (const Data::AccountBalanceCheckpoint& checkpoint : account.checkpoints) {
+        if (checkpoint.date.isValid() && (!result.firstDate.isValid() || checkpoint.date < result.firstDate)) {
+            result.firstDate = checkpoint.date;
+        }
+    }
+    std::stable_sort(result.moves.begin(), result.moves.end(),
+                     [](const InvestmentCalc::CashFlow& a, const InvestmentCalc::CashFlow& b) { return a.date < b.date; });
+    if (result.firstDate.isValid()) {
+        NetWorthCalc::AccountHistory own = account;
+        own.rate = 1.0;
+        result.openingCents = NetWorthCalc::startCents(own, result.firstDate, result.firstDate);
+    }
+    return result;
+}
+
+qint64 gainCents(const NetWorthCalc::AccountHistory& account, const PaidIn& paid, const QDate& from, const QDate& to)
+{
+    NetWorthCalc::AccountHistory own = account;
+    own.rate = 1.0;
+    const auto gainAt = [&](const QDate& date) { return NetWorthCalc::valueCentsAt(own, date) - paid.centsAt(date); };
+    return gainAt(to) - (from.isValid() ? gainAt(from.addDays(-1)) : 0);
 }
 
 } // namespace SavingsCalc

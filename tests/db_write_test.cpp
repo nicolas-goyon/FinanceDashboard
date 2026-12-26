@@ -717,8 +717,11 @@ void DbWriteTest::openingBalanceIsNotAChange()
     // 8 000 were there before the first row of today.
     QVERIFY(db.insertTransactions(account, {booked(QDate::currentDate(), 400, 0, 8400)}));
     SavingsController savings;
-    QCOMPARE(savings.kpis().at(1).toMap().value(QStringLiteral("value")).toString(), Fmt::money(400.0, true));
-    QCOMPARE(savings.accountRows().first().toMap().value(QStringLiteral("changeText")).toString(), Fmt::money(400.0, true));
+    const QVariantMap paidIn = savings.kpis().at(1).toMap();
+    QCOMPARE(paidIn.value(QStringLiteral("value")).toString(), Fmt::money(8400.0));
+    QVERIFY(paidIn.value(QStringLiteral("sub")).toString().contains(Fmt::money(400.0, true)));
+    QCOMPARE(savings.accountRows().first().toMap().value(QStringLiteral("paidInText")).toString(), Fmt::money(8400.0));
+    QCOMPARE(savings.accountRows().first().toMap().value(QStringLiteral("gainTone")).toInt(), 0);
     NetWorthController overview;
     for (const int kpi : {1, 2}) { // this month, over 12 months
         QVERIFY2(overview.kpis().at(kpi).toMap().value(QStringLiteral("value")).toString().startsWith(Fmt::money(400.0, true)),
@@ -2228,6 +2231,14 @@ void DbWriteTest::savingsValuationsAreChecked()
     QCOMPARE(page.lastValuationIso(), QStringLiteral("2026-03-01"));
     QVariantMap last = page.valuations().first().toMap();
     QCOMPARE(last.value(QStringLiteral("gapTone")).toInt(), 1); // 20 € that no row explains
+    // They are a gain, not money paid in.
+    QCOMPARE(page.kpis().at(1).toMap().value(QStringLiteral("value")).toString(), Fmt::money(8300.0));
+    QCOMPARE(page.kpis().at(2).toMap().value(QStringLiteral("value")).toString(), Fmt::money(20.0, true));
+    QVERIFY(!page.gainNote().isEmpty());
+    QCOMPARE(page.values().last().toDouble(), 8320.0);
+    QCOMPARE(page.paidInValues().last().toDouble(), 8300.0);
+    SavingsController overview;
+    QCOMPARE(overview.accountRows().first().toMap().value(QStringLiteral("gainText")).toString(), Fmt::money(20.0, true));
     QVERIFY(page.valuations().last().toMap().value(QStringLiteral("expectedText")).toString().isEmpty());
 
     // One a day, none after today, a number.
@@ -2241,6 +2252,7 @@ void DbWriteTest::savingsValuationsAreChecked()
     QVERIFY(page.saveValuation(id, QStringLiteral("2026-03-01"), QStringLiteral("8300"), QStringLiteral("fixed")));
     last = page.valuations().first().toMap();
     QCOMPARE(last.value(QStringLiteral("gapTone")).toInt(), 0);
+    QVERIFY(page.gainNote().isEmpty());
     QCOMPARE(last.value(QStringLiteral("note")).toString(), QStringLiteral("fixed"));
     QVERIFY(page.removeValuation(id));
     QCOMPARE(page.lastValuationIso(), QStringLiteral("2026-01-01"));

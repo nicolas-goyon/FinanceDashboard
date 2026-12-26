@@ -50,6 +50,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   click on a day writes it, "Today" writes the date of today. The date can still be typed
   (yyyy-MM-dd). The calendar stays inside the window, also in a small window (new component
   DateField).
+- A subcategory can be linked to the internal transfers (Categories page → Edit). An operation
+  that gets it, in an import or in a form, is an internal transfer: not income, not spending.
+  Savings and Investments are linked by default (schema step 18, column
+  subcategories.is_transfer).
 - tools/ui-snapshots: screenshots of every page at 8 window sizes, landscape and portrait, in
   English or French, dark or light, on a virtual screen (Linux), to find the text and the
   controls that a small window cuts
@@ -156,17 +160,16 @@ builds, source archives). Then CI opens a pull request that merges the release b
   hand are listed, and the tab shows the number of typed prices older than a week
   (PriceUpdateController, db_write_test).
 - Savings has sub-tabs: an overview, and one tab for each savings account. The overview gets
-  the list of the accounts (balance, change and interest of the year, share of the ceiling); a
-  click opens the account. The page of an account shows its balance, what was added and the
-  interest of the year, the room under its ceiling, its balance over 3 months to its whole
-  history with each valuation on the chart, its operations (deposits, withdrawals, interest,
-  with a filter) and its valuations (the balances read at the bank, each with the gap that the
-  operations do not explain). Both can be added, changed and removed. An operation moves
-  today's balance by its amount, also when it is the first of the account; the form tells when
-  a later valuation already counts it (SavingsAccountPage, SavingsAccountController,
-  SavingsOperationDialog, SavingsValuationDialog, Database::addTransaction(),
-  changeTransaction(), removeTransaction() and updateBalanceCheckpoint(), calc_test,
-  db_write_test).
+  the list of the accounts (balance, money paid in, gains, return per year, share of the
+  ceiling); a click opens the account. The page of an account shows its value, the room under
+  its ceiling, its value and the money paid in over 3 months to its whole history with each
+  valuation on the chart, its operations (deposits, withdrawals, interest, with a filter) and
+  its valuations (the balances read at the bank, each with the gap that the operations do not
+  explain). Both can be added, changed and removed. An operation moves today's balance by its
+  amount, also when it is the first of the account; the form tells when a later valuation
+  already counts it (SavingsAccountPage, SavingsAccountController, SavingsOperationDialog,
+  SavingsValuationDialog, Database::addTransaction(), changeTransaction(), removeTransaction()
+  and updateBalanceCheckpoint(), calc_test, db_write_test).
 - Cash Flow has sub-tabs: an overview, one tab for each current account, then all operations,
   the categories, the internal transfers and the import of a statement. The overview gets the
   list of the current accounts (income and expenses of the month, balance). The tab of an
@@ -250,14 +253,17 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the Overview (savings, and gains and losses) and on Look back (you against the index). The
   tables stay. On the Overview, "Year by year" now takes the width of the page, with the bars
   next to the table (HistoryBarChart, HistoryTotals, qml_test).
+- The performance of the savings, as for the investments: the money paid in (deposits −
+  withdrawals) is apart from the value, and the difference is the gains, in the currency and in
+  %, with the return per year to compare with the rate of the bank. The gains hold the interest
+  and the part of the valuations that no operation explains; before, a valuation above the
+  operations counted as money added. The page of an account and the overview show them, the
+  chart of an account has a line for the money paid in, and "Gains per year" replaces "Interest
+  earned per year" (SavingsCalc::paidIn(), gainCents(), calc_test, db_write_test).
 - A click on the card of an account on the Overview opens the account: its tab in Cash Flow or
   Savings, or My positions filtered on this account for an investment account. Under the
   cursor, the border of the card takes the accent colour (AccountCard,
   OverviewPage.accountRequested, Main.qml openAccount, tst_accountcard, db_write_test).
-- A subcategory can be linked to the internal transfers (Categories page → Edit). An operation
-  that gets it, in an import or in a form, is an internal transfer: not income, not spending.
-  Savings and Investments are linked by default (schema step 18, column
-  subcategories.is_transfer).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
@@ -282,6 +288,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   a slice or a legend row shows its name, value and share in the centre. The 2-level pies of
   Account details get the gaps too. A long chart title is cut with an ellipsis instead of going
   past its card.
+- Fewer default categories: 13 broad categories and 41 subcategories, in place of 15 and 65
+  (doctor, pharmacy and dentist are now Care; Groceries is a subcategory of Shopping). An
+  existing database keeps its categories until you choose "Use the new categories…" on the
+  Categories page. A preview shows each change and the number of operations. The operations and
+  the learned rules follow, your own categories stay, and the past operations of Savings and
+  Investments can become internal transfers.
 - A new look and a new navigation ("Orbite", first part of the redesign): a dock at the bottom
   of the window opens the sections (Home, Cash Flow, Savings, Investments, Projects,
   Transactions, Admin), and its "+" button imports a statement; the tabs under the top bar open
@@ -333,12 +345,6 @@ builds, source archives). Then CI opens a pull request that merges the release b
   of the period. Before, every bar started at the bottom of the chart, so a loss looked like a
   gain. On a long period only some month labels show, so they do not overlap. New component
   WaterfallChart.
-- Fewer default categories: 13 broad categories and 41 subcategories, in place of 15 and 65
-  (doctor, pharmacy and dentist are now Care; Groceries is a subcategory of Shopping). An
-  existing database keeps its categories until you choose "Use the new categories…" on the
-  Categories page. A preview shows each change and the number of operations. The operations and
-  the learned rules follow, your own categories stay, and the past operations of Savings and
-  Investments can become internal transfers.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

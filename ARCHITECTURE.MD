@@ -524,6 +524,17 @@ file on another computer. The user carries the file. The app sends nothing.
   "interest" or "intérêts" in its category, name or description). A chart has 4 fixed series:
   the 4 accounts with the highest balance. A series with no account has an empty name and is
   hidden.
+- The performance of the savings (`SavingsCalc::paidIn()`, `gainCents()`):
+  - The money paid in = the balance when the data of the account starts + the deposits − the
+    withdrawals. The interest is not in it.
+  - The gains = the value − the money paid in: the rows of interest and the gaps of the
+    valuations. So a deposit that is missing counts as a gain until the user adds it. The page of the
+    account tells it (`SavingsAccountController::gainNote`).
+  - The gains of a period = the gains at its end − the gains the day before its start.
+  - The return per year is `InvestmentCalc::annualizedReturnPercent()` (as XIRR) on
+    `PaidIn::flows()`. It needs 90 days of data.
+  - `PaidIn` is in the currency of the account. `SavingsController` converts the results for the
+    totals.
 - Each savings account has a tab of Savings, also when it is outside the net worth
   (`SavingsAccountPage.qml`, `SavingsAccountController`). `Main.qml` makes the tabs from
   `AccountController.accounts`: the view id is `savingsAccount_<accounts.id>`.
