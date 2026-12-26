@@ -36,7 +36,8 @@ class SavingsController : public QObject
     // One entry for each savings account, also outside the net worth, the
     // highest balance first: [{ accountId, name, type, balanceText,
     // paidInText, gainText, gainPctText (or empty), gainTone, annualText,
-    // ceilingText ("42 %", or empty), inNetWorth }]. A click opens its page.
+    // ceilingText ("42 %", or empty), rateText (the rate of today, or
+    // empty), inNetWorth }]. A click opens its page.
     Q_PROPERTY(QVariantList accountRows READ accountRows NOTIFY changed)
     // { text, warning }: the accounts in another currency (NetWorthScope::note()).
     Q_PROPERTY(QVariantMap rateNote READ rateNote NOTIFY changed)

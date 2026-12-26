@@ -3,6 +3,7 @@
 
 #include "calc/InvestmentCalc.h"
 #include "calc/NetWorthCalc.h"
+#include "models/Account.h"
 #include "models/Transaction.h"
 
 #include <QDate>
@@ -22,6 +23,9 @@ namespace SavingsCalc {
 // 15 300 €, Livret Jeune 1 600 €). 0: no ceiling. The interest can take the
 // balance above it.
 [[nodiscard]] qint64 ceilingCents(const QString& type);
+// The ceiling of an account: the one that the user set
+// (Data::Account::ceilingCents), else the legal one of its type. 0: no ceiling.
+[[nodiscard]] qint64 ceilingCents(const Data::Account& account);
 
 // A row of interest: a credit whose category, name or description says
 // "interest" (or "intérêt"/"interet", as the French banks write it). A

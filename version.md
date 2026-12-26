@@ -287,6 +287,16 @@ builds, source archives). Then CI opens a pull request that merges the release b
   each payment up to the next euro and saves them as internal transfers, with their own badge
   and filter. The app remembers it for the account. The Internal Transfers page keeps them
   apart, marks the ones that are already saved, and links them all at once.
+- Rate and ceiling of each savings account (Savings → the account → Rate and ceiling): the rate
+  from a day on, with the history of the rates, and the ceiling (the legal one of the type,
+  another amount, or none), so an account such as a Livret Jeune needs no type of its own. The
+  page of the account shows its rate and the interest earned this year that the bank has not
+  paid yet. A new Forecast tab in Savings shows what each account, or all of them, becomes with
+  a payment each month: the balance, the interest by fortnight paid on 31 December, and the
+  month when the ceiling is reached. A project can be on a savings account: its projection
+  counts the interest and the ceiling (SavingsForecast, SavingsForecastController,
+  SavingsTermsDialog, schema step 21: table savings_rates, column accounts.ceiling_cents,
+  calc_test, db_write_test, db_migration_test).
 - Investments → My positions: a view "Gains of the year" splits the gain of a year in two, in
   total and for each line: what the investments held on 1 January gained, and what the buys of
   the year gained, each in money and in %. It also shows the sells, the total gain and the

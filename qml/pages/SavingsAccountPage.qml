@@ -7,7 +7,8 @@ import FinanceDashboard
 
 // ── Savings → one account ────────────────────────────────────────────────────
 // A tab for each savings account (Main.qml). Its value against the money paid
-// in, its gains and its return per year, the room under its ceiling; the value
+// in, its gains and its return per year, its rate (SavingsTermsDialog), the room
+// under its ceiling; the value
 // and the money paid in over time, with its valuations; the operations and the valuations, to add, change or
 // remove. Read and written by SavingsAccountController.
 Item {
@@ -65,6 +66,15 @@ Item {
                 title: controller.exists ? controller.name : qsTr("Account not found")
 
                 PillButton {
+                    objectName: "savingsTerms"
+                    visible: controller.isSavings
+                    height: 36
+                    text: qsTr("Rate and ceiling")
+                    variant: "neutral"
+                    fontSize: 14
+                    onClicked: termsDialog.openTerms()
+                }
+                PillButton {
                     objectName: "addSavingsValuation"
                     visible: controller.exists
                     height: 36
@@ -115,7 +125,7 @@ Item {
                 objectName: "savingsAccountKpis"
                 visible: controller.exists
                 Layout.fillWidth: true
-                maxColumns: 5
+                maxColumns: controller.kpis.length > 5 ? 3 : 5
                 kpis: controller.kpis
             }
 
@@ -459,6 +469,7 @@ Item {
     SavingsOperationDialog { id: operationDialog; account: controller; linker: transferLinkDialog }
     TransferLinkDialog { id: transferLinkDialog; onLinked: controller.reload() }
     SavingsValuationDialog { id: valuationDialog; account: controller }
+    SavingsTermsDialog { id: termsDialog; account: controller }
 
     ConfirmDialog {
         id: removeOperationDialog

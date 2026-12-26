@@ -134,9 +134,9 @@ Item {
                     anchors.fill: parent
                     spacing: 0
 
-                    // A narrow window hides the ceiling, the money paid in
+                    // A narrow window hides the ceiling, the rate, the money paid in
                     // and the return per year.
-                    readonly property bool wide: width > 880
+                    readonly property bool wide: width > 970
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -151,8 +151,16 @@ Item {
                             Layout.maximumWidth: 80
                             alignRight: true
                             text: qsTr("Ceiling")
-                            info: qsTr("How full the account is, for a regulated account (Livret A, LDDS…).")
-                            method: qsTr("balance ÷ legal ceiling of the type of account.")
+                            info: qsTr("How full the account is, when it has a ceiling (Livret A, LDDS…).")
+                            method: qsTr("balance ÷ ceiling of the account: yours, or else the legal one of its type.")
+                        }
+                        InfoLabel {
+                            visible: accountsCol.wide
+                            Layout.preferredWidth: 80
+                            Layout.maximumWidth: 80
+                            alignRight: true
+                            text: qsTr("Rate")
+                            info: qsTr("The rate that your bank pays today. Set it with \"Rate and ceiling\" on the page of the account.")
                         }
                         InfoLabel {
                             visible: accountsCol.wide
@@ -223,6 +231,7 @@ Item {
                                     }
                                 }
                                 Text { visible: accountsCol.wide; Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.ceilingText.length > 0 ? accountRow.modelData.ceilingText : "—"; font.pixelSize: 14; color: Theme.subtext0 }
+                                Text { visible: accountsCol.wide; Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.rateText.length > 0 ? accountRow.modelData.rateText : "—"; font.pixelSize: 14; color: Theme.subtext0 }
                                 Text { visible: accountsCol.wide; Layout.preferredWidth: 130; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.paidInText; font.pixelSize: 14; color: Theme.subtext0 }
                                 Text { visible: accountsCol.wide; Layout.preferredWidth: 150; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.annualText; font.pixelSize: 14; color: Theme.subtext0 }
                                 Text {
@@ -314,8 +323,8 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: goalsCol.implicitHeight + 50
                 title: qsTr("Progress toward the ceilings")
-                info: qsTr("How full each regulated account is. The interest can take the balance above the ceiling.")
-                method: qsTr("balance ÷ legal ceiling of the type of account.")
+                info: qsTr("How full each account with a ceiling is. The interest can take the balance above the ceiling.")
+                method: qsTr("balance ÷ ceiling of the account: yours, or else the legal one of its type.")
 
                 ColumnLayout {
                     id: goalsCol
@@ -324,7 +333,7 @@ Item {
 
                     EmptyState {
                         visible: controller.goals.length === 0
-                        message: qsTr("No regulated savings account (Livret A, LDDS, LEP, PEL, CEL, Livret Jeune).")
+                        message: qsTr("No savings account with a ceiling. Set one with \"Rate and ceiling\" on the page of an account.")
                     }
 
                     Repeater {

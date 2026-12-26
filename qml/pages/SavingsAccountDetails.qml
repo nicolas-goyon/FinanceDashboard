@@ -45,7 +45,7 @@ ColumnLayout {
         objectName: "savingsDetailsKpis"
         visible: root.hasData
         Layout.fillWidth: true
-        maxColumns: 5
+        maxColumns: controller.kpis.length > 5 ? 3 : 5
         kpis: controller.kpis
     }
     Text {

@@ -3,11 +3,13 @@
 
 #include "calc/NetWorthCalc.h"
 #include "models/Account.h"
+#include "models/SavingsRate.h"
 
 #include <QObject>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+#include <QVector>
 #include <QtQml/qqml.h>
 
 // ── SavingsAccountController ─────────────────────────────────────────────────
@@ -75,6 +77,19 @@ class SavingsAccountController : public QObject
     // The day of the last valuation, or empty.
     Q_PROPERTY(QString lastValuationIso READ lastValuationIso NOTIFY changed)
     Q_PROPERTY(QString lastValuationText READ lastValuationText NOTIFY changed)
+    // ── Rate and ceiling ──────────────────────────────────────────────────────
+    // False for an investment account that shows here: it has no rate.
+    Q_PROPERTY(bool isSavings READ isSavings NOTIFY changed)
+    // The rates, newest first: [{ id, dateIso, dateText, percentText,
+    // percentField, state ("now", "later" or "") }].
+    Q_PROPERTY(QVariantList rates READ rates NOTIFY changed)
+    // "legal" (the ceiling of the type), "own" or "none".
+    Q_PROPERTY(QString ceilingMode READ ceilingMode NOTIFY changed)
+    // The ceiling of the user, as the text of a form field; or empty.
+    Q_PROPERTY(QString ceilingField READ ceilingField NOTIFY changed)
+    // The legal ceiling of the type, or empty when it has none.
+    Q_PROPERTY(QString legalCeilingText READ legalCeilingText NOTIFY changed)
+
     // The message of the last refused write; empty after a write that worked.
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 
@@ -108,6 +123,12 @@ public:
     [[nodiscard]] QString lastValuationText() const { return m_lastValuationText; }
     [[nodiscard]] QString error() const { return m_error; }
 
+    [[nodiscard]] bool isSavings() const { return exists() && Data::isSavings(m_account); }
+    [[nodiscard]] QVariantList rates() const;
+    [[nodiscard]] QString ceilingMode() const;
+    [[nodiscard]] QString ceilingField() const;
+    [[nodiscard]] QString legalCeilingText() const;
+
     // The points of the two lines: the value and the money paid in.
     Q_INVOKABLE [[nodiscard]] QVariantList timestamps() const { return m_timestamps; }
     Q_INVOKABLE [[nodiscard]] QVariantList values() const { return m_values; }
@@ -134,6 +155,13 @@ public:
     // NOLINTEND(bugprone-easily-swappable-parameters)
     Q_INVOKABLE bool removeValuation(int id);
 
+    // Adds (`id` -1) or changes a rate: `percent` ("1,7") a year from a day on.
+    // One rate a day. A day after today is a change that the bank announced.
+    Q_INVOKABLE bool saveRate(int id, const QString& dateIso, const QString& percent);
+    Q_INVOKABLE bool removeRate(int id);
+    // `mode`: see ceilingMode. `amount`: the text of the field, for "own".
+    Q_INVOKABLE bool saveCeiling(const QString& mode, const QString& amount);
+
     // Reads the account again.
     Q_INVOKABLE void reload();
 
@@ -145,6 +173,7 @@ private:
     void setError(const QString& message);
     void compute();
     void computeKpis();
+    void addTermsKpis();
     void computeChart();
     void computeYears();
     void computeRows();
@@ -155,6 +184,7 @@ private:
 
     Data::Account m_account;
     NetWorthCalc::AccountHistory m_history;
+    QVector<Data::SavingsRate> m_rates; // oldest first
 
     QVariantList m_kpis;
     QString m_gainNote;

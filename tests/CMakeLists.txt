@@ -138,6 +138,10 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsAccountController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsAccountController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsForecastController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsForecastController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectsController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectsController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.h
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/overview/NetWorthController.h
@@ -267,58 +271,29 @@ set_tests_properties(update_test PROPERTIES
 #   assets (InvestmentCalc), the allocation and the effect of the euro
 #   (Allocation), the money format
 #   (#48), the whole cents of Money (#33) and the internal transfers that
-#   TransferMatcher finds (#207), and the regular operations (RegularCalc). No database. It compiles the page
+#   TransferMatcher finds (#207), and the regular operations (RegularCalc). It opens
+#   no database. It compiles the core sources (ProjectsController reads the
+#   savings accounts) and the page
 #   controllers that it tests.
 
 qt_add_executable(calc_test
     calc_test.cpp
-    ${CMAKE_SOURCE_DIR}/src/utils/Formatter.h
-    ${CMAKE_SOURCE_DIR}/src/utils/Money.h
+    ${FD_CORE_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectsController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectsController.cpp
-    ${CMAKE_SOURCE_DIR}/src/calc/CashFlowCalc.h
-    ${CMAKE_SOURCE_DIR}/src/calc/CashFlowCalc.cpp
-    ${CMAKE_SOURCE_DIR}/src/calc/SavingsCalc.h
-    ${CMAKE_SOURCE_DIR}/src/calc/SavingsCalc.cpp
-    ${CMAKE_SOURCE_DIR}/src/calc/InvestmentCalc.h
-    ${CMAKE_SOURCE_DIR}/src/calc/InvestmentCalc.cpp
-    ${CMAKE_SOURCE_DIR}/src/calc/InvestorProfile.h
-    ${CMAKE_SOURCE_DIR}/src/calc/InvestorProfile.cpp
-    ${CMAKE_SOURCE_DIR}/src/calc/YearGains.h
-    ${CMAKE_SOURCE_DIR}/src/calc/YearGains.cpp
-    ${CMAKE_SOURCE_DIR}/src/calc/Retrospective.h
-    ${CMAKE_SOURCE_DIR}/src/calc/Retrospective.cpp
-    ${CMAKE_SOURCE_DIR}/src/calc/Forecast.h
-    ${CMAKE_SOURCE_DIR}/src/calc/Forecast.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/Allocation.h
     ${CMAKE_SOURCE_DIR}/src/calc/Allocation.cpp
     ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.h
     ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.cpp
     ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.h
     ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.cpp
-    ${CMAKE_SOURCE_DIR}/src/models/AssetProfile.h
-    ${CMAKE_SOURCE_DIR}/src/models/Investment.h
-    ${CMAKE_SOURCE_DIR}/src/models/Transaction.h
-    ${CMAKE_SOURCE_DIR}/src/models/RegularOperation.h
-    ${CMAKE_SOURCE_DIR}/src/predict/LabelNormalizer.h
-    ${CMAKE_SOURCE_DIR}/src/predict/LabelNormalizer.cpp
-    ${CMAKE_SOURCE_DIR}/src/calc/RegularCalc.h
-    ${CMAKE_SOURCE_DIR}/src/calc/RegularCalc.cpp
-    ${CMAKE_SOURCE_DIR}/src/models/Transfer.h
-    ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.h
-    ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.cpp
-    ${CMAKE_SOURCE_DIR}/src/calc/RoundUps.h
-    ${CMAKE_SOURCE_DIR}/src/calc/RoundUps.cpp
-    ${CMAKE_SOURCE_DIR}/src/calc/NetWorthCalc.h
-    ${CMAKE_SOURCE_DIR}/src/calc/NetWorthCalc.cpp
-    ${CMAKE_SOURCE_DIR}/src/models/Account.h
 )
 target_include_directories(calc_test PRIVATE
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/src/controllers/projects
 )
 # Qt6::Qml for the QML_ELEMENT macros in the controller headers.
-target_link_libraries(calc_test PRIVATE Qt6::Core Qt6::Qml Qt6::Test)
+target_link_libraries(calc_test PRIVATE Qt6::Core Qt6::Sql Qt6::Qml Qt6::Test)
 set_target_properties(calc_test PROPERTIES WIN32_EXECUTABLE OFF)
 
 add_test(NAME calc_test COMMAND calc_test)

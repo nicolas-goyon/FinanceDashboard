@@ -3118,6 +3118,18 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <source>Only money that is in the account can be a starting balance: choose an operation with a credit.</source>
             <translation>Seul de l&apos;argent présent sur le compte peut être un solde de départ : choisissez une opération au crédit.</translation>
         </message>
+        <message>
+            <source>Could not save the ceiling of the account.</source>
+            <translation>Impossible d'enregistrer le plafond du compte.</translation>
+        </message>
+        <message>
+            <source>Could not save the rate.</source>
+            <translation>Impossible d'enregistrer le taux.</translation>
+        </message>
+        <message>
+            <source>Could not remove the rate.</source>
+            <translation>Impossible de supprimer le taux.</translation>
+        </message>
     </context>
     <context>
         <name>DatabaseManagementController</name>
@@ -7591,6 +7603,34 @@ Les données d'avant l'import sont dans :
             <source>Saving the %1 gap at %2/month takes ~%3 more months. Borrowing it today over 15 years costs %4 in interest.</source>
             <translation>Épargner le manque de %1 à %2/mois prend encore ~%3 mois. L'emprunter aujourd'hui sur 15 ans coûte %4 d'intérêts.</translation>
         </message>
+        <message>
+            <source>No account</source>
+            <translation>Aucun compte</translation>
+        </message>
+        <message>
+            <source>On %1, at %2: about %3 of interest up to the target date.</source>
+            <translation>Sur %1, à %2 : environ %3 d'intérêts jusqu'à la date cible.</translation>
+        </message>
+        <message>
+            <source>On %1, which has no rate yet: the projection has no interest. Give the rate on the page of the account, in Savings.</source>
+            <translation>Sur %1, qui n'a pas encore de taux : la projection ne compte aucun intérêt. Indiquez le taux sur la page du compte, dans Épargne.</translation>
+        </message>
+        <message>
+            <source>The payments above its ceiling (%1) count without interest.</source>
+            <translation>Les versements au-delà de son plafond (%1) comptent sans intérêts.</translation>
+        </message>
+        <message>
+            <source>the first month when the amount already saved, the contributions and the interest of the account reach the target.</source>
+            <translation>le premier mois où le montant déjà épargné, les versements et les intérêts du compte atteignent l'objectif.</translation>
+        </message>
+        <message>
+            <source>target − (amount already saved + monthly contribution × months until the target date + the interest of the account).</source>
+            <translation>objectif − (montant déjà épargné + versement mensuel × mois jusqu'à la date cible + intérêts du compte).</translation>
+        </message>
+        <message>
+            <source>With the interest of the account, completion: %1. Borrowing the %2 gap today over 15 years costs %3 in interest.</source>
+            <translation>Avec les intérêts du compte, objectif atteint : %1. Emprunter aujourd'hui les %2 manquants sur 15 ans coûte %3 d'intérêts.</translation>
+        </message>
     </context>
     <context>
         <name>ProjectsPage</name>
@@ -7637,10 +7677,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>What you will have saved each month until the target date, against the target (red line).</source>
             <translation>Ce que vous aurez épargné chaque mois jusqu'à la date cible, face à l'objectif (ligne rouge).</translation>
-        </message>
-        <message>
-            <source>amount already saved, plus one contribution each month.</source>
-            <translation>montant déjà épargné, plus un versement chaque mois.</translation>
         </message>
         <message>
             <source>Projected savings</source>
@@ -7762,6 +7798,18 @@ Les données d'avant l'import sont dans :
             <source>The project was not created. Check the values.</source>
             <translation>Le projet n'a pas été créé. Vérifiez les valeurs.</translation>
         </message>
+        <message>
+            <source>amount already saved, plus one contribution each month, plus the interest when the project is on a savings account.</source>
+            <translation>montant déjà épargné, plus un versement chaque mois, plus les intérêts quand le projet est sur un compte d'épargne.</translation>
+        </message>
+        <message>
+            <source>Savings account</source>
+            <translation>Compte d'épargne</translation>
+        </message>
+        <message>
+            <source>The projection follows the rate and the ceiling of this account. Lower &quot;Already saved&quot; if only a part of it is for the project.</source>
+            <translation>La projection suit le taux et le plafond de ce compte. Baissez « Déjà épargné » si seule une partie est pour le projet.</translation>
+        </message>
     </context>
     <context>
         <name>ReleaseFeed</name>
@@ -7872,10 +7920,6 @@ Les données d'avant l'import sont dans :
             <translation>%1 % de %2</translation>
         </message>
         <message>
-            <source>What you can still put in this regulated account before its legal ceiling.</source>
-            <translation>Ce que vous pouvez encore verser sur ce livret réglementé avant son plafond légal.</translation>
-        </message>
-        <message>
             <source>ceiling − balance, never below 0. In %: balance ÷ ceiling.</source>
             <translation>plafond − solde, jamais en dessous de 0. En % : solde ÷ plafond.</translation>
         </message>
@@ -7926,6 +7970,42 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Starting balance</source>
             <translation>Solde de départ</translation>
+        </message>
+        <message>
+            <source>not set</source>
+            <translation>non renseigné</translation>
+        </message>
+        <message>
+            <source>about %1 to come for this year</source>
+            <translation>environ %1 à recevoir pour cette année</translation>
+        </message>
+        <message>
+            <source>Rate</source>
+            <translation>Taux</translation>
+        </message>
+        <message>
+            <source>The rate that your bank pays today, and the interest already earned this year that it has not paid yet.</source>
+            <translation>Le taux que votre banque verse aujourd'hui, et les intérêts déjà gagnés cette année qu'elle n'a pas encore versés.</translation>
+        </message>
+        <message>
+            <source>the interest counts by fortnight, with the rate of each period, on the money that stays for all of the fortnight. The bank pays it on 31 December.</source>
+            <translation>les intérêts comptent par quinzaine, au taux de chaque période, sur l'argent resté toute la quinzaine. La banque les verse le 31 décembre.</translation>
+        </message>
+        <message>
+            <source>What you can still put in this account before its ceiling: yours, or else the legal one of its type.</source>
+            <translation>Ce que vous pouvez encore verser avant le plafond du compte : le vôtre, sinon le plafond légal de son type.</translation>
+        </message>
+        <message>
+            <source>The rate must be a number from 0 to %1.</source>
+            <translation>Le taux doit être un nombre de 0 à %1.</translation>
+        </message>
+        <message>
+            <source>There is already a rate from that day: change it instead.</source>
+            <translation>Il y a déjà un taux à partir de ce jour : modifiez-le.</translation>
+        </message>
+        <message>
+            <source>The ceiling must be a number above 0.</source>
+            <translation>Le plafond doit être un nombre supérieur à 0.</translation>
         </message>
     </context>
     <context>
@@ -8232,6 +8312,10 @@ Les données d'avant l'import sont dans :
             <source>⇄ Round-up</source>
             <translation>⇄ Arrondi</translation>
         </message>
+        <message>
+            <source>Rate and ceiling</source>
+            <translation>Taux et plafond</translation>
+        </message>
     </context>
     <context>
         <name>SavingsOperationDialog</name>
@@ -8426,14 +8510,6 @@ Les données d'avant l'import sont dans :
             <translation>Progression vers les plafonds</translation>
         </message>
         <message>
-            <source>How full each regulated account is. The interest can take the balance above the ceiling.</source>
-            <translation>À quel point chaque livret réglementé est rempli. Les intérêts peuvent faire passer le solde au-dessus du plafond.</translation>
-        </message>
-        <message>
-            <source>No regulated savings account (Livret A, LDDS, LEP, PEL, CEL, Livret Jeune).</source>
-            <translation>Aucun compte d'épargne réglementée (Livret A, LDDS, LEP, PEL, CEL, Livret Jeune).</translation>
-        </message>
-        <message>
             <source>Gains per year (€)</source>
             <translation>Gains par an (€)</translation>
         </message>
@@ -8470,20 +8546,36 @@ Les données d'avant l'import sont dans :
             <translation>Plafond</translation>
         </message>
         <message>
-            <source>How full the account is, for a regulated account (Livret A, LDDS…).</source>
-            <translation>À quel point le compte est rempli, pour un livret réglementé (Livret A, LDDS…).</translation>
-        </message>
-        <message>
-            <source>balance ÷ legal ceiling of the type of account.</source>
-            <translation>solde ÷ plafond légal du type de compte.</translation>
-        </message>
-        <message>
             <source>Balance</source>
             <translation>Solde</translation>
         </message>
         <message>
             <source>not in your net worth</source>
             <translation>hors de votre patrimoine</translation>
+        </message>
+        <message>
+            <source>How full the account is, when it has a ceiling (Livret A, LDDS…).</source>
+            <translation>Le remplissage du compte, quand il a un plafond (Livret A, LDDS…).</translation>
+        </message>
+        <message>
+            <source>balance ÷ ceiling of the account: yours, or else the legal one of its type.</source>
+            <translation>solde ÷ plafond du compte : le vôtre, sinon le plafond légal de son type.</translation>
+        </message>
+        <message>
+            <source>Rate</source>
+            <translation>Taux</translation>
+        </message>
+        <message>
+            <source>The rate that your bank pays today. Set it with &quot;Rate and ceiling&quot; on the page of the account.</source>
+            <translation>Le taux que votre banque verse aujourd'hui. Indiquez-le avec « Taux et plafond » sur la page du compte.</translation>
+        </message>
+        <message>
+            <source>How full each account with a ceiling is. The interest can take the balance above the ceiling.</source>
+            <translation>Le remplissage de chaque compte qui a un plafond. Les intérêts peuvent faire dépasser le plafond.</translation>
+        </message>
+        <message>
+            <source>No savings account with a ceiling. Set one with &quot;Rate and ceiling&quot; on the page of an account.</source>
+            <translation>Aucun compte d'épargne avec un plafond. Indiquez-en un avec « Taux et plafond » sur la page d'un compte.</translation>
         </message>
     </context>
     <context>
@@ -11241,6 +11333,307 @@ Les données d'avant l'import sont dans :
         <message>
             <source>This cannot be undone.</source>
             <translation>Cette action est irréversible.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SavingsForecastController</name>
+        <message>
+            <source>All accounts</source>
+            <translation>Tous les comptes</translation>
+        </message>
+        <message>
+            <source>No rate yet for: %1. Their forecast has no interest. Choose the account to give its rate.</source>
+            <translation>Pas encore de taux pour : %1. Leurs prévisions ne comptent aucun intérêt. Choisissez le compte pour indiquer son taux.</translation>
+        </message>
+        <message>
+            <source>This account has no rate yet: its forecast has no interest.</source>
+            <translation>Ce compte n'a pas encore de taux : ses prévisions ne comptent aucun intérêt.</translation>
+        </message>
+        <message>
+            <source>Over the last 12 months: about %1 a month</source>
+            <translation>Sur les 12 derniers mois : environ %1 par mois</translation>
+        </message>
+        <message>
+            <source>No rate is saved for this account.</source>
+            <translation>Aucun taux n'est enregistré pour ce compte.</translation>
+        </message>
+        <message>
+            <source>The rate of today is %1.</source>
+            <translation>Le taux d'aujourd'hui est de %1.</translation>
+        </message>
+        <message>
+            <source>Then %1 from %2.</source>
+            <translation>Puis %1 à partir du %2.</translation>
+        </message>
+        <message>
+            <source>up to the end of %1</source>
+            <translation>jusqu'à fin %1</translation>
+        </message>
+        <message>
+            <source>Already full</source>
+            <translation>Déjà plein</translation>
+        </message>
+        <message>
+            <source>At the end of %1</source>
+            <translation>Fin %1</translation>
+        </message>
+        <message>
+            <source>%1 today</source>
+            <translation>%1 aujourd'hui</translation>
+        </message>
+        <message>
+            <source>What the account holds at the end of the period, if you keep the same payment and the rate does not change.</source>
+            <translation>Ce que contient le compte à la fin de la période, si vous gardez le même versement et que le taux ne change pas.</translation>
+        </message>
+        <message>
+            <source>the balance of today + the payments + the interest.</source>
+            <translation>le solde d'aujourd'hui + les versements + les intérêts.</translation>
+        </message>
+        <message>
+            <source>Your payments</source>
+            <translation>Vos versements</translation>
+        </message>
+        <message>
+            <source>%1 do not fit under the ceiling</source>
+            <translation>%1 ne tiennent pas sous le plafond</translation>
+        </message>
+        <message>
+            <source>What you add up to then. A payment stops when the account is full.</source>
+            <translation>Ce que vous ajoutez d'ici là. Les versements s'arrêtent quand le compte est plein.</translation>
+        </message>
+        <message>
+            <source>one payment at the end of each month, at most the room under the ceiling.</source>
+            <translation>un versement à la fin de chaque mois, au plus la place sous le plafond.</translation>
+        </message>
+        <message>
+            <source>Interest</source>
+            <translation>Intérêts</translation>
+        </message>
+        <message>
+            <source>before taxes, if the account has any</source>
+            <translation>avant impôts, si le compte est imposé</translation>
+        </message>
+        <message>
+            <source>What the bank pays up to then, on 31 December of each year.</source>
+            <translation>Ce que la banque verse d'ici là, le 31 décembre de chaque année.</translation>
+        </message>
+        <message>
+            <source>for each fortnight, the money that stays for all of it × the rate ÷ 24. The interest that the bank paid earns interest too.</source>
+            <translation>pour chaque quinzaine, l'argent resté toute la quinzaine × le taux ÷ 24. Les intérêts versés rapportent aussi des intérêts.</translation>
+        </message>
+        <message>
+            <source>Ceiling reached</source>
+            <translation>Plafond atteint</translation>
+        </message>
+        <message>
+            <source>Not in this period</source>
+            <translation>Pas sur cette période</translation>
+        </message>
+        <message>
+            <source>ceiling: %1</source>
+            <translation>plafond : %1</translation>
+        </message>
+        <message>
+            <source>The month from which the account takes no more payment. The interest can still take the balance above the ceiling.</source>
+            <translation>Le mois à partir duquel le compte n'accepte plus de versement. Les intérêts peuvent encore faire dépasser le plafond.</translation>
+        </message>
+        <message>
+            <source>the first month when the balance is at the ceiling or above it.</source>
+            <translation>le premier mois où le solde atteint ou dépasse le plafond.</translation>
+        </message>
+        <message>
+            <source>%1 (what is left)</source>
+            <translation>%1 (ce qui reste)</translation>
+        </message>
+        <message>
+            <source>%1 (not in your net worth)</source>
+            <translation>%1 (hors de votre patrimoine)</translation>
+        </message>
+    </context>
+    <context>
+        <name>SavingsForecastPage</name>
+        <message>
+            <source>Savings forecast</source>
+            <translation>Prévisions de l'épargne</translation>
+        </message>
+        <message>
+            <source>Rate and ceiling</source>
+            <translation>Taux et plafond</translation>
+        </message>
+        <message>
+            <source>No savings account yet. Give an account the kind &quot;Savings&quot; in Accounts → Manage Accounts.</source>
+            <translation>Pas encore de compte d'épargne. Donnez à un compte la nature « Épargne » dans Comptes → Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>And if you go on?</source>
+            <translation>Et si vous continuez ?</translation>
+        </message>
+        <message>
+            <source>Payment a month</source>
+            <translation>Versement par mois</translation>
+        </message>
+        <message>
+            <source>Rate a year</source>
+            <translation>Taux par an</translation>
+        </message>
+        <message>
+            <source>Time</source>
+            <translation>Durée</translation>
+        </message>
+        <message>
+            <source>Choose an account to change its payment or to try another rate.</source>
+            <translation>Choisissez un compte pour changer son versement ou essayer un autre taux.</translation>
+        </message>
+        <message>
+            <source>Back to my figures</source>
+            <translation>Revenir à mes chiffres</translation>
+        </message>
+        <message>
+            <source>Balance</source>
+            <translation>Solde</translation>
+        </message>
+        <message>
+            <source>Without the interest to come</source>
+            <translation>Sans les intérêts à venir</translation>
+        </message>
+        <message>
+            <source>Ceiling</source>
+            <translation>Plafond</translation>
+        </message>
+        <message>
+            <source>Forecast</source>
+            <translation>Prévisions</translation>
+        </message>
+        <message>
+            <source>Account by account</source>
+            <translation>Compte par compte</translation>
+        </message>
+        <message>
+            <source>Account</source>
+            <translation>Compte</translation>
+        </message>
+        <message>
+            <source>Rate</source>
+            <translation>Taux</translation>
+        </message>
+        <message>
+            <source>Ceiling reached</source>
+            <translation>Plafond atteint</translation>
+        </message>
+        <message>
+            <source>Interest</source>
+            <translation>Intérêts</translation>
+        </message>
+        <message>
+            <source>Balance at the end</source>
+            <translation>Solde à la fin</translation>
+        </message>
+        <message>
+            <source>Year by year</source>
+            <translation>Année par année</translation>
+        </message>
+        <message>
+            <source>Year</source>
+            <translation>Année</translation>
+        </message>
+        <message>
+            <source>Your payments</source>
+            <translation>Vos versements</translation>
+        </message>
+        <message>
+            <source>The app counts the interest as for a Livret A: by fortnight, paid on 31 December. The rate stays the last one that you gave, but your bank can change it. The interest is before taxes: a Livret A, an LDDS, an LEP and a Livret Jeune pay none.</source>
+            <translation>L'application compte les intérêts comme pour un Livret A : par quinzaine, versés le 31 décembre. Le taux reste le dernier que vous avez indiqué, mais votre banque peut le changer. Les intérêts sont avant impôts : le Livret A, le LDDS, le LEP et le Livret Jeune n'en paient pas.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SavingsTermsDialog</name>
+        <message>
+            <source>Rate and ceiling</source>
+            <translation>Taux et plafond</translation>
+        </message>
+        <message>
+            <source>New rate</source>
+            <translation>Nouveau taux</translation>
+        </message>
+        <message>
+            <source>Change the rate</source>
+            <translation>Modifier le taux</translation>
+        </message>
+        <message>
+            <source>Rate (%)</source>
+            <translation>Taux (%)</translation>
+        </message>
+        <message>
+            <source>e.g. 1.70</source>
+            <translation>ex. 1,70</translation>
+        </message>
+        <message>
+            <source>Since</source>
+            <translation>Depuis le</translation>
+        </message>
+        <message>
+            <source>The rate of a year, as your bank gives it. Add a new one each time it changes: the interest of each period keeps its own rate.</source>
+            <translation>Le taux annuel, comme votre banque l'annonce. Ajoutez-en un nouveau à chaque changement : les intérêts de chaque période gardent leur propre taux.</translation>
+        </message>
+        <message>
+            <source>Rate history</source>
+            <translation>Historique des taux</translation>
+        </message>
+        <message>
+            <source>since %1 · today</source>
+            <translation>depuis le %1 · aujourd'hui</translation>
+        </message>
+        <message>
+            <source>from %1</source>
+            <translation>à partir du %1</translation>
+        </message>
+        <message>
+            <source>since %1</source>
+            <translation>depuis le %1</translation>
+        </message>
+        <message>
+            <source>Edit</source>
+            <translation>Modifier</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Supprimer</translation>
+        </message>
+        <message>
+            <source>Ceiling</source>
+            <translation>Plafond</translation>
+        </message>
+        <message>
+            <source>Of the type: %1</source>
+            <translation>Celui du type : %1</translation>
+        </message>
+        <message>
+            <source>Of the type: none</source>
+            <translation>Celui du type : aucun</translation>
+        </message>
+        <message>
+            <source>Another amount</source>
+            <translation>Un autre montant</translation>
+        </message>
+        <message>
+            <source>No ceiling</source>
+            <translation>Pas de plafond</translation>
+        </message>
+        <message>
+            <source>Amount</source>
+            <translation>Montant</translation>
+        </message>
+        <message>
+            <source>e.g. 1600 for a Livret Jeune</source>
+            <translation>ex. 1600 pour un Livret Jeune</translation>
+        </message>
+        <message>
+            <source>Remove the rate</source>
+            <translation>Supprimer le taux</translation>
+        </message>
+        <message>
+            <source>Remove the rate of %1 since %2? The rate before it then counts for this period.</source>
+            <translation>Supprimer le taux de %1 depuis le %2 ? Le taux précédent compte alors pour cette période.</translation>
         </message>
     </context>
 </TS>

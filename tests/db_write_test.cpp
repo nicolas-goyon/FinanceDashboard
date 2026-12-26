@@ -38,7 +38,9 @@
 #include "controllers/investments/PositionsController.h"
 #include "controllers/investments/PriceUpdateController.h"
 #include "controllers/investments/InvestmentOverviewController.h"
+#include "controllers/projects/ProjectsController.h"
 #include "controllers/savings/SavingsAccountController.h"
+#include "controllers/savings/SavingsForecastController.h"
 #include "controllers/savings/SavingsController.h"
 #include "calc/NetWorthCalc.h"
 #include "db/Database.h"
@@ -220,6 +222,7 @@ private slots:
     void currentAccountDetails();
     void investmentAccountDetails();
     void savingsValuationsAreChecked();
+    void savingsRateAndCeilingDriveTheForecast();
     void transferIsLinkedToATrade();
     void roundUpsAreApartFromTheTransfers();
     void startingBalanceOfASavingsAccount();
@@ -2513,6 +2516,91 @@ void DbWriteTest::investmentAccountDetails()
         gains += gain.toDouble();
     }
     QCOMPARE(gains, 100.0);
+}
+
+void DbWriteTest::savingsRateAndCeilingDriveTheForecast()
+{
+    Database& db = Database::instance();
+    const QDate today = QDate::currentDate();
+    // A Livret Jeune with the type Livret A.
+    const int livret = db.addAccount(QStringLiteral("Livret Jeune"), QStringLiteral("Livret A"), QString(),
+                                     QStringLiteral("EUR"), QString(), Data::AccountKind::Savings);
+    QVERIFY(db.addBalanceCheckpoint(livret, today, 1500.0, QString()) >= 0);
+    SavingsAccountController page;
+    page.setAccountId(livret);
+    QVERIFY(page.isSavings());
+    QCOMPARE(page.ceilingMode(), QStringLiteral("legal"));
+    QCOMPARE(page.legalCeilingText(), Fmt::money(22950.0));
+
+    QVERIFY(!page.saveCeiling(QStringLiteral("own"), QStringLiteral("0")));
+    QVERIFY(!page.error().isEmpty());
+    QVERIFY2(page.saveCeiling(QStringLiteral("own"), QStringLiteral("1 600")), qPrintable(page.error()));
+    QCOMPARE(page.ceilingMode(), QStringLiteral("own"));
+    QCOMPARE(page.kpis().last().toMap().value(QStringLiteral("value")).toString(), Fmt::money(100.0));
+    SavingsController overview;
+    QCOMPARE(overview.goals().first().toMap().value(QStringLiteral("targetText")).toString(), Fmt::money(1600.0));
+
+    // The rates: one a day, a number. The one of tomorrow is not the one of today.
+    QVERIFY(!page.saveRate(-1, today.toString(Qt::ISODate), QStringLiteral("abc")));
+    QVERIFY(!page.saveRate(-1, today.toString(Qt::ISODate), QString()));
+    QVERIFY(!page.saveRate(-1, today.toString(Qt::ISODate), QStringLiteral("26")));
+    QVERIFY(!page.saveRate(-1, QStringLiteral("2026-13-01"), QStringLiteral("2")));
+    QVERIFY2(page.saveRate(-1, today.toString(Qt::ISODate), QStringLiteral("2,5")), qPrintable(page.error()));
+    QVERIFY(!page.saveRate(-1, today.toString(Qt::ISODate), QStringLiteral("3")));
+    QVERIFY(page.saveRate(-1, today.addDays(1).toString(Qt::ISODate), QStringLiteral("3")));
+    QCOMPARE(page.rates().size(), 2);
+    QCOMPARE(page.rates().first().toMap().value(QStringLiteral("state")).toString(), QStringLiteral("later"));
+    const QVariantMap now = page.rates().last().toMap();
+    QCOMPARE(now.value(QStringLiteral("state")).toString(), QStringLiteral("now"));
+    QVERIFY(page.saveRate(now.value(QStringLiteral("id")).toInt(), today.toString(Qt::ISODate), QStringLiteral("2")));
+    QVERIFY(page.removeRate(page.rates().first().toMap().value(QStringLiteral("id")).toInt()));
+    QCOMPARE(page.rates().size(), 1);
+
+    // The forecast: 100 fit, and the interest continues.
+    SavingsForecastController forecast;
+    QCOMPARE(forecast.accountId(), livret);
+    QCOMPARE(forecast.percent(), 2.0);
+    QCOMPARE(forecast.ceiling(), 1600.0);
+    QCOMPARE(forecast.monthly(), 0.0); // no deposit yet
+    forecast.setMonthly(50.0);
+    QVariantMap end = forecast.forecastPoints().last().toMap();
+    QCOMPARE(end.value(QStringLiteral("paid")).toDouble(), 1600.0);
+    QVERIFY(end.value(QStringLiteral("value")).toDouble() > 1600.0);
+    QCOMPARE(forecast.yearRows().size(), forecast.years() + 1);
+    forecast.setPercent(0.0);
+    QCOMPARE(forecast.forecastPoints().last().toMap().value(QStringLiteral("value")).toDouble(), 1600.0);
+    forecast.reset();
+    QCOMPARE(forecast.percent(), 2.0);
+    QCOMPARE(forecast.monthly(), 0.0);
+
+    // Two accounts: the total first. The one with no rate is named.
+    const int ldds = db.addAccount(QStringLiteral("Other"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                   Data::AccountKind::Savings);
+    QVERIFY(db.addBalanceCheckpoint(ldds, today, 500.0, QString()) >= 0);
+    forecast.reload();
+    QCOMPARE(forecast.accountId(), livret); // still the same one
+    forecast.setAccountIndex(0);
+    QCOMPARE(forecast.accountId(), -1);
+    QCOMPARE(forecast.accountRows().size(), 2);
+    QCOMPARE(forecast.forecastPoints().first().toMap().value(QStringLiteral("value")).toDouble(), 2000.0);
+    QVERIFY(forecast.noRateText().contains(QStringLiteral("Other")));
+
+    // A project on the account: its interest counts. What does not fit under
+    // the ceiling counts too.
+    ProjectsController projects;
+    QCOMPARE(projects.savingsAccounts().size(), 3);
+    QVERIFY(projects.addProject(QStringLiteral("Trip"), 3000.0, 24, 1500.0, 50.0));
+    const double without = projects.projectionValues().last().toDouble();
+    QCOMPARE(without, 2700.0);
+    QVERIFY(projects.accountNote().isEmpty());
+    QVERIFY(projects.addProject(QStringLiteral("Trip 2"), 3000.0, 24, 1500.0, 50.0, livret));
+    const double with = projects.projectionValues().last().toDouble();
+    QVERIFY2(with > without + 30.0 && with < without + 70.0, qPrintable(QString::number(with)));
+    QVERIFY(!projects.accountNote().isEmpty());
+    // The account is removed: the project stays, with no interest.
+    QVERIFY(db.removeAccount(livret));
+    projects.reload();
+    QCOMPARE(projects.projectionValues().last().toDouble(), without);
 }
 
 void DbWriteTest::savingsValuationsAreChecked()
