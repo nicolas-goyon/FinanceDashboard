@@ -30,7 +30,8 @@ database").
 ```
 qml/Main.qml          The window (top bar, tabs, page, dock), the sections and their pages, and the
                       navigation (currentViewId). The section Cash Flow holds the current accounts,
-                      the operations, their categories, the internal transfers and the import.
+                      the operations, the regular operations, their categories, the internal
+                      transfers and the import.
                       The section Accounts holds the accounts and the
                       lists that classify them. The section Settings holds the app settings.
 qml/pages/            One file for each page. Display only.
@@ -89,6 +90,9 @@ qml/components/HistoryBarChart.qml, HistoryTotals.qml  The bars of the history o
                       totals of each month of its rows (see § Chart style).
 qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms of an operation and of
                       a valuation of a savings account (SavingsAccountPage).
+qml/components/PaidInChart.qml  The value of an account over time against the money paid in, with its
+                      valuations as diamonds and its periods. CategoryDonutCard.qml: a DonutChart of
+                      categories, where a click on one shows its subcategories.
 qml/components/InfoTip.qml, InfoLabel.qml  The "i" that explains a figure, and the name of a figure
                       with its "i" (see § Explanations of the figures).
 qml/components/TextSelectionLayer.qml  Makes every text of the window selectable (see § Text selection
@@ -103,7 +107,7 @@ src/db/               Database (connection, transactions, upgrades) and tables/ 
 src/models/           Plain data structs (Account, Transaction, Category, InvestmentAsset, …).
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
-src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, NetWorthCalc,
+src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, RegularCalc, NetWorthCalc,
                       CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective,
                       Allocation, Forecast).
                       calc_test checks them.
@@ -186,7 +190,7 @@ window. A page has nothing to do: use a plain `Text`.
   text, or a click, ends the selection. The selection stays in one text.
 - `TextPicker` (`src/controllers/ui/TextPicker.h`) gives the text under the pointer. It filters the
   events of the application, because it must know the text before the pointer handlers get the press.
-- The texts of a click area (a `TapHandler`, a `MouseArea` or a button) are not selectable, so a
+- The texts of a click area (a `TapHandler`, a `MouseArea`, a button or a drop-down list) are not selectable, so a
   small move during a click stays a click. A click area that shows data sets
   `property bool selectableText: true`: a click still does its action, and a drag selects.
   `TableRow` has it.
@@ -472,7 +476,7 @@ file on another computer. The user carries the file. The app sends nothing.
 - `TransferMatcher` (`src/calc/`) suggests the pairs: a debit and a credit of the same amount in
   cents, on two accounts of the net worth, 3 days apart or less, both not decided. The smallest
   gap wins. It uses no bank identifier.
-- A subcategory can be an internal transfer: `subcategories.is_transfer` (schema step 18,
+- A subcategory can be an internal transfer: `subcategories.is_transfer` (schema step 19,
   `Data::Subcategory::internalTransfer`). By default, Savings and Investments are. The import
   (`Database::saveImport()`) marks the new rows of such a subcategory, each one as its own
   transfer. The forms of an operation tick their box when the user picks it. The rows that are
@@ -486,8 +490,7 @@ file on another computer. The user carries the file. The app sends nothing.
 - `NetWorthCalc` (`src/calc/`) calculates in whole cents, with no database (#208):
   - The value of an account at the end of a day: the latest balance checkpoint on or before the
     day, plus the rows booked after it. With no checkpoint: the balance before the first row,
-    plus the rows. `AccountController::accountBalanceHistory()` (Account details) uses this rule
-    too.
+    plus the rows. `CurrentAccountController` (Account Details) uses this rule too.
   - A bank statement gives its balance at the start of its first day. When a checkpoint has the
     balance before the first row of its day, the rows of that day count after it.
   - The start value of a change (`startCents()`): the value before the period. When the data of
@@ -513,6 +516,28 @@ file on another computer. The user carries the file. The app sends nothing.
   spending of the last 12 months, by category, without the internal transfers. The heat map of
   the page ("Categories month by month") shows the 5 categories with the most spending and
   "Other": each cell against the 12-month average of its category.
+- A regular operation is a payment that comes back: a subscription, a bill, a salary, an automatic
+  transfer (asked by the maintainer on 2026-12-26). `RegularCalc` (`src/calc/`) finds them in the
+  rows of the current accounts:
+  - The payments of a series have the same account, the same side, the same merchant key
+    (`LabelNormalizer`) and similar amounts (20 % or 1 apart, each against the one before it).
+  - The rhythm is 1, 2, 3, 6 or 12 months. A payment can be 6 days early or late each month, 10
+    days for 2 to 6 months, and 20 days each year (`slackDays()`): a bank moves the payments due
+    on a weekend or on a public holiday.
+  - A monthly series needs 3 payments, or 2 with the same amount. A yearly one needs 2, and the
+    others need 3.
+  - Other payments to the same merchant in the same period refuse the series: the weekly shopping
+    is not regular. With a fixed price, only the other payments of that amount count.
+  - The app suggests only a series that still runs. It compares the expected date with the last
+    row of the account, not with today: the user can import a statement late.
+- The answers of the user are in the table `regular_operations` (`RegularOperationsTable`, schema
+  step 18), confirmed or `refused`. The table does not link the transactions.
+  `RegularCalc::follow()` finds the payments again at each reading, so a new import adds its rows
+  with no write. A missing payment does not stop it.
+- `RegularOperationsController` backs the page and marks the rows of `TransactionTable`. It guesses
+  the kind from the category and from the internal transfers. Its totals leave out the operations
+  that stopped and the accounts outside the net worth. A yearly payment counts for one
+  twelfth in a month. `Main.qml` shows the number of suggestions on the tab.
 - Each current account has a tab of Cash Flow, also when it is outside the net worth. `Main.qml`
   makes the tabs from `AccountController.accounts` (`accountViews()`): the view id is
   `currentAccount_<accounts.id>`. The tab is `CashFlowPage` with an `accountId`, which
@@ -535,6 +560,17 @@ file on another computer. The user carries the file. The app sends nothing.
     `PaidIn::flows()`. It needs 90 days of data.
   - `PaidIn` is in the currency of the account. `SavingsController` converts the results for the
     totals.
+- Account Details (Home) has one dashboard for each kind of account (`accounts.kind`).
+  `AccountHistoryPage.qml` has the choice of the account and loads the dashboard of its kind:
+  - Current account (`CurrentAccountDetails.qml`, `CurrentAccountController`): the balance, the
+    income, the expenses and their categories. The internal transfers are not income or expenses:
+    they have their own figure.
+  - Savings account (`SavingsAccountDetails.qml`, `SavingsAccountController`): the value against
+    the money paid in, the gains, the return per year, and what each year added and gained.
+  - Investment account with assets (`InvestmentAccountDetails.qml`,
+    `InvestmentOverviewController.accountId`): the value from the assets, not from the
+    transactions, which an investment account does not have.
+  - Investment account with no asset: it has only valuations, so it uses the savings dashboard.
 - Each savings account has a tab of Savings, also when it is outside the net worth
   (`SavingsAccountPage.qml`, `SavingsAccountController`). `Main.qml` makes the tabs from
   `AccountController.accounts`: the view id is `savingsAccount_<accounts.id>`.
@@ -1214,9 +1250,6 @@ reason.
 - In Qt Graphs 6.10, the hit test of a click ignores `holeSize`. A click in the hole of a donut
   gives a slice. When two `PieSeries` share one `GraphsView`, a click on one ring can come from
   the other series.
-- The 2-level pies of Account Details are one `GraphsView` with two `PieSeries`.
-  `showRingSliceInfo()` in `AccountHistoryPage.qml` finds the ring and the slice from the
-  position of the press.
 - The hole of a `PieSeries` is relative to its own radius: the inner edge is at
   `pieSize × holeSize`.
 - Do not give a series the colour `"transparent"`. Qt Graphs replaces a colour with alpha 0 by
@@ -1233,8 +1266,10 @@ reason.
   of the window (`HoverBar.qml`, `HoverPoint.qml`).
 - Do not use `font.family: "monospace"`. Windows has no font with that name. Use
   `Fonts.monospace`.
+- An axis keeps its spare labels, with an empty `text`. A `labelDelegate` must show nothing for
+  them (`MoneyAxisLabel.qml`).
 - A `DateTimeAxis` or `ValueAxis` with min equal to max stopped the app with a native crash.
-  Add padding when the range is empty (example: `maxTimeMs` in `AccountHistoryPage.qml`).
+  Add padding when the range is empty (example: `maxTimeMs` in `CurrentAccountController`).
 - The `onCompleted` handler of a child runs before the handler of its parent. Fill a series from
   the handler of the page, not from the series.
 - Axis labels showed `?` for `€`. Put the unit in the `ChartCard` title. Tooltips are QML `Text`
@@ -1253,10 +1288,12 @@ reason.
 | Category prediction | `src/predict/CategoryPredictor.h`, `src/predict/LabelNormalizer.h` |
 | Categories, accounts, account types | `src/controllers/dataentry/CategoryController.h`, `AccountController.h` |
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
+| Regular operations | `src/calc/RegularCalc.h`, `src/models/RegularOperation.h`, `src/controllers/cashflow/RegularOperationsController.h`, `qml/pages/RegularOperationsPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
 | Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `AssetOnlinePricesTable.h`, `src/controllers/investments/InvestmentsController.h`, `OnlineHistoryController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
 | My positions, Update tabs | `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
 | Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
+| Account Details (one dashboard for each kind of account) | `qml/pages/AccountHistoryPage.qml`, `CurrentAccountDetails.qml`, `SavingsAccountDetails.qml`, `InvestmentAccountDetails.qml`, `src/controllers/cashflow/CurrentAccountController.h` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Asset Allocation (groups, concentration, risk of the euro, classification of the lines) | `src/calc/Allocation.h`, `src/models/AssetProfile.h`, `src/controllers/investments/AllocationController.h`, `AssetProfileController.h`, `qml/pages/InvestmentAllocationPage.qml`, `qml/components/AllocationCard.qml`, `AssetProfileDialog.qml` |
 | Investments sub-pages (Portfolio vs Deposits, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |

@@ -40,6 +40,7 @@ Landing page — "how am I doing overall?"
 - Donut: current allocation across account types
 - Bar chart: monthly net change over last 12 months (green/red bars)
 - Spending by category: from 1 January to today, against the same days of last year
+- Account Details tab: one dashboard for each kind of account. Current: balance, income, expenses, categories. Savings: value against the money paid in, gains, return per year. Investment: value, gains, lines, performance
 - The totals convert an account in another currency with the last known euro rate. With no rate, they leave it out, and the page names it
 
 ### 2. Cash Flow (checking accounts)
@@ -116,6 +117,7 @@ Per project:
 - **Import a statement**: choose a statement file, review each row (name, category, subcategory, keep or not), choose the account, then save. The import removes the bank identifiers of each row before it shows or saves it. A check compares the balances of the statement with the balances of the account. A report shows the income, the spending and the categories of the import.
 - **All operations**: the saved transactions of every account or of one, with filters (income, expenses, no category, a text). They are **editable**, including **re-categorizing past transactions**.
 - **Categories**: add, rename, recolour, remove (see Category System).
+- **Regular Operations**: find and confirm the payments that come back (subscriptions, bills, income, automatic transfers), and see what they weigh in a month.
 - **Internal Transfers**: find, confirm and mark the moves of money between two accounts of the net worth.
 
 The yearly summary (savings and net worth, year by year) is on the Overview.

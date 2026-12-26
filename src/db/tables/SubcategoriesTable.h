@@ -19,7 +19,7 @@
 //     UNIQUE(category_id, name)
 //   );
 //   CREATE INDEX idx_subcategories_category ON subcategories(category_id);
-//   Later column: is_transfer INTEGER NOT NULL DEFAULT 0 (schema step 18,
+//   Later column: is_transfer INTEGER NOT NULL DEFAULT 0 (schema step 19,
 //   Data::Subcategory::internalTransfer).
 //
 // Constructed with a connection name; looks up the live QSqlDatabase at call

@@ -37,7 +37,7 @@
 //   - step 13 adds asset_categories and investment_assets.category.
 //   - step 14 adds the online link of the investment assets, and keeps them.
 //   - step 15 adds the table of the online prices, and keeps the links.
-//   - step 18 adds subcategories.is_transfer, and links no subcategory.
+//   - step 19 adds subcategories.is_transfer, and links no subcategory.
 //   - step 12 gives each account its kind (accounts.kind), from its old names
 //     or its assets.
 
@@ -153,7 +153,8 @@ private slots:
     void version13AssetsHaveNoOnlineLink();
     void version15GetsTheAssetProfile();
     void version16GetsTheGoals();
-    void version17GetsTheTransferSubcategories();
+    void version17GetsTheRegularOperations();
+    void version18GetsTheTransferSubcategories();
     void version14OnlinePricesAreAdded();
 
 private:
@@ -1119,18 +1120,18 @@ void DbMigrationTest::version15GetsTheAssetProfile()
     QVERIFY(db.loadInvestmentAssets(1).first().profile == profile);
 }
 
-void DbMigrationTest::version17GetsTheTransferSubcategories()
+void DbMigrationTest::version18GetsTheTransferSubcategories()
 {
-    // A file of schema version 17: no column subcategories.is_transfer.
+    // A file of schema version 18: no column subcategories.is_transfer.
     Database& db = Database::instance();
-    const QString path = m_dir->filePath(QStringLiteral("v17.db"));
+    const QString path = m_dir->filePath(QStringLiteral("v18.db"));
     QVERIFY2(db.open(path), qPrintable(db.lastError()));
     db.close();
     execOn(path, {
         QStringLiteral("ALTER TABLE subcategories DROP COLUMN is_transfer;"),
         QStringLiteral("INSERT INTO categories (id, name, color) VALUES (1, 'Transfers', '#89b4fa');"),
         QStringLiteral("INSERT INTO subcategories (category_id, name, color) VALUES (1, 'To my savings', '#89b4fa');"),
-        QStringLiteral("PRAGMA user_version = 17;"),
+        QStringLiteral("PRAGMA user_version = 18;"),
     });
     QVERIFY(!QTest::currentTestFailed());
 
@@ -1187,6 +1188,60 @@ void DbMigrationTest::version16GetsTheGoals()
     // The reset of the database removes the goals.
     QVERIFY2(db.resetAll(), qPrintable(db.lastError()));
     QVERIFY(db.loadInvestmentGoals().isEmpty());
+}
+
+void DbMigrationTest::version17GetsTheRegularOperations()
+{
+    // A file of schema version 17: no table regular_operations.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v17.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    db.close();
+    execOn(path, {
+        QStringLiteral("DROP TABLE regular_operations;"),
+        QStringLiteral("PRAGMA user_version = 17;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    QVERIFY(db.loadRegularOperations().isEmpty());
+
+    // The new table works at once.
+    Data::RegularOperation operation;
+    operation.accountId = db.addAccount(QStringLiteral("Main"), QString(), QString(), QStringLiteral("EUR"), QString());
+    operation.name = QStringLiteral("Netflix");
+    operation.pattern = QStringLiteral("NETFLIX COM");
+    operation.amountCents = 1349;
+    operation.date = QDate(2026, 11, 14);
+    operation.kind = Data::RegularKind::Subscription;
+    operation.id = db.addRegularOperation(operation);
+    QVERIFY2(operation.id >= 0, qPrintable(db.lastError()));
+    operation.periodMonths = 12;
+    operation.refused = true;
+    QVERIFY(db.updateRegularOperation(operation));
+    const Data::RegularOperation saved = db.loadRegularOperations().first();
+    QCOMPARE(saved.name, operation.name);
+    QCOMPARE(saved.pattern, operation.pattern);
+    QCOMPARE(saved.amountCents, operation.amountCents);
+    QCOMPARE(saved.date, operation.date);
+    QCOMPARE(saved.periodMonths, 12);
+    QVERIFY(saved.kind == Data::RegularKind::Subscription && saved.refused && !saved.credit);
+
+    // Refused: a rhythm that the app does not know, and a cost for money received.
+    Data::RegularOperation wrong = operation;
+    wrong.periodMonths = 5;
+    QCOMPARE(db.addRegularOperation(wrong), -1);
+    wrong = operation;
+    wrong.credit = true;
+    QVERIFY(!db.updateRegularOperation(wrong));
+
+    // The removal of the account and the reset remove the operations.
+    QVERIFY(db.removeAccount(operation.accountId));
+    QVERIFY(db.loadRegularOperations().isEmpty());
+    QVERIFY(db.addRegularOperation(operation) >= 0);
+    QVERIFY2(db.resetAll(), qPrintable(db.lastError()));
+    QVERIFY(db.loadRegularOperations().isEmpty());
 }
 
 QTEST_GUILESS_MAIN(DbMigrationTest)

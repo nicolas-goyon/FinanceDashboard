@@ -52,7 +52,7 @@ builds, source archives). Then CI opens a pull request that merges the release b
   DateField).
 - A subcategory can be linked to the internal transfers (Categories page → Edit). An operation
   that gets it, in an import or in a form, is an internal transfer: not income, not spending.
-  Savings and Investments are linked by default (schema step 18, column
+  Savings and Investments are linked by default (schema step 19, column
   subcategories.is_transfer).
 - tools/ui-snapshots: screenshots of every page at 8 window sizes, landscape and portrait, in
   English or French, dark or light, on a virtual screen (Linux), to find the text and the
@@ -253,6 +253,17 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the Overview (savings, and gains and losses) and on Look back (you against the index). The
   tables stay. On the Overview, "Year by year" now takes the width of the page, with the bars
   next to the table (HistoryBarChart, HistoryTotals, qml_test).
+- Regular operations (Cash Flow → **Regular Operations**): the app finds the payments that come
+  back on the current accounts (subscriptions, bills and rent, income, automatic transfers):
+  every month, every 2, 3 or 6 months, or every year, with a similar amount and the same name.
+  A payment moved by a weekend or a public holiday, and a price that goes up a little, stay in
+  the series. The user confirms or refuses each suggestion, and the tab shows how many wait for
+  an answer. The page shows what the subscriptions and all the regular expenses cost a month (a
+  yearly payment is spread over 12 months), their share of the usual income, the next payment
+  of each operation, and the operations that have probably stopped. In the tables of
+  operations, "↻" marks a regular operation, a chip shows only these, and "✎ Edit" sets the
+  rhythm by hand, for a yearly payment seen only once (`RegularCalc`,
+  `RegularOperationsController`, schema step 18: table regular_operations).
 - The performance of the savings, as for the investments: the money paid in (deposits −
   withdrawals) is apart from the value, and the difference is the gains, in the currency and in
   %, with the return per year to compare with the rate of the bank. The gains hold the interest
@@ -345,6 +356,15 @@ builds, source archives). Then CI opens a pull request that merges the release b
   of the period. Before, every bar started at the bottom of the chart, so a loss looked like a
   gain. On a long period only some month labels show, so they do not overlap. New component
   WaterfallChart.
+- Home → Account Details: one dashboard for each kind of account. Current account: the balance,
+  the income, the expenses, what is left, the internal transfers (not counted as income or
+  expenses), the balance over time, the income and expenses of each month, and the categories
+  (a click on one shows its subcategories). Savings account: the value against the money paid
+  in, the gains, the return per year, what each year added and gained, the valuations and the
+  operations. Investment account: the value, the money invested, the gains, the return, the
+  lines held, the performance of each month and the last buys and sells. The preset of 7 days
+  is now a choice of two dates (CurrentAccountController, PaidInChart, CategoryDonutCard,
+  db_write_test).
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
@@ -387,6 +407,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   amount was added as if it was in euros. With no rate yet, the totals leave the account out
   and a message names it. The card of an account shows its own currency. No new network call
   (NetWorthScope, SavedRates, RateNote, db_write_test, asset_link_test).
+- Home → Account Details: an investment account showed 0 everywhere, because the page read only
+  the transactions and an investment account has none. The value now comes from its assets, or
+  from its valuations when it has no asset.
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.

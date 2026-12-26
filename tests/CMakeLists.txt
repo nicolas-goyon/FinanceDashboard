@@ -102,7 +102,7 @@ set_tests_properties(db_migration_test PROPERTIES
 #   writes, the checks of a sell, the value of the account in the net worth, the
 #   bulk import of their history: AssetHistoryImport and the controller), and
 #   the operations and valuations of a savings account (its page), and the
-#   cash flow of one current account, and the figures of the net worth: the
+#   cash flow of one current account, the regular operations, and the figures of the net worth: the
 #   opening balances, the same period of last year, the accounts in another
 #   currency (SavedRates). It compiles the core sources plus the controllers
 #   below and NetWorthScope.
@@ -124,8 +124,14 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetDetailController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CashFlowController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CashFlowController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/RegularOperationsController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/RegularOperationsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CurrentAccountController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CurrentAccountController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PositionsController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PositionsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentOverviewController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentOverviewController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PriceUpdateController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PriceUpdateController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsController.h
@@ -261,7 +267,7 @@ set_tests_properties(update_test PROPERTIES
 #   assets (InvestmentCalc), the allocation and the effect of the euro
 #   (Allocation), the money format
 #   (#48), the whole cents of Money (#33) and the internal transfers that
-#   TransferMatcher finds (#207). No database. It compiles the page
+#   TransferMatcher finds (#207), and the regular operations (RegularCalc). No database. It compiles the page
 #   controllers that it tests.
 
 qt_add_executable(calc_test
@@ -291,6 +297,11 @@ qt_add_executable(calc_test
     ${CMAKE_SOURCE_DIR}/src/models/AssetProfile.h
     ${CMAKE_SOURCE_DIR}/src/models/Investment.h
     ${CMAKE_SOURCE_DIR}/src/models/Transaction.h
+    ${CMAKE_SOURCE_DIR}/src/models/RegularOperation.h
+    ${CMAKE_SOURCE_DIR}/src/predict/LabelNormalizer.h
+    ${CMAKE_SOURCE_DIR}/src/predict/LabelNormalizer.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/RegularCalc.h
+    ${CMAKE_SOURCE_DIR}/src/calc/RegularCalc.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.h
     ${CMAKE_SOURCE_DIR}/src/calc/TransferMatcher.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/NetWorthCalc.h

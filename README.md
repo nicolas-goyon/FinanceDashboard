@@ -54,11 +54,19 @@ field at the top) opens any page by its name. **Accounts** holds the accounts, t
 and the asset categories. **Settings** holds the language,
 the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
 adds an account of their kind. On the Home page, a click on the card of an account opens the account:
-its tab in Cash Flow or Savings, or its lines in Investments → My positions. Cash Flow has an overview and one tab for each current account: its
+its tab in Cash Flow or Savings, or its lines in Investments → My positions. **Account Details**
+(Home) shows the dashboard of the kind of the account that you choose. A current account shows its
+balance, its income, its expenses and their categories. A savings account shows its value against
+the money paid in, its gains and its return per year. An investment account shows its value, its
+gains, its lines and its performance. Cash Flow has an overview and one tab for each current account: its
 balance, its income, expenses and internal transfers of a month, and its operations, to filter and
-change. Its other tabs are the operations of every account (savings too), the categories, the
-internal transfers and the import of a statement. The Categories tab also moves a database with the
-older, more detailed default categories to the shorter list, after a preview. Savings has an
+change. Its other tabs are the operations of every account (savings too), the regular operations,
+the categories, the internal transfers and the import of a statement. The Regular Operations tab
+finds the payments that come back (subscriptions, rent, bills, salary, automatic transfers), each
+month or up to once a year, and shows what they cost a month. You accept or refuse each one. For a
+yearly payment that is in the app only once, set its rhythm with "✎ Edit" in a table of
+operations. The Categories tab also moves a database with the older, more detailed default
+categories to the shorter list, after a preview. Savings has an
 overview and one tab for each savings account: its value against the money paid in, its gains, its
 return per year, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. Investments opens on its Overview: the value of

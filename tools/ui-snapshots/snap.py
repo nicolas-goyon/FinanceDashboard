@@ -49,6 +49,7 @@ PAGES = {
     "import": "importTransactions",
     "categories": "manageCategories",
     "internalTransfers": "internalTransfers",
+    "regularOperations": "regularOperations",
     "manageAccounts": "manageAccounts",
     "accountTypes": "accountTypes",
     "database": "databaseManagement",

@@ -51,6 +51,13 @@ QDate monthEnd(const QDate& month, const QDate& today)
     return end > today ? today : end;
 }
 
+// Up to 8 decimals, without the zeros at the end.
+QString quantityText(double quantity)
+{
+    QLocale locale;
+    return locale.toString(quantity, 'f', QLocale::FloatingPointShortest);
+}
+
 QVariantMap kpi(const QString& label, const QString& value, const QString& sub, int tone)
 {
     return QVariantMap{{"label", label}, {"value", value}, {"sub", sub}, {"tone", tone}};
@@ -92,6 +99,10 @@ QString InvestmentOverviewController::money(qint64 cents, bool plus) const
 
 bool InvestmentOverviewController::hasAssets() const
 {
+    if (m_accountId >= 0) {
+        const QVector<const Account*> accounts = scope();
+        return std::any_of(accounts.cbegin(), accounts.cend(), [](const Account* a) { return !a->assets.isEmpty(); });
+    }
     return !m_holdings.isEmpty() || !m_contributions.isEmpty()
         || std::any_of(m_accounts.cbegin(), m_accounts.cend(), [](const Account& a) { return !a.assets.isEmpty(); });
 }
@@ -102,6 +113,15 @@ void InvestmentOverviewController::setAccountIndex(int index)
         return;
     }
     m_accountIndex = index;
+    compute();
+}
+
+void InvestmentOverviewController::setAccountId(int accountId)
+{
+    if (accountId == m_accountId) {
+        return;
+    }
+    m_accountId = accountId;
     compute();
 }
 
@@ -156,6 +176,14 @@ void InvestmentOverviewController::reload()
 QVector<const InvestmentOverviewController::Account*> InvestmentOverviewController::scope() const
 {
     QVector<const Account*> list;
+    if (m_accountId >= 0) {
+        for (const Account& account : m_accounts) {
+            if (account.id == m_accountId) {
+                list.append(&account);
+            }
+        }
+        return list;
+    }
     if (m_accountNames.isEmpty()) {
         return list;
     }
@@ -313,13 +341,16 @@ void InvestmentOverviewController::compute()
         QString category;
         qint64 value = 0;
         qint64 cost = 0;
+        qint64 units = 0;
+        double unitPrice = 0;
     };
     QVector<Line> lines;
     for (const Account* account : accounts) {
         for (const Data::InvestmentAsset& asset : account->assets) {
             const InvestmentCalc::Position position = InvestmentCalc::positionAt(asset, today);
             if (position.units > 0) {
-                lines.append(Line{asset.name, account->name, asset.category, position.valueCents, position.costCents});
+                lines.append(Line{asset.name, account->name, asset.category, position.valueCents, position.costCents,
+                                  position.units, position.unitPrice});
             }
         }
     }
@@ -335,7 +366,13 @@ void InvestmentOverviewController::compute()
         m_holdings.append(QVariantMap{{"name", line.name}, {"account", line.account},
                                       {"category", line.category.isEmpty() ? tr("No category") : line.category},
                                       {"value", Money::fromCents(line.value)}, {"invested", Money::fromCents(line.cost)},
-                                      {"valueText", money(line.value)}});
+                                      {"valueText", money(line.value)},
+                                      {"quantityText", quantityText(InvestmentCalc::fromUnits(line.units))},
+                                      {"priceText", Fmt::money(line.unitPrice, Fmt::currencyFromCode(m_currency))},
+                                      {"gainText", money(gain, true)},
+                                      {"gainPercentText", percentText(InvestmentCalc::gainPercent(gain, line.cost))},
+                                      {"tone", toneOf(static_cast<double>(gain))},
+                                      {"shareText", QStringLiteral("%1 %").arg(locale.toString(ratioPercent(line.value, now.valueCents), 'f', 0))}});
     }
     m_realizedText = money(now.realizedCents, true);
 
@@ -381,5 +418,42 @@ void InvestmentOverviewController::compute()
             {"priceDateText", Fmt::dateOrDash(priceDate)},
         });
     }
+    computeTrades(assets);
     emit changed();
+}
+
+void InvestmentOverviewController::computeTrades(const QVector<Data::InvestmentAsset>& assets)
+{
+    struct Trade {
+        QString name;
+        Data::AssetOperation operation;
+    };
+    QVector<Trade> list;
+    for (const Data::InvestmentAsset& asset : assets) {
+        for (const Data::AssetOperation& operation : asset.operations) {
+            if (operation.kind != Data::AssetOperationKind::Price) {
+                list.append(Trade{asset.name, operation});
+            }
+        }
+    }
+    std::sort(list.begin(), list.end(), [](const Trade& a, const Trade& b) {
+        return a.operation.date != b.operation.date ? a.operation.date > b.operation.date : a.operation.id > b.operation.id;
+    });
+    if (list.size() > kMaxTrades) {
+        list.resize(kMaxTrades);
+    }
+    m_trades.clear();
+    for (const Trade& trade : std::as_const(list)) {
+        const Data::AssetOperation& operation = trade.operation;
+        const bool buy = operation.kind == Data::AssetOperationKind::Buy;
+        const qint64 gross = InvestmentCalc::amountCents(InvestmentCalc::toUnits(operation.quantity), operation.unitPrice);
+        const qint64 fees = Money::toCents(operation.fees);
+        m_trades.append(QVariantMap{
+            {"dateText", Fmt::dateOrDash(operation.date)},
+            {"kindText", buy ? tr("Buy") : tr("Sell")},
+            {"name", trade.name},
+            {"quantityText", quantityText(operation.quantity)},
+            {"amountText", money(buy ? gross + fees : gross - fees)},
+        });
+    }
 }
