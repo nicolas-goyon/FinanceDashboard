@@ -72,7 +72,8 @@ qml/components/DataTable.qml  A read-only table of rows (a list of maps) in a Ta
 qml/components/TableRow.qml  The background of a line of a table: odd lines on Theme.mantle
                       (`striped: false` for a table with rules), and under the cursor
                       Theme.rowHover with an accent bar on the left edge. Every table of the
-                      pages uses it for its lines.
+                      pages uses it for its lines, and the Categories page for its categories
+                      and subcategories.
 qml/components/PeriodStepper.qml  "‹ period ›" in one pill, with round arrows that have no box
                       (the month of Cash Flow). An arrow that cannot move is faint and sends
                       nothing.
