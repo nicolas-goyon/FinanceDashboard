@@ -282,6 +282,8 @@ qt_add_executable(calc_test
     ${CMAKE_SOURCE_DIR}/src/calc/InvestmentCalc.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/InvestorProfile.h
     ${CMAKE_SOURCE_DIR}/src/calc/InvestorProfile.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/YearGains.h
+    ${CMAKE_SOURCE_DIR}/src/calc/YearGains.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/Retrospective.h
     ${CMAKE_SOURCE_DIR}/src/calc/Retrospective.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/Forecast.h

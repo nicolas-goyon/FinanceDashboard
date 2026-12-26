@@ -272,6 +272,13 @@ builds, source archives). Then CI opens a pull request that merges the release b
   each payment up to the next euro and saves them as internal transfers, with their own badge
   and filter. The app remembers it for the account. The Internal Transfers page keeps them
   apart, marks the ones that are already saved, and links them all at once.
+- Investments → My positions: a view "Gains of the year" splits the gain of a year in two, in
+  total and for each line: what the investments held on 1 January gained, and what the buys of
+  the year gained, each in money and in %. It also shows the sells, the total gain and the
+  value. You can choose a past year, and the search and the filters of the page apply. A sell
+  takes the oldest units first, and money that you invest again counts once in the total. A
+  line sold during the year is in the table. A warning names the lines with no recent price at
+  the start of the year (YearGains, PositionsController, calc_test, db_write_test).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
