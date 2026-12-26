@@ -18,6 +18,9 @@ struct Subcategory {
     int     id = -1;
     QString name;
     QString color;
+    // An operation that gets this subcategory is an internal transfer: not
+    // income, not spending (Data::Transaction::transferId).
+    bool    internalTransfer = false;
 };
 
 struct Category {

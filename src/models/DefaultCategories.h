@@ -22,6 +22,9 @@ namespace Data {
 struct DefaultSubcategory {
     QString name;
     QString color;
+    // An operation of this subcategory is an internal transfer
+    // (Data::Subcategory::internalTransfer).
+    bool internalTransfer = false;
 };
 
 struct DefaultCategory {
@@ -31,6 +34,16 @@ struct DefaultCategory {
 };
 
 [[nodiscard]] QVector<DefaultCategory> defaultCategories();
+
+// The name in the language of the app of a default category (or of a
+// subcategory of it) that is written in English or in that language. Any other
+// name comes back as it is.
+[[nodiscard]] QString localizedCategory(const QString& category);
+[[nodiscard]] QString localizedSubcategory(const QString& category, const QString& subcategory);
+
+// Shade `index` of `color` ("#rrggbb"): 0 is the colour itself, then darker,
+// lighter, darker again… (one step of HSL lightness each time).
+[[nodiscard]] QString categoryShade(const QString& color, int index);
 
 } // namespace Data
 

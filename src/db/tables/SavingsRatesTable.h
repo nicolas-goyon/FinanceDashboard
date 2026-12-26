@@ -9,7 +9,7 @@
 
 // ── SavingsRatesTable ────────────────────────────────────────────────────────
 //
-// Owns the SQL of the `savings_rates` table (schema step 20): the rates of the
+// Owns the SQL of the `savings_rates` table (schema step 21): the rates of the
 // savings accounts, with their history.
 //
 //   CREATE TABLE savings_rates (
@@ -24,7 +24,7 @@ class SavingsRatesTable
 public:
     explicit SavingsRatesTable(QString connectionName);
 
-    // CREATE TABLE IF NOT EXISTS: schema step 20, not the base schema.
+    // CREATE TABLE IF NOT EXISTS: schema step 21, not the base schema.
     bool createTable();
 
     // The id of the new row, or -1.

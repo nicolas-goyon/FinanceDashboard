@@ -70,7 +70,8 @@ month or up to once a year, and shows what they cost a month. You accept or refu
 yearly payment that is in the app only once, set its rhythm with "✎ Edit" in a table of
 operations. When you add an operation or import some, the app
 proposes to link it to the same money on another account. The import can mark the round-ups of your
-payments as internal transfers. Savings has an
+payments as internal transfers. The Categories tab also moves a database with the older, more
+detailed default categories to the shorter list, after a preview. Savings has an
 overview and one tab for each savings account: its value against the money paid in, its gains, its
 return per year, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. Its "Rate and ceiling"

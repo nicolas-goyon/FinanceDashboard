@@ -126,6 +126,8 @@ set(FD_CORE_SOURCES
     src/models/Account.h
     src/models/DefaultCategories.h
     src/models/DefaultCategories.cpp
+    src/models/CategoryUpgrade.h
+    src/models/CategoryUpgrade.cpp
     src/models/DefaultAccounts.h
     src/models/DefaultAccounts.cpp
     src/models/Transaction.h
@@ -424,6 +426,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/WaterfallChart.qml
         qml/components/CommandPalette.qml
         qml/components/ColorComboBox.qml
+        qml/components/CategoryUpgradeDialog.qml
         qml/components/AddOptionPopup.qml
         qml/components/AddOptionComboBox.qml
         qml/components/SelectBox.qml

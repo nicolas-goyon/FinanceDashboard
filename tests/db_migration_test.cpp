@@ -37,6 +37,8 @@
 //   - step 13 adds asset_categories and investment_assets.category.
 //   - step 14 adds the online link of the investment assets, and keeps them.
 //   - step 15 adds the table of the online prices, and keeps the links.
+//   - step 20 adds subcategories.is_transfer, and links no subcategory.
+//   - step 21 adds savings_rates and accounts.ceiling_cents (NULL: the legal ceiling).
 //   - step 12 gives each account its kind (accounts.kind), from its old names
 //     or its assets.
 
@@ -154,7 +156,8 @@ private slots:
     void version16GetsTheGoals();
     void version17GetsTheLinksOfTheTrades();
     void version18GetsTheRegularOperations();
-    void version19GetsTheSavingsRates();
+    void version19GetsTheTransferSubcategories();
+    void version20GetsTheSavingsRates();
     void version14OnlinePricesAreAdded();
 
 private:
@@ -1151,11 +1154,11 @@ void DbMigrationTest::version17GetsTheLinksOfTheTrades()
     QCOMPARE(db.loadTransferRefusals().size(), qsizetype(1));
 }
 
-void DbMigrationTest::version19GetsTheSavingsRates()
+void DbMigrationTest::version20GetsTheSavingsRates()
 {
-    // A file of schema version 19: no table savings_rates, no column ceiling_cents.
+    // A file of schema version 20: no table savings_rates, no column ceiling_cents.
     Database& db = Database::instance();
-    const QString path = m_dir->filePath(QStringLiteral("v19.db"));
+    const QString path = m_dir->filePath(QStringLiteral("v20.db"));
     QVERIFY2(db.open(path), qPrintable(db.lastError()));
     const int livret = db.addAccount(QStringLiteral("Livret"), QStringLiteral("Livret A"), QString(),
                                      QStringLiteral("EUR"), QString(), Data::AccountKind::Savings);
@@ -1164,7 +1167,7 @@ void DbMigrationTest::version19GetsTheSavingsRates()
     execOn(path, {
         QStringLiteral("DROP TABLE savings_rates;"),
         QStringLiteral("ALTER TABLE accounts DROP COLUMN ceiling_cents;"),
-        QStringLiteral("PRAGMA user_version = 19;"),
+        QStringLiteral("PRAGMA user_version = 20;"),
     });
     QVERIFY(!QTest::currentTestFailed());
 
@@ -1249,6 +1252,30 @@ void DbMigrationTest::version16GetsTheGoals()
     // The reset of the database removes the goals.
     QVERIFY2(db.resetAll(), qPrintable(db.lastError()));
     QVERIFY(db.loadInvestmentGoals().isEmpty());
+}
+
+void DbMigrationTest::version19GetsTheTransferSubcategories()
+{
+    // A file of schema version 19: no column subcategories.is_transfer.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v19.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    db.close();
+    execOn(path, {
+        QStringLiteral("ALTER TABLE subcategories DROP COLUMN is_transfer;"),
+        QStringLiteral("INSERT INTO categories (id, name, color) VALUES (1, 'Transfers', '#89b4fa');"),
+        QStringLiteral("INSERT INTO subcategories (category_id, name, color) VALUES (1, 'To my savings', '#89b4fa');"),
+        QStringLiteral("PRAGMA user_version = 19;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    const Data::Subcategory sub = db.loadCategories().first().subcategories.first();
+    QCOMPARE(sub.name, QStringLiteral("To my savings"));
+    QVERIFY(!sub.internalTransfer);
+    QVERIFY(db.setSubcategoryTransfer(sub.id, true));
+    QVERIFY(db.loadCategories().first().subcategories.first().internalTransfer);
 }
 
 void DbMigrationTest::version18GetsTheRegularOperations()

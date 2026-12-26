@@ -478,6 +478,17 @@ ChartCard {
 
         property int transactionId: -1
         property bool wasTransfer: false
+        // The box follows a subcategory that is an internal transfer: on when
+        // the user picks one, off when the user leaves it. The user can
+        // change it.
+        property bool linkedSubcategory: false
+        function followSubcategory() {
+            const linked = editSubcategoryBox.currentIndex >= 0
+                && CategoryController.isTransferSubcategory(editCategoryBox.currentText, editSubcategoryBox.currentText)
+            if (linked !== linkedSubcategory)
+                editTransferBox.checked = linked
+            linkedSubcategory = linked
+        }
         property int wasRegularMonths: 0
         // "Not regular", then the rhythms of the controller.
         readonly property var rhythms: [{ value: 0, label: qsTr("Not regular") }].concat(regular.rhythms)
@@ -511,6 +522,7 @@ ChartCard {
             editSubcategoryBox.currentIndex = si
             editTransferBox.checked = row.internalTransfer
             editDialog.wasTransfer = row.internalTransfer
+            linkedSubcategory = CategoryController.isTransferSubcategory(row.category, row.subcategory)
             editRhythmRow.visible = row.canBeRegular
             editDialog.wasRegularMonths = row.regularMonths
             editRhythmBox.currentIndex = editDialog.rhythms.findIndex((rhythm) => rhythm.value === row.regularMonths)
@@ -542,6 +554,7 @@ ChartCard {
                 onActivated: {
                     editSubcategoryBox.model = editDialog.subcategoryNames(editCategoryBox.currentText)
                     editSubcategoryBox.currentIndex = -1
+                    editDialog.followSubcategory()
                 }
                 addText: qsTr("＋ New category…")
                 onAddRequested: newEditOptionDialog.openForCategory()
@@ -556,6 +569,7 @@ ChartCard {
                 id: editSubcategoryBox
                 Layout.fillWidth: true
                 enabled: editCategoryBox.currentIndex >= 0
+                onActivated: editDialog.followSubcategory()
                 addText: qsTr("＋ New subcategory…")
                 onAddRequested: newEditOptionDialog.openForSubcategory(
                     editDialog.categoryNames().indexOf(editCategoryBox.currentText))
@@ -637,6 +651,7 @@ ChartCard {
                     editSubcategoryBox.model = subNames
                     editSubcategoryBox.currentIndex = indexOfName(subNames, name)
                 }
+                editDialog.followSubcategory()
             }
         }
 

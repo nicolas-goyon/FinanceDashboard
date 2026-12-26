@@ -799,6 +799,13 @@ Item {
                                                 enabled: subcategoryBox.categoryIndex >= 0
                                                 currentName: txRow.modelData.subcategory
                                                 onNameActivated: (name) => controller.setRowSubcategory(txRow.modelData.index, name)
+
+                                                HoverHandler { id: subcategoryHover }
+                                                ToolTip.text: qsTr("⇄ Saved as an internal transfer")
+                                                ToolTip.visible: subcategoryHover.hovered
+                                                    && CategoryController.isTransferSubcategory(txRow.modelData.category,
+                                                                                                txRow.modelData.subcategory)
+                                                ToolTip.delay: 300
                                                 addText: qsTr("＋ New subcategory…")
                                                 onAddRequested: newRowOptionDialog.openForSubcategory(txRow.modelData.index,
                                                                                                       subcategoryBox.categoryIndex)

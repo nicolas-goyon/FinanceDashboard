@@ -140,7 +140,7 @@ The yearly summary (savings and net worth, year by year) is on the Overview.
 
 ## Category System
 
-A new database starts with 15 default categories, each with subcategories: Income (salary, bonus, freelance, social benefits, refunds, interest, dividends, gifts received), Housing, Groceries, Utilities, Subscriptions (streaming, music, software and cloud, press, sport and gym), Transport, Health, Leisure, Shopping, Children and education, Investments (stocks and ETFs, life insurance, retirement savings, real estate, crypto), Transfers, Taxes and fees, Gifts and donations, Other.
+A new database starts with 13 broad default categories: Income, Housing, Utilities, Shopping (supermarket, clothes and beauty, home and electronics, other), Subscriptions (streaming and music, software and cloud, sport, other), Transport (fuel, vehicle costs, public transit, train, plane and rideshare), Health (care, health insurance), Leisure, Children and education, Savings and investments, Taxes and fees, Gifts and donations, Other. A subcategory can be linked to the internal transfers (Savings and Investments are): an operation that gets it is not income and not spending. A database with the older, more detailed defaults can move to this list from the Categories page. A preview shows what changes, and the operations and the rules follow.
 
 ### Editing
 
