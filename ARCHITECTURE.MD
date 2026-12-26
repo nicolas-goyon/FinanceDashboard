@@ -102,7 +102,7 @@ src/db/               Database (connection, transactions, upgrades) and tables/ 
 src/models/           Plain data structs (Account, Transaction, Category, InvestmentAsset, …).
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
-src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, NetWorthCalc,
+src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, RoundUps, NetWorthCalc,
                       CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective,
                       Allocation, Forecast).
                       calc_test checks them.
@@ -456,15 +456,32 @@ file on another computer. The user carries the file. The app sends nothing.
 - A move of money between two accounts of the net worth is an internal transfer. It is not
   income and not spending (#207).
 - `transactions.transfer_id` (schema step 9): 0 = not decided, -1 (`Data::kNotATransfer`) = the
-  user said no, > 0 = a transfer. The two rows of a transfer have the id of the debit row. A row
-  without its other side has its own id.
-- `TransferMatcher` (`src/calc/`) suggests the pairs: a debit and a credit of the same amount in
-  cents, on two accounts of the net worth, 3 days apart or less, both not decided. The smallest
-  gap wins. It uses no bank identifier.
-- The user confirms or refuses each pair on the Internal Transfers page
-  (`TransfersController`), or marks one row on the transactions page.
-- A page that adds income and spending must leave out the rows with `transfer_id > 0`
-  (`Data::isInternalTransfer()`).
+  user said no, -2 (`Data::kStartingBalance`) = a starting balance, > 0 = a transfer. The two rows
+  of a transfer have the id of the debit row. A row without its other side has its own id.
+- The other side can be a buy or a sell of an investment account: `asset_operations.transfer_id`
+  (schema step 18) then has the id of the transaction. A transfer has one transaction at least.
+- `TransferMatcher` (`src/calc/`) suggests the pairs: money that leaves an account of the net worth
+  and arrives on another one, 2 days apart or less. The amounts can differ by 1 % between two
+  transactions, and by 5 % with a buy or a sell (whole shares leave some cash). The same amount
+  wins, then the smaller gap in days. A transfer with one side only can still get its other side.
+- The user confirms or refuses each pair on the Internal Transfers page (`TransfersController`), or
+  marks one row on the transactions page. A refusal is for the pair only (table
+  `transfer_refusals`, `TransferRefusalsTable`): each side can still go with another operation.
+- `TransferLinkDialog.qml` proposes the pairs of what the user just added: an operation of a savings
+  account, a buy or a sell, the history of an investment account, a statement. The page calls
+  `begin()` before the write and `propose()` after it.
+- A starting balance is one credit that stands for the money already in the account when its data
+  begins (a savings account with no history). The matcher ignores it. It is not income. It counts
+  as money paid in (`SavingsCalc::paidIn()`), but not as added in the period, and
+  `NetWorthCalc::startCents()` counts it in the start value.
+- A round-up is the rounding of a payment to the next euro, moved to another account
+  (`transactions.round_up`, schema step 18, `Data::isRoundUp()`). `RoundUps::find()` (`src/calc/`)
+  finds them by the amounts: a debit below 1 that completes a payment of the 3 days around it.
+  The review of an import has an option for them (`SnapshotImportController::roundUps`). It is on when
+  the account already has saved round-ups. The Internal Transfers page keeps them apart, with one
+  button to mark them and one to link them all.
+- A page that adds income and spending must count only the rows with
+  `Data::isIncomeOrSpending()`.
 - Money that goes to an account outside the net worth (a joint account, the account of a
   child) is spending.
 - `NetWorthCalc` (`src/calc/`) calculates in whole cents, with no database (#208):

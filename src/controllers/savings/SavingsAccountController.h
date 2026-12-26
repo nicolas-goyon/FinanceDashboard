@@ -53,8 +53,8 @@ class SavingsAccountController : public QObject
     Q_PROPERTY(QVariantList valuationPoints READ valuationPoints NOTIFY changed)
 
     // The operations, newest first: [{ id, kind ("deposit", "withdrawal",
-    // "interest"), kindText, dateIso, dateText, name, category, subcategory,
-    // internalTransfer, imported, amountText, balanceText, amountField }].
+    // "interest", "starting"), kindText, dateIso, dateText, name, category, subcategory,
+    // internalTransfer, roundUp, imported, amountText, balanceText, amountField }].
     // dateText is "—" for a row with no date.
     Q_PROPERTY(QVariantList operations READ operations NOTIFY changed)
     // The valuations, newest first: [{ id, dateIso, dateText, valueText,
@@ -101,8 +101,9 @@ public:
     // Today, as "yyyy-MM-dd", to fill the date fields.
     Q_INVOKABLE [[nodiscard]] QString todayIso() const;
 
-    // Adds (`id` -1) or changes an operation. `kind`: "deposit", "withdrawal"
-    // or "interest". `amount` is the text of the field ("1 234,50"), more
+    // Adds (`id` -1) or changes an operation. `kind`: "deposit", "withdrawal",
+    // "interest" or "starting" (the money that was already there when the data
+    // begins, Data::kStartingBalance). `amount` is the text of the field ("1 234,50"), more
     // than 0. An operation is interest when its name or its category says so
     // (SavingsCalc::isInterest()): with no category, an interest takes the
     // category "Interest" of the list when it exists; a name or category that

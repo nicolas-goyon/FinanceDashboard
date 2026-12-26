@@ -58,6 +58,16 @@ struct AssetOperation {
     double quantity = 0;  // units, up to 8 decimals (InvestmentCalc::kQuantityDecimals)
     double unitPrice = 0; // in the currency of the account, up to 6 decimals
     double fees = 0;      // in the currency of the account, to the cent
+    // The internal transfer that paid this buy, or that this sell paid: the
+    // `transferId` of its transaction (models/Transaction.h). 0: no link.
+    int    transferId = 0;
+};
+
+// A buy or a sell with its asset, for the internal transfers.
+struct AssetTrade {
+    AssetOperation operation;
+    int     accountId = -1;
+    QString assetName;
 };
 
 // The asset of the market data source (market/MarketDataProvider.h) that an

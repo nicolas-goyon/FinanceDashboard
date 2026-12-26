@@ -277,7 +277,7 @@ void NetWorthController::buildYearSummary(const QVector<NetWorthScope::ScopeAcco
     for (const NetWorthScope::ScopeAccount& account : scope) {
         for (const Data::Transaction& transaction : NetWorthScope::convertedRows(account)) {
             const QDate booked = Data::bookingDate(transaction);
-            if (!booked.isValid() || booked > today || Data::isInternalTransfer(transaction) || transaction.debit <= 0.0) {
+            if (!booked.isValid() || booked > today || !Data::isIncomeOrSpending(transaction) || transaction.debit <= 0.0) {
                 continue;
             }
             const QString category = transaction.category.isEmpty() ? tr("Uncategorized") : transaction.category;

@@ -32,6 +32,7 @@ constexpr int kMoneyDecimals = 2;
 const QString kDeposit = QStringLiteral("deposit");
 const QString kWithdrawal = QStringLiteral("withdrawal");
 const QString kInterest = QStringLiteral("interest");
+const QString kStarting = QStringLiteral("starting");
 
 int toneOf(qint64 cents)
 {
@@ -62,6 +63,9 @@ qint64 netCents(const Data::Transaction& row)
 
 QString kindOf(const Data::Transaction& row)
 {
+    if (Data::isStartingBalance(row)) {
+        return kStarting;
+    }
     if (SavingsCalc::isInterest(row)) {
         return kInterest;
     }
@@ -305,6 +309,9 @@ void SavingsAccountController::computeRows()
         if (kind == kInterest) {
             return tr("Interest");
         }
+        if (kind == kStarting) {
+            return tr("Starting balance");
+        }
         return kind == kWithdrawal ? tr("Withdrawal") : tr("Deposit");
     };
 
@@ -329,6 +336,7 @@ void SavingsAccountController::computeRows()
             {"category", row.category},
             {"subcategory", row.subcategory},
             {"internalTransfer", Data::isInternalTransfer(row)},
+            {"roundUp", Data::isRoundUp(row)},
             {"imported", !row.sourceTemplate.isEmpty()},
             {"amountText", money(netCents(row), true)},
             {"balanceText", balance == balances.cend() ? QStringLiteral("—") : money(*balance)},
@@ -389,6 +397,10 @@ bool SavingsAccountController::saveOperation(int id, const QString& kind, const 
         row = *found;
     }
     const bool wasTransfer = Data::isInternalTransfer(row);
+    const bool wasStarting = Data::isStartingBalance(row);
+    const bool starting = kind == kStarting;
+    // The checks below read the text of the row, not its old kind.
+    row.transferId = 0;
 
     // The day of the operation is its booking date. The operation date of the
     // bank stays when it was another day.
@@ -424,17 +436,18 @@ bool SavingsAccountController::saveOperation(int id, const QString& kind, const 
         setError(tr("The name or the category of this operation says \"interest\": change it, or choose Interest."));
         return false;
     } else if (row.name.isEmpty()) {
-        row.name = kind == kWithdrawal ? tr("Withdrawal") : tr("Deposit");
+        row.name = starting ? tr("Starting balance") : kind == kWithdrawal ? tr("Withdrawal") : tr("Deposit");
     }
 
     Database& db = Database::instance();
     bool done = false;
     if (id < 0) {
-        row.transferId = internalTransfer ? 1 : 0;
+        row.transferId = starting ? Data::kStartingBalance : internalTransfer ? 1 : 0;
         done = db.addTransaction(m_accountId, row) >= 0;
     } else {
         done = db.changeTransaction(row)
-               && (internalTransfer == wasTransfer || db.setInternalTransfer(id, internalTransfer));
+               && (starting == wasStarting || db.setStartingBalance(id, starting))
+               && (starting || internalTransfer == wasTransfer || db.setInternalTransfer(id, internalTransfer));
     }
     // The first write can work and the second fail: show what is saved.
     setError(done ? QString() : db.lastError());

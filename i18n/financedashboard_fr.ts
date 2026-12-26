@@ -2985,6 +2985,10 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <source>Could not remove the goal.</source>
             <translation>Impossible de supprimer l'objectif.</translation>
         </message>
+        <message>
+            <source>Only money that is in the account can be a starting balance: choose an operation with a credit.</source>
+            <translation>Seul de l&apos;argent présent sur le compte peut être un solde de départ : choisissez une opération au crédit.</translation>
+        </message>
     </context>
     <context>
         <name>DatabaseManagementController</name>
@@ -4322,6 +4326,30 @@ Les données d'avant l'import sont dans :
             <source>⚠ an investment account has no transactions: pick another account</source>
             <translation>⚠ un compte d'investissement n'a pas de transactions : choisissez un autre compte</translation>
         </message>
+        <message>
+            <source>This account rounds up its payments: %1 round-up(s) found, %2 in all</source>
+            <translation>Ce compte arrondit ses paiements : %1 arrondi(s) trouvé(s), %2 en tout</translation>
+        </message>
+        <message>
+            <source>Save writes them as internal transfers, with no category to choose.</source>
+            <translation>L&apos;enregistrement les note comme virements internes, sans catégorie à choisir.</translation>
+        </message>
+        <message>
+            <source>A debit below 1 that completes a payment to the next euro. Turn this on if your bank moves the difference to another account.</source>
+            <translation>Un débit de moins de 1 € qui complète un paiement à l&apos;euro supérieur. Activez l&apos;option si votre banque vire la différence sur un autre compte.</translation>
+        </message>
+        <message>
+            <source>Show the round-ups in the table</source>
+            <translation>Afficher les arrondis dans le tableau</translation>
+        </message>
+        <message>
+            <source>⇄ Round-up</source>
+            <translation>⇄ Arrondi</translation>
+        </message>
+        <message>
+            <source>Not a round-up</source>
+            <translation>Pas un arrondi</translation>
+        </message>
     </context>
     <context>
         <name>InfoTip</name>
@@ -4337,32 +4365,12 @@ Les données d'avant l'import sont dans :
             <translation>Virements internes</translation>
         </message>
         <message>
-            <source>Confirm all (%1)</source>
-            <translation>Tout confirmer (%1)</translation>
-        </message>
-        <message>
-            <source>A move of money between two accounts of your net worth (for example from the checking account to the Livret A) is not income and not spending. The app suggests a debit and a credit of the same amount on two accounts of your net worth, 3 days apart or less. Confirm or refuse each one. To choose the accounts of your net worth, go to Manage Accounts.</source>
-            <translation>Un mouvement d'argent entre deux comptes de votre patrimoine (par exemple du compte courant vers le Livret A) n'est ni un revenu ni une dépense. L'application propose un débit et un crédit du même montant sur deux comptes de votre patrimoine, à 3 jours d'écart au plus. Confirmez ou refusez chacun. Pour choisir les comptes de votre patrimoine, allez dans Gérer les comptes.</translation>
-        </message>
-        <message>
             <source>Suggestions (%1)</source>
             <translation>Suggestions (%1)</translation>
         </message>
         <message>
             <source>No transfer to confirm.</source>
             <translation>Aucun virement à confirmer.</translation>
-        </message>
-        <message>
-            <source>%1 day(s) apart</source>
-            <translation>%1 jour(s) d'écart</translation>
-        </message>
-        <message>
-            <source>✓ Confirm</source>
-            <translation>✓ Confirmer</translation>
-        </message>
-        <message>
-            <source>Not a transfer</source>
-            <translation>Pas un virement</translation>
         </message>
         <message>
             <source>Confirmed transfers (%1)</source>
@@ -4379,6 +4387,46 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Cancel</source>
             <translation>Annuler</translation>
+        </message>
+        <message>
+            <source>Link the %1 with the same amount</source>
+            <translation>Relier les %1 de même montant</translation>
+        </message>
+        <message>
+            <source>A move of money between two accounts of your net worth (for example from the checking account to the Livret A) is not income and not spending. The app suggests two operations of a similar amount on two accounts of your net worth, 2 days apart or less. One of them can be a buy or a sell of an investment account. Confirm or refuse each one. To choose the accounts of your net worth, go to Manage Accounts.</source>
+            <translation>Un mouvement d&apos;argent entre deux comptes de votre patrimoine (par exemple du compte courant vers le Livret A) n&apos;est ni un revenu ni une dépense. L&apos;application propose deux opérations d&apos;un montant proche sur deux comptes de votre patrimoine, à 2 jours d&apos;écart au plus. L&apos;une des deux peut être un achat ou une vente d&apos;un compte d&apos;investissement. Confirmez ou refusez chaque paire. Pour choisir les comptes de votre patrimoine, allez dans Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>Round-ups</source>
+            <translation>Arrondis</translation>
+        </message>
+        <message>
+            <source>Each payment rounded up to the next euro, with the difference moved to another account. They are internal transfers, kept apart because there are many.</source>
+            <translation>Chaque paiement arrondi à l&apos;euro supérieur, la différence étant virée sur un autre compte. Ce sont des virements internes, affichés à part car ils sont nombreux.</translation>
+        </message>
+        <message>
+            <source>%1 round-ups, %2 in all</source>
+            <translation>%1 arrondis, %2 en tout</translation>
+        </message>
+        <message>
+            <source>%1 other debits (%2 in all) look like round-ups</source>
+            <translation>%1 autres débits (%2 en tout) ressemblent à des arrondis</translation>
+        </message>
+        <message>
+            <source>Mark them as round-ups</source>
+            <translation>Les marquer comme arrondis</translation>
+        </message>
+        <message>
+            <source>Link the %1 round-ups</source>
+            <translation>Relier les %1 arrondis</translation>
+        </message>
+        <message>
+            <source>A credit alone on a savings account can be the money that was already there when you started to use the app: choose &quot;Starting balance&quot;. It then has no other side to find.</source>
+            <translation>Un crédit seul sur une épargne peut être l&apos;argent qui s&apos;y trouvait déjà quand vous avez commencé à utiliser l&apos;application : choisissez « Solde de départ ». Il n&apos;a alors plus d&apos;autre côté à trouver.</translation>
+        </message>
+        <message>
+            <source>Starting balance</source>
+            <translation>Solde de départ</translation>
         </message>
     </context>
     <context>
@@ -7360,6 +7408,10 @@ Les données d'avant l'import sont dans :
             <source>There is already a valuation on that day: change it instead.</source>
             <translation>Il y a déjà une valorisation ce jour-là : modifiez-la.</translation>
         </message>
+        <message>
+            <source>Starting balance</source>
+            <translation>Solde de départ</translation>
+        </message>
     </context>
     <context>
         <name>SavingsController</name>
@@ -7614,6 +7666,10 @@ Les données d'avant l'import sont dans :
             <source>Remove the valuation of %1 (%2)? The balance then comes from the valuation before it, or from the operations.</source>
             <translation>Supprimer la valorisation du %1 (%2) ? Le solde viendra alors de la valorisation précédente, ou des opérations.</translation>
         </message>
+        <message>
+            <source>⇄ Round-up</source>
+            <translation>⇄ Arrondi</translation>
+        </message>
     </context>
     <context>
         <name>SavingsOperationDialog</name>
@@ -7690,8 +7746,16 @@ Les données d'avant l'import sont dans :
             <translation>Le solde d'aujourd'hui ne change pas : il part de la valorisation du %1, qui compte déjà cette opération.</translation>
         </message>
         <message>
-            <source>If the other account has this operation too, leave the box empty and confirm the pair in Cash Flow → Internal Transfers.</source>
-            <translation>Si l'autre compte a aussi cette opération, laissez la case vide et confirmez la paire dans Flux de trésorerie → Virements internes.</translation>
+            <source>Starting balance</source>
+            <translation>Solde de départ</translation>
+        </message>
+        <message>
+            <source>If the other account has this operation too, the app proposes to link the two after you add it.</source>
+            <translation>Si l&apos;autre compte a aussi cette opération, l&apos;application propose de relier les deux après l&apos;ajout.</translation>
+        </message>
+        <message>
+            <source>The money that was already in the account when you started to use the app. It counts as money paid in, but not as income or as a deposit of this year, and the app does not look for its other side.</source>
+            <translation>L&apos;argent qui était déjà sur le compte quand vous avez commencé à utiliser l&apos;application. Il compte dans l&apos;argent versé, mais ni comme un revenu ni comme un versement de l&apos;année, et l&apos;application ne cherche pas son autre côté.</translation>
         </message>
     </context>
     <context>
@@ -7992,6 +8056,10 @@ Les données d'avant l'import sont dans :
             <source>⚠  An investment account has no transactions: pick a current or savings account.</source>
             <translation>⚠  Un compte d'investissement n'a pas de transactions : choisissez un compte courant ou d'épargne.</translation>
         </message>
+        <message>
+            <source>Round-ups (internal transfers)</source>
+            <translation>Arrondis (virements internes)</translation>
+        </message>
     </context>
     <context>
         <name>StartupChecks</name>
@@ -8243,6 +8311,30 @@ Les données d'avant l'import sont dans :
         <message>
             <source>✓  Transfer cancelled</source>
             <translation>✓  Virement annulé</translation>
+        </message>
+        <message>
+            <source>Buy</source>
+            <translation>Achat</translation>
+        </message>
+        <message>
+            <source>Sell</source>
+            <translation>Vente</translation>
+        </message>
+        <message>
+            <source>✓  %1 round-up(s) linked</source>
+            <translation>✓  %1 arrondi(s) relié(s)</translation>
+        </message>
+        <message>
+            <source>⚠  Could not change the transaction</source>
+            <translation>⚠  Impossible de modifier l&apos;opération</translation>
+        </message>
+        <message>
+            <source>✓  %1 round-up(s) marked</source>
+            <translation>✓  %1 arrondi(s) marqué(s)</translation>
+        </message>
+        <message>
+            <source>✓  Starting balance</source>
+            <translation>✓  Solde de départ</translation>
         </message>
     </context>
     <context>
@@ -8778,6 +8870,22 @@ Les données d'avant l'import sont dans :
         <message>
             <source>e.g. Pharmacy</source>
             <translation>ex. Pharmacie</translation>
+        </message>
+        <message>
+            <source>Round-ups (%1)</source>
+            <translation>Arrondis (%1)</translation>
+        </message>
+        <message>
+            <source>Without the round-ups</source>
+            <translation>Sans les arrondis</translation>
+        </message>
+        <message>
+            <source>Starting balance</source>
+            <translation>Solde de départ</translation>
+        </message>
+        <message>
+            <source>⇄ Round-up</source>
+            <translation>⇄ Arrondi</translation>
         </message>
     </context>
     <context>
@@ -10214,6 +10322,48 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Worth today</source>
             <translation>Valeur aujourd'hui</translation>
+        </message>
+    </context>
+    <context>
+        <name>TransferLinkDialog</name>
+        <message>
+            <source>Link the internal transfers?</source>
+            <translation>Relier les virements internes ?</translation>
+        </message>
+        <message>
+            <source>Later</source>
+            <translation>Plus tard</translation>
+        </message>
+        <message>
+            <source>The app found the same money on another account. A linked transfer is not income and not spending. The ones that you leave stay in Cash Flow → Internal Transfers.</source>
+            <translation>L&apos;application a trouvé le même argent sur un autre compte. Un virement relié n&apos;est ni un revenu ni une dépense. Ceux que vous laissez restent dans Flux de trésorerie → Virements internes.</translation>
+        </message>
+        <message>
+            <source>Link the %1 round-ups</source>
+            <translation>Relier les %1 arrondis</translation>
+        </message>
+        <message>
+            <source>Link the %1 with the same amount</source>
+            <translation>Relier les %1 de même montant</translation>
+        </message>
+    </context>
+    <context>
+        <name>TransferSuggestions</name>
+        <message>
+            <source>%1 day(s) apart</source>
+            <translation>%1 jour(s) d&apos;écart</translation>
+        </message>
+        <message>
+            <source>The amounts are close, not equal: %1 on the other side.</source>
+            <translation>Les montants sont proches, pas égaux : %1 de l&apos;autre côté.</translation>
+        </message>
+        <message>
+            <source>✓ Link</source>
+            <translation>✓ Relier</translation>
+        </message>
+        <message>
+            <source>Not a transfer</source>
+            <translation>Pas un virement</translation>
         </message>
     </context>
 </TS>

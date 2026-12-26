@@ -140,6 +140,12 @@ int indexOfName(const QVariantList& list, const QString& name)
     return -1;
 }
 
+// The side of an internal transfer that is a row of `transactions`.
+Data::TransferSide transactionSide(int id)
+{
+    return {Data::TransferSource::Transaction, id};
+}
+
 } // namespace
 
 class DbWriteTest : public QObject
@@ -191,6 +197,9 @@ private slots:
     void savingsOperationsMoveTheBalance();
     void cashFlowOfOneAccount();
     void savingsValuationsAreChecked();
+    void transferIsLinkedToATrade();
+    void roundUpsAreApartFromTheTransfers();
+    void startingBalanceOfASavingsAccount();
     void removedTransferReopensItsOtherSide();
 
 private:
@@ -961,12 +970,14 @@ void DbWriteTest::transferIsConfirmedRefusedAndMarked()
     };
     QCOMPARE(transferIdOf(debit), 0);
 
-    QVERIFY2(db.confirmTransfer(debit, credit), qPrintable(db.lastError()));
+    QVERIFY2(db.confirmTransfer(transactionSide(debit), transactionSide(credit)), qPrintable(db.lastError()));
     QCOMPARE(transferIdOf(debit), debit);
     QCOMPARE(transferIdOf(credit), debit);
 
-    QVERIFY(db.refuseTransfer(idOf(checking, 20.0), idOf(livret, 20.0)));
-    QCOMPARE(transferIdOf(idOf(checking, 20.0)), Data::kNotATransfer);
+    // A refused pair is not suggested again, and each side stays not decided.
+    QVERIFY(db.refuseTransfer(transactionSide(idOf(checking, 20.0)), transactionSide(idOf(livret, 20.0))));
+    QCOMPARE(transferIdOf(idOf(checking, 20.0)), 0);
+    QCOMPARE(db.loadTransferRefusals().size(), qsizetype(1));
 
     // Off on one side: both sides are not a transfer any more.
     QVERIFY(db.setInternalTransfer(credit, false));
@@ -2102,6 +2113,154 @@ void DbWriteTest::savingsValuationsAreChecked()
     QVERIFY(!db.updateBalanceCheckpoint(id, QDate(2026, 3, 1), 1.0, QString())); // gone
 }
 
+void DbWriteTest::transferIsLinkedToATrade()
+{
+    // A debit of the checking account, then the buy that it paid.
+    Database& db = Database::instance();
+    const int checking = db.addAccount(QStringLiteral("Checking"), QString(), QString(), QStringLiteral("EUR"), QString());
+    const int pea = db.addAccount(QStringLiteral("PEA"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    Data::Transaction out;
+    out.operationDate = QDate(2026, 6, 1);
+    out.name = QStringLiteral("To the PEA");
+    out.debit = 500.0;
+    const int outId = db.addTransaction(checking, out);
+
+    TransfersController dialog;
+    dialog.begin();
+    QVERIFY(!dialog.propose()); // nothing new
+    Data::AssetOperation buy;
+    buy.kind = Data::AssetOperationKind::Buy;
+    buy.date = QDate(2026, 6, 2);
+    buy.quantity = 3;
+    buy.unitPrice = 162.0;
+    const int asset = db.addInvestmentAsset(pea, QStringLiteral("ETF"), buy);
+    QVERIFY(asset >= 0);
+    QVERIFY(dialog.propose());
+    QVariantMap pair = dialog.suggestions().first().toMap();
+    QCOMPARE(pair.value(QStringLiteral("fromAccount")).toString(), QStringLiteral("Checking"));
+    QCOMPARE(pair.value(QStringLiteral("toAccount")).toString(), QStringLiteral("PEA · ETF"));
+    QVERIFY(!pair.value(QStringLiteral("exact")).toBool());
+    QCOMPARE(dialog.confirmAll(), 0); // the amounts are not equal: one by one
+    QVERIFY(dialog.confirm(0));
+    QVERIFY(dialog.suggestions().isEmpty());
+    QVERIFY(dialog.transfers().first().toMap().value(QStringLiteral("complete")).toBool());
+    QCOMPARE(db.transactionsForAccount(checking).first().transferId, outId);
+    const int buyId = db.allAssetTrades().first().operation.id;
+    QCOMPARE(db.allAssetTrades().first().operation.transferId, outId);
+
+    // An edit keeps the link. The cancel removes it on both sides.
+    buy.id = buyId;
+    buy.fees = 2.0;
+    QVERIFY(db.updateAssetOperation(buy));
+    QCOMPARE(db.allAssetTrades().first().operation.transferId, outId);
+    QVERIFY(dialog.cancelTransfer(outId));
+    QCOMPARE(db.allAssetTrades().first().operation.transferId, 0);
+    QCOMPARE(db.transactionsForAccount(checking).first().transferId, Data::kNotATransfer);
+
+    // The buy is removed: the transaction is to decide again.
+    QVERIFY(db.confirmTransfer(transactionSide(outId), {Data::TransferSource::AssetOperation, buyId}));
+    QVERIFY(db.removeAssetOperation(buyId));
+    QCOMPARE(db.transactionsForAccount(checking).first().transferId, 0);
+    // The transaction is removed: the buy has no link any more.
+    const int again = db.addAssetTrade({-1, asset, QDate(2026, 6, 2), Data::AssetOperationKind::Buy, 3, 162.0, 0});
+    QVERIFY(db.confirmTransfer(transactionSide(outId), {Data::TransferSource::AssetOperation, again}));
+    QVERIFY(db.removeTransaction(outId));
+    QCOMPARE(db.allAssetTrades().first().operation.transferId, 0);
+    // The other order: the buy is there, the debit comes after it.
+    dialog.begin();
+    QVERIFY(db.insertTransactions(checking, {out}));
+    QVERIFY(dialog.propose());
+    QVERIFY(dialog.refuse(0));
+    QVERIFY(!dialog.propose());
+    QVERIFY(!db.confirmTransfer({Data::TransferSource::AssetOperation, again}, {Data::TransferSource::AssetOperation, again}));
+}
+
+void DbWriteTest::roundUpsAreApartFromTheTransfers()
+{
+    // Six payments of 9.60 with their round-ups, saved before the app knew them,
+    // and the credits of the other account.
+    Database& db = Database::instance();
+    const int checking = db.addAccount(QStringLiteral("Checking"), QString(), QString(), QStringLiteral("EUR"), QString());
+    const int livret = db.addAccount(QStringLiteral("Livret A"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                     Data::AccountKind::Savings);
+    for (int i = 0; i < 6; ++i) {
+        Data::Transaction row;
+        row.operationDate = QDate(2026, 3, 1).addDays(i * 5);
+        row.debit = 9.6;
+        QVERIFY(db.addTransaction(checking, row) >= 0);
+        row.debit = 0.4;
+        QVERIFY(db.addTransaction(checking, row) >= 0);
+        row.debit = 0.0;
+        row.credit = 0.4;
+        QVERIFY(db.addTransaction(livret, row) >= 0);
+    }
+    TransfersController page;
+    page.refresh();
+    QCOMPARE(page.suggestions().size(), qsizetype(6)); // not marked yet: ordinary pairs
+    QCOMPARE(page.roundUps().size(), qsizetype(1));
+    QCOMPARE(page.roundUps().first().toMap().value(QStringLiteral("foundCount")).toInt(), 6);
+    QVERIFY(page.markRoundUps(checking));
+    QVERIFY(page.suggestions().isEmpty());
+    QVERIFY(page.transfers().isEmpty());
+    QCOMPARE(page.roundUpPairCount(), 6);
+    QVERIFY(page.linkRoundUps());
+    QCOMPARE(page.roundUpPairCount(), 0);
+    QVERIFY(page.transfers().isEmpty());
+    const QVariantMap card = page.roundUps().first().toMap();
+    QCOMPARE(page.roundUps().size(), qsizetype(1));
+    QCOMPARE(card.value(QStringLiteral("savedCount")).toInt(), 6);
+    QCOMPARE(card.value(QStringLiteral("foundCount")).toInt(), 0);
+}
+
+void DbWriteTest::startingBalanceOfASavingsAccount()
+{
+    Database& db = Database::instance();
+    const int checking = db.addAccount(QStringLiteral("Checking"), QString(), QString(), QStringLiteral("EUR"), QString());
+    const int livret = db.addAccount(QStringLiteral("Livret A"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                     Data::AccountKind::Savings);
+    SavingsAccountController page;
+    page.setAccountId(livret);
+    const auto first = [&page]() { return page.operations().first().toMap(); };
+    const auto save = [&](int id, const QString& kind, bool transfer) {
+        return page.saveOperation(id, kind, QStringLiteral("2026-01-02"), QStringLiteral("9000"), QString(), QString(),
+                                  QString(), transfer);
+    };
+    // Typed as a transfer with no other side, as before this kind.
+    QVERIFY(save(-1, QStringLiteral("deposit"), true));
+    const int id = first().value(QStringLiteral("id")).toInt();
+    TransfersController transfers;
+    transfers.refresh();
+    QVERIFY(transfers.transfers().first().toMap().value(QStringLiteral("canStart")).toBool());
+    QVERIFY(transfers.markStartingBalance(id));
+    QVERIFY(transfers.transfers().isEmpty());
+    page.reload();
+    QCOMPARE(first().value(QStringLiteral("kind")).toString(), QStringLiteral("starting"));
+    QVERIFY(!first().value(QStringLiteral("internalTransfer")).toBool());
+
+    // A debit of the same amount on another account is not its other side.
+    Data::Transaction out;
+    out.operationDate = QDate(2026, 1, 2);
+    out.debit = 9000.0;
+    const int outId = db.addTransaction(checking, out);
+    QVERIFY(!transfers.propose());
+    QVERIFY(!db.setStartingBalance(outId, true)); // a debit
+
+    // Back to a deposit in the form: not decided, so the pair shows.
+    QVERIFY(save(id, QStringLiteral("deposit"), false));
+    QCOMPARE(db.transactionsForAccount(livret).first().transferId, 0);
+    QVERIFY(transfers.propose());
+    QVERIFY(transfers.confirm(0));
+    // A linked row becomes a starting balance: its other side is to decide.
+    QVERIFY(save(id, QStringLiteral("starting"), false));
+    QCOMPARE(db.transactionsForAccount(checking).first().transferId, 0);
+    QCOMPARE(db.transactionsForAccount(livret).first().transferId, Data::kStartingBalance);
+    // Added directly.
+    QVERIFY(page.removeOperation(id));
+    QVERIFY(save(-1, QStringLiteral("starting"), false));
+    QCOMPARE(db.transactionsForAccount(livret).first().transferId, Data::kStartingBalance);
+}
+
 void DbWriteTest::removedTransferReopensItsOtherSide()
 {
     Database& db = Database::instance();
@@ -2118,7 +2277,7 @@ void DbWriteTest::removedTransferReopensItsOtherSide()
     const int outId = db.addTransaction(checking, out);
     const int inId = db.addTransaction(livret, in);
     QVERIFY(outId >= 0 && inId >= 0);
-    QVERIFY(db.confirmTransfer(outId, inId));
+    QVERIFY(db.confirmTransfer(transactionSide(outId), transactionSide(inId)));
     QVERIFY(db.removeTransaction(inId));
     QCOMPARE(db.transactionCountForAccount(livret), 0);
     QCOMPARE(db.transactionsForAccount(checking).first().transferId, 0); // to decide again

@@ -46,6 +46,9 @@ inline constexpr double kMaxQuantity = 1e9;
 [[nodiscard]] double fromUnits(qint64 units);
 // units × price, in whole cents.
 [[nodiscard]] qint64 amountCents(qint64 units, double price);
+// The money of a buy (with its fees) or of a sell (without its fees). 0 for a
+// price update.
+[[nodiscard]] qint64 tradeCents(const Data::AssetOperation& operation);
 [[nodiscard]] double roundQuantity(double quantity);
 [[nodiscard]] double roundPrice(double price);
 // A quantity of a buy or a sell: more than 0 (after the rounding), not

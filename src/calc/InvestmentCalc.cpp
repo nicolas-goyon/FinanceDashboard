@@ -45,6 +45,17 @@ qint64 amountCents(qint64 units, double price)
     return Money::toCents(fromUnits(units) * price);
 }
 
+qint64 tradeCents(const Data::AssetOperation& operation)
+{
+    const qint64 fees = Money::toCents(operation.fees);
+    switch (operation.kind) {
+    case Data::AssetOperationKind::Buy: return amountCents(toUnits(operation.quantity), operation.unitPrice) + fees;
+    case Data::AssetOperationKind::Sell: return amountCents(toUnits(operation.quantity), operation.unitPrice) - fees;
+    case Data::AssetOperationKind::Price: break;
+    }
+    return 0;
+}
+
 double roundQuantity(double quantity)
 {
     return std::isfinite(quantity) ? fromUnits(toUnits(quantity)) : quantity;
