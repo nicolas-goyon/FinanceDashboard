@@ -146,6 +146,7 @@ private slots:
     void savingsPlusGainsIsTheChangeOfTheNetWorth();
     void savingsCeilingsAndInterest();
     void savingsBalancesFollowTheValuations();
+    void savingsGainsAreNotMoneyPaidIn();
     void accountGroupsInEnglishAndFrench();
     void accountKindDecidesTheGroup();
     void forecastValueAndRateAreInverse();
@@ -899,6 +900,67 @@ void CalcTest::savingsBalancesFollowTheValuations()
     livret.rows.clear();
     QVERIFY(!SavingsCalc::expectedCents(livret, january).has_value());
     QVERIFY(SavingsCalc::balancePoints({}, QDate(), QDate(2026, 3, 1)).isEmpty());
+}
+
+void CalcTest::savingsGainsAreNotMoneyPaidIn()
+{
+    // 1 000 € before the first row, 200 + 100 − 50 paid in, 10 € of interest,
+    // and a valuation 10 € above the operations.
+    NetWorthCalc::AccountHistory livret;
+    livret.rows = {row(1, 1, QDate(2026, 1, 10), 0.0, 200.0), row(2, 1, QDate(2026, 1, 31), 0.0, 100.0),
+                   row(3, 1, QDate(2026, 2, 5), 50.0, 0.0), row(4, 1, QDate(2026, 2, 5), 0.0, 10.0)};
+    livret.rows[0].balanceAfter = 1200.0;
+    livret.rows[3].name = QStringLiteral("Interest");
+    Data::AccountBalanceCheckpoint january;
+    january.id = 7;
+    january.date = QDate(2026, 1, 31);
+    january.balance = 1310.0;
+    livret.checkpoints = {january};
+    const QDate end(2026, 3, 1);
+
+    SavingsCalc::PaidIn paid = SavingsCalc::paidIn(livret);
+    QCOMPARE(paid.firstDate, QDate(2026, 1, 10));
+    QCOMPARE(paid.openingCents, qint64(100000));
+    QCOMPARE(paid.centsAt(QDate(2026, 1, 9)), qint64(0));
+    QCOMPARE(paid.centsAt(QDate(2026, 1, 10)), qint64(120000));
+    QCOMPARE(paid.centsAt(end), qint64(125000));
+    QCOMPARE(paid.addedCents(QDate(2026, 1, 1), end), qint64(25000));
+    QCOMPARE(paid.flows(QDate(2026, 1, 31)).size(), qsizetype(3)); // the opening and 2 deposits
+    QCOMPARE(SavingsCalc::gainCents(livret, paid, QDate(), end), qint64(2000));
+    QCOMPARE(SavingsCalc::gainCents(livret, paid, QDate(2026, 2, 1), end), qint64(1000));
+    QCOMPARE(SavingsCalc::gainCents(livret, paid, QDate(2025, 1, 1), QDate(2025, 12, 31)), qint64(0));
+
+    // In its own currency: the rate of the account does not count.
+    livret.rate = 0.5;
+    paid = SavingsCalc::paidIn(livret);
+    QCOMPARE(paid.openingCents, qint64(100000));
+    QCOMPARE(SavingsCalc::gainCents(livret, paid, QDate(), end), qint64(2000));
+
+    // Valuations only: the first is money paid in, the next one a gain (3 % in
+    // a year), or a loss.
+    NetWorthCalc::AccountHistory fund;
+    Data::AccountBalanceCheckpoint start;
+    start.id = 1;
+    start.date = QDate(2025, 1, 1);
+    start.balance = 1000.0;
+    Data::AccountBalanceCheckpoint later = start;
+    later.id = 2;
+    later.date = QDate(2026, 1, 1);
+    later.balance = 1030.0;
+    fund.checkpoints = {later, start};
+    paid = SavingsCalc::paidIn(fund);
+    QCOMPARE(paid.centsAt(later.date), qint64(100000));
+    QCOMPARE(SavingsCalc::gainCents(fund, paid, QDate(), later.date), qint64(3000));
+    const double rate = InvestmentCalc::annualizedReturnPercent(paid.flows(later.date), later.date, 103000);
+    QVERIFY(std::abs(rate - 3.0) < 1e-6);
+    fund.checkpoints[0].balance = 990.0;
+    QCOMPARE(SavingsCalc::gainCents(fund, paid, QDate(), later.date), qint64(-1000));
+
+    // No data.
+    paid = SavingsCalc::paidIn({});
+    QVERIFY(!paid.firstDate.isValid());
+    QCOMPARE(paid.centsAt(end), qint64(0));
+    QVERIFY(paid.flows(end).isEmpty());
 }
 
 void CalcTest::accountGroupsInEnglishAndFrench()

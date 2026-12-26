@@ -223,7 +223,7 @@
             <translation>ex. Livret A</translation>
         </message>
         <message>
-            <source>There is no account type. Add one with "＋ New type…" in the list, or save the account without a type.</source>
+            <source>There is no account type. Add one with &quot;＋ New type…&quot; in the list, or save the account without a type.</source>
             <translation>Il n'y a aucun type de compte. Ajoutez-en un avec « ＋ Nouveau type… » dans la liste, ou enregistrez le compte sans type.</translation>
         </message>
         <message>
@@ -626,7 +626,7 @@
             <translation>＋  Ajouter un compte</translation>
         </message>
         <message>
-            <source>Manage the accounts themselves here. Account types and categories are managed from Accounts → "Account types &amp; categories". The import link lets the statement import suggest the account; an account without one shows as "not linked" until its first import. No IBAN, BIC, or account number is stored on an account.</source>
+            <source>Manage the accounts themselves here. Account types and categories are managed from Accounts → &quot;Account types &amp; categories&quot;. The import link lets the statement import suggest the account; an account without one shows as &quot;not linked&quot; until its first import. No IBAN, BIC, or account number is stored on an account.</source>
             <translation>Gérez ici les comptes eux-mêmes. Les types et catégories de compte se gèrent depuis Comptes → « Types et catégories de compte ». Le lien d'import permet à l'import de relevés de proposer le compte ; un compte sans lien apparaît comme « non lié » jusqu'à son premier import. Aucun IBAN, BIC ni numéro de compte n'est enregistré sur un compte.</translation>
         </message>
         <message>
@@ -2127,7 +2127,7 @@
     <context>
         <name>AssetLinkDialog</name>
         <message>
-            <source>Link "%1" to an online asset</source>
+            <source>Link &quot;%1&quot; to an online asset</source>
             <translation>Lier « %1 » à un actif en ligne</translation>
         </message>
         <message>
@@ -2566,15 +2566,15 @@
             <translation> — mais cette catégorie n'a jamais été qu'un revenu</translation>
         </message>
         <message>
-            <source>Your rule: labels containing "%1" are %2</source>
+            <source>Your rule: labels containing &quot;%1&quot; are %2</source>
             <translation>Votre règle : les libellés contenant « %1 » sont en %2</translation>
         </message>
         <message>
-            <source>Categorized "%1" as %2 once before</source>
+            <source>Categorized &quot;%1&quot; as %2 once before</source>
             <translation>« %1 » déjà classé une fois en %2</translation>
         </message>
         <message>
-            <source>Categorized "%1" as %2 in %3 of %4 previous transactions</source>
+            <source>Categorized &quot;%1&quot; as %2 in %3 of %4 previous transactions</source>
             <translation>« %1 » classé en %2 dans %3 des %4 opérations précédentes</translation>
         </message>
         <message>
@@ -2582,7 +2582,7 @@
             <translation> (sous-catégorie variable — laissée vide)</translation>
         </message>
         <message>
-            <source>Close to "%1" (%2% match), which you categorize as %3</source>
+            <source>Close to &quot;%1&quot; (%2% match), which you categorize as %3</source>
             <translation>Proche de « %1 » (correspondance %2 %), que vous classez en %3</translation>
         </message>
         <message>
@@ -4051,7 +4051,7 @@ Les données d'avant l'import sont dans :
             <translation>✓ suggéré par l'étiquette de compte</translation>
         </message>
         <message>
-            <source>⚠ the tag suggests "%1": Save links this account too</source>
+            <source>⚠ the tag suggests &quot;%1&quot;: Save links this account too</source>
             <translation>⚠ l'étiquette suggère « %1 » : Enregistrer lie aussi ce compte</translation>
         </message>
         <message>
@@ -4171,7 +4171,7 @@ Les données d'avant l'import sont dans :
             <translation>%1 opération(s) de ce relevé étaient déjà enregistrées : elles n'ont pas été ajoutées une seconde fois.</translation>
         </message>
         <message>
-            <source>⚠ %1 of these rows have the bank reference and the amount of a saved transaction, but another operation date, so they were not saved. If they are different transactions, the bank reuses its references: see &lt;a href="%2"&gt;this issue&lt;/a&gt;.</source>
+            <source>⚠ %1 of these rows have the bank reference and the amount of a saved transaction, but another operation date, so they were not saved. If they are different transactions, the bank reuses its references: see &lt;a href=&quot;%2&quot;&gt;this issue&lt;/a&gt;.</source>
             <translation>⚠ %1 de ces lignes ont la référence bancaire et le montant d'une opération enregistrée, mais une autre date d'opération : elles n'ont donc pas été enregistrées. Si ce sont des opérations différentes, la banque réutilise ses références : voir &lt;a href="%2"&gt;ce ticket&lt;/a&gt;.</translation>
         </message>
         <message>
@@ -4271,7 +4271,7 @@ Les données d'avant l'import sont dans :
             <translation>Le relevé déclare un solde de fin de %1, mais le solde de début déclaré plus toutes les opérations gardées ne donne que %2 — un écart de %3.</translation>
         </message>
         <message>
-            <source>Either a kept transaction was unchecked by mistake, or a real amount is missing. Review the KEEP column, or add a matching adjustment transaction (category "Reconciliation Adjustment") to close the gap.</source>
+            <source>Either a kept transaction was unchecked by mistake, or a real amount is missing. Review the KEEP column, or add a matching adjustment transaction (category &quot;Reconciliation Adjustment&quot;) to close the gap.</source>
             <translation>Soit une opération a été décochée par erreur, soit un montant réel manque. Vérifiez la colonne GARDER, ou ajoutez une opération d'ajustement du même montant (catégorie « Reconciliation Adjustment ») pour combler l'écart.</translation>
         </message>
         <message>
@@ -4287,11 +4287,11 @@ Les données d'avant l'import sont dans :
             <translation>＋ Nouveau compte…</translation>
         </message>
         <message>
-            <source>⚠ no automatic match — pick the account, or "＋ New account…" in the list</source>
+            <source>⚠ no automatic match — pick the account, or &quot;＋ New account…&quot; in the list</source>
             <translation>⚠ aucune correspondance automatique — choisissez le compte, ou « ＋ Nouveau compte… » dans la liste</translation>
         </message>
         <message>
-            <source>⚠ no account yet — pick "＋ New account…" in the list</source>
+            <source>⚠ no account yet — pick &quot;＋ New account…&quot; in the list</source>
             <translation>⚠ aucun compte pour l'instant — choisissez « ＋ Nouveau compte… » dans la liste</translation>
         </message>
         <message>
@@ -4388,7 +4388,7 @@ Les données d'avant l'import sont dans :
             <translation>Répartition des actifs</translation>
         </message>
         <message>
-            <source>No investment account yet. Give an account the kind "Investment" in Accounts → Manage Accounts.</source>
+            <source>No investment account yet. Give an account the kind &quot;Investment&quot; in Accounts → Manage Accounts.</source>
             <translation>Aucun compte d'investissement. Donnez à un compte la nature « Investissement » dans Comptes → Comptes.</translation>
         </message>
         <message>
@@ -4981,7 +4981,7 @@ Les données d'avant l'import sont dans :
             <translation>La performance d'un mois est la variation de la valeur qui ne vient pas d'argent nouveau, rapportée à l'argent au travail (la valeur au début du mois plus l'argent nouveau du mois).</translation>
         </message>
         <message>
-            <source>No investment account yet. Give an account the kind "Investment" in Accounts → Manage Accounts.</source>
+            <source>No investment account yet. Give an account the kind &quot;Investment&quot; in Accounts → Manage Accounts.</source>
             <translation>Aucun compte d'investissement. Donnez à un compte la nature « Investissement » dans Comptes → Comptes.</translation>
         </message>
         <message>
@@ -5136,7 +5136,7 @@ Les données d'avant l'import sont dans :
             <translation>achats avec leurs frais − ce que les ventes ont rapporté après leurs frais.</translation>
         </message>
         <message>
-            <source>What you gained or lost since the first buy, with the units already sold. "Realized" is the part made by selling.</source>
+            <source>What you gained or lost since the first buy, with the units already sold. &quot;Realized&quot; is the part made by selling.</source>
             <translation>Ce que vous avez gagné ou perdu depuis le premier achat, parts déjà vendues comprises. « Réalisés » est la part obtenue en vendant.</translation>
         </message>
         <message>
@@ -5199,7 +5199,7 @@ Les données d'avant l'import sont dans :
             <translation>valeur de la ligne − coût des parts détenues, frais d'achat compris.</translation>
         </message>
         <message>
-            <source>How each month went, whatever the money that you added or took out. "12 M" chains the 12 months.</source>
+            <source>How each month went, whatever the money that you added or took out. &quot;12 M&quot; chains the 12 months.</source>
             <translation>Comment s'est passé chaque mois, quel que soit l'argent ajouté ou retiré. « 12 M » enchaîne les 12 mois.</translation>
         </message>
         <message>
@@ -5366,7 +5366,7 @@ Les données d'avant l'import sont dans :
             <translation>La valeur des actifs face à l'argent versé (achats et frais, moins les ventes). L'écart entre les deux courbes est le gain.</translation>
         </message>
         <message>
-            <source>No investment account yet. Give an account the kind "Investment" in Accounts → Manage Accounts.</source>
+            <source>No investment account yet. Give an account the kind &quot;Investment&quot; in Accounts → Manage Accounts.</source>
             <translation>Aucun compte d'investissement. Donnez à un compte la nature « Investissement » dans Comptes → Comptes.</translation>
         </message>
         <message>
@@ -6247,7 +6247,7 @@ Les données d'avant l'import sont dans :
             <translation>Actifs suivis : %1</translation>
         </message>
         <message>
-            <source>Search "%1": %2 result(s)</source>
+            <source>Search &quot;%1&quot;: %2 result(s)</source>
             <translation>Recherche « %1 » : %2 résultat(s)</translation>
         </message>
         <message>
@@ -6454,7 +6454,7 @@ Les données d'avant l'import sont dans :
             <translation>Réessayer</translation>
         </message>
         <message>
-            <source>You follow no asset yet. Open an asset and click "☆ Follow".</source>
+            <source>You follow no asset yet. Open an asset and click &quot;☆ Follow&quot;.</source>
             <translation>Vous ne suivez encore aucun actif. Ouvrez un actif et cliquez sur « ☆ Suivre ».</translation>
         </message>
         <message>
@@ -7184,11 +7184,11 @@ Les données d'avant l'import sont dans :
             <translation>un nombre de mois de 1 à 1200</translation>
         </message>
         <message>
-            <source>a number for "Already saved"</source>
+            <source>a number for &quot;Already saved&quot;</source>
             <translation>un nombre pour « Déjà épargné »</translation>
         </message>
         <message>
-            <source>a number for "Monthly contribution"</source>
+            <source>a number for &quot;Monthly contribution&quot;</source>
             <translation>un nombre pour « Versement mensuel »</translation>
         </message>
         <message>
@@ -7217,10 +7217,6 @@ Les données d'avant l'import sont dans :
     <context>
         <name>SavingsAccountController</name>
         <message>
-            <source>Balance</source>
-            <translation>Solde</translation>
-        </message>
-        <message>
             <source>from the operations</source>
             <translation>d'après les opérations</translation>
         </message>
@@ -7229,44 +7225,80 @@ Les données d'avant l'import sont dans :
             <translation>dernière valorisation : %1</translation>
         </message>
         <message>
-            <source>What the account holds today.</source>
-            <translation>Ce que le compte contient aujourd'hui.</translation>
-        </message>
-        <message>
             <source>the last valuation, plus the operations after it. With no valuation: the balance before the first operation, plus every operation.</source>
             <translation>la dernière valorisation, plus les opérations qui la suivent. Sans valorisation : le solde avant la première opération, plus toutes les opérations.</translation>
         </message>
         <message>
-            <source>Added This Year</source>
-            <translation>Ajouté cette année</translation>
+            <source>Valuation</source>
+            <translation>Valorisation</translation>
         </message>
         <message>
-            <source>change since 1 January, without the interest</source>
-            <translation>variation depuis le 1er janvier, sans les intérêts</translation>
+            <source>What the account holds today, with what it earned.</source>
+            <translation>Ce que le compte contient aujourd'hui, avec ce qu'il a rapporté.</translation>
         </message>
         <message>
-            <source>How much the account grew this year without the interest. The money already there when its data begins does not count; the gap between a valuation and your operations does.</source>
-            <translation>De combien le compte a augmenté cette année, hors intérêts. L'argent déjà présent quand ses données commencent ne compte pas ; l'écart entre une valorisation et vos opérations compte.</translation>
+            <source>Money Paid In</source>
+            <translation>Montant versé</translation>
         </message>
         <message>
-            <source>balance today − balance on 1 January (or the first balance, when it starts later) − interest of the year.</source>
-            <translation>solde aujourd'hui − solde au 1er janvier (ou premier solde, s'il commence plus tard) − intérêts de l'année.</translation>
+            <source>%1 this year</source>
+            <translation>%1 cette année</translation>
         </message>
         <message>
-            <source>Interest This Year</source>
-            <translation>Intérêts cette année</translation>
+            <source>The money that you put in the account and that is still there, without what it earned.</source>
+            <translation>L'argent que vous avez mis sur le compte et qui y est encore, sans ce qu'il a rapporté.</translation>
         </message>
         <message>
-            <source>%1 last year</source>
-            <translation>%1 l'an dernier</translation>
+            <source>deposits − withdrawals, without the interest. The money already there when the data of the account begins counts as paid in.</source>
+            <translation>versements − retraits, sans les intérêts. L'argent déjà présent quand les données du compte commencent compte comme versé.</translation>
         </message>
         <message>
-            <source>The interest that the account received this year.</source>
-            <translation>Les intérêts que le compte a reçus cette année.</translation>
+            <source>Gains</source>
+            <translation>Gains</translation>
         </message>
         <message>
-            <source>the sum of the credits since 1 January whose category, name or description says "interest".</source>
-            <translation>la somme des crédits depuis le 1er janvier dont la catégorie, le nom ou le libellé contient « intérêt ».</translation>
+            <source>%1 · %2</source>
+            <translation>%1 · %2</translation>
+        </message>
+        <message>
+            <source>What the account earned (or lost) since its first data: the interest, and the part of the valuations that no operation explains.</source>
+            <translation>Ce que le compte a rapporté (ou perdu) depuis ses premières données : les intérêts, et la part des valorisations qu'aucune opération n'explique.</translation>
+        </message>
+        <message>
+            <source>valuation − money paid in. In %: gains ÷ money paid in.</source>
+            <translation>valorisation − montant versé. En % : gains ÷ montant versé.</translation>
+        </message>
+        <message>
+            <source>Return per Year</source>
+            <translation>Rendement annuel</translation>
+        </message>
+        <message>
+            <source>since %1</source>
+            <translation>depuis le %1</translation>
+        </message>
+        <message>
+            <source>after %1 days of data</source>
+            <translation>après %1 jours de données</translation>
+        </message>
+        <message>
+            <source>The rate of a year that gives the same result, to compare with the rate that your bank announces. Interest that is not paid yet and not in a valuation does not count.</source>
+            <translation>Le taux annuel qui donne le même résultat, à comparer au taux annoncé par votre banque. Les intérêts qui ne sont ni versés ni dans une valorisation ne comptent pas encore.</translation>
+        </message>
+        <message>
+            <source>the yearly rate at which each deposit, from its date to today, grows to the valuation (money-weighted return).</source>
+            <translation>le taux annuel auquel chaque versement, de sa date à aujourd'hui, atteint la valorisation (rendement pondéré par les versements).</translation>
+        </message>
+        <message>
+            <source>The gains come from the valuations: the part that no operation explains.</source>
+            <translation>Les gains viennent des valorisations : la part qu'aucune opération n'explique.</translation>
+        </message>
+        <message>
+            <source>Of the gains, %1 come from the operations of interest and %2 from the valuations: the part that no operation explains.</source>
+            <translation>Dans les gains, %1 viennent des opérations d'intérêts et %2 des valorisations : la part qu'aucune opération n'explique.</translation>
+        </message>
+        <message>
+            <source>If a deposit or a withdrawal is missing, add it: it then counts as money paid in, not as a gain.</source>
+            <translation>S'il manque un versement ou un retrait, ajoutez-le : il comptera alors dans le montant versé, pas dans les gains.</translation>
         </message>
         <message>
             <source>Room Under the Ceiling</source>
@@ -7309,11 +7341,11 @@ Les données d'avant l'import sont dans :
             <translation>Cette opération n'est plus dans le compte.</translation>
         </message>
         <message>
-            <source>Put the word "interest" in the name, or choose a category with that word: the app finds the interest by it.</source>
+            <source>Put the word &quot;interest&quot; in the name, or choose a category with that word: the app finds the interest by it.</source>
             <translation>Mettez le mot « intérêts » dans le nom, ou choisissez une catégorie avec ce mot : c'est ainsi que l'application reconnaît les intérêts.</translation>
         </message>
         <message>
-            <source>The name or the category of this operation says "interest": change it, or choose Interest.</source>
+            <source>The name or the category of this operation says &quot;interest&quot;: change it, or choose Interest.</source>
             <translation>Le nom ou la catégorie de cette opération dit « intérêts » : changez-le, ou choisissez Intérêts.</translation>
         </message>
         <message>
@@ -7332,6 +7364,10 @@ Les données d'avant l'import sont dans :
     <context>
         <name>SavingsController</name>
         <message>
+            <source>%1 this year</source>
+            <translation>%1 cette année</translation>
+        </message>
+        <message>
             <source>Total Savings</source>
             <translation>Épargne totale</translation>
         </message>
@@ -7340,44 +7376,56 @@ Les données d'avant l'import sont dans :
             <translation>%1 compte(s)</translation>
         </message>
         <message>
-            <source>What the savings accounts of your net worth hold today.</source>
-            <translation>Ce que contiennent aujourd'hui les comptes d'épargne de votre patrimoine.</translation>
+            <source>What the savings accounts of your net worth hold today, with what they earned.</source>
+            <translation>Ce que contiennent aujourd'hui les comptes d'épargne de votre patrimoine, avec ce qu'ils ont rapporté.</translation>
+        </message>
+        <message>
+            <source>Money Paid In</source>
+            <translation>Montant versé</translation>
+        </message>
+        <message>
+            <source>The money that you put in your savings and that is still there, without what it earned.</source>
+            <translation>L'argent que vous avez mis dans votre épargne et qui y est encore, sans ce qu'il a rapporté.</translation>
+        </message>
+        <message>
+            <source>deposits − withdrawals, without the interest. The money already on an account when its data begins counts as paid in.</source>
+            <translation>versements − retraits, sans les intérêts. L'argent déjà présent sur un compte quand ses données commencent compte comme versé.</translation>
+        </message>
+        <message>
+            <source>Gains</source>
+            <translation>Gains</translation>
+        </message>
+        <message>
+            <source>%1 · %2</source>
+            <translation>%1 · %2</translation>
+        </message>
+        <message>
+            <source>What your savings earned (or lost) since their first data: the interest, and the part of the valuations that no operation explains.</source>
+            <translation>Ce que votre épargne a rapporté (ou perdu) depuis ses premières données : les intérêts, et la part des valorisations qu'aucune opération n'explique.</translation>
+        </message>
+        <message>
+            <source>total savings − money paid in. In %: gains ÷ money paid in.</source>
+            <translation>épargne totale − montant versé. En % : gains ÷ montant versé.</translation>
+        </message>
+        <message>
+            <source>Return per Year</source>
+            <translation>Rendement annuel</translation>
+        </message>
+        <message>
+            <source>all the accounts together</source>
+            <translation>tous les comptes ensemble</translation>
+        </message>
+        <message>
+            <source>The rate of a year that gives the same result. It shows after %1 days of data.</source>
+            <translation>Le taux annuel qui donne le même résultat. Il s'affiche après %1 jours de données.</translation>
+        </message>
+        <message>
+            <source>the yearly rate at which each deposit, from its date to today, grows to the total savings (money-weighted return).</source>
+            <translation>le taux annuel auquel chaque versement, de sa date à aujourd'hui, atteint l'épargne totale (rendement pondéré par les versements).</translation>
         </message>
         <message>
             <source>the sum of the balances. A balance is the last valuation of the account, plus the operations after it.</source>
             <translation>la somme des soldes. Un solde est la dernière valorisation du compte, plus les opérations qui la suivent.</translation>
-        </message>
-        <message>
-            <source>Added This Year</source>
-            <translation>Ajouté cette année</translation>
-        </message>
-        <message>
-            <source>deposits − withdrawals since 1 January</source>
-            <translation>versements − retraits depuis le 1er janvier</translation>
-        </message>
-        <message>
-            <source>How much your savings grew this year without the interest. The money already on an account when its data begins does not count; the gap between a valuation and your operations does.</source>
-            <translation>De combien votre épargne a augmenté cette année, hors intérêts. L'argent déjà présent sur un compte quand ses données commencent ne compte pas ; l'écart entre une valorisation et vos opérations compte.</translation>
-        </message>
-        <message>
-            <source>balance today − balance on 1 January (or the first balance of an account that starts later) − interest of the year.</source>
-            <translation>solde aujourd'hui − solde au 1er janvier (ou premier solde d'un compte qui commence plus tard) − intérêts de l'année.</translation>
-        </message>
-        <message>
-            <source>Interest This Year</source>
-            <translation>Intérêts cette année</translation>
-        </message>
-        <message>
-            <source>the rows of interest</source>
-            <translation>les opérations d'intérêts</translation>
-        </message>
-        <message>
-            <source>The interest that your savings accounts received this year.</source>
-            <translation>Les intérêts que vos comptes d'épargne ont reçus cette année.</translation>
-        </message>
-        <message>
-            <source>the sum of the credits since 1 January whose category, name or description says "interest".</source>
-            <translation>la somme des crédits depuis le 1er janvier dont la catégorie, le nom ou le libellé contient « intérêt ».</translation>
         </message>
     </context>
     <context>
@@ -7405,10 +7453,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>This account is not in your savings accounts any more.</source>
             <translation>Ce compte n'est plus dans vos comptes d'épargne.</translation>
-        </message>
-        <message>
-            <source>Balance over time (%1)</source>
-            <translation>Solde dans le temps (%1)</translation>
         </message>
         <message>
             <source>3 M</source>
@@ -7445,6 +7489,18 @@ Les données d'avant l'import sont dans :
         <message>
             <source>No data yet: add a valuation (the balance of today) or an operation.</source>
             <translation>Aucune donnée pour l'instant : ajoutez une valorisation (le solde d'aujourd'hui) ou une opération.</translation>
+        </message>
+        <message>
+            <source>Valuation and money paid in (%1)</source>
+            <translation>Valorisation et montant versé (%1)</translation>
+        </message>
+        <message>
+            <source>Value</source>
+            <translation>Valeur</translation>
+        </message>
+        <message>
+            <source>Money paid in</source>
+            <translation>Montant versé</translation>
         </message>
         <message>
             <source>Operations (%1)</source>
@@ -7539,7 +7595,7 @@ Les données d'avant l'import sont dans :
             <translation>Supprimer l'opération</translation>
         </message>
         <message>
-            <source>Remove "%1" (%2) of %3?</source>
+            <source>Remove &quot;%1&quot; (%2) of %3?</source>
             <translation>Supprimer « %1 » (%2) du %3 ?</translation>
         </message>
         <message>
@@ -7688,16 +7744,44 @@ Les données d'avant l'import sont dans :
             <translation>Épargne</translation>
         </message>
         <message>
-            <source>No savings account in your net worth yet. Give an account the category "Savings" (or a type such as Livret A or LDDS) in Accounts → Manage Accounts.</source>
+            <source>No savings account in your net worth yet. Give an account the category &quot;Savings&quot; (or a type such as Livret A or LDDS) in Accounts → Manage Accounts.</source>
             <translation>Aucun compte d'épargne dans votre patrimoine pour l'instant. Donnez à un compte la catégorie « Savings » (ou un type comme Livret A ou LDDS) dans Comptes → Gérer les comptes.</translation>
         </message>
         <message>
-            <source>How much the balance changed this year, with the interest. The money already there when the data of the account begins does not count.</source>
-            <translation>De combien le solde a changé cette année, intérêts compris. L'argent déjà présent quand les données du compte commencent ne compte pas.</translation>
+            <source>Money paid in</source>
+            <translation>Montant versé</translation>
         </message>
         <message>
-            <source>balance today − balance on 1 January, or the first balance when the account starts later.</source>
-            <translation>solde aujourd'hui − solde au 1er janvier, ou premier solde quand le compte commence plus tard.</translation>
+            <source>The money that you put in the account and that is still there, without what it earned.</source>
+            <translation>L'argent que vous avez mis sur le compte et qui y est encore, sans ce qu'il a rapporté.</translation>
+        </message>
+        <message>
+            <source>deposits − withdrawals, without the interest. The money already there when the data of the account begins counts as paid in.</source>
+            <translation>versements − retraits, sans les intérêts. L'argent déjà présent quand les données du compte commencent compte comme versé.</translation>
+        </message>
+        <message>
+            <source>Return per year</source>
+            <translation>Rendement annuel</translation>
+        </message>
+        <message>
+            <source>The rate of a year that gives the same result, to compare with the rate of the bank. A dash: less than 90 days of data.</source>
+            <translation>Le taux annuel qui donne le même résultat, à comparer au taux de la banque. Un tiret : moins de 90 jours de données.</translation>
+        </message>
+        <message>
+            <source>the yearly rate at which each deposit, from its date to today, grows to the balance.</source>
+            <translation>le taux annuel auquel chaque versement, de sa date à aujourd'hui, atteint le solde.</translation>
+        </message>
+        <message>
+            <source>Gains</source>
+            <translation>Gains</translation>
+        </message>
+        <message>
+            <source>What the account earned (or lost) since its first data: the interest, and the part of the valuations that no operation explains.</source>
+            <translation>Ce que le compte a rapporté (ou perdu) depuis ses premières données : les intérêts, et la part des valorisations qu'aucune opération n'explique.</translation>
+        </message>
+        <message>
+            <source>balance − money paid in. In %: gains ÷ money paid in.</source>
+            <translation>solde − montant versé. En % : gains ÷ montant versé.</translation>
         </message>
         <message>
             <source>Balance over time — per account (€)</source>
@@ -7724,8 +7808,24 @@ Les données d'avant l'import sont dans :
             <translation>Aucun compte d'épargne réglementée (Livret A, LDDS, LEP, PEL, CEL, Livret Jeune).</translation>
         </message>
         <message>
-            <source>Interest earned per year (€)</source>
-            <translation>Intérêts perçus par an (€)</translation>
+            <source>Gains per year (€)</source>
+            <translation>Gains par an (€)</translation>
+        </message>
+        <message>
+            <source>What all the savings accounts of your net worth earned (or lost) each year.</source>
+            <translation>Ce que tous les comptes d'épargne de votre patrimoine ont rapporté (ou perdu) chaque année.</translation>
+        </message>
+        <message>
+            <source>Interest: the credits of the year whose category, name or description says &quot;interest&quot;. Valuations: the part of the valuations that no operation explains, in the year of the valuation.</source>
+            <translation>Intérêts : les crédits de l'année dont la catégorie, le nom ou la description dit « intérêts ». Valorisations : la part des valorisations qu'aucune opération n'explique, l'année de la valorisation.</translation>
+        </message>
+        <message>
+            <source>Interest</source>
+            <translation>Intérêts</translation>
+        </message>
+        <message>
+            <source>Valuations</source>
+            <translation>Valorisations</translation>
         </message>
         <message>
             <source>+ Savings account</source>
@@ -7752,36 +7852,12 @@ Les données d'avant l'import sont dans :
             <translation>solde ÷ plafond légal du type de compte.</translation>
         </message>
         <message>
-            <source>Interest this year</source>
-            <translation>Intérêts cette année</translation>
-        </message>
-        <message>
-            <source>The interest that the account received this year.</source>
-            <translation>Les intérêts que le compte a reçus cette année.</translation>
-        </message>
-        <message>
-            <source>the sum of the credits since 1 January whose category, name or description says "interest".</source>
-            <translation>la somme des crédits depuis le 1er janvier dont la catégorie, le nom ou le libellé contient « intérêt ».</translation>
-        </message>
-        <message>
-            <source>Change this year</source>
-            <translation>Variation cette année</translation>
-        </message>
-        <message>
             <source>Balance</source>
             <translation>Solde</translation>
         </message>
         <message>
             <source>not in your net worth</source>
             <translation>hors de votre patrimoine</translation>
-        </message>
-        <message>
-            <source>The interest that the same four accounts received each year.</source>
-            <translation>Les intérêts que ces quatre mêmes comptes ont reçus chaque année.</translation>
-        </message>
-        <message>
-            <source>the sum of the credits of the year whose category, name or description says "interest".</source>
-            <translation>la somme des crédits de l'année dont la catégorie, le nom ou le libellé contient « intérêt ».</translation>
         </message>
     </context>
     <context>
@@ -7802,11 +7878,11 @@ Les données d'avant l'import sont dans :
             <translation>Langue</translation>
         </message>
         <message>
-            <source>The language of the app. "System language" follows the language of this computer (French or English).</source>
+            <source>The language of the app. &quot;System language&quot; follows the language of this computer (French or English).</source>
             <translation>La langue de l'application. « Langue du système » suit la langue de cet ordinateur (français ou anglais).</translation>
         </message>
         <message>
-            <source>The names of your categories are data: they do not change with the language. A new database, or "Reset categories to the defaults", gets the default categories in the language of the app.</source>
+            <source>The names of your categories are data: they do not change with the language. A new database, or &quot;Reset categories to the defaults&quot;, gets the default categories in the language of the app.</source>
             <translation>Les noms de vos catégories sont des données : ils ne changent pas avec la langue. Une nouvelle base de données, ou « Réinitialiser les catégories », reçoit les catégories par défaut dans la langue de l'application.</translation>
         </message>
         <message>
@@ -7814,7 +7890,7 @@ Les données d'avant l'import sont dans :
             <translation>Thème</translation>
         </message>
         <message>
-            <source>The colours of the app: dark or light. "System theme" follows the setting of this computer.</source>
+            <source>The colours of the app: dark or light. &quot;System theme&quot; follows the setting of this computer.</source>
             <translation>Les couleurs de l'application : sombre ou claire. « Thème du système » suit le réglage de cet ordinateur.</translation>
         </message>
     </context>
@@ -7869,7 +7945,7 @@ Les données d'avant l'import sont dans :
             <translation>⚠  Impossible d'enregistrer la règle. Voir le journal de l'application.</translation>
         </message>
         <message>
-            <source>✓  From now on, "%1" is categorized as %2</source>
+            <source>✓  From now on, &quot;%1&quot; is categorized as %2</source>
             <translation>✓  Désormais, « %1 » est classé en %2</translation>
         </message>
         <message>
@@ -7885,15 +7961,15 @@ Les données d'avant l'import sont dans :
             <translation>⚠  Impossible d'enregistrer l'import. Rien n'a été enregistré. Voir le journal de l'application.</translation>
         </message>
         <message>
-            <source>✓  Saved %1 of %2 transaction(s) to "%3"</source>
+            <source>✓  Saved %1 of %2 transaction(s) to &quot;%3&quot;</source>
             <translation>✓  %1 opération(s) sur %2 enregistrée(s) dans « %3 »</translation>
         </message>
         <message>
-            <source>✓  Nothing new: the %1 transaction(s) of this statement are already saved in "%2"</source>
+            <source>✓  Nothing new: the %1 transaction(s) of this statement are already saved in &quot;%2&quot;</source>
             <translation>✓  Rien de nouveau : les %1 opération(s) de ce relevé sont déjà enregistrées dans « %2 »</translation>
         </message>
         <message>
-            <source>✓  Saved %1 new transaction(s) to "%2" — %3 already saved, not added again</source>
+            <source>✓  Saved %1 new transaction(s) to &quot;%2&quot; — %3 already saved, not added again</source>
             <translation>✓  %1 nouvelle(s) opération(s) enregistrée(s) dans « %2 » — %3 déjà enregistrée(s), non ajoutée(s) de nouveau</translation>
         </message>
         <message>
@@ -8002,11 +8078,11 @@ Les données d'avant l'import sont dans :
             <translation>Le fichier est vide</translation>
         </message>
         <message>
-            <source>Could not find the transaction header row (expected a line mentioning "Confirmation date" and "Operation date") — is this the right template?</source>
+            <source>Could not find the transaction header row (expected a line mentioning &quot;Confirmation date&quot; and &quot;Operation date&quot;) — is this the right template?</source>
             <translation>Ligne d'en-tête des opérations introuvable (une ligne avec « Confirmation date » et « Operation date » est attendue) — est-ce le bon modèle ?</translation>
         </message>
         <message>
-            <source>Extra "Account balance on" line ignored (only 2 expected)</source>
+            <source>Extra &quot;Account balance on&quot; line ignored (only 2 expected)</source>
             <translation>Ligne « Account balance on » en trop ignorée (2 seulement attendues)</translation>
         </message>
         <message>
@@ -8018,7 +8094,7 @@ Les données d'avant l'import sont dans :
             <translation>Impossible de lire le montant du solde de fin</translation>
         </message>
         <message>
-            <source>Could not read the statement period (a "Period" line "From MM/dd/yyyy to MM/dd/yyyy"). The row dates have no year, so they cannot be read without it.</source>
+            <source>Could not read the statement period (a &quot;Period&quot; line &quot;From MM/dd/yyyy to MM/dd/yyyy&quot;). The row dates have no year, so they cannot be read without it.</source>
             <translation>Impossible de lire la période du relevé (une ligne « Period » « From MM/dd/yyyy to MM/dd/yyyy »). Les dates des lignes n'ont pas d'année : elles ne peuvent pas être lues sans elle.</translation>
         </message>
         <message>
@@ -8026,7 +8102,7 @@ Les données d'avant l'import sont dans :
             <translation>La période du relevé est de 11 mois ou plus : une date de ligne (MM/dd, sans année) peut correspondre à deux années, et la plus récente est utilisée. Vérifiez les dates des lignes les plus anciennes.</translation>
         </message>
         <message>
-            <source>Expected 2 "Account balance on" lines, found %1</source>
+            <source>Expected 2 &quot;Account balance on&quot; lines, found %1</source>
             <translation>2 lignes « Account balance on » attendues, %1 trouvée(s)</translation>
         </message>
         <message>
@@ -8251,7 +8327,7 @@ Les données d'avant l'import sont dans :
     <context>
         <name>UpdateInstaller</name>
         <message>
-            <source>The setup has not closed the app yet. If a window asks for administrator rights, accept it. If the setup ended, click "Install and restart" again.</source>
+            <source>The setup has not closed the app yet. If a window asks for administrator rights, accept it. If the setup ended, click &quot;Install and restart&quot; again.</source>
             <translation>L'installateur n'a pas encore fermé l'application. Si une fenêtre demande les droits d'administrateur, acceptez. Si l'installateur s'est terminé, cliquez à nouveau sur « Installer et redémarrer ».</translation>
         </message>
         <message>
@@ -8339,7 +8415,7 @@ Les données d'avant l'import sont dans :
             <translation>La version %1 est prête. L'application se ferme pendant l'installation puis se rouvre.</translation>
         </message>
         <message>
-            <source>The setup of version %1 changed after the download: the app does not run it. Click "Install" to download it again.</source>
+            <source>The setup of version %1 changed after the download: the app does not run it. Click &quot;Install&quot; to download it again.</source>
             <translation>L'installateur de la version %1 a changé après le téléchargement : l'application ne le lance pas. Cliquez sur « Installer » pour le télécharger à nouveau.</translation>
         </message>
         <message>
@@ -8414,7 +8490,7 @@ Les données d'avant l'import sont dans :
             <translation>Page de la version</translation>
         </message>
         <message>
-            <source>The check asks GitHub (api.github.com) for the list of releases. GitHub sees the internet address of this computer and the version of this app; the app sends nothing else, and your data never leaves this computer. "Install" downloads the new version from GitHub and checks its SHA-256 first.</source>
+            <source>The check asks GitHub (api.github.com) for the list of releases. GitHub sees the internet address of this computer and the version of this app; the app sends nothing else, and your data never leaves this computer. &quot;Install&quot; downloads the new version from GitHub and checks its SHA-256 first.</source>
             <translation>La recherche demande à GitHub (api.github.com) la liste des versions. GitHub voit l'adresse internet de cet ordinateur et la version de cette application ; l'application n'envoie rien d'autre, et vos données ne quittent jamais cet ordinateur. « Installer » télécharge la nouvelle version depuis GitHub et vérifie d'abord son SHA-256.</translation>
         </message>
         <message>
@@ -8722,7 +8798,7 @@ Les données d'avant l'import sont dans :
             <translation>Comparer à</translation>
         </message>
         <message>
-            <source>No investment account yet. Give an account the kind "Investment" in Accounts → Manage Accounts.</source>
+            <source>No investment account yet. Give an account the kind &quot;Investment&quot; in Accounts → Manage Accounts.</source>
             <translation>Aucun compte d'investissement. Donnez la nature « Investissement » à un compte dans Comptes → Gérer les comptes.</translation>
         </message>
         <message>

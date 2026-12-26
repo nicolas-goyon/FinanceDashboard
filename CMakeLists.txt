@@ -275,6 +275,7 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/overview/NetWorthController.cpp
         src/controllers/cashflow/CashFlowController.h
         src/controllers/cashflow/CashFlowController.cpp
+        src/controllers/savings/SavingsText.h
         src/controllers/savings/SavingsController.h
         src/controllers/savings/SavingsController.cpp
         # The page of one savings account.

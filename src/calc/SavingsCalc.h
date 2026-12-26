@@ -1,6 +1,7 @@
 #ifndef FINANCEDASHBOARD_CALC_SAVINGSCALC_H
 #define FINANCEDASHBOARD_CALC_SAVINGSCALC_H
 
+#include "calc/InvestmentCalc.h"
 #include "calc/NetWorthCalc.h"
 #include "models/Transaction.h"
 
@@ -50,6 +51,33 @@ struct BalancePoint {
 };
 [[nodiscard]] QVector<BalancePoint> balancePoints(const NetWorthCalc::AccountHistory& account, const QDate& from,
                                                   const QDate& to);
+
+// The money paid in an account, in its own currency (its `rate` does not
+// count): what was already there when its data begins, then each deposit and
+// each withdrawal. The interest is not money paid in, it is a gain.
+struct PaidIn {
+    QDate  firstDate; // of the data; invalid with no data
+    qint64 openingCents = 0;
+    QVector<InvestmentCalc::CashFlow> moves; // deposits (> 0), withdrawals (< 0), oldest first
+
+    // The money paid in at the end of `date`.
+    [[nodiscard]] qint64 centsAt(const QDate& date) const;
+    // The deposits less the withdrawals from `from` to `to` (both included).
+    // The money already there when the data begins is not in it.
+    [[nodiscard]] qint64 addedCents(const QDate& from, const QDate& to) const;
+    // The opening and the moves up to `to`, for
+    // InvestmentCalc::annualizedReturnPercent().
+    [[nodiscard]] QVector<InvestmentCalc::CashFlow> flows(const QDate& to) const;
+};
+[[nodiscard]] PaidIn paidIn(const NetWorthCalc::AccountHistory& account);
+
+// What the account earned from `from` to `to` (both included), in its own
+// currency: the change of (value - money paid in). It holds the rows of
+// interest and the gaps of the valuations (expectedCents()): a valuation above
+// the operations is a gain, one below is a loss. An invalid `from`: since the
+// first data.
+[[nodiscard]] qint64 gainCents(const NetWorthCalc::AccountHistory& account, const PaidIn& paid, const QDate& from,
+                               const QDate& to);
 
 } // namespace SavingsCalc
 

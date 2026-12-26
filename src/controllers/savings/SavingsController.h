@@ -15,12 +15,12 @@
 // Backs qml/pages/SavingsPage.qml (#211): the savings accounts of the net
 // worth (NetWorthScope::Group::Savings: Livret A, LDDS, PEL…). Balance over
 // time (NetWorthCalc), progress toward the ceiling of each regulated account
-// (SavingsCalc::ceilingCents()), and the interest of each year
-// (SavingsCalc::isInterest()). reload() reads the database again: the page
+// (SavingsCalc::ceilingCents()), the money paid in and the gains
+// (SavingsCalc::PaidIn, gainCents()), and the gains of each year. reload() reads the database again: the page
 // calls it when it is shown.
 //
-// The charts have kSlots series: the kSlots accounts with the highest
-// balance. The other accounts count in the KPIs only.
+// The chart of the balances has kSlots series: the kSlots accounts with the
+// highest balance. The KPIs and the gains of each year count every account.
 class SavingsController : public QObject
 {
     Q_OBJECT
@@ -35,13 +35,16 @@ class SavingsController : public QObject
     Q_PROPERTY(QVariantList seriesSlots READ seriesSlots NOTIFY changed)
     // One entry for each savings account, also outside the net worth, the
     // highest balance first: [{ accountId, name, type, balanceText,
-    // changeText, changeTone (this year), interestText (this year),
+    // paidInText, gainText, gainPctText (or empty), gainTone, annualText,
     // ceilingText ("42 %", or empty), inNetWorth }]. A click opens its page.
     Q_PROPERTY(QVariantList accountRows READ accountRows NOTIFY changed)
     // { text, warning }: the accounts in another currency (NetWorthScope::note()).
     Q_PROPERTY(QVariantMap rateNote READ rateNote NOTIFY changed)
     Q_PROPERTY(QStringList yearLabels READ yearLabels NOTIFY changed)
-    Q_PROPERTY(double interestMax READ interestMax NOTIFY changed)
+    // The gains of each year (yearLabels), in the main currency: the rows of
+    // interest, and the gaps of the valuations.
+    Q_PROPERTY(QVariantList yearInterest READ yearInterest NOTIFY changed)
+    Q_PROPERTY(QVariantList yearValuationGains READ yearValuationGains NOTIFY changed)
     Q_PROPERTY(double balanceMax READ balanceMax NOTIFY changed)
     Q_PROPERTY(double minTimeMs READ minTimeMs NOTIFY changed)
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
@@ -58,7 +61,8 @@ public:
     [[nodiscard]] QVariantList seriesSlots() const { return m_slots; }
     [[nodiscard]] QVariantList accountRows() const { return m_accountRows; }
     [[nodiscard]] QStringList yearLabels() const { return m_yearLabels; }
-    [[nodiscard]] double interestMax() const { return m_interestMax; }
+    [[nodiscard]] QVariantList yearInterest() const { return m_yearInterest; }
+    [[nodiscard]] QVariantList yearValuationGains() const { return m_yearValuationGains; }
     [[nodiscard]] double balanceMax()  const { return m_balanceMax; }
     [[nodiscard]] double minTimeMs()   const { return m_minTimeMs; }
     [[nodiscard]] double maxTimeMs()   const { return m_maxTimeMs; }
@@ -66,8 +70,6 @@ public:
     // Balance-over-time lines: shared timestamps + the values of slot `index`.
     Q_INVOKABLE [[nodiscard]] QVariantList timestamps() const { return m_timestamps; }
     Q_INVOKABLE [[nodiscard]] QVariantList accountValues(int index) const;
-    // Interest of each year (yearLabels) for slot `index`.
-    Q_INVOKABLE [[nodiscard]] QVariantList interestValues(int index) const;
 
     Q_INVOKABLE void reload();
 
@@ -86,8 +88,8 @@ private:
     QVariantList m_accountRows;
     QStringList  m_yearLabels;
     QVector<QVariantList> m_balances; // [slot] 12 values
-    QVector<QVariantList> m_interest; // [slot] kYears values
-    double m_interestMax = 0, m_balanceMax = 0;
+    QVariantList m_yearInterest, m_yearValuationGains; // kYears values
+    double m_balanceMax = 0;
     double m_minTimeMs = 0, m_maxTimeMs = 0;
 };
 
