@@ -65,6 +65,31 @@ Item {
             wait(550) // not a double click with the click of the test before
         }
 
+        // The layer is over the whole window: the items under it keep their hover.
+        function test_hoverReachesThePage() {
+            mouseMove(root, 700, 580)
+            verify(!line.hovered)
+            mouseMove(line, 300, 20)
+            tryCompare(line, "hovered", true)
+            compare(layer.hoveredText, null)
+            mouseMove(cell, 5, 5)
+            tryCompare(layer, "hoveredText", cell)
+            verify(line.hovered)
+            mouseMove(amount, 20, 10)
+            tryCompare(layer, "hoveredText", amount)
+            verify(!line.hovered)
+        }
+        function test_hoverTextOfADialog() {
+            dialog.open()
+            tryVerify(() => dialog.opened, 2000)
+            const message = findByText(dialog.contentItem, dialog.message)
+            verify(message !== null)
+            mouseMove(message, 10, 5)
+            tryCompare(layer, "hoveredText", message)
+            dialog.close()
+            tryVerify(() => !dialog.visible, 2000)
+        }
+
         function dragOver(item, fromX, toX) {
             const y = item.height / 2
             mousePress(item, fromX, y)
