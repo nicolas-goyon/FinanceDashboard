@@ -21,7 +21,7 @@ import FinanceDashboard
 // picked manually everywhere.
 //
 // Built from the shared qml/components/ (PageHeader, GhostButton,
-// FormDialog, FormRow, ColorPickerRow, ConfirmDialog, EmptyState).
+// FormDialog, FormRow, ColorPickerRow, ConfirmDialog, EmptyState, TableRow).
 
 Item {
     id: page
@@ -90,90 +90,104 @@ Item {
                             required property var modelData
                             required property int index
                             Layout.fillWidth: true
-                            spacing: 6
+                            spacing: 0 // no gap: one line is always under the cursor
 
                             // Category header row
-                            RowLayout {
+                            TableRow {
+                                objectName: "categoryRow_" + catRow.index
                                 Layout.fillWidth: true
-                                spacing: 10
+                                Layout.preferredHeight: 34
+                                striped: false
 
-                                Rectangle {
-                                    Layout.preferredWidth: 18; Layout.preferredHeight: 18; radius: 9
-                                    color: Theme.adapt(catRow.modelData.color)
-                                    border.color: Theme.surface0
-                                }
-                                Text {
-                                    text: catRow.modelData.name
-                                    font.pixelSize: 16
-                                    font.bold: true
-                                    color: Theme.text
-                                }
-                                Text {
-                                    text: catRow.modelData.subcategories.length === 1
-                                        ? qsTr("(1 subcategory)")
-                                        : qsTr("(%1 subcategories)").arg(catRow.modelData.subcategories.length)
-                                    font.pixelSize: 13
-                                    color: Theme.overlay0
-                                }
-                                Item { Layout.fillWidth: true }
+                                RowLayout {
+                                    anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
+                                    spacing: 10
 
-                                GhostButton {
-                                    text: qsTr("✎ Edit")
-                                    textColor: Theme.blue
-                                    onClicked: categoryDialog.openFor(catRow.index, catRow.modelData.name, catRow.modelData.color)
-                                }
-                                GhostButton {
-                                    text: qsTr("＋ Subcategory")
-                                    textColor: Theme.green
-                                    onClicked: subcategoryDialog.openFor(
-                                        catRow.index, -1, "",
-                                        CategoryController.suggestSubcategoryColor(catRow.index))
-                                }
-                                GhostButton {
-                                    text: "×"
-                                    variant: "danger"
-                                    fontSize: 17
-                                    bold: true
-                                    horizontalPadding: 6
-                                    onClicked: deleteCategoryDialog.openFor(catRow.index, catRow.modelData.name)
+                                    Rectangle {
+                                        Layout.preferredWidth: 18; Layout.preferredHeight: 18; radius: 9
+                                        color: Theme.adapt(catRow.modelData.color)
+                                        border.color: Theme.surface0
+                                    }
+                                    Text {
+                                        text: catRow.modelData.name
+                                        font.pixelSize: 16
+                                        font.bold: true
+                                        color: Theme.text
+                                    }
+                                    Text {
+                                        text: catRow.modelData.subcategories.length === 1
+                                            ? qsTr("(1 subcategory)")
+                                            : qsTr("(%1 subcategories)").arg(catRow.modelData.subcategories.length)
+                                        font.pixelSize: 13
+                                        color: Theme.overlay0
+                                    }
+                                    Item { Layout.fillWidth: true }
+
+                                    GhostButton {
+                                        text: qsTr("✎ Edit")
+                                        textColor: Theme.blue
+                                        onClicked: categoryDialog.openFor(catRow.index, catRow.modelData.name, catRow.modelData.color)
+                                    }
+                                    GhostButton {
+                                        text: qsTr("＋ Subcategory")
+                                        textColor: Theme.green
+                                        onClicked: subcategoryDialog.openFor(
+                                            catRow.index, -1, "",
+                                            CategoryController.suggestSubcategoryColor(catRow.index))
+                                    }
+                                    GhostButton {
+                                        text: "×"
+                                        variant: "danger"
+                                        fontSize: 17
+                                        bold: true
+                                        horizontalPadding: 6
+                                        onClicked: deleteCategoryDialog.openFor(catRow.index, catRow.modelData.name)
+                                    }
                                 }
                             }
 
                             // Subcategory rows (indented)
                             Repeater {
                                 model: catRow.modelData.subcategories
-                                delegate: RowLayout {
+                                delegate: TableRow {
                                     id: subRow
                                     required property var modelData
                                     required property int index
+                                    objectName: "subcategoryRow_" + catRow.index + "_" + subRow.index
                                     Layout.fillWidth: true
-                                    Layout.leftMargin: 28
-                                    spacing: 10
+                                    Layout.preferredHeight: 32
+                                    striped: false
 
-                                    Rectangle {
-                                        Layout.preferredWidth: 14; Layout.preferredHeight: 14; radius: 7
-                                        color: Theme.adapt(subRow.modelData.color)
-                                        border.color: Theme.surface0
-                                    }
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: subRow.modelData.name
-                                        font.pixelSize: 15
-                                        color: Theme.subtext0
-                                    }
-                                    GhostButton {
-                                        text: qsTr("✎ Edit")
-                                        textColor: Theme.blue
-                                        fontSize: 12
-                                        onClicked: subcategoryDialog.openFor(catRow.index, subRow.index, subRow.modelData.name, subRow.modelData.color)
-                                    }
-                                    GhostButton {
-                                        text: "×"
-                                        variant: "danger"
-                                        fontSize: 15
-                                        bold: true
-                                        horizontalPadding: 5
-                                        onClicked: CategoryController.removeSubcategory(catRow.index, subRow.index)
+                                    RowLayout {
+                                        // The indent is inside the line: the highlight keeps the full width.
+                                        anchors { fill: parent; leftMargin: 38; rightMargin: 8 }
+                                        spacing: 10
+
+                                        Rectangle {
+                                            Layout.preferredWidth: 14; Layout.preferredHeight: 14; radius: 7
+                                            color: Theme.adapt(subRow.modelData.color)
+                                            border.color: Theme.surface0
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: subRow.modelData.name
+                                            font.pixelSize: 15
+                                            color: Theme.subtext0
+                                        }
+                                        GhostButton {
+                                            text: qsTr("✎ Edit")
+                                            textColor: Theme.blue
+                                            fontSize: 12
+                                            onClicked: subcategoryDialog.openFor(catRow.index, subRow.index, subRow.modelData.name, subRow.modelData.color)
+                                        }
+                                        GhostButton {
+                                            text: "×"
+                                            variant: "danger"
+                                            fontSize: 15
+                                            bold: true
+                                            horizontalPadding: 5
+                                            onClicked: CategoryController.removeSubcategory(catRow.index, subRow.index)
+                                        }
                                     }
                                 }
                             }
