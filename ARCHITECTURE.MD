@@ -107,7 +107,7 @@ src/models/           Plain data structs (Account, Transaction, Category, Invest
 src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
 src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
 src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, RoundUps, NetWorthCalc,
-                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, Retrospective,
+                      CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile, YearGains, Retrospective,
                       Allocation, Forecast).
                       calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
@@ -622,6 +622,17 @@ file on another computer. The user carries the file. The app sends nothing.
   of a line is its share of the investment accounts in its currency. The 12-month line of a row is a
   `Sparkline` (QtQuick.Shapes, not Qt Graphs: one chart a row would be heavy). Buy, Sell and
   "＋ Line" go through `InvestmentsController`, set to the account of the line.
+- The view "Gains of the year" of the My positions tab splits the gain of a year in two parts: the
+  units held at the start of the year, and the units bought during it (`YearGains::between()`,
+  `src/calc/`, with the same filters as the lines).
+  - The units held at the start count at their value on the evening of 31 December. The units bought
+    count at what they cost, with the fees.
+  - A sell takes the units held at the start first. Its money goes to the part of its units. So the
+    two gains add up to the change of `Totals::gainCents()` over the year.
+  - In the percent of the total, a buy paid by an earlier sell of the year does not count twice
+    (`reinvestedCents`). In the percent of the buys, it counts as a buy.
+  - A line sold out during the year is in the table. There is one total for each currency.
+  - A warning names the lines whose price at the start is more than 7 days old.
 - The Update tab (`InvestmentUpdatePage.qml`, `PriceUpdateController`) shows the linked lines and
   their last online price (`OnlineHistoryController` reads and saves them), and the other lines with
   two fields: the price of a unit and the value of the line. `preview()` gives the new value of the
@@ -1269,7 +1280,7 @@ reason.
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
 | Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `AssetOnlinePricesTable.h`, `src/controllers/investments/InvestmentsController.h`, `OnlineHistoryController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
-| My positions, Update tabs | `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
+| My positions, Update tabs | `src/calc/YearGains.h`, `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
 | Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Account Details (one dashboard for each kind of account) | `qml/pages/AccountHistoryPage.qml`, `CurrentAccountDetails.qml`, `SavingsAccountDetails.qml`, `InvestmentAccountDetails.qml`, `src/controllers/cashflow/CurrentAccountController.h` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |

@@ -187,6 +187,8 @@ set(FD_CORE_SOURCES
     src/calc/InvestmentCalc.cpp
     src/calc/InvestorProfile.h
     src/calc/InvestorProfile.cpp
+    src/calc/YearGains.h
+    src/calc/YearGains.cpp
     src/calc/Retrospective.h
     src/calc/Retrospective.cpp
     src/calc/Forecast.h

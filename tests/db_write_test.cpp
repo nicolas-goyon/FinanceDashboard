@@ -201,6 +201,7 @@ private slots:
     void investmentsPageWorksOnTheAssets();
     void assetPageShowsOneLine();
     void positionsAreGroupedAndFiltered();
+    void positionsGiveTheGainsOfAYear();
     void pricesAreUpdatedOnTheUpdateTab();
     void historyTabChangesAnOperation();
     void assetHistoryTextIsParsed();
@@ -1791,6 +1792,64 @@ void DbWriteTest::assetCategoriesAreSeededRenamedAndRemoved()
     controller.addAssetCategory(QStringLiteral("bonds"));
     controller.addAssetCategory(QStringLiteral("Bonds")); // same name, another case: refused
     QCOMPARE(controller.assetCategories().size(), 4);
+}
+
+// The gains of a year: the units held at its start, the units bought during it,
+// the lines sold out, and the filters (PositionsController).
+void DbWriteTest::positionsGiveTheGainsOfAYear()
+{
+    Database& db = Database::instance();
+    const int pea = db.addAccount(QStringLiteral("PEA"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    QVERIFY(pea >= 0);
+    // The year before this one: its dates are in the past on every day.
+    const int year = QDate::currentDate().year() - 1;
+    // World: 10 units, 1 000 € at the start of the year, then 5 units at 104 €. 108 € at the end.
+    const int world = db.addInvestmentAsset(pea, QStringLiteral("ETF MSCI World"),
+                                            {0, 0, QDate(year - 1, 3, 3), Data::AssetOperationKind::Buy, 10, 80.0, 0},
+                                            QStringLiteral("ETF"));
+    QVERIFY(world >= 0);
+    QVERIFY(db.setAssetPrices(QDate(year - 1, 12, 30), {{world, 100.0}}));
+    QVERIFY(db.addAssetTrade({0, world, QDate(year, 6, 1), Data::AssetOperationKind::Buy, 5, 104.0, 0}) >= 0);
+    QVERIFY(db.setAssetPrices(QDate(year, 12, 30), {{world, 108.0}}));
+    // Gold: held at the start with an old price, then sold out.
+    const int gold = db.addInvestmentAsset(pea, QStringLiteral("Gold"),
+                                           {0, 0, QDate(year - 1, 3, 3), Data::AssetOperationKind::Buy, 1, 50.0, 0},
+                                           QStringLiteral("Metals"));
+    QVERIFY(db.addAssetTrade({0, gold, QDate(year, 7, 1), Data::AssetOperationKind::Sell, 1, 60.0, 0}) >= 0);
+
+    PositionsController positions;
+    QCOMPARE(positions.years().size(), qsizetype(3));
+    QCOMPARE(positions.year(), year + 1);
+    positions.setYear(year);
+    QCOMPARE(positions.year(), year);
+    positions.setYear(year - 5); // no operation yet
+    QCOMPARE(positions.year(), year);
+
+    QVERIFY(positions.yearHasSells());
+    QVERIFY(positions.yearWarning().contains(QStringLiteral("Gold")));
+    QVERIFY(!positions.yearWarning().contains(QStringLiteral("World")));
+    const QVariantList rows = positions.yearRows();
+    QCOMPARE(rows.size(), qsizetype(3)); // World, Gold, the total
+    const QVariantMap line = rows.at(0).toMap();
+    QCOMPARE(line.value(QStringLiteral("assetId")).toInt(), world);
+    QCOMPARE(line.value(QStringLiteral("startText")).toString(), Fmt::money(1000.0, Fmt::Currency::EUR));
+    QVERIFY(line.value(QStringLiteral("heldText")).toString().startsWith(Fmt::money(80.0, Fmt::Currency::EUR, true)));
+    QCOMPARE(line.value(QStringLiteral("boughtText")).toString(), Fmt::money(520.0, Fmt::Currency::EUR));
+    QVERIFY(line.value(QStringLiteral("boughtGainText")).toString().startsWith(Fmt::money(20.0, Fmt::Currency::EUR, true)));
+    QCOMPARE(line.value(QStringLiteral("valueText")).toString(), Fmt::money(1620.0, Fmt::Currency::EUR));
+    QCOMPARE(rows.at(1).toMap().value(QStringLiteral("soldText")).toString(), Fmt::money(60.0, Fmt::Currency::EUR));
+    QVERIFY(rows.at(2).toMap().value(QStringLiteral("isTotal")).toBool());
+    QVERIFY(rows.at(2).toMap().value(QStringLiteral("gainText")).toString().startsWith(Fmt::money(110.0, Fmt::Currency::EUR, true)));
+    QCOMPARE(positions.yearKpis().size(), qsizetype(1)); // one currency
+    QCOMPARE(positions.yearKpis().at(0).toList().at(0).toMap().value(QStringLiteral("value")).toString(),
+             Fmt::money(90.0, Fmt::Currency::EUR, true));
+
+    // The filters of the page.
+    positions.setCategory(QStringLiteral("ETF"));
+    QCOMPARE(positions.yearRows().size(), qsizetype(2));
+    QVERIFY(!positions.yearHasSells());
+    QCOMPARE(positions.year(), year);
 }
 
 // Investments > My positions: the lines held in every account, by account,
