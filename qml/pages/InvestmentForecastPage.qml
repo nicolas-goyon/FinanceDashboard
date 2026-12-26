@@ -357,6 +357,7 @@ Item {
                             Layout.fillWidth: true
                             label: qsTr("Payment a month")
                             valueText: controller.monthlyText
+                            valueNote: controller.yearlyText
                             help: controller.usualMonthlyText
                             from: 0
                             to: controller.monthlyMax

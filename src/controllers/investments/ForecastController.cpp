@@ -73,6 +73,9 @@ ForecastController::ForecastController(QObject* parent)
     , m_today(QDate::currentDate())
     , m_scenario(QLatin1String(kSame))
 {
+    // Not the usual period of the Look back page: "the same" uses the lead and
+    // the age of the money since the first buy.
+    m_lookBack.setPeriod(RetrospectiveController::kWholePeriod);
     connect(&m_lookBack, &RetrospectiveController::changed, this, [this]() {
         compute();
         emit changed();
@@ -449,6 +452,11 @@ QString ForecastController::monthlyText() const
     return money(m_monthly * Money::kCentsPerUnit);
 }
 
+QString ForecastController::yearlyText() const
+{
+    return tr("= %1 a year").arg(money(m_monthly * Money::kCentsPerUnit * Forecast::kMonthsPerYear));
+}
+
 QString ForecastController::usualMonthlyText() const
 {
     return tr("your last 12 months: %1").arg(money(usualMonthly() * Money::kCentsPerUnit));
@@ -597,6 +605,24 @@ QVariantList ForecastController::sameRows() const
     return rows;
 }
 
+// The caution of the Look back page is about its regular investor, so not here.
+QString ForecastController::indexCaution() const
+{
+    const auto& result = m_lookBack.result();
+    if (!result || result->lines.size() < 2 || result->lineEffectCents() == 0) {
+        return {};
+    }
+    // The best gap is the first line.
+    const qint64 gap = result->lineEffectCents();
+    const Retrospective::Line& line = gap > 0 ? result->lines.first() : result->lines.last();
+    const qint64 without = gap - line.gapCents();
+    if (gap > 0 ? without > 0 : without < 0) {
+        return {};
+    }
+    return (gap > 0 ? tr("Without %1, you would not be ahead of the index.")
+                    : tr("Without %1, you would not be behind the index.")).arg(line.name);
+}
+
 QString ForecastController::sameText() const
 {
     const auto& result = m_lookBack.result();
@@ -605,7 +631,7 @@ QString ForecastController::sameText() const
     }
     const double yours = result->you.annualPercent;
     if (yours <= m_same.annualPercent()) {
-        return m_lookBack.cautionText();
+        return indexCaution();
     }
     const double end = Forecast::valueAfter(m_startCents, m_monthly * Money::kCentsPerUnit, yours, months());
     const auto above = m_replay.periods - qRound(m_replay.shareUnder(end) * m_replay.periods);
@@ -613,8 +639,8 @@ QString ForecastController::sameText() const
     text += QLatin1Char(' ')
         + (above == 0 ? tr("The same plan in the index did not do it in any of the past periods (%1).").arg(periodsText())
                       : tr("The same plan in the index did it in %n past period(s) (%1).", nullptr, above).arg(periodsText()));
-    if (!m_lookBack.cautionText().isEmpty()) {
-        text += QLatin1Char(' ') + m_lookBack.cautionText();
+    if (!indexCaution().isEmpty()) {
+        text += QLatin1Char(' ') + indexCaution();
     }
     return text;
 }
@@ -724,7 +750,7 @@ QVariantMap ForecastController::indexGoal() const
     card.insert("sub", tr("a year, since the start"));
     card.insert("status", ahead ? tr("Ahead") : tr("Behind"));
     card.insert("variant", ahead ? "success" : "warning");
-    const QString caution = m_lookBack.cautionText();
+    const QString caution = indexCaution();
     card.insert("text", caution.isEmpty() ? tr("The Look back tab shows where this gap comes from.") : caution);
     return card;
 }

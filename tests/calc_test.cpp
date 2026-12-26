@@ -11,6 +11,8 @@
 //         of a buy and of a price update, the gain of a sell, a sell of too
 //         many units, the deposit of a month is not performance, and the value
 //         of an account with assets in NetWorthCalc
+//   YearGains: the gain of the units held at the start of a year and of the
+//         units bought during it, with sells and money invested again
 //   InvestorProfile: the money of each month, the size and the rhythm of the
 //         buys, the sells, and no style from too few buys or months
 //   #48   Fmt::money(): rounded to cents before the sign, "—" for NaN and
@@ -39,6 +41,7 @@
 #include "calc/SavingsCalc.h"
 #include "calc/RoundUps.h"
 #include "calc/TransferMatcher.h"
+#include "calc/YearGains.h"
 #include "utils/Formatter.h"
 #include "utils/Money.h"
 
@@ -170,6 +173,8 @@ private slots:
     void movedMoneyCountsOnce();
     void yearsAndFragilityOfTheVerdict();
     void aPeriodStartsWithTheValueHeld();
+    void theGainsOfAYearHaveTwoParts();
+    void aSellTakesTheUnitsOfTheStartFirst();
     void returnsOverTimeEndOnTheResult();
     void regularInvestorGetsTheNewMoneyOfTheYear();
     void youngMoneyHasNoVerdict();
@@ -1665,6 +1670,71 @@ void CalcTest::yearsAndFragilityOfTheVerdict()
     QCOMPARE(Retrospective::compare({late}, index, QDate(2026, 5, 31))->decisiveLine, -1);
     QVERIFY(Retrospective::compare({late}, index, QDate(2026, 5, 31))->isFragile());
     QVERIFY(!Retrospective::compare({late}, index, QDate(2026, 12, 31))->isFragile());
+}
+
+void CalcTest::theGainsOfAYearHaveTwoParts()
+{
+    using Kind = Data::AssetOperationKind;
+    const QDate before(2025, 12, 31);
+    const QDate end(2026, 12, 26);
+    // 1 000 € at the start of the year (bought for 800 €), +8 %. 500 € during the
+    // year (with 4 € of fees), then 2 units at 540 €.
+    Data::InvestmentAsset asset = assetWith({trade(Kind::Buy, QDate(2024, 5, 2), 400), trade(Kind::Buy, QDate(2024, 5, 2), 400),
+                                             trade(Kind::Price, QDate(2025, 12, 30), 500),
+                                             trade(Kind::Buy, QDate(2026, 6, 1), 496, 4),
+                                             trade(Kind::Price, QDate(2026, 12, 24), 540)});
+    const YearGains::Gains gains = YearGains::between({asset}, before, end);
+    QVERIFY(gains.active);
+    QCOMPARE(gains.held.putInCents, qint64(100000));
+    QCOMPARE(gains.held.gainCents(), qint64(8000));
+    QCOMPARE(gains.held.gainPercent(), 8.0);
+    QCOMPARE(gains.bought.putInCents, qint64(50000));
+    QCOMPARE(gains.bought.gainCents(), qint64(4000));
+    QCOMPARE(gains.bought.gainPercent(), 8.0);
+    QCOMPARE(gains.gainCents(), qint64(12000));
+    QCOMPARE(gains.valueCents(), qint64(162000));
+
+    // The year before the first buy: nothing. Its first year: only buys.
+    QVERIFY(!YearGains::between({asset}, QDate(2022, 12, 31), QDate(2023, 12, 31)).active);
+    const YearGains::Gains first = YearGains::between({asset}, QDate(2023, 12, 31), QDate(2024, 12, 31));
+    QCOMPARE(first.held.putInCents, qint64(0));
+    QVERIFY(std::isnan(first.held.gainPercent()));
+    QCOMPARE(first.bought.putInCents, qint64(80000));
+}
+
+void CalcTest::aSellTakesTheUnitsOfTheStartFirst()
+{
+    using Kind = Data::AssetOperationKind;
+    const QDate before(2025, 12, 31);
+    const QDate end(2026, 12, 31);
+    // One unit held (100 €), one bought at 120 €, then 1.5 units sold at 200 €
+    // with 3 € of fees: 297 €, 198 € of them for the unit held at the start.
+    Data::AssetOperation sell = trade(Kind::Sell, QDate(2026, 5, 4), 200, 3);
+    sell.quantity = 1.5;
+    const Data::InvestmentAsset sold = assetWith({trade(Kind::Buy, QDate(2025, 1, 6), 90), trade(Kind::Price, before, 100),
+                                                  trade(Kind::Buy, QDate(2026, 2, 2), 120), sell,
+                                                  trade(Kind::Price, QDate(2026, 12, 30), 220)});
+    const YearGains::Gains gains = YearGains::between({sold}, before, end);
+    QCOMPARE(gains.held.soldCents, qint64(19800));
+    QCOMPARE(gains.held.valueCents, qint64(0));
+    QCOMPARE(gains.held.gainCents(), qint64(9800));
+    QCOMPARE(gains.bought.soldCents, qint64(9900));
+    QCOMPARE(gains.bought.valueCents, qint64(11000));
+    QCOMPARE(gains.bought.gainCents(), qint64(8900));
+    QCOMPARE(gains.reinvestedCents, qint64(0));
+
+    // The money of the sell buys another line on the same day: it counts once in
+    // the money of the year, and as a buy of the other line.
+    const Data::InvestmentAsset other = assetWith({trade(Kind::Buy, QDate(2026, 5, 4), 400)});
+    const YearGains::Gains both = YearGains::between({other, sold}, before, end);
+    QCOMPARE(both.reinvestedCents, qint64(29700));
+    QCOMPARE(both.bought.putInCents, qint64(52000));
+    QCOMPARE(both.gainCents(), gains.gainCents());
+    // 187 € of gain on 100 € + 520 € − 297 €.
+    QVERIFY(std::abs(both.gainPercent() - 18700.0 / 323.0) < 1e-9);
+    // The two parts are the gain of InvestmentCalc over the year.
+    QCOMPARE(both.gainCents(), InvestmentCalc::totalsAt({other, sold}, end).gainCents()
+                                   - InvestmentCalc::totalsAt({other, sold}, before).gainCents());
 }
 
 void CalcTest::aPeriodStartsWithTheValueHeld()

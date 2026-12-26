@@ -228,15 +228,15 @@ builds, source archives). Then CI opens a pull request that merges the release b
   still opens its page, and the hover of the pages stays (new component TextSelectionLayer).
 - Investments → "Forecast": what you put in and gained over the last 3, 6 or 12 months, this
   year or since the start, then what your portfolio can become in 1 to 15 years. Three
-  scenarios (worse, the same, better) and three sliders (payment a month, return a year, time)
-  change the chart, the amount at the end and the line of each year, with next year in bold.
-  The amounts can be in the money of today. "Worse" and "better" come from your plan played
-  again on each month of the MSCI World since 1985. "The same" is the long-term return of this
-  index plus a part of your lead on it, and the page shows the calculation. You can save goals:
-  an amount to put in each year, an amount to have at the end of a year, or a better return
-  than the MSCI World. Each goal says where you are, how many past periods reached it, and
-  which payment reaches it. The prices of the index come from Yahoo Finance when the page
-  opens.
+  scenarios (worse, the same, better) and three sliders (payment a month, with its amount a
+  year, return a year, time) change the chart, the amount at the end and the line of each year,
+  with next year in bold. The amounts can be in the money of today. "Worse" and "better" come
+  from your plan played again on each month of the MSCI World since 1985. "The same" is the
+  long-term return of this index plus a part of your lead on it, and the page shows the
+  calculation. You can save goals: an amount to put in each year, an amount to have at the end
+  of a year, or a better return than the MSCI World. Each goal says where you are, how many
+  past periods reached it, and which payment reaches it. The prices of the index come from
+  Yahoo Finance when the page opens.
 - Sync two computers (Settings → Database Management): **Export…** writes all the data to a
   `.fdsync` file encrypted with a password, and **Import…** on the other computer replaces its
   data with those of the file. Before the import, the app compares the file with the data of
@@ -287,6 +287,13 @@ builds, source archives). Then CI opens a pull request that merges the release b
   each payment up to the next euro and saves them as internal transfers, with their own badge
   and filter. The app remembers it for the account. The Internal Transfers page keeps them
   apart, marks the ones that are already saved, and links them all at once.
+- Investments → My positions: a view "Gains of the year" splits the gain of a year in two, in
+  total and for each line: what the investments held on 1 January gained, and what the buys of
+  the year gained, each in money and in %. It also shows the sells, the total gain and the
+  value. You can choose a past year, and the search and the filters of the page apply. A sell
+  takes the oldest units first, and money that you invest again counts once in the total. A
+  line sold during the year is in the table. A warning names the lines with no recent price at
+  the start of the year (YearGains, PositionsController, calc_test, db_write_test).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

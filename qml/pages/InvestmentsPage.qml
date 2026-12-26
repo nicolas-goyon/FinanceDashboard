@@ -16,6 +16,8 @@ import FinanceDashboard
 // through InvestmentsController, account by account. The prices are on the
 // Update tab (InvestmentUpdatePage), the history and its import on the
 // History tab (InvestmentHistoryPage).
+// The view "Gains of the year" shows, with the same filters, what the units held
+// at the start of a year gained and what the units bought during it gained.
 
 Item {
     id: page
@@ -31,9 +33,32 @@ Item {
         positions.search = ""
         positions.category = ""
         positions.accountId = accountId
+        page.showsYear = false
     }
 
     PositionsController { id: positions }
+
+    // The view of the page: the lines of today, or the gains of a year.
+    property bool showsYear: false
+    readonly property bool yearVisible: page.showsYear && positions.years.length > 0
+    readonly property var yearColumns: {
+        var columns = [
+            { title: qsTr("Line"), role: "name", width: 0 },
+            { title: qsTr("Value on 1 Jan."), role: "startText", width: 130, align: "right", muted: true },
+            { title: qsTr("Its gain"), role: "heldText", width: 180, align: "right", toneRole: "heldTone",
+              info: qsTr("What the units held at the start of the year gained since then.") },
+            { title: qsTr("Bought in %1").arg(positions.year), role: "boughtText", width: 130, align: "right", muted: true },
+            { title: qsTr("Its gain"), role: "boughtGainText", width: 180, align: "right", toneRole: "boughtTone",
+              info: qsTr("What the units bought during the year gained since you bought them.") }
+        ]
+        if (positions.yearHasSells)
+            columns.push({ title: qsTr("Sold"), role: "soldText", width: 120, align: "right", muted: true,
+                           info: qsTr("What the sells of the year gave, after the fees. A sell takes the oldest units first.") })
+        columns.push({ title: qsTr("Total gain"), role: "gainText", width: 180, align: "right", toneRole: "tone", bold: true })
+        columns.push({ title: qsTr("Value at the end"), role: "valueText", width: 130, align: "right",
+                       info: qsTr("The value today, or on 31 December of a past year.") })
+        return columns
+    }
 
     // The lines of one account: new line, buy, sell.
     InvestmentsController {
@@ -140,6 +165,18 @@ Item {
                     + "→ Manage Accounts.")
             }
 
+            ChipGroup {
+                objectName: "positionsView"
+                visible: positions.years.length > 0
+                Layout.fillWidth: true
+                model: [
+                    { value: false, label: qsTr("My lines") },
+                    { value: true, label: qsTr("Gains of the year") }
+                ]
+                current: page.showsYear
+                onPicked: (value) => page.showsYear = value
+            }
+
             // ── The filters (left), and the actions (right) ───────────────────
             // A narrow window puts the actions under the filters.
             GridLayout {
@@ -158,7 +195,7 @@ Item {
                 InputField {
                     objectName: "positionsSearch"
                     width: 240
-                    visible: positions.hasLines
+                    visible: positions.hasLines || page.yearVisible
                     placeholderText: qsTr("Name, code…")
                     text: positions.search
                     onTextEdited: positions.search = text
@@ -187,7 +224,7 @@ Item {
                 }
                 SelectBox {
                     objectName: "positionsGroupBy"
-                    visible: positions.hasLines
+                    visible: positions.hasLines && !page.yearVisible
                     width: 220
                     model: [
                         { value: "account", label: qsTr("account") },
@@ -199,6 +236,15 @@ Item {
                     currentIndex: page.optionIndex(model, positions.groupBy)
                     displayText: qsTr("Group by: %1").arg(currentText)
                     onActivated: positions.groupBy = currentValue
+                }
+                SelectBox {
+                    objectName: "positionsYear"
+                    visible: page.yearVisible
+                    width: 160
+                    model: positions.years
+                    currentIndex: Math.max(0, positions.years.indexOf(String(positions.year)))
+                    displayText: qsTr("Year: %1").arg(currentText)
+                    onActivated: positions.year = Number(currentText)
                 }
             }
             Row {
@@ -265,13 +311,14 @@ Item {
             }
 
             EmptyState {
-                visible: positions.hasAccounts && !positions.hasLines
+                visible: positions.hasAccounts && !positions.hasLines && !page.yearVisible
                 Layout.fillWidth: true
                 message: qsTr("No line yet. Add the first one with \"＋ Line\": its name, and the units that you "
                     + "bought. Or import the history of an account.")
             }
             Text {
-                visible: positions.hasLines && positions.rows.length === 0
+                visible: page.yearVisible ? positions.yearRows.length === 0
+                                          : positions.hasLines && positions.rows.length === 0
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: qsTr("No line matches the filters.")
@@ -279,12 +326,47 @@ Item {
                 color: Theme.overlay0
             }
 
+            // ── The gains of the year: old and new units ──────────────────────
+            // One line of cards for each currency.
+            Repeater {
+                model: page.yearVisible ? positions.yearKpis : []
+                delegate: KpiGrid {
+                    required property var modelData
+                    objectName: "yearKpis"
+                    Layout.fillWidth: true
+                    minimumCardWidth: 260
+                    kpis: modelData
+                }
+            }
+            Text {
+                visible: page.yearVisible && text.length > 0
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                text: positions.yearWarning
+                font.pixelSize: 13
+                color: Theme.yellow
+            }
+            DataTable {
+                objectName: "yearTable"
+                visible: page.yearVisible && positions.yearRows.length > 0
+                Layout.fillWidth: true
+                columns: page.yearColumns
+                rows: positions.yearRows
+                boldRole: "isTotal"
+                clickable: true
+                onRowClicked: (index, row) => {
+                    if (!row.isTotal)
+                        page.assetRequested(row.assetId)
+                }
+            }
+
             // ── The table ─────────────────────────────────────────────────────
             // The columns need about 1 300 px: a narrow window scrolls them
             // sideways (TableScrollView), as the other tables.
             TableScrollView {
                 id: positionsScroll
-                visible: positions.rows.length > 0
+                visible: positions.rows.length > 0 && !page.yearVisible
                 Layout.fillWidth: true
                 Layout.preferredWidth: 0
                 Layout.preferredHeight: positionsTable.implicitHeight
@@ -686,7 +768,7 @@ Item {
 
             // ── The key of the table ──────────────────────────────────────────
             Flow {
-                visible: positions.rows.length > 0
+                visible: positions.rows.length > 0 && !page.yearVisible
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 spacing: 28

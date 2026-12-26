@@ -3,8 +3,10 @@
 
 #include "models/Investment.h"
 
+#include <QDate>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QVariantList>
 #include <QVector>
 #include <QtQml/qqml.h>
@@ -16,6 +18,11 @@
 // or one list), with a filter by account, by category and by name. Read only:
 // the page buys, sells and adds lines with InvestmentsController, then calls
 // reload().
+//
+// The second view of the tab, "Gains of the year", gives what the units held at
+// the start of a year gained, and what the units bought during it gained
+// (calc/YearGains.h). It has the same filters. A line sold during the year is
+// in it too.
 //
 // The weight of a line or of a group is its share of the portfolio: the
 // investment accounts in the same currency (as on the page of a line).
@@ -52,6 +59,22 @@ class PositionsController : public QObject
     // The newest price of these lines ("20/12/2026"), or "".
     Q_PROPERTY(QString priceDateText READ priceDateText NOTIFY changed)
 
+    // ── Gains of the year ─────────────────────────────────────────────────────
+    // The years since the first operation, newest first.
+    Q_PROPERTY(QStringList years READ years NOTIFY changed)
+    Q_PROPERTY(int year READ year WRITE setYear NOTIFY changed)
+    // One entry a currency: a list of [{ label, value, sub, tone, info, method }].
+    Q_PROPERTY(QVariantList yearKpis READ yearKpis NOTIFY changed)
+    // The lines with the largest value (or money put in) first, then a total for
+    // each currency: [{ assetId (-1 for a total), name, startText, heldText,
+    //   heldTone, boughtText, boughtGainText, boughtTone, soldText, gainText,
+    //   tone, valueText, isTotal }]
+    Q_PROPERTY(QVariantList yearRows READ yearRows NOTIFY changed)
+    // A line of the table has a sell in the year.
+    Q_PROPERTY(bool yearHasSells READ yearHasSells NOTIFY changed)
+    // The lines whose value at the start of the year comes from an old price, or "".
+    Q_PROPERTY(QString yearWarning READ yearWarning NOTIFY changed)
+
 public:
     explicit PositionsController(QObject* parent = nullptr);
 
@@ -72,6 +95,14 @@ public:
     [[nodiscard]] QString totalText() const { return m_totalText; }
     [[nodiscard]] QString priceDateText() const { return m_priceDateText; }
 
+    [[nodiscard]] QStringList years() const { return m_years; }
+    [[nodiscard]] int year() const { return m_year; }
+    void setYear(int year);
+    [[nodiscard]] QVariantList yearKpis() const { return m_yearKpis; }
+    [[nodiscard]] QVariantList yearRows() const { return m_yearRows; }
+    [[nodiscard]] bool yearHasSells() const { return m_yearHasSells; }
+    [[nodiscard]] QString yearWarning() const { return m_yearWarning; }
+
     // The two letters of the badge of a line: "ETF MSCI World" → "MW",
     // "TotalEnergies" → "TE", "Bitcoin" → "B".
     [[nodiscard]] static QString initialsOf(const QString& name);
@@ -90,6 +121,9 @@ private:
     };
 
     void compute();
+    void computeYear(const QDate& today);
+    // The filters keep this line.
+    [[nodiscard]] bool isKept(const Account& account, const Data::InvestmentAsset& asset) const;
 
     int     m_accountId = -1;
     QString m_category;
@@ -103,6 +137,13 @@ private:
     bool    m_hasLines = false;
     QString m_totalText;
     QString m_priceDateText;
+
+    QStringList m_years;
+    int m_year = 0; // 0: the newest one
+    QVariantList m_yearKpis;
+    QVariantList m_yearRows;
+    bool m_yearHasSells = false;
+    QString m_yearWarning;
 };
 
 #endif // FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_POSITIONSCONTROLLER_H
