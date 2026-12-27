@@ -628,7 +628,8 @@ file on another computer. The user carries the file. The app sends nothing.
   - `layoutChanged` is for the lists of ids only (a line, a loan or an account added or removed), and
     `changed` is for the values. Do not put a value in a list of ids: the Repeater would make the
     fields again, and the field that the user writes in would lose the focus.
-  - `ProjectField` gives its text when it loses the focus. So a button that changes the lists calls
+  - `ProjectField` gives its text when it loses the focus. Escape leaves it and keeps the text
+    (asked by the maintainer on 2026-12-27). So a button that changes the lists calls
     `forceActiveFocus()` first.
   - The comparison with a rent shows when the project has lines in the sections Buy and Rent, and a
     line that is the time before the resale (`ProjectLine::holding`, which cannot be removed).

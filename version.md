@@ -311,10 +311,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   return and payment, the loans (the app finds the payment, the duration, the rate or the
   amount, and checks a maximum payment and a latest end), and the same project at other prices
   and dates. Presentation shows the result: where the money goes and comes from, the price of
-  the loan, what costs the most, and when buying becomes cheaper than renting. Undo takes back
-  the last changes. The example projects are gone (ProjectSheet, ProjectSavings, LoanCalc,
-  ProjectController, schema step 22: tables projects, project_lines, project_loans,
-  project_accounts, calc_test, db_write_test, db_migration_test, tst_projectfield).
+  the loan, what costs the most, and when buying becomes cheaper than renting. Escape leaves a
+  field and keeps its text. Undo takes back the last changes. The example projects are gone
+  (ProjectSheet, ProjectSavings, LoanCalc, ProjectController, schema step 22: tables projects,
+  project_lines, project_loans, project_accounts, calc_test, db_write_test, db_migration_test,
+  tst_projectfield).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
