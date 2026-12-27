@@ -142,6 +142,13 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/savings/SavingsForecastController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectsController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectsController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectCase.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectCase.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectTemplates.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectTemplates.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectText.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.h
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/overview/NetWorthController.h
@@ -265,22 +272,19 @@ set_tests_properties(update_test PROPERTIES
 )
 
 # calc_test
-#   The calculations behind the texts and charts of the pages: the Projects page
-#   (#41), the money flow, the rolling average and the figures of the Cash Flow page
+#   The calculations behind the texts and charts of the pages: the sheet, the loans and the
+#   savings of a project, the money flow, the rolling average and the figures of the Cash Flow page
 #   (#42, #56, #210), the units, costs, values and performance of the investment
 #   assets (InvestmentCalc), the allocation and the effect of the euro
 #   (Allocation), the money format
 #   (#48), the whole cents of Money (#33) and the internal transfers that
 #   TransferMatcher finds (#207), and the regular operations (RegularCalc). It opens
-#   no database. It compiles the core sources (ProjectsController reads the
-#   savings accounts) and the page
-#   controllers that it tests.
+#   no database. It compiles the core sources and the calculations that are
+#   not in them.
 
 qt_add_executable(calc_test
     calc_test.cpp
     ${FD_CORE_SOURCES}
-    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectsController.h
-    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectsController.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/Allocation.h
     ${CMAKE_SOURCE_DIR}/src/calc/Allocation.cpp
     ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.h
@@ -290,7 +294,6 @@ qt_add_executable(calc_test
 )
 target_include_directories(calc_test PRIVATE
     ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_SOURCE_DIR}/src/controllers/projects
 )
 # Qt6::Qml for the QML_ELEMENT macros in the controller headers.
 target_link_libraries(calc_test PRIVATE Qt6::Core Qt6::Sql Qt6::Qml Qt6::Test)

@@ -18,6 +18,7 @@
 #include "db/tables/AssetOnlinePricesTable.h"
 #include "db/tables/AssetOperationsTable.h"
 #include "db/tables/TransferRefusalsTable.h"
+#include "db/tables/ProjectsTable.h"
 #include "db/tables/SavingsRatesTable.h"
 #include "models/Category.h"
 #include "models/DefaultAccounts.h"
@@ -84,7 +85,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 21;
+    static constexpr int kSchemaVersion = 22;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -367,6 +368,14 @@ public:
     int addInvestmentGoal(const Data::InvestmentGoal& goal); // the new id, or -1
     bool updateInvestmentGoal(const Data::InvestmentGoal& goal);
     bool removeInvestmentGoal(int goalId);
+
+    // ── Projects ─────────────────────
+    // A project with its lines, loans and accounts. A save adds it (id -1) or
+    // replaces it, in one transaction. It refuses a project that is not valid
+    // (Data::isValidProject()).
+    [[nodiscard]] QVector<Data::Project> loadProjects() const;
+    int saveProject(const Data::Project& project); // the id, or -1
+    bool removeProject(int projectId);
     [[nodiscard]] QVector<Data::AssetCategory> loadAssetCategories() const;
     int  addAssetCategory(const QString& name);
     bool renameAssetCategory(int categoryId, const QString& newName);
@@ -577,6 +586,7 @@ private:
     bool migrateTo19();                    // regular_operations
     bool migrateTo20();                    // subcategories.is_transfer
     bool migrateTo21();                    // savings_rates, accounts.ceiling_cents
+    bool migrateTo22();                    // the tables of the projects
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
@@ -635,6 +645,7 @@ private:
     RegularOperationsTable  m_regularOperationsTable;
     TransferRefusalsTable   m_transferRefusalsTable;
     SavingsRatesTable       m_savingsRatesTable;
+    ProjectsTable           m_projectsTable;
 };
 
 #endif // FINANCEDASHBOARD_DB_DATABASE_H

@@ -39,6 +39,7 @@
 //   - step 15 adds the table of the online prices, and keeps the links.
 //   - step 20 adds subcategories.is_transfer, and links no subcategory.
 //   - step 21 adds savings_rates and accounts.ceiling_cents (NULL: the legal ceiling).
+//   - step 22 adds the four tables of the projects.
 //   - step 12 gives each account its kind (accounts.kind), from its old names
 //     or its assets.
 
@@ -158,6 +159,7 @@ private slots:
     void version18GetsTheRegularOperations();
     void version19GetsTheTransferSubcategories();
     void version20GetsTheSavingsRates();
+    void version21GetsTheProjects();
     void version14OnlinePricesAreAdded();
 
 private:
@@ -1206,6 +1208,82 @@ void DbMigrationTest::version20GetsTheSavingsRates()
     QVERIFY(db.addSavingsRate({-1, livret, QDate(2026, 2, 1), 1.5}) >= 0);
     QVERIFY2(db.resetAll(), qPrintable(db.lastError()));
     QVERIFY(db.loadSavingsRates(livret).isEmpty());
+}
+
+void DbMigrationTest::version21GetsTheProjects()
+{
+    // A file of schema version 21: no table of projects.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v21.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    const int account = db.addAccount(QStringLiteral("PEA"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                      Data::AccountKind::Investment);
+    const QByteArray digest = db.contentDigest();
+    db.close();
+    execOn(path, {
+        QStringLiteral("DROP TABLE projects;"),
+        QStringLiteral("DROP TABLE project_lines;"),
+        QStringLiteral("DROP TABLE project_loans;"),
+        QStringLiteral("DROP TABLE project_accounts;"),
+        QStringLiteral("PRAGMA user_version = 21;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    QVERIFY(db.loadProjects().isEmpty());
+    QCOMPARE(db.contentDigest(), digest);
+
+    Data::Project project;
+    project.name = QStringLiteral("House");
+    project.style = Data::ProjectStyle::TwoSteps;
+    project.date = QDate(2029, 12, 1);
+    project.lines = {
+        {1, Data::ProjectSection::Rent, 1, QStringLiteral("Rent"), QStringLiteral("950"), Data::ProjectUnit::Months, true},
+        {2, Data::ProjectSection::Cost, 2, QStringLiteral("Price"), QString(), Data::ProjectUnit::Percent, false},
+    };
+    Data::ProjectLoan loan;
+    loan.id = 3;
+    loan.step = 2;
+    loan.name = QStringLiteral("Loan");
+    loan.unknown = Data::LoanUnknown::Rate;
+    loan.amount = QStringLiteral("[Price]");
+    loan.latestEnd = QDate(2050, 1, 1);
+    project.loans = {loan};
+    project.accounts = {{account, 100000, 6.5, 20000}};
+    project.id = db.saveProject(project);
+    QVERIFY2(project.id >= 0, qPrintable(db.lastError()));
+    QCOMPARE(db.loadProjects().size(), qsizetype(1));
+    QVERIFY(db.loadProjects().first() == project);
+
+    // A second save replaces the rows.
+    project.lines.removeFirst();
+    project.lines.first().id = 1;
+    project.loans.first().id = 2;
+    QCOMPARE(db.saveProject(project), project.id);
+    QVERIFY(db.loadProjects().first() == project);
+
+    // Refused, and nothing changes.
+    Data::Project wrong = project;
+    wrong.name = QStringLiteral(" ");
+    QCOMPARE(db.saveProject(wrong), -1);
+    wrong = project;
+    wrong.accounts.first().percent = -1;
+    QCOMPARE(db.saveProject(wrong), -1);
+    wrong = project;
+    wrong.id = project.id + 1;
+    QCOMPARE(db.saveProject(wrong), -1);
+    QCOMPARE(db.loadProjects().size(), qsizetype(1));
+
+    QVERIFY(db.removeAccount(account));
+    QVERIFY(db.loadProjects().first().accounts.isEmpty());
+    QVERIFY(db.removeProject(project.id));
+    QVERIFY(db.loadProjects().isEmpty());
+    project.id = -1;
+    project.accounts.clear();
+    QVERIFY(db.saveProject(project) >= 0);
+    QVERIFY2(db.resetAll(), qPrintable(db.lastError()));
+    QVERIFY(db.loadProjects().isEmpty());
 }
 
 void DbMigrationTest::version16GetsTheGoals()

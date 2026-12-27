@@ -293,8 +293,7 @@ builds, source archives). Then CI opens a pull request that merges the release b
   page of the account shows its rate and the interest earned this year that the bank has not
   paid yet. A new Forecast tab in Savings shows what each account, or all of them, becomes with
   a payment each month: the balance, the interest by fortnight paid on 31 December, and the
-  month when the ceiling is reached. A project can be on a savings account: its projection
-  counts the interest and the ceiling (SavingsForecast, SavingsForecastController,
+  month when the ceiling is reached (SavingsForecast, SavingsForecastController,
   SavingsTermsDialog, schema step 21: table savings_rates, column accounts.ceiling_cents,
   calc_test, db_write_test, db_migration_test).
 - Investments → My positions: a view "Gains of the year" splits the gain of a year in two, in
@@ -304,6 +303,18 @@ builds, source archives). Then CI opens a pull request that merges the release b
   takes the oldest units first, and money that you invest again counts once in the total. A
   line sold during the year is in the table. A warning names the lines with no recent price at
   the start of the year (YearGains, PositionsController, calc_test, db_write_test).
+- Projects are now small sheets that are saved. A new project starts from a style: small
+  investment (a car), large investment (a house), large investment in 2 steps (buy, sell and
+  buy again, against a rent), or generic. Each one has three tabs. Home chooses the accounts
+  that pay for it, and what to keep on each one. Calculations has the costs, as amounts or
+  formulas that use the other lines (8 % * [Price]), the savings of each account with its own
+  return and payment, the loans (the app finds the payment, the duration, the rate or the
+  amount, and checks a maximum payment and a latest end), and the same project at other prices
+  and dates. Presentation shows the result: where the money goes and comes from, the price of
+  the loan, what costs the most, and when buying becomes cheaper than renting. Undo takes back
+  the last changes. The example projects are gone (ProjectSheet, ProjectSavings, LoanCalc,
+  ProjectController, schema step 22: tables projects, project_lines, project_loans,
+  project_accounts, calc_test, db_write_test, db_migration_test, tst_projectfield).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

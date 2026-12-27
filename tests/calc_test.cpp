@@ -29,7 +29,9 @@
 //   #33   Money: whole cents (half away from zero), the amounts that the app
 //         can store, and cents that survive a round trip through a double
 
-#include "ProjectsController.h"
+#include "calc/LoanCalc.h"
+#include "calc/ProjectSavings.h"
+#include "calc/ProjectSheet.h"
 #include "calc/Allocation.h"
 #include "calc/CashFlowCalc.h"
 #include "calc/Forecast.h"
@@ -55,19 +57,9 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <tuple>
 
 namespace {
-
-QString kpiValue(const ProjectsController& controller, const QString& label)
-{
-    for (const QVariant& kpi : controller.kpis()) {
-        const QVariantMap map = kpi.toMap();
-        if (map.value(QStringLiteral("label")).toString() == label) {
-            return map.value(QStringLiteral("value")).toString();
-        }
-    }
-    return {};
-}
 
 // `text` with each '_' made a narrow no-break space (U+202F), the separator
 // of Fmt::money().
@@ -94,17 +86,6 @@ QStringList names(const QVariantList& side)
     return result;
 }
 
-QVariantMap card(const ProjectsController& controller, const QString& name)
-{
-    for (const QVariant& projectCard : controller.projectCards()) {
-        const QVariantMap map = projectCard.toMap();
-        if (map.value(QStringLiteral("name")).toString() == name) {
-            return map;
-        }
-    }
-    return {};
-}
-
 } // namespace
 
 class CalcTest : public QObject
@@ -112,10 +93,13 @@ class CalcTest : public QObject
     Q_OBJECT
 
 private slots:
-    void projectWithNoMonthlyContributionIsNeverDone();
-    void projectWithNoGapSaysSo();
-    void projectAboveItsTargetNeedsNothing();
-    void projectWithATinyContributionStaysInRange();
+    void loanFindsEachField();
+    void loanRefusesWhatHasNoSense();
+    void projectSavingsFollowEachAccount();
+    void sheetReadsFormulas();
+    void sheetNamesTheErrors();
+    void sheetOfAHouse();
+    void sheetRenamesTheReferences();
     void allocationGroupsAndConcentration();
     void allocationFollowsTheEuro();
     void moneyFlowTotalsMatchWithAnOverspend();
@@ -197,6 +181,212 @@ Data::Transaction row(int id, int account, const QDate& date, double debit, doub
     return transaction;
 }
 } // namespace
+
+namespace {
+
+ProjectSheet::Value valueOf(const QString& formula, const ProjectSheet::Outside& outside = {})
+{
+    Data::Project project;
+    project.lines = {
+        {1, Data::ProjectSection::Cost, 1, QStringLiteral("Prix"), QStringLiteral("250 000"), Data::ProjectUnit::Money, false},
+        {2, Data::ProjectSection::Funding, 1, QStringLiteral("Épargne à part"), QStringLiteral("1000"), Data::ProjectUnit::Money, false},
+        {3, Data::ProjectSection::Assumption, 1, QStringLiteral("Test"), formula, Data::ProjectUnit::Number, false},
+    };
+    Data::ProjectLoan loan;
+    loan.id = 4;
+    loan.name = QStringLiteral("Prêt 1");
+    loan.amount = QStringLiteral("200 000");
+    loan.rate = QStringLiteral("3,9 %");
+    loan.insurance = QStringLiteral("0,30 %");
+    loan.months = QStringLiteral("240");
+    loan.fees = QStringLiteral("1 % * [Prêt 1.montant]");
+    project.loans = {loan};
+    return ProjectSheet(project, outside).line(3);
+}
+
+} // namespace
+
+void CalcTest::loanFindsEachField()
+{
+    using Data::LoanUnknown;
+    // 200 000 at 3.9 % for 20 years, insurance 0.3 %: 1 201.45 + 50 a month.
+    LoanCalc::Terms terms{LoanUnknown::Payment, 200000, 0.039, 0.003, 240, 0};
+    const LoanCalc::Loan loan = LoanCalc::solve(terms);
+    QCOMPARE(loan.problem, LoanCalc::Problem::None);
+    QCOMPARE(std::round(loan.payment * 100) / 100, 1251.45);
+    QCOMPARE(loan.totalInsurance, 12000.0);
+    QCOMPARE(loan.balance.size(), qsizetype(241));
+    QCOMPARE(loan.balance.last(), 0.0);
+    // The payments pay the amount, the interest and the insurance.
+    QVERIFY(std::abs((loan.payment * 240) - 200000 - loan.totalInterest - loan.totalInsurance) < 0.01);
+
+    terms.payment = loan.payment;
+    for (const LoanUnknown unknown : {LoanUnknown::Amount, LoanUnknown::Rate, LoanUnknown::Duration}) {
+        terms.unknown = unknown;
+        const LoanCalc::Loan same = LoanCalc::solve(terms);
+        QCOMPARE(same.problem, LoanCalc::Problem::None);
+        QVERIFY(std::abs(same.amount - 200000) < 0.01);
+        QVERIFY(std::abs(same.rate - 0.039) < 1e-8);
+        QCOMPARE(same.months, 240);
+    }
+    // No interest.
+    QCOMPARE(LoanCalc::solve({LoanUnknown::Payment, 1200, 0, 0, 12, 0}).payment, 100.0);
+}
+
+void CalcTest::loanRefusesWhatHasNoSense()
+{
+    using Data::LoanUnknown;
+    using LoanCalc::Problem;
+    QCOMPARE(LoanCalc::solve({LoanUnknown::Payment, 1000, 3.9, 0, 12, 0}).problem, Problem::Rate);
+    QCOMPARE(LoanCalc::solve({LoanUnknown::Payment, 1000, 0.04, 0, 0, 0}).problem, Problem::Months);
+    QCOMPARE(LoanCalc::solve({LoanUnknown::Payment, 1000, 0.04, 0, std::nan(""), 0}).problem, Problem::Months);
+    QCOMPARE(LoanCalc::solve({LoanUnknown::Duration, 100000, 0.12, 0, 0, 1000}).problem, Problem::InterestNotPaid);
+    QCOMPARE(LoanCalc::solve({LoanUnknown::Duration, 100000, 0, 0, 0, 100}).problem, Problem::TooLong);
+    QCOMPARE(LoanCalc::solve({LoanUnknown::Rate, 1000, 0, 0, 10, 50}).problem, Problem::AmountNotPaid);
+    QCOMPARE(LoanCalc::solve({LoanUnknown::Rate, 0, 0, 0, 10, 50}).problem, Problem::NothingToBorrow);
+    // A negative amount is no loan.
+    QCOMPARE(LoanCalc::solve({LoanUnknown::Payment, -5000, 0.04, 0.003, 12, 0}).payment, 0.0);
+}
+
+void CalcTest::projectSavingsFollowEachAccount()
+{
+    // The example of the maintainer: 3 %, 7 % and 13 %, with 100, 200 and 200 a month.
+    double sum = 0;
+    for (const auto& [start, percent, monthly] : {std::tuple(18660.0, 3.0, 100.0), {12410.0, 7.0, 200.0}, {6200.0, 13.0, 200.0}}) {
+        sum += ProjectSavings::project({start, percent, monthly, std::nullopt}, 36).last().value;
+    }
+    QCOMPARE(std::round(sum), 64912.0);
+
+    // Over a year the return is the one of the year, and no payment earns in its month.
+    QVERIFY(std::abs(ProjectSavings::project({1000, 12, 0, std::nullopt}, 12).last().value - 1120) < 1e-9);
+    QCOMPARE(ProjectSavings::project({0, 50, 100, std::nullopt}, 1).last().value, 100.0);
+
+    // The ceiling: the money that does not fit counts, with no interest.
+    const QVector<ProjectSavings::Point> full = ProjectSavings::project({900, 0, 100, 1000.0}, 3);
+    QCOMPARE(full.last().value, 1200.0);
+    QCOMPARE(full.last().outside, 200.0);
+    const ProjectSavings::Point above = ProjectSavings::project({1500, 12, 100, 1000.0}, 12).last();
+    QCOMPARE(above.outside, 1200.0);
+    QVERIFY(std::abs(above.value - 1200 - 1680) < 1e-9);
+}
+
+void CalcTest::sheetReadsFormulas()
+{
+    const struct {
+        const char* formula;
+        double value;
+    } cases[] = {
+        {"1 + 2 * 3", 7}, {"(1 + 2) * 3", 9}, {"= 10 - 4 - 3", 3}, {"-5 + 2", -3}, {"--5", 5}, {"8 %", 0.08},
+        {"3,5 + 3.5", 7}, {"1 234 567,5", 1234567.5}, {"12 / 4 / 3", 1}, {"2 \u00d7 3 \u00f7 6", 1}, {"5 \u2212 2", 3},
+        {"1\u202f000 + 1\u00a0000", 2000},
+        {"8 % * [Prix]", 20000}, {"[prix] / 2", 125000}, {"[epargne a part]", 1000},
+        {"[#Total des coûts]", 250000}, {"[#Total costs]", 250000}, {"[#total funding]", 1000},
+        {"[Prêt 1]", 200000}, {"[Prêt 1.montant]", 200000}, {"[pret 1.fees]", 2000}, {"[Prêt 1.durée]", 240},
+        {"[Prêt 1.coût] - [Prêt 1.interest] - [Prêt 1.assurance]", 2000},
+        {"MIN(3; 1; 2) + max(3; 1; 2)", 4}, {"SOMME(1; 2; 3)", 6}, {"SUM()", 0}, {"ARRONDI(2,6)", 3},
+        {"SI(1 > 2; 10; 20)", 20}, {"IF([Prix] >= 250000; 1; 0)", 1}, {"IF(0 <> 0; 1/0; 7)", 7}, {"(2 = 2) + (2 < 1)", 1},
+        {"EVOLUTION(100; 10 %; 24)", 121}, {"CAPITAL_RESTANT([Prêt 1]; 0)", 200000}, {"REMAINING([Prêt 1]; 999)", 0},
+        {"ASSURANCE([Prêt 1]; 24)", 1200}, {"INTERETS([Prêt 1]; 1)", 650}, {"MENSUALITE(1200; 0; 12)", 100},
+        {"[@Livret A] + [#Revenus mensuels]", 23000}, {"[#Rendement moyen]", 0.05},
+    };
+    ProjectSheet::Outside outside;
+    outside.monthlyIncome = 3000;
+    outside.averageReturn = 0.05;
+    outside.accounts.insert(ProjectSheet::normalized(u"Livret A"), 20000);
+    for (const auto& test : cases) {
+        const ProjectSheet::Value value = valueOf(QString::fromUtf8(test.formula), outside);
+        QVERIFY2(value.ok(), qPrintable(QString::fromUtf8(test.formula) + QStringLiteral(": ") + value.error));
+        QVERIFY2(std::abs(value.number - test.value) < 1e-6,
+                 qPrintable(QStringLiteral("%1 = %2").arg(QString::fromUtf8(test.formula)).arg(value.number)));
+    }
+}
+
+void CalcTest::sheetNamesTheErrors()
+{
+    const struct {
+        const char* formula;
+        const char* error;
+    } cases[] = {
+        {"", "not complete"}, {"1 +", "not complete"}, {"(1 + 2", "parenthesis"}, {"[Prix", "\"]\" is missing"},
+        {"1 2", "not expected"}, {"Prix * 2", "between brackets: [Prix]"}, {"[Loyer]", "\"Loyer\" does not exist"},
+        {"[@Compte]", "does not exist"}, {"[#Nothing]", "does not exist"}, {"[Prêt 1.x]", "does not exist"},
+        {"FOO(1)", "FOO does not exist"}, {"SI(1; 2)", "SI needs 3 values"}, {"1 / 0", "not a number"},
+        {"1 / (1 / 0)", "not a number"}, {"MAX(1; 1 / 0)", "not a number"},
+        {"INTERETS([Prix]; 2)", "is a loan"}, {"[Test] + 1", "uses itself, through \"Test\""},
+    };
+    for (const auto& test : cases) {
+        const ProjectSheet::Value value = valueOf(QString::fromUtf8(test.formula));
+        QVERIFY2(value.error.contains(QString::fromUtf8(test.error)),
+                 qPrintable(QStringLiteral("%1: %2").arg(QString::fromUtf8(test.formula), value.error)));
+    }
+    // No limit on the depth would break the stack.
+    QVERIFY(valueOf(QString(100000, QLatin1Char('('))).error.contains(QStringLiteral("too long")));
+
+    // A loan that needs its own payment.
+    Data::Project project;
+    Data::ProjectLoan loan;
+    loan.id = 1;
+    loan.name = QStringLiteral("L");
+    loan.amount = QStringLiteral("[L.payment] * 10");
+    loan.rate = QStringLiteral("1 %");
+    loan.months = QStringLiteral("12");
+    project.loans = {loan};
+    QVERIFY(ProjectSheet(project, {}).loan(1).error.contains(QStringLiteral("uses itself")));
+}
+
+void CalcTest::sheetOfAHouse()
+{
+    // The house of the approved mockup, of 2026-12-27.
+    using Data::ProjectSection;
+    using Data::ProjectUnit;
+    Data::Project project;
+    const auto add = [&project](ProjectSection section, const char* name, const char* formula, ProjectUnit unit = ProjectUnit::Money) {
+        project.lines.append({static_cast<int>(project.lines.size()) + 1, section, 1, QString::fromUtf8(name), QString::fromUtf8(formula), unit, false});
+    };
+    add(ProjectSection::Assumption, "Apport", "[#Épargne à la date]");
+    add(ProjectSection::Assumption, "Frais de prêt", "1,2 %", ProjectUnit::Percent);
+    add(ProjectSection::Cost, "Prix de la maison", "250 000");
+    add(ProjectSection::Cost, "Frais de notaire", "8 % * [Prix de la maison]");
+    add(ProjectSection::Cost, "Travaux", "19 500");
+    Data::ProjectLoan loan;
+    loan.id = 9;
+    loan.name = QStringLiteral("Prêt maison");
+    loan.amount = QString::fromUtf8("([#Total des coûts] - [#Total du financement] - [Apport]) / (1 - [Frais de prêt])");
+    loan.rate = QStringLiteral("3,9 %");
+    loan.insurance = QStringLiteral("0,30 %");
+    loan.months = QStringLiteral("240");
+    loan.fees = QString::fromUtf8("[Frais de prêt] * [Prêt maison.montant]");
+    project.loans = {loan};
+
+    ProjectSheet::Outside outside;
+    outside.savingsAtDate = 64912;
+    ProjectSheet sheet(project, outside);
+    QCOMPARE(sheet.total(ProjectSection::Cost).number, 289500.0);
+    const ProjectSheet::LoanValue value = sheet.loan(9);
+    QVERIFY2(value.ok(), qPrintable(value.error));
+    QCOMPARE(std::round(value.loan.amount), 227316.0);
+    QCOMPARE(std::round(value.loan.payment), 1422.0);
+    QCOMPARE(std::round(value.cost), 116781.0);
+    // The savings pay what the loan does not: exactly the savings of the date.
+    QVERIFY(std::abs(sheet.ownMoney().number - 64912) < 0.01);
+
+    // Another price: the notary and the loan follow. Then as before.
+    sheet.setOverride(3, 200000);
+    QCOMPARE(sheet.total(ProjectSection::Cost).number, 235500.0);
+    QVERIFY(sheet.loan(9).loan.amount < value.loan.amount - 50000);
+    sheet.clearOverrides();
+    QCOMPARE(sheet.loan(9).loan.amount, value.loan.amount);
+}
+
+void CalcTest::sheetRenamesTheReferences()
+{
+    QCOMPARE(ProjectSheet::renamed(QStringLiteral("8 % * [prix] + [Prix.x] - [Prix 2]"), QStringLiteral("Prix"), QStringLiteral("Coût")),
+             QStringLiteral("8 % * [Coût] + [Coût.x] - [Prix 2]"));
+    QCOMPARE(ProjectSheet::renamed(QStringLiteral("[#Prix]"), QStringLiteral("Prix"), QStringLiteral("A")), QStringLiteral("[#Prix]"));
+    QCOMPARE(ProjectSheet::cleanName(QStringLiteral(" #[A];  b ")), QStringLiteral("A b"));
+    QVERIFY(ProjectSheet::isPlainNumber(QStringLiteral("250 000,5 %")));
+    QVERIFY(!ProjectSheet::isPlainNumber(QStringLiteral("2 * 3")));
+}
 
 namespace {
 
@@ -345,81 +535,6 @@ void CalcTest::regularOperationIsFollowed()
     // The transactions were cleared.
     series = RegularCalc::follow(operation, {});
     QVERIFY(series.payments.isEmpty() && !series.active);
-}
-
-void CalcTest::projectWithNoMonthlyContributionIsNeverDone()
-{
-    ProjectsController controller;
-    // addProject() selects the new project.
-    controller.addProject(QStringLiteral("Bike"), 1000.0, 6, 200.0, 0.0);
-
-    QCOMPARE(kpiValue(controller, QStringLiteral("Projected Completion")), QStringLiteral("Never"));
-    QCOMPARE(card(controller, QStringLiteral("Bike")).value(QStringLiteral("completionText")).toString(),
-             QStringLiteral("Never"));
-    const QString text = controller.saveVsBorrowText();
-    QVERIFY2(text.startsWith(QStringLiteral("With no monthly contribution, saving does not close the ")
-                             + Fmt::money(800.0) + QStringLiteral(" gap.")),
-             qPrintable(text));
-    QVERIFY2(!text.contains(QStringLiteral("~0 more months")), qPrintable(text));
-}
-
-void CalcTest::projectWithNoGapSaysSo()
-{
-    ProjectsController controller;
-    // 1 000 € in 10 months at 200 €/month: done after 5 months, no gap.
-    controller.addProject(QStringLiteral("Bike"), 1000.0, 10, 0.0, 200.0);
-
-    QCOMPARE(kpiValue(controller, QStringLiteral("Gap at Target Date")), QStringLiteral("None"));
-    const QDate today = QDate::currentDate();
-    const QString done = QDate(today.year(), today.month(), 1).addMonths(5).toString(QStringLiteral("MMMM yyyy"));
-    QCOMPARE(kpiValue(controller, QStringLiteral("Projected Completion")), done);
-    const QString text = controller.saveVsBorrowText();
-    QCOMPARE(text, QStringLiteral("There is no gap. At %1/month, the target is reached in %2. "
-                                  "The loan scenarios borrow a sample amount of %3.")
-                       .arg(Fmt::money(200.0), done, Fmt::money(10000.0)));
-}
-
-void CalcTest::projectAboveItsTargetNeedsNothing()
-{
-    ProjectsController controller;
-    controller.addProject(QStringLiteral("Bike"), 1000.0, 6, 3000.0, 100.0);
-
-    QCOMPARE(kpiValue(controller, QStringLiteral("Still Needed")), Fmt::money(0.0));
-    QCOMPARE(kpiValue(controller, QStringLiteral("Projected Completion")), QStringLiteral("Reached"));
-    QCOMPARE(card(controller, QStringLiteral("Bike")).value(QStringLiteral("completionText")).toString(),
-             QStringLiteral("Reached"));
-    QVERIFY2(controller.saveVsBorrowText().startsWith(
-                 QStringLiteral("There is no gap. The earmarked amount already covers the target.")),
-             qPrintable(controller.saveVsBorrowText()));
-}
-
-void CalcTest::projectWithATinyContributionStaysInRange()
-{
-    ProjectsController controller;
-    const qsizetype before = controller.projectNames().size();
-
-    // Below half a cent a month: no contribution. Before, the month count
-    // overflowed int (undefined behaviour) and gave a negative date.
-    controller.addProject(QStringLiteral("Tiny"), 1000000.0, 6, 0.0, 0.0001);
-    QCOMPARE(kpiValue(controller, QStringLiteral("Projected Completion")), QStringLiteral("Never"));
-    QVERIFY2(controller.saveVsBorrowText().startsWith(QStringLiteral("With no monthly contribution")),
-             qPrintable(controller.saveVsBorrowText()));
-
-    // 1 € a month for a gap of about 1 000 000 €: more than 100 years.
-    controller.addProject(QStringLiteral("Slow"), 1000000.0, 6, 0.0, 1.0);
-    QCOMPARE(kpiValue(controller, QStringLiteral("Projected Completion")), QStringLiteral("Never"));
-    QVERIFY2(controller.saveVsBorrowText().contains(QStringLiteral("takes more than 100 years")),
-             qPrintable(controller.saveVsBorrowText()));
-
-    // Not a number, an infinity, or a target date after 100 years: refused.
-    // addProject() returns false, so the dialog stays open and tells why (#75).
-    QVERIFY(!controller.addProject(QStringLiteral("Infinite"), std::numeric_limits<double>::infinity(), 6, 0.0, 10.0));
-    QVERIFY(!controller.addProject(QStringLiteral("Far"), 1000.0, 1201, 0.0, 10.0));
-    QVERIFY(!controller.addProject(QStringLiteral("NaN"), 1000.0, 6, std::numeric_limits<double>::quiet_NaN(), 10.0));
-    QVERIFY(!controller.addProject(QStringLiteral("Zero"), 0.0, 6, 0.0, 10.0));
-    QVERIFY(!controller.addProject(QStringLiteral("  "), 1000.0, 6, 0.0, 10.0));
-    QCOMPARE(controller.projectNames().size(), before + 2);
-    QVERIFY(controller.addProject(QStringLiteral("Ok"), 1000.0, 6, 0.0, 10.0));
 }
 
 namespace {

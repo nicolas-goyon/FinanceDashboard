@@ -103,16 +103,17 @@ The tabs: Overview, My positions, Update, History, and the analysis pages.
 
 "Can I afford a house / car / X, and do I need a loan?"
 
-Each project has: name, target amount, target date, savings already earmarked, monthly contribution, and a savings account (optional). With an account, the projection follows its rate and its ceiling.
+A project is a small sheet that the app saves. A new one starts from a style: small investment (a car), large investment (a house), large investment in 2 steps, or generic. Each line is an amount or a formula. A formula uses the other lines, the loans, and the figures of the app.
 
-Per project:
+Each project has three tabs:
 
-- KPI cards: amount still needed, projected completion date at current contribution rate, funding gap at target date
-- Line chart: projected savings vs target over time (projection from current contribution rate)
-- **Loan simulator** for the funding gap: user enters candidate rate(s) and duration → monthly payment, total interest cost, total cost of credit
-  - Comparison table/bars: 2–3 loan scenarios side by side (e.g. 10y vs 15y vs 20y, or rate A vs rate B)
-  - "Save longer vs borrow now" comparison: cost of waiting N more months vs interest paid by borrowing today
-- Rates are **entered manually** (no market data fetching)
+- **Home**: the state of the project, its calendar, and the accounts that pay for it. The project never uses an account that the user did not choose. Each chosen account can keep an amount.
+- **Calculations**, the costs: each cost line, and the same project at other prices.
+- **Calculations**, the savings: the return and the monthly payment of each account, until the date of the purchase. A table compares other dates.
+- **Calculations**, the loans: the app finds the payment, the duration, the rate or the amount from the other three. It includes the insurance and the fees, and checks a maximum payment and a latest end.
+- **Presentation**: where the money goes and comes from, the price of the loan, the balance of the loan, and the calendar. A purchase in 2 steps also has its cost against a rent.
+
+The user types the rates and the returns (no market data).
 
 ### 6. Operations (tabs of Cash Flow)
 
