@@ -108,6 +108,7 @@ Database::Database()
     , m_regularOperationsTable(kConnection)
     , m_transferRefusalsTable(kConnection)
     , m_savingsRatesTable(kConnection)
+    , m_projectsTable(kConnection)
 {}
 
 Database& Database::instance()
@@ -536,6 +537,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 19: ok = migrateTo19(); break;
         case 20: ok = migrateTo20(); break;
         case 21: ok = migrateTo21(); break;
+        case 22: ok = migrateTo22(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -947,6 +949,18 @@ bool Database::migrateTo21()
             m_lastError = sqlText(alter.lastError());
             return false;
         }
+    }
+    return true;
+}
+
+// Version 22 — the projects (maintainer request of 2026-12-27): the four tables
+// of ProjectsTable. They are empty after the upgrade: the projects of before were
+// examples, and were not saved.
+bool Database::migrateTo22()
+{
+    if (!m_projectsTable.createTables()) {
+        m_lastError = QStringLiteral("Cannot create the tables of the projects (the application log has the SQLite error).");
+        return false;
     }
     return true;
 }
@@ -1821,6 +1835,7 @@ bool Database::removeAccount(int accountId)
                m_assetOnlinePricesTable.removeForAccount(accountId)  &&
                m_investmentAssetsTable.removeForAccount(accountId)   &&
                m_savingsRatesTable.removeForAccount(accountId)       &&
+               m_projectsTable.removeForAccount(accountId)           &&
                m_accountsTable.remove(accountId);
     });
 }
@@ -2626,6 +2641,39 @@ bool Database::removeInvestmentGoal(int goalId)
     return ok;
 }
 
+QVector<Data::Project> Database::loadProjects() const
+{
+    if (!isOpen()) { return {}; }
+    return m_projectsTable.all();
+}
+
+int Database::saveProject(const Data::Project& project)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
+    int id = -1;
+    const bool ok = Data::isValidProject(project) && inTransaction(QStringLiteral("saveProject"), [this, &project, &id]() {
+        id = m_projectsTable.save(project);
+        return id >= 0;
+    });
+    if (!ok) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the project.");
+        return -1;
+    }
+    return id;
+}
+
+bool Database::removeProject(int projectId)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    const bool ok = inTransaction(QStringLiteral("removeProject"), [this, projectId]() {
+        return m_projectsTable.remove(projectId);
+    });
+    if (!ok) {
+        m_lastError = QCoreApplication::translate("Database", "Could not remove the project.");
+    }
+    return ok;
+}
+
 QVector<Data::RegularOperation> Database::loadRegularOperations() const
 {
     if (!isOpen()) { return {}; }
@@ -3275,13 +3323,14 @@ bool Database::resetAll()
     // this schema — but listed in roughly the same order tables were
     // introduced for readability). Not the settings table: it records that
     // the defaults were written, so that they do not come back (#37).
-    static const std::array<const char*, 17> kTables = {
+    static const std::array<const char*, 21> kTables = {
         "subcategories", "categories",
         "account_hashes", "transactions", "account_balance_checkpoints", "accounts",
         "account_categories", "account_types",
         "category_rules",
         "asset_operations", "asset_online_prices", "investment_assets", "asset_categories",
         "investment_goals", "regular_operations", "transfer_refusals", "savings_rates",
+        "project_accounts", "project_loans", "project_lines", "projects",
     };
 
     QSqlQuery query(m_db);

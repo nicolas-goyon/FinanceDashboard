@@ -134,6 +134,7 @@ set(FD_CORE_SOURCES
     src/models/CategoryRule.h
     src/models/AssetProfile.h
     src/models/InvestmentGoal.h
+    src/models/Project.h
     src/models/RegularOperation.h
     src/models/SavingsRate.h
     src/models/Transfer.h
@@ -172,6 +173,8 @@ set(FD_CORE_SOURCES
     src/db/tables/TransferRefusalsTable.cpp
     src/db/tables/SavingsRatesTable.h
     src/db/tables/SavingsRatesTable.cpp
+    src/db/tables/ProjectsTable.h
+    src/db/tables/ProjectsTable.cpp
     src/db/tables/AssetOperationsTable.h
     src/db/tables/AssetOperationsTable.cpp
     src/db/tables/SqlPrepare.h
@@ -195,6 +198,12 @@ set(FD_CORE_SOURCES
     src/calc/SavingsCalc.cpp
     src/calc/SavingsForecast.h
     src/calc/SavingsForecast.cpp
+    src/calc/LoanCalc.h
+    src/calc/LoanCalc.cpp
+    src/calc/ProjectSavings.h
+    src/calc/ProjectSavings.cpp
+    src/calc/ProjectSheet.h
+    src/calc/ProjectSheet.cpp
     src/calc/InvestmentCalc.h
     src/calc/InvestmentCalc.cpp
     src/calc/InvestorProfile.h
@@ -278,6 +287,8 @@ qt_add_executable(FinanceDashboard
 set_source_files_properties(qml/components/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 # ChartFill.qml too: the value of a point under an AreaSeries.
 set_source_files_properties(qml/components/ChartFill.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# ProjectColors.qml too: the colours of the parts of a project.
+set_source_files_properties(qml/components/ProjectColors.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 # HistoryTotals.qml too: the totals of each month of the rows of a table.
 set_source_files_properties(qml/components/HistoryTotals.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
@@ -372,6 +383,14 @@ qt_add_qml_module(FinanceDashboard
         src/market/SavedRates.cpp
         src/controllers/projects/ProjectsController.h
         src/controllers/projects/ProjectsController.cpp
+        # One project: its data and the rest of the app, its first lines, its pages.
+        src/controllers/projects/ProjectCase.h
+        src/controllers/projects/ProjectCase.cpp
+        src/controllers/projects/ProjectTemplates.h
+        src/controllers/projects/ProjectTemplates.cpp
+        src/controllers/projects/ProjectText.h
+        src/controllers/projects/ProjectController.h
+        src/controllers/projects/ProjectController.cpp
         src/controllers/dataentry/SnapshotImportController.h
         src/controllers/dataentry/SnapshotImportController.cpp
         src/controllers/dataentry/CategoryController.h
@@ -420,6 +439,21 @@ qt_add_qml_module(FinanceDashboard
         qml/components/Icon.qml
         qml/components/Dock.qml
         qml/components/SectionTabs.qml
+        qml/components/SectionCard.qml
+        qml/components/NoteBox.qml
+        qml/components/MonthField.qml
+        qml/components/PartsBar.qml
+        qml/components/ProjectColors.qml
+        qml/components/ProjectField.qml
+        qml/components/ProjectFormulaBar.qml
+        qml/components/ProjectLineRow.qml
+        qml/components/ProjectTable.qml
+        qml/components/ProjectCalendar.qml
+        qml/components/ProjectFigures.qml
+        qml/components/ProjectLoanCard.qml
+        qml/components/ProjectSavingsChart.qml
+        qml/components/ProjectLoansChart.qml
+        qml/components/ProjectRentComparison.qml
         qml/components/TopBar.qml
         qml/components/ChartLegend.qml
         qml/components/ReferenceDialog.qml
@@ -496,6 +530,9 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/MarketExplorerPage.qml
         qml/pages/MarketAssetView.qml
         qml/pages/ProjectsPage.qml
+        qml/pages/ProjectHomePage.qml
+        qml/pages/ProjectCalculationsPage.qml
+        qml/pages/ProjectPresentationPage.qml
         qml/pages/DatabaseManagementPage.qml
         qml/pages/UpdatesPage.qml
         qml/pages/ImportSnapshotPage.qml

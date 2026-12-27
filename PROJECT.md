@@ -103,16 +103,15 @@ The tabs: Overview, My positions, Update, History, and the analysis pages.
 
 "Can I afford a house / car / X, and do I need a loan?"
 
-Each project has: name, target amount, target date, savings already earmarked, monthly contribution, and a savings account (optional). With an account, the projection follows its rate and its ceiling.
+A project is a small sheet that is saved. A new one starts from a style: small investment (a car), large investment (a house), large investment in 2 steps (buy, sell, buy again), or generic. Each line is an amount or a formula that uses the other lines, the loans, and the figures of the app.
 
-Per project:
+Each project has three tabs:
 
-- KPI cards: amount still needed, projected completion date at current contribution rate, funding gap at target date
-- Line chart: projected savings vs target over time (projection from current contribution rate)
-- **Loan simulator** for the funding gap: user enters candidate rate(s) and duration → monthly payment, total interest cost, total cost of credit
-  - Comparison table/bars: 2–3 loan scenarios side by side (e.g. 10y vs 15y vs 20y, or rate A vs rate B)
-  - "Save longer vs borrow now" comparison: cost of waiting N more months vs interest paid by borrowing today
-- Rates are **entered manually** (no market data fetching)
+- **Home**: the state of the project, its calendar, and the accounts that pay for it. An account that is not chosen is never used. Each chosen account can keep an amount.
+- **Calculations**: the cost line by line, the same project at other prices; the savings of each account (its return a year, its payment a month) until the date of the purchase; the same project at other dates (savings, loan, payment, cost); the loans; the assumptions
+- **Presentation**: where the money goes and comes from, the price of the loan, what is left to pay back, the calendar. For a purchase in 2 steps: the cost against a rent, what costs the most, and when buying becomes cheaper
+- **Loans**: the app finds the payment, the duration, the rate or the amount from the other three, with the insurance and the fees. It checks a maximum payment and a latest end
+- Rates and returns are **entered manually** (no market data fetching)
 
 ### 6. Operations (tabs of Cash Flow)
 

@@ -38,6 +38,9 @@
 #include "controllers/investments/PositionsController.h"
 #include "controllers/investments/PriceUpdateController.h"
 #include "controllers/investments/InvestmentOverviewController.h"
+#include "controllers/projects/ProjectController.h"
+#include "controllers/projects/ProjectTemplates.h"
+#include "controllers/projects/ProjectText.h"
 #include "controllers/projects/ProjectsController.h"
 #include "controllers/savings/SavingsAccountController.h"
 #include "controllers/savings/SavingsForecastController.h"
@@ -65,7 +68,10 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QTemporaryDir>
+#include <QLocale>
 #include <QTest>
+
+#include <cmath>
 #include <QTranslator>
 #include <QScopeGuard>
 #include <QVariantMap>
@@ -222,6 +228,8 @@ private slots:
     void currentAccountDetails();
     void investmentAccountDetails();
     void savingsValuationsAreChecked();
+    void projectsAreSavedAndEdited();
+    void projectStylesHaveNoError();
     void savingsRateAndCeilingDriveTheForecast();
     void transferIsLinkedToATrade();
     void roundUpsAreApartFromTheTransfers();
@@ -2585,22 +2593,169 @@ void DbWriteTest::savingsRateAndCeilingDriveTheForecast()
     QCOMPARE(forecast.forecastPoints().first().toMap().value(QStringLiteral("value")).toDouble(), 2000.0);
     QVERIFY(forecast.noRateText().contains(QStringLiteral("Other")));
 
-    // A project on the account: its interest counts. What does not fit under
-    // the ceiling counts too.
+    // A project on the account: its own rate and ceiling first, then the ones that
+    // the user gives. What does not fit under the ceiling counts too.
     ProjectsController projects;
-    QCOMPARE(projects.savingsAccounts().size(), 3);
-    QVERIFY(projects.addProject(QStringLiteral("Trip"), 3000.0, 24, 1500.0, 50.0));
-    const double without = projects.projectionValues().last().toDouble();
-    QCOMPARE(without, 2700.0);
-    QVERIFY(projects.accountNote().isEmpty());
-    QVERIFY(projects.addProject(QStringLiteral("Trip 2"), 3000.0, 24, 1500.0, 50.0, livret));
-    const double with = projects.projectionValues().last().toDouble();
-    QVERIFY2(with > without + 30.0 && with < without + 70.0, qPrintable(QString::number(with)));
-    QVERIFY(!projects.accountNote().isEmpty());
-    // The account is removed: the project stays, with no interest.
+    const int project = projects.create(static_cast<int>(Data::ProjectStyle::Generic));
+    QVERIFY(project >= 0);
+    ProjectController sheet;
+    sheet.setProjectId(project);
+    QVERIFY(sheet.setMonthsFromToday(24));
+    QVERIFY(sheet.setAccountUsed(livret, true));
+    QCOMPARE(sheet.accounts().value(QString::number(livret)).toMap().value(QStringLiteral("free")).toString(), ProjectText::money(1500.0));
+    QVERIFY(sheet.setAccountField(livret, QStringLiteral("percent"), QStringLiteral("0")));
+    QVERIFY(sheet.setAccountField(livret, QStringLiteral("monthly"), QStringLiteral("50 \u20ac")));
+    QCOMPARE(sheet.accounts().value(QString::number(livret)).toMap().value(QStringLiteral("atDate")).toString(), ProjectText::money(2700.0));
+    QCOMPARE(sheet.savings().value(QStringLiteral("notes")).toList().size(), 2); // above the ceiling
+    // The account is removed: the project stays, without it.
     QVERIFY(db.removeAccount(livret));
-    projects.reload();
-    QCOMPARE(projects.projectionValues().last().toDouble(), without);
+    sheet.reload();
+    QCOMPARE(sheet.projectId(), project);
+    QVERIFY(sheet.usedAccounts().isEmpty());
+}
+
+void DbWriteTest::projectsAreSavedAndEdited()
+{
+    Database& db = Database::instance();
+    const int account = db.addAccount(QStringLiteral("PEA"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                      Data::AccountKind::Investment);
+    QVERIFY(db.addBalanceCheckpoint(account, QDate::currentDate(), 40000.0, QString()) >= 0);
+    ProjectsController list;
+    QVERIFY(list.cards().isEmpty()); // no example project
+    QCOMPARE(list.styles().size(), 4);
+    QCOMPARE(list.create(99), -1);
+    const int id = list.create(static_cast<int>(Data::ProjectStyle::Large));
+    QVERIFY2(id >= 0, qPrintable(list.error()));
+    QCOMPARE(list.cards().size(), 1);
+
+    ProjectController page;
+    page.setProjectId(id);
+    const QVariantList costs = page.costGroups().first().toMap().value(QStringLiteral("ids")).toList();
+    QCOMPARE(costs.size(), 5);
+    const int price = costs.first().toInt();
+    const int notary = costs.at(1).toInt();
+    const auto line = [&page](int lineId, const char* key) {
+        return page.lines().value(QString::number(lineId)).toMap().value(QLatin1String(key)).toString();
+    };
+    QCOMPARE(line(notary, "value"), ProjectText::money(20000.0));
+
+    // A field that is edited keeps its row: only a new row changes the layout.
+    QSignalSpy layout(&page, &ProjectController::layoutChanged);
+    QVERIFY(page.setLineFormula(price, QStringLiteral("300 000")));
+    QCOMPARE(line(notary, "value"), ProjectText::money(24000.0));
+    QVERIFY(page.setLineName(price, QStringLiteral("  [Le] prix;  ")));
+    QCOMPARE(line(price, "name"), QStringLiteral("Le prix"));
+    QCOMPARE(line(notary, "formula"), QStringLiteral("8 % * [Le prix]"));
+    QVERIFY(!page.setLineName(price, line(notary, "name")));
+    QVERIFY(!page.setLineName(price, QStringLiteral("  ")));
+    QVERIFY(page.setLineFormula(notary, QStringLiteral("[Nothing]")));
+    QVERIFY(!line(notary, "error").isEmpty());
+    QCOMPARE(page.costTotals().value(QStringLiteral("1")).toString(), QStringLiteral("To correct"));
+    QVERIFY(page.presentation().isEmpty());
+    page.undo();
+    QCOMPARE(line(notary, "value"), ProjectText::money(24000.0));
+    layout.clear();
+    const int added = page.addLine(static_cast<int>(Data::ProjectSection::Cost), 1);
+    QVERIFY(added > 0);
+    QCOMPARE(layout.size(), 1);
+    QVERIFY(page.removeLine(added));
+
+    // The accounts: 40 000 less 10 000, then 200 a month.
+    QVERIFY(page.setAccountUsed(account, true));
+    QVERIFY(page.setAccountField(account, QStringLiteral("keep"), QStringLiteral("10 000")));
+    QVERIFY(page.setAccountField(account, QStringLiteral("monthly"), QStringLiteral("200")));
+    QVERIFY(page.setAccountField(account, QStringLiteral("percent"), QStringLiteral("7 %")));
+    QVERIFY(!page.setAccountField(account, QStringLiteral("percent"), QStringLiteral("101")));
+    QVERIFY(!page.setAccountField(account, QStringLiteral("keep"), QStringLiteral("abc")));
+    QVERIFY(page.setMonthsFromToday(12));
+    const double expected = (30000 * 1.07) + (200 * 0.07 / (std::pow(1.07, 1.0 / 12) - 1));
+    QCOMPARE(page.accounts().value(QString::number(account)).toMap().value(QStringLiteral("atDate")).toString(), ProjectText::money(expected));
+    QVERIFY(!page.setDate(2000, 1));
+
+    // Later: more savings, a smaller loan.
+    const QVariantList dates = page.dateTable().value(QStringLiteral("rows")).toList();
+    QCOMPARE(dates.size(), 4); // not today
+    QVERIFY(dates.first().toMap().value(QStringLiteral("current")).toBool());
+
+    // The loan: the field that the app found keeps its value.
+    const int loan = page.loanIds().first().toInt();
+    const auto loanText = [&page, loan](const char* key) {
+        return page.loans().value(QString::number(loan)).toMap().value(QLatin1String(key)).toString();
+    };
+    QVERIFY(!page.setLoanField(loan, QStringLiteral("payment"), QStringLiteral("1")));
+    QVERIFY(page.setLoanUnknown(loan, 1));
+    QCOMPARE(loanText("months"), QStringLiteral("240 months"));
+    QVERIFY(page.setLoanField(loan, QStringLiteral("rate"), QStringLiteral("3")));
+    QCOMPARE(loanText("rate"), QStringLiteral("3 %"));
+    QVERIFY(page.setLoanEnd(loan, QDate::currentDate().year() + 2, 6));
+    QVERIFY(page.setLoanName(loan, QStringLiteral("Bank")));
+
+    // All of it is in the database.
+    ProjectController again;
+    again.setProjectId(id);
+    QCOMPARE(again.lines(), page.lines());
+    QCOMPARE(again.loans(), page.loans());
+    QCOMPARE(again.accounts(), page.accounts());
+    QCOMPARE(again.year(), page.year());
+    QVERIFY(!again.canUndo());
+
+    QVERIFY(list.remove(id));
+    QVERIFY(list.cards().isEmpty());
+    again.reload();
+    QCOMPARE(again.projectId(), -1);
+    QVERIFY(!again.setName(QStringLiteral("Gone")));
+}
+
+void DbWriteTest::projectStylesHaveNoError()
+{
+    const auto check = [this]() {
+        for (const Data::ProjectStyle style : {Data::ProjectStyle::Generic, Data::ProjectStyle::Small, Data::ProjectStyle::Large,
+                                               Data::ProjectStyle::TwoSteps}) {
+            const Data::Project project = ProjectTemplates::make(style, QDate::currentDate());
+            QVERIFY(Data::isValidProject(project));
+            ProjectCase entry(project, ProjectContext::load());
+            for (const Data::ProjectLine& line : project.lines) {
+                const ProjectSheet::Value value = entry.sheet().line(line.id);
+                QVERIFY2(value.ok(), qPrintable(line.name + QStringLiteral(": ") + line.formula + QStringLiteral(": ") + value.error));
+            }
+            for (const Data::ProjectLoan& loan : project.loans) {
+                const ProjectSheet::LoanValue value = entry.sheet().loan(loan.id);
+                QVERIFY2(value.ok(), qPrintable(loan.name + QStringLiteral(": ") + value.error));
+                QVERIFY(entry.sheet().cell(loan.id, loan.maxPayment).ok());
+            }
+        }
+    };
+    check();
+    // The figures and the functions of the formulas are in French too.
+    const QLocale before;
+    QLocale::setDefault(QLocale(QLocale::French, QLocale::France));
+    check();
+    QLocale::setDefault(before);
+
+    // Two steps: the parts of the cost of buying make its total, and a longer time
+    // makes buying cheaper than renting.
+    ProjectsController list;
+    ProjectController page;
+    page.setProjectId(list.create(static_cast<int>(Data::ProjectStyle::TwoSteps)));
+    const QVariantMap comparison = page.comparison();
+    QCOMPARE(comparison.value(QStringLiteral("months")).toInt(), 24);
+    QVERIFY(comparison.value(QStringLiteral("verdict")).toString().contains(QStringLiteral("more than renting")));
+    // A high rent, and a longer time.
+    const QVariantMap lines = page.lines();
+    const auto rent = std::find_if(lines.cbegin(), lines.cend(), [](const QVariant& line) {
+        return line.toMap().value(QStringLiteral("name")).toString() == QStringLiteral("Rent a month");
+    });
+    QVERIFY(rent != lines.cend());
+    QVERIFY(page.setLineFormula(rent.key().toInt(), QStringLiteral("1500")));
+    page.setHolding(120);
+    page.setHolding(118);
+    QVERIFY(page.comparison().value(QStringLiteral("verdict")).toString().contains(QStringLiteral("less than renting")));
+    page.undo(); // the slider is one step
+    QCOMPARE(page.comparison().value(QStringLiteral("months")).toInt(), 24);
+    page.undo();
+    QVERIFY(!page.canUndo());
+    QVERIFY(!page.comparisonChart().isEmpty() && !page.debtChart().isEmpty() && page.savingsChart().isEmpty());
+    QVERIFY(!page.presentation().isEmpty());
 }
 
 void DbWriteTest::savingsValuationsAreChecked()
