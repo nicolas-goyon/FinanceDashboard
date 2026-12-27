@@ -1,8 +1,8 @@
 import QtQuick
 
 // ── ProjectField ─────────────────────────────────────────────────────────────
-// A field that gives its text when it is ready: Enter, Tab, or a click on
-// another field. Then it shows `value` again, so a refused text does not stay.
+// A field that gives its text when it is ready: Enter, Tab, Escape, or a
+// click on another field. Then it shows `value` again, so a refused text does not stay.
 //   value: the text of the controller
 //   committed(text): the user wrote another text
 //   formula: the text can be a formula. The page shows what it can use
@@ -33,7 +33,8 @@ InputField {
             root.showValue()
     }
     Component.onCompleted: root.showValue()
-    Keys.onEscapePressed: root.showValue()
+    // Escape leaves the field and keeps the text, as a click on another field.
+    Keys.onEscapePressed: root.focus = false
 
     function showValue() {
         root.text = root.value

@@ -74,12 +74,18 @@ Item {
             compare(field.text, "10")
         }
 
-        function test_escapePutsTheValueBack() {
+        function test_escapeGivesTheTextAndLeavesTheField() {
             write("30")
             keyClick(Qt.Key_Escape)
-            other.forceActiveFocus()
-            compare(field.text, "10")
-            compare(committed.count, 0)
+            verify(!field.activeFocus)
+            compare(field.kept, "30")
+            compare(field.text, "30")
+            compare(committed.count, 1)
+            // With no new text, it only leaves the field.
+            field.forceActiveFocus()
+            keyClick(Qt.Key_Escape)
+            verify(!field.activeFocus)
+            compare(committed.count, 1)
         }
 
         function test_aNewValueDoesNotReplaceATextBeingWritten() {
