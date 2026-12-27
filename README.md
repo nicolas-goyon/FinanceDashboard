@@ -77,7 +77,7 @@ return per year, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. Its "Rate and ceiling"
 button keeps the rate of the account, with its history, and its ceiling (the legal one of its type, or
 yours). The Forecast tab of Savings shows what each account becomes with a payment each month, until
-its ceiling. **Projects** answers "what will it cost, what will I have saved, and how much must I
+its ceiling. **Projects** answers "what will it cost, how much will I have, and how much must I
 borrow?". A new project starts from a style: a small investment (a car), a large one (a house), a
 large one in 2 steps (buy a flat, sell it and buy another one, against a rent), or an almost empty
 sheet. Its Home tab chooses the accounts that pay for it, and what to keep on each one. Its

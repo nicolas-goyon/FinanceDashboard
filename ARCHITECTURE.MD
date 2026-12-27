@@ -603,8 +603,8 @@ file on another computer. The user carries the file. The app sends nothing.
 - The projects (schema step 22, asked by the maintainer on 2026-12-27) are small sheets:
   - A project (`models/Project.h`, `ProjectsTable`) has lines (a name, a formula, a unit and a
     section), loans, and the accounts that pay for it. Four tables: `projects`, `project_lines`,
-    `project_loans` and `project_accounts`. Each save writes all the rows of the project again. An
-    account that is removed leaves its projects.
+    `project_loans` and `project_accounts`. Each save writes all the rows of the project again. The
+    removal of an account also removes it from the projects.
   - `ProjectTemplates` makes the first lines of a style: small, large, large in 2 steps, generic. A
     formula of a template has keys, and `localized()` writes the names of the language of the app.
     After that, a style changes nothing: the user can change every line.
@@ -618,13 +618,13 @@ file on another computer. The user carries the file. The app sends nothing.
     months). `ProjectCase` puts a project and this context together.
   - `ProjectSavings` gives the savings of each account month after month: its own return a year, and
     its own payment at the end of each month. It is an estimate with one return, not the fortnights of
-    `SavingsForecast`. A payment above the ceiling of the account counts without interest. "To keep"
-    is taken from the account first.
+    `SavingsForecast`. A payment above the ceiling of the account counts without interest. The amount
+    "To keep" is not in the savings.
   - `LoanCalc` finds one of four values from the other three: the payment, the duration, the rate or
     the amount. The payment has the insurance (a rate of the amount borrowed). A problem has a code
     (`Problem`), and `ProjectSheet` gives its text.
-  - `ProjectsController` has the list and the styles. `ProjectController` has one open project: each
-    change is saved at once, and `undo()` takes back up to 40 changes.
+  - `ProjectsController` has the list and the styles. `ProjectController` has one open project: it saves
+    each change at once, and `undo()` takes back up to 40 changes.
   - `layoutChanged` is for the lists of ids only (a line, a loan or an account added or removed), and
     `changed` is for the values. Do not put a value in a list of ids: the Repeater would make the
     fields again, and the field that the user writes in would lose the focus.
