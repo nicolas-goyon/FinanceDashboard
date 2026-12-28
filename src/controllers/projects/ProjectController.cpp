@@ -846,7 +846,11 @@ QVariantMap ProjectController::loanMap(const ProjectLoan& loan) const
         const QString name = QLatin1String(field.key);
         if (field.unknown == loan.unknown) {
             row.insert(name, value.ok() ? valueText(solvedField(value.loan, loan.unknown), field.unit) : QStringLiteral("—"));
-            hints.insert(name, loan.unknown == LoanUnknown::Payment ? tr("calculated, with the insurance") : tr("calculated"));
+            QString hint = loan.unknown == LoanUnknown::Payment ? tr("calculated, with the insurance") : tr("calculated");
+            if (value.ok() && loan.unknown == LoanUnknown::Duration) {
+                hint = duration(value.loan.months); // the colour of the field says that it is calculated
+            }
+            hints.insert(name, hint);
             continue;
         }
         const QString text = loan.*(field.text);
