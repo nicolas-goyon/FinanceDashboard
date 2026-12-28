@@ -251,7 +251,8 @@ private:
     // False when `category` has been seen at least kSignGateMinExamples times
     // and never with this sign.
     [[nodiscard]] bool signIsPlausible(const QString& category, double signedAmount) const;
-    // Same key, same amount, roughly monthly spacing, at least twice before.
+    // Same key, same amount, roughly monthly spacing, at least two other times
+    // (before the row, or after it: statements imported from the newest).
     [[nodiscard]] bool looksRecurring(const QString& key, double signedAmount,
                                        const QDate& date, int excludeIndex) const;
 

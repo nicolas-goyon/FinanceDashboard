@@ -452,6 +452,9 @@ file on another computer. The user carries the file. The app sends nothing.
   to it.
 - The kind decides how the app handles the account:
   - current: imported transactions with categories, category rules, balance checkpoints.
+    The user can import the statements in any order. The balances come from the dates of the rows
+    and the checkpoints, not from the order of the imports. `checkReconciliation()` compares a
+    statement with the record before it and with the record after it.
   - investment: assets, buys and sells, price updates, valuations (§ Investment assets). No
     statement import: `Database::saveImport()` and `SnapshotImportController::save()` refuse
     it, and the import review turns Save off.

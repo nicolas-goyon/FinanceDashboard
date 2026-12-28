@@ -4440,6 +4440,18 @@ Les données d'avant l'import sont dans :
             <translation>déclaré %1 contre %2 (%3 du %4) — écart %5</translation>
         </message>
         <message>
+            <source>Next statement OK</source>
+            <translation>Suite avec le relevé suivant correcte</translation>
+        </message>
+        <message>
+            <source>Statement missing after this one?</source>
+            <translation>Relevé manquant après celui-ci ?</translation>
+        </message>
+        <message>
+            <source>end %1 vs. %2 (%3, %4) — diff %5</source>
+            <translation>fin %1 contre %2 (%3, %4) — écart %5</translation>
+        </message>
+        <message>
             <source>End balance — not checked</source>
             <translation>Solde de fin — non vérifié</translation>
         </message>
@@ -8537,6 +8549,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>balance checkpoint</source>
             <translation>point de solde</translation>
+        </message>
+        <message>
+            <source>before the next recorded transaction</source>
+            <translation>avant l’opération suivante enregistrée</translation>
         </message>
         <message>
             <source>last recorded transaction</source>

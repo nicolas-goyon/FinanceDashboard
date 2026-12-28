@@ -1056,6 +1056,32 @@ Item {
                                 color: Theme.overlay0
                             }
                         }
+
+                        // A later statement is already saved (imports from the
+                        // newest to the oldest): do the two follow each other?
+                        RowLayout {
+                            visible: reportStep.reconciliation.hasNextReference === true
+                            spacing: 10
+                            StatusBadge {
+                                pillHeight: 22
+                                variant: reportStep.reconciliation.nextOk ? "success" : "warning"
+                                text: reportStep.reconciliation.nextOk ? qsTr("Next statement OK")
+                                                                       : qsTr("Statement missing after this one?")
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                textFormat: Text.PlainText
+                                text: qsTr("end %1 vs. %2 (%3, %4) — diff %5")
+                                    .arg(reportStep.reconciliation.endDeclaredText || "—")
+                                    .arg(reportStep.reconciliation.nextExpectedText || "—")
+                                    .arg(reportStep.reconciliation.nextSourceLabel || "")
+                                    .arg(reportStep.reconciliation.nextSourceDateText || "—")
+                                    .arg(reportStep.reconciliation.nextDiffText || "—")
+                                font.pixelSize: 13
+                                color: Theme.overlay0
+                            }
+                        }
                     }
                 }
 

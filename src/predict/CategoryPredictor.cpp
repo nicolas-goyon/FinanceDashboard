@@ -678,11 +678,12 @@ bool CategoryPredictor::looksRecurring(const QString& key, double signedAmount,
         return days >= kRecurrenceMinGapDays && days <= kRecurrenceMaxGapDays;
     };
 
-    // The new row must land about a month after the most recent sighting...
-    if (!inWindow(dates.last().daysTo(date))) {
+    // The new row must land about a month after the most recent sighting, or
+    // before the oldest one (statements imported from the newest)...
+    if (!inWindow(dates.last().daysTo(date)) && !inWindow(date.daysTo(dates.first()))) {
         return false;
     }
-    // ...and the prior sightings must themselves be about a month apart, so a
+    // ...and the known sightings must themselves be about a month apart, so a
     // pair of coincidentally-equal amounts doesn't read as a subscription.
     for (qsizetype i = 1; i < dates.size(); ++i) {
         if (inWindow(dates.at(i - 1).daysTo(dates.at(i)))) {

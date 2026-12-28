@@ -248,7 +248,10 @@ and the assets that you follow in **Explore the markets** stay on each computer.
 5. Click **Save**. The app compares the balances of the statement with the rows that you keep. It
    does not add a row that the account already has, so two statements can overlap.
 
-Start with the oldest statement. The app learns from each import, so the next ones need less work.
+You can import the statements in any order, for example the newest first. The report of each import
+compares the end balance with the next statement that the account has. A difference tells you that
+a statement between the two is missing. The app learns from each import, so the next ones need less
+work.
 
 ### Import the history of an investment account
 

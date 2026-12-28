@@ -4,6 +4,7 @@
 #include "utils/Formatter.h"
 #include "utils/AccountHashing.h"
 #include "utils/Money.h"
+#include "calc/NetWorthCalc.h"
 #include "calc/RoundUps.h"
 #include "db/Database.h"
 #include "db/tables/TransactionsTable.h"
@@ -1030,6 +1031,56 @@ QVariantMap SnapshotImportController::checkReconciliation(int accountId) const
     result["endDiffCents"]    = endDiffCents; // for addReconciliationAdjustment()
     // Not checked is not a mismatch: no adjustment, no warning before the save.
     result["endOk"]           = !endAvailable || endDiffCents == 0;
+
+    // ── Check 3: declared end vs. our first record after that date ─────────
+    // The statements can come from the newest to the oldest: check 1 has then
+    // no earlier record, and this one finds a statement that is missing.
+    bool hasNextReference = false;
+    qint64 nextCents = 0;
+    QString nextSourceLabel;
+    QDate nextSourceDate;
+    if (hasDeclaredEnd) {
+        const QDate end = m_statement.balanceEndDate;
+        std::optional<Data::AccountBalanceCheckpoint> nextCheckpoint;
+        for (const Data::AccountBalanceCheckpoint& candidate : Database::instance().loadBalanceCheckpoints(accountId)) {
+            if (candidate.date > end && (!nextCheckpoint || candidate.date < nextCheckpoint->date)) {
+                nextCheckpoint = candidate;
+            }
+        }
+        QVector<Data::Transaction> laterRows;
+        for (const Data::Transaction& row : Database::instance().transactionsForAccount(accountId)) {
+            if (Data::bookingDate(row) > end) {
+                laterRows.append(row);
+            }
+        }
+        const Data::Transaction* nextRow = NetWorthCalc::firstBooked(laterRows);
+        const qint64 openingCents = NetWorthCalc::openingCents(laterRows);
+        // On the same day, a checkpoint can be the balance before the rows of
+        // that day (the start of a statement) or after them (its end): the
+        // balance before the first row counts when it continues this statement.
+        const bool useRow = nextRow != nullptr
+            && (!nextCheckpoint || Data::bookingDate(*nextRow) < nextCheckpoint->date
+                || (Data::bookingDate(*nextRow) == nextCheckpoint->date
+                    && openingCents == Money::toCents(m_statement.balanceEnd)));
+        if (useRow) {
+            hasNextReference = true;
+            nextCents = openingCents;
+            nextSourceLabel = tr("before the next recorded transaction");
+            nextSourceDate = Data::bookingDate(*nextRow);
+        } else if (nextCheckpoint) {
+            hasNextReference = true;
+            nextCents = Money::toCents(nextCheckpoint->balance);
+            nextSourceLabel = tr("balance checkpoint");
+            nextSourceDate = nextCheckpoint->date;
+        }
+    }
+    const qint64 nextDiffCents = hasNextReference ? nextCents - Money::toCents(m_statement.balanceEnd) : 0;
+    result["hasNextReference"]   = hasNextReference;
+    result["nextSourceLabel"]    = nextSourceLabel;
+    result["nextSourceDateText"] = Fmt::dateOrDash(nextSourceDate);
+    result["nextExpectedText"]   = hasNextReference ? Fmt::money(Money::fromCents(nextCents)) : QStringLiteral("—");
+    result["nextOk"]             = nextDiffCents == 0;
+    result["nextDiffText"]       = hasNextReference ? Fmt::money(Money::fromCents(nextDiffCents), true) : QStringLiteral("—");
 
     // ── Rows of this statement that the account already has (#18) ─────────
     // save() skips them; the review screen can tell the user before saving.
