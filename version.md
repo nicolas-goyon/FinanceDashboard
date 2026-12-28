@@ -425,6 +425,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   became 1).
 - The table of the import review: the name of an operation uses the free width and shows its
   beginning, and a category to choose is a plain field "Choose…" and not a dark block.
+- Import of statements from the newest to the oldest: the report compares the end balance of a
+  statement with the next one that the account has, and tells when a statement between the two
+  is missing. A payment of each month is also recognized when the known ones are later.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

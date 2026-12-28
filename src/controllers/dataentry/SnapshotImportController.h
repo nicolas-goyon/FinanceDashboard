@@ -253,8 +253,8 @@ public:
     Q_INVOKABLE bool save(int accountId, const QString& accountLabel);
 
     // ── Reconciliation ─────────────────────────────────────
-    // Two checks against the *currently parsed* statement (m_statement),
-    // both read-only — safe to call repeatedly (e.g. every time the "keep"
+    // Three checks against the *currently parsed* statement (m_statement),
+    // all read-only — safe to call repeatedly (e.g. every time the "keep"
     // checkboxes change) before the user actually hits Save:
     //   Check 1 ("start balance") — the statement's own declared
     //     balanceStart vs. the last balance we have on record for this
@@ -270,7 +270,13 @@ public:
     //     declared balanceEnd. This is the one the Save flow blocks on:
     //     excluding ("un-keeping") a row the bank itself counted breaks this
     //     equation. See addReconciliationAdjustment() for the fix path.
-    // Both checks compare whole cents (Money::toCents(), #33): a gap of one
+    //   Check 3 ("next statement") — declared balanceEnd vs. the first
+    //     balance we have on record after balanceEndDate (the balance before
+    //     the next saved row, or the next checkpoint). For the imports from
+    //     the newest statement to the oldest: a difference tells that a
+    //     statement between the two is missing. Informational only, and
+    //     skipped with no later record ("hasNextReference": false).
+    // The checks compare whole cents (Money::toCents(), #33): a gap of one
     // cent is a gap ("endDiffCents" is the gap of check 2).
     // A balance line that the parser could not read leaves its date invalid
     // (#44): "hasDeclaredStart": false skips check 1, and "endAvailable":

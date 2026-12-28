@@ -57,9 +57,11 @@
 #include "import/SumeriaCcpCsvExtractionTemplate.h"
 #include "models/ImportLog.h"
 #include "models/ImportedStatement.h"
+#include "calc/NetWorthCalc.h"
 #include "models/Account.h"
 #include "models/CategoryRule.h"
 #include "models/Transaction.h"
+#include "predict/CategoryPredictor.h"
 #include "utils/AccountHashing.h"
 #include "utils/Formatter.h"
 #include "utils/StatusMessage.h"
@@ -231,6 +233,9 @@ private slots:
     void reimportAddsNothing();
     void roundUpsAreInternalTransfers();
     void overlappingStatementAddsOnlyNewRows();
+    void newestStatementFirstGivesTheSameBalances();
+    void missingStatementIsReported();
+    void monthlyRowBeforeTheKnownOnesIsRecurring();
     void laterExportMatchesByBankReference();
     void bankReferenceIsTheLastExactLabel();
     void senderTextIsNotTheBankReference();
@@ -694,6 +699,88 @@ void ImportSaveTest::overlappingStatementAddsOnlyNewRows()
     QCOMPARE(transactionCount(), 4);  // 3 from March + the one new row
     QCOMPARE(controller.lastImportReport().value(QStringLiteral("alreadySavedCount")).toInt(), 2);
     QCOMPARE(controller.lastImportReport().value(QStringLiteral("transactionCount")).toInt(), 1);
+}
+
+namespace {
+
+// Three statements that follow each other, with rows on their first and last
+// days and the same rent each month.
+QVector<QByteArray> threeStatements()
+{
+    return {
+        statement("From 03/01/2026 to 03/31/2026", "03/01/2026,2000.00 \xE2\x82\xAC", "03/31/2026,1480.00 \xE2\x82\xAC",
+                  "03/01,03/01,\"Transfer: RENT\nInternal ref.: C1\",-500.00,,1500.00\n"
+                  "03/31,03/31,\"Card payment 1234: SNCF\nInternal ref.: C2\",-20.00,,1480.00\n"),
+        statement("From 04/01/2026 to 04/30/2026", "04/01/2026,1480.00 \xE2\x82\xAC", "04/30/2026,1010.00 \xE2\x82\xAC",
+                  "04/01,04/01,\"Transfer: RENT\nInternal ref.: D1\",-500.00,,980.00\n"
+                  "04/30,04/30,\"Transfer: GIFT\nInternal ref.: D2\",,30.00,1010.00\n"),
+        statement("From 05/01/2026 to 05/31/2026", "05/01/2026,1010.00 \xE2\x82\xAC", "05/31/2026,500.00 \xE2\x82\xAC",
+                  "05/01,05/01,\"Transfer: RENT\nInternal ref.: E1\",-500.00,,510.00\n"
+                  "05/31,05/31,\"Card payment 1234: SNCF\nInternal ref.: E2\",-10.00,,500.00\n"),
+    };
+}
+
+} // namespace
+
+void ImportSaveTest::newestStatementFirstGivesTheSameBalances()
+{
+    const QVector<QByteArray> statements = threeStatements();
+    for (const int index : {2, 1, 0}) {
+        SnapshotImportController controller;
+        parse(controller, statements.at(index));
+        const QVariantMap check = controller.checkReconciliation(m_account);
+        QVERIFY(!check.value(QStringLiteral("hasStartReference")).toBool());
+        QVERIFY(check.value(QStringLiteral("endOk")).toBool());
+        QCOMPARE(check.value(QStringLiteral("hasNextReference")).toBool(), index != 2);
+        QVERIFY2(check.value(QStringLiteral("nextOk")).toBool(), qPrintable(check.value(QStringLiteral("nextDiffText")).toString()));
+        QVERIFY(controller.save(m_account, QStringLiteral("Checking")));
+    }
+    QCOMPARE(transactionCount(), 6);
+
+    NetWorthCalc::AccountHistory account;
+    account.rows = Database::instance().transactionsForAccount(m_account);
+    account.checkpoints = Database::instance().loadBalanceCheckpoints(m_account);
+    const auto value = [&](int month, int day) { return NetWorthCalc::valueCentsAt(account, QDate(2026, month, day)); };
+    QCOMPARE(value(3, 1), qint64(150000));
+    QCOMPARE(value(3, 30), qint64(150000));
+    QCOMPARE(value(3, 31), qint64(148000));
+    QCOMPARE(value(4, 1), qint64(98000));
+    QCOMPARE(value(4, 30), qint64(101000));
+    QCOMPARE(value(5, 1), qint64(51000));
+    QCOMPARE(value(5, 31), qint64(50000));
+    QCOMPARE(NetWorthCalc::startCents(account, QDate(2026, 1, 1), QDate(2026, 12, 31)), qint64(200000));
+}
+
+void ImportSaveTest::missingStatementIsReported()
+{
+    const QVector<QByteArray> statements = threeStatements();
+    SnapshotImportController controller;
+    parse(controller, statements.at(2));
+    QVERIFY(controller.save(m_account, QStringLiteral("Checking")));
+    // March after May: April is missing, 1 480 is not 1 010.
+    parse(controller, statements.at(0));
+    const QVariantMap check = controller.checkReconciliation(m_account);
+    QVERIFY(check.value(QStringLiteral("hasNextReference")).toBool());
+    QVERIFY(!check.value(QStringLiteral("nextOk")).toBool());
+    QCOMPARE(check.value(QStringLiteral("nextDiffText")).toString(), Fmt::money(-470.0, true));
+    // It does not stop the save.
+    QVERIFY(controller.save(m_account, QStringLiteral("Checking")));
+}
+
+void ImportSaveTest::monthlyRowBeforeTheKnownOnesIsRecurring()
+{
+    const QVector<QByteArray> statements = threeStatements();
+    for (const int index : {2, 1}) {
+        SnapshotImportController controller;
+        parse(controller, statements.at(index));
+        controller.setRowCategory(0, QStringLiteral("Housing"));
+        QVERIFY(controller.save(m_account, QStringLiteral("Checking")));
+    }
+    SnapshotImportController controller;
+    parse(controller, statements.at(0));
+    const QVariantMap rent = controller.transactionRows().at(0).toMap();
+    QCOMPARE(rent.value(QStringLiteral("category")).toString(), QStringLiteral("Housing"));
+    QCOMPARE(rent.value(QStringLiteral("confidence")).toDouble(), Predict::kRecurrenceConfidence);
 }
 
 void ImportSaveTest::laterExportMatchesByBankReference()
