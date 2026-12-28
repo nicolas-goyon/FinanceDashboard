@@ -31,6 +31,11 @@
 //     price = 250 000
 //   compare "Rent"
 //     rent = 950
+//   outlook
+//     duration = 10 years
+//     savings a month = 1 000
+//   situation "Stay a tenant"
+//     purchases = none
 //
 // guide() has all of the keywords. Each one has an English and a French name, and
 // both always work. The indentation has no meaning. ProjectSheet evaluates the
@@ -45,6 +50,10 @@ enum class LoanKey : std::uint8_t { Amount, Own, Rate, Insurance, Months, Paymen
 // Fills the fields of the project that come from its script.
 void parse(Data::Project& project);
 [[nodiscard]] Data::Project make(const QString& script);
+
+// The project as it is in one of its situations, to calculate it. Its script does not
+// change: do not save it.
+[[nodiscard]] Data::Project inSituation(const Data::Project& project, const Data::ProjectSituation& situation);
 
 // The script of the events, lines and loans of a project, in the language of the app.
 [[nodiscard]] QString write(const Data::Project& project);

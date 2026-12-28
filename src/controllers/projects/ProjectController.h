@@ -97,6 +97,10 @@ class ProjectController : public QObject
     // other (the name of the other solution), bars: [{ label, share, text, kind }] } or { error }
     Q_PROPERTY(QVariantMap comparison READ comparison NOTIFY changed)
 
+    // The outlook, or empty: { title, error, verdict, notes: [{ tone, text }],
+    // header: [text], rows: [{ current (the best), cells: [text] }] }
+    Q_PROPERTY(QVariantMap situations READ situations NOTIFY changed)
+
     // ── Resources (ProjectResources.h) ────────────────────────────────────────
     // [{ id, title, topics: [{ title, links: [{ title, source, host, text, url }] }] }]
     Q_PROPERTY(QVariantList resources READ resources NOTIFY changed)
@@ -148,6 +152,7 @@ public:
     [[nodiscard]] QString availableText() const;
     [[nodiscard]] QVariantMap presentation() const;
     [[nodiscard]] QVariantMap comparison() const;
+    [[nodiscard]] QVariantMap situations() const;
     [[nodiscard]] QVariantList resources() const;
     [[nodiscard]] QString resourceSubject() const;
     [[nodiscard]] QString resourcesCheckedOn() const;
@@ -206,6 +211,9 @@ public:
     Q_INVOKABLE [[nodiscard]] QVariantMap debtChart() const;
     // Buying and renting for each duration: { buy: [{ x (years), y }], rent, max }
     Q_INVOKABLE [[nodiscard]] QVariantMap comparisonChart() const;
+    // The net worth in the first kColors situations: { series: [{ name, points: [{ x (time),
+    // y }] }], min, maxX (times), minY, max }
+    Q_INVOKABLE [[nodiscard]] QVariantMap situationsChart() const;
 
 signals:
     void changed();
@@ -214,6 +222,13 @@ signals:
 private:
     // Runs a change on the project, saves it, and keeps the project of before for
     // undo(). False when the change is refused.
+    // A line of the outlook. All of them have the same first and last months.
+    struct Situation {
+        QString name;
+        double borrowed = 0;
+        ProjectSheet::Outlook outlook;
+    };
+    [[nodiscard]] QVector<Situation> outlooks() const;
     bool apply(const std::function<bool(Data::Project&)>& change);
     void keepForUndo(const Data::Project& before);
     void store();

@@ -308,7 +308,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   project starts from an example (a car, a house, two flats, a house and a car, or generic) or
   from a script that you paste or open. The pages follow the number of purchases, their dates
   and the sales. A loan can be 0 when the savings pay for all of it, and the app then shows how
-  much is left. The monthly income at the top is the average of the last months, and it can be
+  much is left. The script can compare several situations (buy, sell and buy again, buy later,
+  stay a tenant) with the same budget each month: the cost a month, and the net worth after
+  some years. The monthly income at the top is the average of the last months, and it can be
   changed for each project. Each one has five tabs. Home chooses the accounts that pay for it,
   and what to keep on each one. Calculations has the costs, as amounts or formulas that use the
   other lines (8 % * [Price]), the savings of each account with its own return and payment, the

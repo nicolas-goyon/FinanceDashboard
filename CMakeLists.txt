@@ -470,6 +470,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ProjectScriptEditor.qml
         qml/components/ProjectSavingsChart.qml
         qml/components/ProjectLoansChart.qml
+        qml/components/ProjectSituations.qml
         qml/components/ProjectRentComparison.qml
         qml/components/TopBar.qml
         qml/components/ChartLegend.qml

@@ -53,8 +53,8 @@ QString text(const char* source)
 bool isFrench() { return QLocale().language() == QLocale::French; }
 
 enum class Word : std::uint8_t {
-    ProjectName, Purchase, Sale, Loan, Compare, // with a name between quotes
-    Assumptions, Results, Funding, Monthly, Yearly,
+    ProjectName, Purchase, Sale, Loan, Situation, Compare, // with a name between quotes
+    Assumptions, Results, Funding, Monthly, Yearly, ExtraSavings, Outlook,
 };
 
 template<typename Key>
@@ -65,7 +65,7 @@ struct Name {
 };
 
 // Saved scripts have these names: do not change one.
-constexpr std::array<Name<Word>, 10> kWords = {{
+constexpr std::array<Name<Word>, 13> kWords = {{
     {Word::ProjectName, "project", "projet"},
     {Word::Purchase, "purchase", "achat"},
     {Word::Sale, "sale", "vente"},
@@ -76,6 +76,23 @@ constexpr std::array<Name<Word>, 10> kWords = {{
     {Word::Funding, "funding", "aides"},
     {Word::Monthly, "every month", "chaque mois"},
     {Word::Yearly, "every year", "chaque année"},
+    {Word::ExtraSavings, "extra savings", "épargne en plus"},
+    {Word::Outlook, "outlook", "bilan"},
+    {Word::Situation, "situation", "situation"},
+}};
+enum class OutlookKey : std::uint8_t { Months, Saving, Rate, Growth };
+constexpr std::array<Name<OutlookKey>, 4> kOutlookKeys = {{
+    {OutlookKey::Months, "duration", "durée"},
+    {OutlookKey::Saving, "savings a month", "épargne par mois"},
+    {OutlookKey::Rate, "return", "rendement"},
+    {OutlookKey::Growth, "change of the prices", "évolution des prix"},
+}};
+// Of a situation: "purchases = Flat 1; Flat 2".
+enum class ChoiceWord : std::uint8_t { Purchases, All, None };
+constexpr std::array<Name<ChoiceWord>, 3> kChoiceWords = {{
+    {ChoiceWord::Purchases, "purchases", "achats"},
+    {ChoiceWord::All, "all", "tous"},
+    {ChoiceWord::None, "none", "aucun"},
 }};
 constexpr std::array<Name<LoanKey>, 9> kLoanKeys = {{
     {LoanKey::Amount, "amount", "montant"},
@@ -188,6 +205,17 @@ QString* fieldOf(ProjectLoan& loan, LoanKey key)
     return nullptr;
 }
 
+QString& fieldOf(Data::ProjectOutlook& outlook, OutlookKey key)
+{
+    switch (key) {
+    case OutlookKey::Months: return outlook.months;
+    case OutlookKey::Saving: return outlook.saving;
+    case OutlookKey::Rate: return outlook.rate;
+    case OutlookKey::Growth: break;
+    }
+    return outlook.growth;
+}
+
 QString monthText(const QDate& month)
 {
     const QLocale locale(isFrench() ? QLocale::French : QLocale::English);
@@ -209,6 +237,8 @@ public:
     {
         m_project.name.clear();
         m_project.alternative.clear();
+        m_project.outlook = {};
+        m_project.situations.clear();
         m_project.events.clear();
         m_project.lines.clear();
         m_project.loans.clear();
@@ -234,9 +264,12 @@ public:
             }
         }
         checkEvents();
+        checkSituations();
     }
 
 private:
+    enum class Place : std::uint8_t { Lines, Loan, Outlook, Situation };
+
     void fail(const QString& message) { m_project.problems.append({m_line, message}); }
 
     // A section of a purchase.
@@ -248,14 +281,14 @@ private:
         }
         m_section = section;
         m_open = purchase;
-        m_inLoan = false;
+        m_place = Place::Lines;
     }
     void openAlone(ProjectSection section)
     {
         m_section = section;
         m_step = 0;
         m_open = true;
-        m_inLoan = false;
+        m_place = Place::Lines;
     }
 
     void readHeader(const Header& header)
@@ -277,6 +310,24 @@ private:
             m_project.alternative = header.name;
             openAlone(ProjectSection::Alternative);
             return;
+        case Word::ExtraSavings: openAlone(ProjectSection::ExtraSavings); return;
+        case Word::Outlook:
+            openAlone(ProjectSection::Assumption);
+            m_place = Place::Outlook;
+            if (m_project.outlook.exists()) {
+                fail(text(QT_TRANSLATE_NOOP("ProjectScript", "There is already an outlook.")));
+            }
+            m_project.outlook.id = m_line;
+            return;
+        case Word::Situation: {
+            openAlone(ProjectSection::Assumption);
+            m_place = Place::Situation;
+            Data::ProjectSituation situation;
+            situation.id = m_line;
+            situation.name = header.name;
+            m_project.situations.append(situation);
+            return;
+        }
         case Word::Funding: open(ProjectSection::Funding); return;
         case Word::Monthly: open(ProjectSection::Monthly); return;
         case Word::Yearly: open(ProjectSection::Yearly); return;
@@ -298,7 +349,7 @@ private:
         loan.step = m_step;
         loan.name = header.name;
         m_project.loans.append(loan);
-        m_inLoan = true;
+        m_place = Place::Loan;
     }
 
     void readEvent(const Header& header)
@@ -334,7 +385,7 @@ private:
         m_step = static_cast<int>(m_project.events.size());
         m_section = event.sale ? ProjectSection::Sale : ProjectSection::Cost;
         m_open = true;
-        m_inLoan = false;
+        m_place = Place::Lines;
     }
 
     void readEntry(const Entry& entry)
@@ -346,9 +397,11 @@ private:
             fail(text(QT_TRANSLATE_NOOP("ProjectScript", "The name or the amount is missing.")));
             return;
         }
-        if (m_inLoan) {
-            readLoanField(entry);
-            return;
+        switch (m_place) {
+        case Place::Loan: readLoanField(entry); return;
+        case Place::Outlook: readOutlookField(entry); return;
+        case Place::Situation: readSituation(entry); return;
+        case Place::Lines: break;
         }
         const QString name = ProjectSheet::normalized(entry.name);
         if (entry.name != cleanName(entry.name)) {
@@ -387,6 +440,78 @@ private:
         *field = entry.formula;
     }
 
+    void readOutlookField(const Entry& entry)
+    {
+        const auto key = keyOf(kOutlookKeys, entry.name);
+        if (!key) {
+            fail(text(QT_TRANSLATE_NOOP("ProjectScript", "\"%1\" is not a field of the outlook.")).arg(entry.name));
+            return;
+        }
+        QString& field = fieldOf(m_project.outlook, *key);
+        if (!field.isEmpty()) {
+            fail(text(QT_TRANSLATE_NOOP("ProjectScript", "\"%1\" is already in this part.")).arg(entry.name));
+            return;
+        }
+        field = entry.formula;
+    }
+
+    void readSituation(const Entry& entry)
+    {
+        Data::ProjectSituation& situation = m_project.situations.last();
+        if (keyOf(kChoiceWords, entry.name) != ChoiceWord::Purchases) {
+            situation.changes.append({m_line, entry.name, entry.formula});
+            return;
+        }
+        situation.purchasesId = m_line;
+        const auto word = keyOf(kChoiceWords, entry.formula);
+        situation.all = word == ChoiceWord::All;
+        if (!word) {
+            for (const QString& name : entry.formula.split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
+                situation.purchases.append(QString(name).remove(QLatin1Char('"')).simplified());
+            }
+        }
+    }
+
+    // After the last line: a situation can come before what it names.
+    void checkSituations()
+    {
+        if (m_project.outlook.exists() && m_project.outlook.saving.isEmpty()) {
+            m_line = m_project.outlook.id;
+            fail(text(QT_TRANSLATE_NOOP("ProjectScript", "Write what you put aside each month: \"%1 = 500\"."))
+                     .arg(nameOf(kOutlookKeys, OutlookKey::Saving)));
+        }
+        QStringList names;
+        for (const Data::ProjectSituation& situation : std::as_const(m_project.situations)) {
+            m_line = situation.id;
+            const QString own = ProjectSheet::normalized(situation.name);
+            if (names.contains(own)) {
+                fail(text(QT_TRANSLATE_NOOP("ProjectScript", "There are two situations \"%1\".")).arg(situation.name));
+            }
+            names.append(own);
+            if (!m_project.outlook.exists()) {
+                fail(text(QT_TRANSLATE_NOOP("ProjectScript", "The situations need a part \"%1\".")).arg(nameOf(kWords, Word::Outlook)));
+            }
+            for (const QString& name : situation.purchases) {
+                const QString wanted = ProjectSheet::normalized(name);
+                if (std::none_of(m_project.events.cbegin(), m_project.events.cend(), [&wanted](const ProjectEvent& event) {
+                        return !event.sale && ProjectSheet::normalized(event.name) == wanted;
+                    })) {
+                    m_line = situation.purchasesId;
+                    fail(text(QT_TRANSLATE_NOOP("ProjectScript", "There is no purchase \"%1\".")).arg(name));
+                }
+            }
+            for (const Data::ProjectSituation::Change& change : situation.changes) {
+                const QString wanted = ProjectSheet::normalized(change.name);
+                if (std::none_of(m_project.lines.cbegin(), m_project.lines.cend(), [&wanted](const ProjectLine& line) {
+                        return line.section == ProjectSection::Assumption && ProjectSheet::normalized(line.name) == wanted;
+                    })) {
+                    m_line = change.id;
+                    fail(text(QT_TRANSLATE_NOOP("ProjectScript", "\"%1\" is not in the assumptions.")).arg(change.name));
+                }
+            }
+        }
+    }
+
     void checkEvents()
     {
         const auto count = [this](const QString& name, bool sale) {
@@ -415,7 +540,7 @@ private:
     int m_step = 0;
     ProjectSection m_section = ProjectSection::Assumption;
     bool m_open = true;
-    bool m_inLoan = false;
+    Place m_place = Place::Lines;
 };
 
 // ── The changes ──────────────────────────────────────────────────────────────
@@ -501,6 +626,28 @@ const ProjectEvent* eventOf(const Project& project, int id)
 {
     const auto found = std::find_if(project.events.cbegin(), project.events.cend(), [id](const ProjectEvent& event) { return event.id == id; });
     return found == project.events.cend() ? nullptr : &*found;
+}
+
+// The names of the purchases of a situation change: a new name, or an empty one to
+// take the purchase away.
+void changePurchase(const Project& project, QStringList& rows, const QString& old, const QString& name)
+{
+    const QString wanted = ProjectSheet::normalized(old);
+    for (const Data::ProjectSituation& situation : project.situations) {
+        QStringList names;
+        for (const QString& other : situation.purchases) {
+            const QString kept = ProjectSheet::normalized(other) == wanted ? name : other;
+            if (!kept.isEmpty()) {
+                names.append(kept);
+            }
+        }
+        if (names != situation.purchases) {
+            QString& row = rows[situation.purchasesId - 1];
+            const QString code = codeOf(row);
+            setCode(row, code.first(code.indexOf(QLatin1Char('=')) + 1) + QLatin1Char(' ')
+                             + (names.isEmpty() ? nameOf(kChoiceWords, ChoiceWord::None) : names.join(QStringLiteral("; "))));
+        }
+    }
 }
 
 // The index after the last line with code of the part that starts at `first`: up
@@ -633,6 +780,26 @@ Project make(const QString& script)
     return project;
 }
 
+Project inSituation(const Project& project, const Data::ProjectSituation& situation)
+{
+    Project result = project;
+    for (ProjectEvent& event : result.events) {
+        const QString name = ProjectSheet::normalized(event.name);
+        event.skipped = !situation.all && std::none_of(situation.purchases.cbegin(), situation.purchases.cend(), [&name](const QString& purchase) {
+            return ProjectSheet::normalized(purchase) == name;
+        });
+    }
+    for (const Data::ProjectSituation::Change& change : situation.changes) {
+        const QString name = ProjectSheet::normalized(change.name);
+        for (ProjectLine& line : result.lines) {
+            if (line.section == ProjectSection::Assumption && ProjectSheet::normalized(line.name) == name) {
+                line.formula = change.formula;
+            }
+        }
+    }
+    return result;
+}
+
 QString write(const Project& project)
 {
     QStringList rows{header(Word::ProjectName, project.name)};
@@ -651,6 +818,7 @@ QString write(const Project& project)
         }
     };
     add(0, ProjectSection::Assumption, header(Word::Assumptions));
+    add(0, ProjectSection::ExtraSavings, header(Word::ExtraSavings));
     for (int step = 1; step <= project.events.size(); ++step) {
         rows += {QString(), eventText(project.events.at(step - 1))};
         add(step, ProjectSection::Cost, {});
@@ -675,6 +843,24 @@ QString write(const Project& project)
     }
     add(0, ProjectSection::Result, header(Word::Results));
     add(0, ProjectSection::Alternative, header(Word::Compare, project.alternative));
+    if (Data::ProjectOutlook outlook = project.outlook; outlook.exists()) {
+        rows += {QString(), header(Word::Outlook)};
+        for (const auto& key : kOutlookKeys) {
+            if (const QString value = fieldOf(outlook, key.key).simplified(); !value.isEmpty()) {
+                rows.append(entry(nameOf(kOutlookKeys, key.key), value));
+            }
+        }
+    }
+    for (const Data::ProjectSituation& situation : project.situations) {
+        rows += {QString(), header(Word::Situation, situation.name)};
+        rows.append(entry(nameOf(kChoiceWords, ChoiceWord::Purchases),
+                          situation.all ? nameOf(kChoiceWords, ChoiceWord::All)
+                              : situation.purchases.isEmpty() ? nameOf(kChoiceWords, ChoiceWord::None)
+                                                              : situation.purchases.join(QStringLiteral("; "))));
+        for (const Data::ProjectSituation::Change& change : situation.changes) {
+            rows.append(entry(change.name, change.formula));
+        }
+    }
     rows.append(QString());
     return rows.join(QLatin1Char('\n'));
 }
@@ -780,6 +966,16 @@ bool setLineName(Project& project, int lineId, const QString& name)
         }
         return result;
     });
+    if (line->section == ProjectSection::Assumption) {
+        for (const Data::ProjectSituation& situation : std::as_const(project.situations)) {
+            for (const Data::ProjectSituation::Change& change : situation.changes) {
+                if (ProjectSheet::normalized(change.name) == ProjectSheet::normalized(old)) {
+                    const QString code = codeOf(rows.at(change.id - 1));
+                    setCode(rows[change.id - 1], clean + QLatin1Char(' ') + code.sliced(code.indexOf(QLatin1Char('='))));
+                }
+            }
+        }
+    }
     setRows(project, rows);
     return true;
 }
@@ -801,8 +997,10 @@ int addLine(Project& project, ProjectSection section, int step, const QString& n
         {static_cast<int>(ProjectSection::Assumption), Word::Assumptions}, {static_cast<int>(ProjectSection::Result), Word::Results},
         {static_cast<int>(ProjectSection::Funding), Word::Funding}, {static_cast<int>(ProjectSection::Monthly), Word::Monthly},
         {static_cast<int>(ProjectSection::Yearly), Word::Yearly}, {static_cast<int>(ProjectSection::Alternative), Word::Compare},
+        {static_cast<int>(ProjectSection::ExtraSavings), Word::ExtraSavings},
     };
-    const bool alone = section == ProjectSection::Assumption || section == ProjectSection::Result || section == ProjectSection::Alternative;
+    const bool alone = section == ProjectSection::Assumption || section == ProjectSection::Result || section == ProjectSection::Alternative
+        || section == ProjectSection::ExtraSavings;
     if (alone != (step == 0) || step < 0 || step > project.events.size()
         || (step > 0 && (section == ProjectSection::Sale) != project.events.at(step - 1).sale)) {
         return -1;
@@ -953,6 +1151,7 @@ bool setEventName(Project& project, int eventId, const QString& name)
         }
         rows[other.id - 1] = parts.join(QLatin1Char('"'));
     }
+    changePurchase(project, rows, old, clean);
     setRows(project, rows);
     return true;
 }
@@ -1025,6 +1224,9 @@ bool removeEvent(Project& project, int eventId)
     const QString name = ProjectSheet::normalized(event->name);
     const bool sale = event->sale;
     QStringList rows = rowsOf(project);
+    if (!sale) {
+        changePurchase(project, rows, event->name, {});
+    }
     for (auto other = project.events.crbegin(); other != project.events.crend(); ++other) {
         if (other->id == eventId || (!sale && other->sale && ProjectSheet::normalized(other->name) == name)) {
             const qsizetype first = other->id - 1;
@@ -1066,6 +1268,18 @@ chaque année
 comparer "Louer"                   une autre solution, par mois
   loyer = 950
 
+épargne en plus                    de l'argent qui n'est sur aucun compte
+  apport familial = 20 000
+
+bilan                              ce qu'il vous reste après des années
+  durée = 10 ans                   après le premier achat
+  épargne par mois = 1 000         avec l'autre solution (le loyer)
+  rendement = 3 %                  par an, de toute l'épargne
+  évolution des prix = 1 %         par an, de ce que vous gardez
+situation "Attendre"               une ligne du bilan, autant que voulu
+  achats = Appartement 2           ou plusieurs : A; B, ou tous, ou aucun
+  hypothèse = autre valeur         change une ligne des hypothèses
+
 Formules :
   8 % * [prix]                     une ligne du même achat
   [Appartement 1.prix]             une ligne d'un autre achat
@@ -1106,6 +1320,18 @@ every year
 
 compare "Rent"                     another solution, each month
   rent = 950
+
+extra savings                      money that is on none of your accounts
+  family gift = 20 000
+
+outlook                            what you have after some years
+  duration = 10 years              after the first purchase
+  savings a month = 1 000          with the other solution (the rent)
+  return = 3 %                     a year, of all the savings
+  change of the prices = 1 %       a year, of what you keep
+situation "Wait"                   a line of the outlook, as many as you want
+  purchases = Flat 2               or several: A; B, or all, or none
+  assumption = other value         changes a line of the assumptions
 
 Formulas:
   8 % * [price]                    a line of the same purchase

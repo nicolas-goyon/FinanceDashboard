@@ -12141,6 +12141,70 @@ Les données d'avant l'import sont dans :
             <source>"%1" stays cheaper, even after 15 years.</source>
             <translation>« %1 » reste moins cher, même après 15 ans.</translation>
         </message>
+        <message>
+            <source>Extra savings</source>
+            <translation>Épargne en plus</translation>
+        </message>
+        <message>
+            <source>money that is on none of your accounts</source>
+            <translation>de l'argent qui n'est sur aucun de vos comptes</translation>
+        </message>
+        <message>
+            <source>That is %1 a month, and %2 for "%3".</source>
+            <translation>Cela fait %1 par mois, et %2 pour « %3 ».</translation>
+        </message>
+        <message>
+            <source>%1: the savings go down to %2 in %3. This situation needs a loan, or more savings.</source>
+            <translation>%1 : l'épargne descend à %2 en %3. Il faut un prêt, ou plus d'épargne.</translation>
+        </message>
+        <message>
+            <source>Each situation has the same budget: %1 a month for the home and the savings. What the home does not cost is put aside, at %2 a year. The cost is what is lost: rent, interest, fees, charges, and the loss on the prices.</source>
+            <translation>Chaque situation a le même budget : %1 par mois pour le logement et l'épargne. Ce que le logement ne coûte pas est mis de côté, à %2 par an. Le coût est ce qui est perdu : loyer, intérêts, frais, charges et perte sur les prix.</translation>
+        </message>
+        <message>
+            <source>In %1, "%2" and "%3" leave the same: %4.</source>
+            <translation>En %1, « %2 » et « %3 » laissent autant : %4.</translation>
+        </message>
+        <message>
+            <source>In %1, "%2" leaves the most: %3, or %4 more than "%5".</source>
+            <translation>En %1, « %2 » laisse le plus : %3, soit %4 de plus que « %5 ».</translation>
+        </message>
+        <message>
+            <source>What do you have after %1?</source>
+            <translation>Que vous reste-t-il après %1 ?</translation>
+        </message>
+        <message>
+            <source>Situation</source>
+            <translation>Situation</translation>
+        </message>
+        <message>
+            <source>Cost a month</source>
+            <translation>Coût par mois</translation>
+        </message>
+        <message>
+            <source>Put aside a month</source>
+            <translation>Mis de côté par mois</translation>
+        </message>
+        <message>
+            <source>Savings at the end</source>
+            <translation>Épargne à la fin</translation>
+        </message>
+        <message>
+            <source>Value of the purchases</source>
+            <translation>Valeur des achats</translation>
+        </message>
+        <message>
+            <source>Left to pay back</source>
+            <translation>Reste à rembourser</translation>
+        </message>
+        <message>
+            <source>Net worth</source>
+            <translation>Patrimoine</translation>
+        </message>
+        <message>
+            <source>Difference</source>
+            <translation>Écart</translation>
+        </message>
     </context>
     <context>
         <name>ProjectFormulaBar</name>
@@ -12804,6 +12868,10 @@ Les données d'avant l'import sont dans :
             <source>Several lines have the name "%1". Write which one: [%2.%1].</source>
             <translation>Plusieurs lignes s'appellent « %1 ». Précisez laquelle : [%2.%1].</translation>
         </message>
+        <message>
+            <source>A change of a year must be above -100 %.</source>
+            <translation>Une évolution par an doit être au-dessus de -100 %.</translation>
+        </message>
     </context>
     <context>
         <name>ProjectTemplates</name>
@@ -12838,10 +12906,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Budget a month once you live there</source>
             <translation>Budget par mois une fois dedans</translation>
-        </message>
-        <message>
-            <source>Comparison with a rent</source>
-            <translation>Comparaison avec un loyer</translation>
         </message>
         <message>
             <source>What costs the most, and when buying is cheaper</source>
@@ -12902,6 +12966,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>As many purchases, lines and loans as you want</source>
             <translation>Autant d'achats, de lignes et de prêts que vous voulez</translation>
+        </message>
+        <message>
+            <source>Comparison with a rent, and what is left after 10 years</source>
+            <translation>Comparaison avec un loyer, et ce qui reste après 10 ans</translation>
         </message>
     </context>
     <context>
@@ -13062,6 +13130,30 @@ Les données d'avant l'import sont dans :
             <source>sale price</source>
             <translation>prix de vente</translation>
         </message>
+        <message>
+            <source>There is already an outlook.</source>
+            <translation>Il y a déjà un bilan.</translation>
+        </message>
+        <message>
+            <source>"%1" is not a field of the outlook.</source>
+            <translation>« %1 » n'est pas un champ du bilan.</translation>
+        </message>
+        <message>
+            <source>Write what you put aside each month: "%1 = 500".</source>
+            <translation>Écrivez ce que vous mettez de côté chaque mois : « %1 = 500 ».</translation>
+        </message>
+        <message>
+            <source>There are two situations "%1".</source>
+            <translation>Il y a deux situations « %1 ».</translation>
+        </message>
+        <message>
+            <source>The situations need a part "%1".</source>
+            <translation>Les situations ont besoin d'une partie « %1 ».</translation>
+        </message>
+        <message>
+            <source>"%1" is not in the assumptions.</source>
+            <translation>« %1 » n'est pas dans les hypothèses.</translation>
+        </message>
     </context>
     <context>
         <name>ProjectScriptChecker</name>
@@ -13162,6 +13254,17 @@ Les données d'avant l'import sont dans :
         <message>
             <source>This text is not saved: a script cannot be empty or longer than 50 000 characters.</source>
             <translation>Ce texte n'est pas enregistré : un script ne peut pas être vide ni dépasser 50 000 caractères.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProjectSituations</name>
+        <message>
+            <source>The situations</source>
+            <translation>Les situations</translation>
+        </message>
+        <message>
+            <source>Net worth: the savings and the value of the purchases, less the loans</source>
+            <translation>Patrimoine : l'épargne et la valeur des achats, moins les prêts</translation>
         </message>
     </context>
 </TS>

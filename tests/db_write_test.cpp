@@ -2970,6 +2970,15 @@ void DbWriteTest::projectTemplatesHaveNoError()
     QCOMPARE(page.comparison().value(QStringLiteral("months")).toInt(), 24);
     page.undo();
     QVERIFY(!page.canUndo());
+    // The three situations of the script, over the same ten years.
+    const QVariantMap situations = page.situations();
+    QCOMPARE(situations.value(QStringLiteral("rows")).toList().size(), 3);
+    QVERIFY(situations.value(QStringLiteral("verdict")).toString().contains(QStringLiteral("leaves the most")));
+    const QVariantList series = page.situationsChart().value(QStringLiteral("series")).toList();
+    QCOMPARE(series.size(), 3);
+    for (const QVariant& entry : series) {
+        QCOMPARE(entry.toMap().value(QStringLiteral("points")).toList().size(), 41);
+    }
     QVERIFY(!page.comparisonChart().isEmpty() && !page.debtChart().isEmpty() && page.savingsChart().isEmpty());
     QVERIFY(!page.presentation().isEmpty());
 }

@@ -34,6 +34,11 @@ ColumnLayout {
         font.family: Theme.displayFamily
         color: Theme.text
     }
+    ProjectSituations {
+        visible: page.project.situations.title !== undefined || page.project.situations.error !== undefined
+        Layout.fillWidth: true
+        project: page.project
+    }
     ProjectRentComparison {
         visible: page.project.comparison.verdict !== undefined || page.project.comparison.error !== undefined
         Layout.fillWidth: true

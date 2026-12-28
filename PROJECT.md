@@ -115,7 +115,8 @@ Each project has five tabs:
 - **Calculations**, the costs: each cost line, and the same project at other prices.
 - **Calculations**, the savings: the return and the monthly payment of each account, until the date of the purchase. A table compares other dates.
 - **Calculations**, the loans: the app finds the payment, the duration, the rate or the amount from the other three. It includes the insurance and the fees, and checks a maximum payment and a latest end. With no amount, the loan is what the savings do not pay. It can be 0, and the page then shows how much is left.
-- **Presentation**: where the money goes and comes from, the price of the loan, the balance of the loan, and the calendar. A purchase with a resale can also have its cost against a rent.
+- **Presentation**: where the money goes and comes from, the price of the loan, the balance of the loan, and the calendar. A purchase with a resale can also have its cost against a rent, in total and a month.
+- **Presentation**, the situations: the script can compare several ones, such as buy, sell and buy again, buy later, or stay a tenant. Each month has the same budget in all of them. The table and the chart show the cost a month, the savings, the value of the purchases and the net worth after some years.
 - **Script**: the text of the project, with the lines to fix and the result of each purchase. A guide explains the words, and a button copies the text. The other tabs change the same text.
 - **Resources**: links to trusted pages about the costs of a purchase in France, by subject (real estate, car, other projects). The project chooses the first subject. The app does not copy their figures and writes no advice.
 

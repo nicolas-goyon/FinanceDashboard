@@ -60,7 +60,9 @@ public:
     [[nodiscard]] double accountAt(int accountId, int month) const;
     // What does not fit under the ceiling of the account.
     [[nodiscard]] double outsideAt(int accountId, int month) const;
+    // The accounts and the extra savings of the script.
     [[nodiscard]] double savingsAt(int month) const;
+    [[nodiscard]] double extraSavings() const;
     // The income that the user typed for this project, or the one of the app.
     [[nodiscard]] double monthlyIncome() const;
     [[nodiscard]] double monthlyPayments() const;
@@ -81,6 +83,7 @@ public:
     [[nodiscard]] std::optional<int> readyMonth() const;
 
 private:
+    [[nodiscard]] double accountsAt(int month) const;
     struct Series {
         int accountId = -1;
         double percent = 0;

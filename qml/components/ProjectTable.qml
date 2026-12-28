@@ -13,10 +13,11 @@ ColumnLayout {
     property var header: []
     property var rows: []
     property bool clickable: false
+    property real firstShare: 1 // the width of the first column, in columns
 
     signal rowClicked(var row)
 
-    readonly property real cellWidth: Math.max(0, (width - 16) / Math.max(1, root.header.length))
+    readonly property real cellWidth: Math.max(0, (width - 16) / Math.max(1, root.header.length - 1 + root.firstShare))
     readonly property int fontSize: root.cellWidth < 90 ? 12 : 14
 
     Layout.fillWidth: true
@@ -30,8 +31,9 @@ ColumnLayout {
             delegate: Text {
                 required property string modelData
                 required property int index
-                width: root.cellWidth
+                width: root.cellWidth * (index === 0 ? root.firstShare : 1)
                 anchors.bottom: parent?.bottom
+                leftPadding: index === 0 ? 0 : 8
                 horizontalAlignment: index === 0 ? Text.AlignLeft : Text.AlignRight
                 wrapMode: Text.WordWrap
                 text: modelData
@@ -60,7 +62,7 @@ ColumnLayout {
                     delegate: Text {
                         required property string modelData
                         required property int index
-                        width: root.cellWidth
+                        width: root.cellWidth * (index === 0 ? root.firstShare : 1)
                         height: parent?.height ?? 0
                         verticalAlignment: Text.AlignVCenter
                         horizontalAlignment: index === 0 ? Text.AlignLeft : Text.AlignRight

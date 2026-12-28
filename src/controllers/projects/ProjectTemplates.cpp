@@ -214,6 +214,18 @@ loan "Loan 2"
 
 compare "Rent"
   rent = 950
+
+outlook
+  duration = 10 years
+  savings a month = 500
+  return = 2 %
+  change of the prices = [change of the prices a year]
+situation "Buy, sell, buy again"
+  purchases = all
+situation "Buy later"
+  purchases = Flat 2
+situation "Stay a tenant"
+  purchases = none
 )",
     R"(projet "Deux appartements"
 
@@ -255,6 +267,18 @@ prêt "Prêt 2"
 
 comparer "Louer"
   loyer = 950
+
+bilan
+  durée = 10 ans
+  épargne par mois = 500
+  rendement = 2 %
+  évolution des prix = [évolution des prix par an]
+situation "Acheter, revendre, racheter"
+  achats = tous
+situation "Acheter plus tard"
+  achats = Appartement 2
+situation "Rester en location"
+  achats = aucun
 )"};
 
 const Script& scriptOf(ProjectTemplates::Kind kind)
@@ -328,7 +352,7 @@ QStringList contents(Kind kind)
                 text(QT_TRANSLATE_NOOP("ProjectTemplates", "A loan for the house only"))};
     case Kind::TwoFlats:
         return {text(QT_TRANSLATE_NOOP("ProjectTemplates", "Two purchases, a sale and two loans")),
-                text(QT_TRANSLATE_NOOP("ProjectTemplates", "Comparison with a rent")),
+                text(QT_TRANSLATE_NOOP("ProjectTemplates", "Comparison with a rent, and what is left after 10 years")),
                 text(QT_TRANSLATE_NOOP("ProjectTemplates", "What costs the most, and when buying is cheaper"))};
     case Kind::Generic: break;
     }
