@@ -107,6 +107,8 @@ private slots:
     void scriptKeepsWhatTheUserWrote();
     void projectWithSeveralPurchases();
     void projectWithNothingToBorrow();
+    void outlookComparesTheSituations();
+    void outlookNamesTheErrors();
     void oldProjectBecomesAScript();
     void allocationGroupsAndConcentration();
     void allocationFollowsTheEuro();
@@ -631,6 +633,106 @@ void CalcTest::projectWithNothingToBorrow()
     QVERIFY(sheet.loan(project.loans.last().id).ok());
     QCOMPARE(sheet.left(2).number, 380000.0);
     QVERIFY(sheet.comparison().sale == 0);
+}
+
+void CalcTest::outlookComparesTheSituations()
+{
+    const Data::Project project = ProjectScript::make(QStringLiteral(
+        "project \"P\"\nassumptions\n kept = 12 months\n"
+        "extra savings\n gift = 20 000\n"
+        "purchase \"A\" in 6 months\n price = 60 000\n fees = 5 000\nevery month\n charges = 100\n"
+        "sale \"A\" after [kept]\n price = 60 000\n agency = 2 000\n"
+        "purchase \"B\" after \"A\" [kept]\n price = 200 000\nloan \"L\"\n rate = 3 %\n duration = 120 months\n"
+        "compare \"Rent\"\n rent = 1 000\n"
+        "outlook\n duration = 2 years\n savings a month = 500\n return = 0 %\n change of the prices = 0 %\n"
+        "situation \"All\"\n purchases = all\n"
+        "situation \"Later\"\n purchases = \"B\"\n"
+        "situation \"Rent\"\n purchases = none\n"
+        "situation \"Six\"\n purchases = A; B\n kept = 6 months\n"));
+    QVERIFY2(project.problems.isEmpty(), qPrintable(project.problems.isEmpty() ? QString() : project.problems.first().text));
+    ProjectSheet::Outside outside;
+    outside.today = QDate(2027, 1, 15);
+    outside.savings = {80000};
+    const auto run = [&](int index) { return ProjectSheet(ProjectScript::inSituation(project, project.situations.at(index)), outside); };
+
+    // A rent: 500 more each month, and the rent is lost.
+    const ProjectSheet::Outlook rent = run(2).outlook();
+    QVERIFY2(rent.error.isEmpty(), qPrintable(rent.error));
+    QCOMPARE(rent.start, 6);
+    QCOMPARE(rent.months.size(), qsizetype(25));
+    QCOMPARE(rent.months.last().net(), 112000.0);
+    QCOMPARE(rent.cost, 1000.0);
+    QCOMPARE(rent.saved, 500.0);
+
+    // Buy, sell, and buy again. One year with no rent: 1 500 - 100 a month put aside.
+    const ProjectSheet all = run(0);
+    QCOMPARE(all.available(1).number, 100000.0);
+    QCOMPARE(all.available(3).number, 100000.0 - 65000 + (12 * 1400) + 58000);
+    const LoanCalc::Loan loan = all.loan(project.loans.first().id).loan;
+    QVERIFY(std::abs(loan.amount - (200000 - 109800)) < 0.01);
+    const ProjectSheet::Outlook bought = all.outlook();
+    QVERIFY(std::abs(bought.months.last().savings - (12 * (1500 - loan.payment))) < 0.01);
+    QCOMPARE(bought.months.last().goods, 200000.0);
+    QCOMPARE(bought.months.last().debt, loan.balanceAfter(12));
+    // Lost: the fees, the agency, the charges and the interest.
+    QVERIFY(std::abs(bought.cost - ((5000 + 2000 + 1200 + loan.interestAfter(12)) / 24)) < 0.01);
+
+    // Only the second purchase, at the same date. The rent before it.
+    const ProjectSheet later = run(1);
+    QCOMPARE(later.month(3).number, 18.0);
+    QCOMPARE(later.available(3).number, 106000.0);
+    QCOMPARE(later.outlook().start, 6);
+    QVERIFY(later.isSkipped(1) && later.isSkipped(2) && !later.isSkipped(3));
+
+    // Another value for an assumption. The script does not change.
+    QCOMPARE(run(3).month(3).number, 12.0);
+    QCOMPARE(ProjectScript::inSituation(project, project.situations.at(3)).script, project.script);
+    const Data::Project same = ProjectScript::make(ProjectScript::write(project));
+    QVERIFY2(same.problems.isEmpty(), qPrintable(same.problems.isEmpty() ? QString() : same.problems.first().text + same.script));
+    QCOMPARE(same.situations.size(), qsizetype(4));
+    QCOMPARE(ProjectSheet(ProjectScript::inSituation(same, same.situations.last()), outside).outlook().months.last().net(),
+             run(3).outlook().months.last().net());
+
+    // The return and the change of the prices, a year.
+    const Data::Project grows = ProjectScript::make(QStringLiteral(
+        "purchase \"A\"\n price = 50 000\noutlook\n duration = 12 months\n savings a month = 0\n return = 10 %\n change of the prices = 2 %\n"));
+    const ProjectSheet::Outlook grown = ProjectSheet(grows, outside).outlook();
+    QVERIFY(std::abs(grown.months.last().savings - 33000) < 0.01);
+    QVERIFY(std::abs(grown.months.last().goods - 51000) < 0.01);
+
+    // The names follow the purchases and the assumptions.
+    Data::Project changed = project;
+    QVERIFY(ProjectScript::setEventName(changed, changed.events.first().id, QStringLiteral("Flat")));
+    QCOMPARE(changed.situations.last().purchases, (QStringList{QStringLiteral("Flat"), QStringLiteral("B")}));
+    QVERIFY(ProjectScript::setLineName(changed, changed.lines.first().id, QStringLiteral("time")));
+    QCOMPARE(changed.situations.last().changes.first().name, QStringLiteral("time"));
+    QVERIFY(changed.problems.isEmpty());
+    QVERIFY(ProjectScript::removeEvent(changed, changed.events.last().id));
+    QVERIFY(!changed.situations.at(1).all && changed.situations.at(1).purchases.isEmpty());
+}
+
+void CalcTest::outlookNamesTheErrors()
+{
+    const QVector<std::tuple<QString, int, QString>> scripts = {
+        {QStringLiteral("outlook\n duration = 1 year"), 1, QStringLiteral("put aside")},
+        {QStringLiteral("outlook\n savings a month = 1\n other = 2"), 3, QStringLiteral("not a field")},
+        {QStringLiteral("outlook\n savings a month = 1\noutlook\n return = 2 %"), 3, QStringLiteral("already")},
+        {QStringLiteral("situation \"A\""), 1, QStringLiteral("need a part")},
+        {QStringLiteral("outlook\n savings a month = 1\nsituation \"A\"\n purchases = B"), 4, QStringLiteral("no purchase \"B\"")},
+        {QStringLiteral("outlook\n savings a month = 1\nsituation \"A\"\n rent = 2"), 4, QStringLiteral("not in the assumptions")},
+        {QStringLiteral("outlook\n savings a month = 1\nsituation \"A\"\nsituation \"a\""), 4, QStringLiteral("two situations")},
+    };
+    for (const auto& [script, line, text] : scripts) {
+        const Data::Project project = ProjectScript::make(script);
+        QVERIFY2(!project.problems.isEmpty(), qPrintable(script));
+        QCOMPARE(project.problems.first().line, line);
+        QVERIFY2(project.problems.first().text.contains(text), qPrintable(project.problems.first().text));
+    }
+    // A saving that needs the savings of a later purchase is a circle, not a crash.
+    const Data::Project circle = ProjectScript::make(QStringLiteral(
+        "purchase \"A\"\n price = 1\npurchase \"B\" after \"A\" 2 months\n price = 1\noutlook\n savings a month = [B.left]\n"));
+    QVERIFY(!ProjectSheet(circle, {}).outlook().error.isEmpty());
+    QVERIFY(!ProjectSheet(ProjectScript::make(QStringLiteral("extra savings\n a = [#Savings today]")), {}).line(2).ok());
 }
 
 void CalcTest::oldProjectBecomesAScript()

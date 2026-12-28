@@ -3,6 +3,7 @@
 
 #include <QDate>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 #include <QtTypes>
 
@@ -34,6 +35,7 @@ enum class ProjectSection : std::uint8_t {
     Yearly,      // the same, each year
     Sale,        // of a sale: its price first, then its costs
     Alternative, // the other solution, each month (a rent)
+    ExtraSavings, // money that is on no account of the app (a gift), from today
 };
 
 enum class ProjectUnit : std::uint8_t { Money, Percent, Months, Number };
@@ -52,6 +54,8 @@ struct ProjectEvent {
     QDate date;
     QString after;
     QString delay;
+    // Not in the situation that is calculated (ProjectScript::inSituation()).
+    bool skipped = false;
 };
 
 struct ProjectLine {
@@ -96,6 +100,35 @@ struct ProjectAccount {
     }
 };
 
+// What the user has after some years. The budget of a month is the same in each
+// situation: the money put aside plus the other solution. What the purchases do not
+// cost is put aside.
+struct ProjectOutlook {
+    int id = -1; // -1: not in the script
+    // Formulas. Empty: 10 years, nothing, the average return of the accounts, 0 %.
+    QString months; // after the first purchase of the script
+    QString saving; // put aside each month with the other solution
+    QString rate;   // of the savings, a year
+    QString growth; // of the price of what is bought, a year
+
+    [[nodiscard]] bool exists() const { return id > 0; }
+};
+
+// The project with some of its purchases, or with other assumptions.
+struct ProjectSituation {
+    struct Change {
+        int id = -1;
+        QString name; // of an assumption
+        QString formula;
+    };
+    int id = -1;
+    QString name;
+    bool all = true;       // of the purchases
+    QStringList purchases; // if not all. Empty: none
+    int purchasesId = -1;  // the line that has them
+    QVector<Change> changes;
+};
+
 // A line of the script that the app cannot use.
 struct ProjectProblem {
     int line = 0; // from 1
@@ -115,6 +148,8 @@ struct Project {
     QVector<ProjectLine> lines;
     QVector<ProjectLoan> loans;
     QString alternative; // the name of the other solution
+    ProjectOutlook outlook;
+    QVector<ProjectSituation> situations;
     QVector<ProjectProblem> problems;
 
     friend bool operator==(const Project& a, const Project& b)

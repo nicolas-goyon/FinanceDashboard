@@ -668,6 +668,15 @@ file on another computer. The user carries the file. The app sends nothing.
   - `ProjectField` gives its text when it loses the focus. Escape leaves it and keeps the text
     (asked by the maintainer on 2026-12-27). So a button that changes the lists calls
     `forceActiveFocus()` first.
+  - The outlook (asked by the maintainer on 2026-12-28) says what the user has after some years, in
+    each `situation` of the script. A situation is the project with some of its purchases, or with
+    other assumptions (`ProjectScript::inSituation()`). `ProjectSheet::outlook()` runs its months.
+    Each month has the same budget in all of them: the savings of the script plus the other solution.
+    What the purchases do not cost is put aside. The other solution is paid while the user has no
+    purchase. All situations start and end in the same months (`setStart()`, `setOutlookEnd()`).
+  - With an outlook, `available()` uses these months too, not only the payments of the accounts. So
+    the loans are the same in all the tabs. Before the first purchase, the accounts count.
+  - The `extra savings` part is money that is on no account, from today, in every situation.
   - The comparison with another solution (a rent) shows when the script has a `compare` part and a
     sale. The time before the resale is the delay of the sale (`ProjectSheet::comparison()`).
 - Account Details (Home) has one dashboard for each kind of account (`accounts.kind`).

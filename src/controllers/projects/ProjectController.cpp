@@ -17,6 +17,7 @@
 #include <array>
 #include <cmath>
 #include <utility>
+#include <vector>
 
 using Data::LoanUnknown;
 using Data::ProjectEvent;
@@ -465,7 +466,7 @@ bool ProjectController::setEventDelay(int step, const QString& delay)
 
 int ProjectController::addLine(int section, int step)
 {
-    if (section < 0 || section > static_cast<int>(ProjectSection::Alternative)) {
+    if (section < 0 || section > static_cast<int>(ProjectSection::ExtraSavings)) {
         return -1;
     }
     int id = -1;
@@ -772,10 +773,11 @@ QVariantList ProjectController::otherGroups() const
         QString title;
         QString hint;
     };
-    const std::array<Group, 3> groups = {{
+    const std::array<Group, 4> groups = {{
         {ProjectSection::Assumption, tr("Assumptions"), tr("what you suppose, in no total")},
         {ProjectSection::Result, tr("Other calculations"), tr("results, in no total")},
         {ProjectSection::Alternative, tr("The other solution"), tr("each month, to compare with a purchase that you sell")},
+        {ProjectSection::ExtraSavings, tr("Extra savings"), tr("money that is on none of your accounts")},
     }};
     QVariantList result;
     for (const Group& group : groups) {
@@ -1277,8 +1279,10 @@ QVariantList ProjectController::alerts() const
                                              .arg(entry.name, money(value.loan.payment), money(maximum.number))));
         }
     }
-    if (const QString verdict = comparison().value(QStringLiteral("verdict")).toString(); !verdict.isEmpty()) {
-        result.append(note(0, verdict));
+    for (const QVariantMap& answer : {comparison(), situations()}) {
+        if (const QString verdict = answer.value(QStringLiteral("verdict")).toString(); !verdict.isEmpty()) {
+            result.append(note(0, verdict));
+        }
     }
     return result;
 }
@@ -1377,6 +1381,11 @@ QVariantMap ProjectController::presentation() const
             plan.append(QStringLiteral("%1 %2").arg(account->name, money(m_case->accountAt(entry.accountId, m_case->months()))));
         }
     }
+    for (const ProjectLine& entry : m_project.lines) {
+        if (entry.section == ProjectSection::ExtraSavings) {
+            plan.append(QStringLiteral("%1 %2").arg(entry.name, money(sheet().line(entry.id).number)));
+        }
+    }
     QString sourceNote = plan.isEmpty() ? tr("No account is chosen.")
                                         : tr("Expected savings in %1: %2.").arg(dateText(), plan.join(QStringLiteral(", ")));
     if (fees > kHalfCent) {
@@ -1438,6 +1447,9 @@ QVariantMap ProjectController::comparison() const
         detail = tr("The largest part is \"%1\": %2 % of the cost of buying.")
                      .arg(parts.first().name).arg(std::lround(parts.first().value / positive * kPercent)) + QLatin1Char(' ');
     }
+    if (found.months > 0) {
+        detail += tr("That is %1 a month, and %2 for \"%3\".").arg(money(found.buy / found.months), money(found.other / found.months), choice) + QLatin1Char(' ');
+    }
     detail += breakEven ? tr("Buying becomes cheaper from %1.").arg(duration(*breakEven))
                         : tr("\"%1\" stays cheaper, even after 15 years.").arg(choice);
 
@@ -1455,13 +1467,128 @@ QVariantMap ProjectController::comparison() const
     return {{"verdict", verdict}, {"detail", detail}, {"months", found.months}, {"monthsText", duration(found.months)}, {"other", choice}, {"bars", bars}};
 }
 
+// ── The outlook ──────────────────────────────────────────────────────────────
+
+QVector<ProjectController::Situation> ProjectController::outlooks() const
+{
+    QVector<Situation> result;
+    if (!m_project.outlook.exists()) {
+        return result;
+    }
+    // Without a situation in the script: the project itself.
+    QVector<Data::ProjectSituation> entries = m_project.situations;
+    if (entries.isEmpty()) {
+        Data::ProjectSituation whole;
+        whole.name = m_project.name;
+        entries.append(whole);
+    }
+    std::vector<ProjectCase> cases;
+    cases.reserve(entries.size());
+    // The same months for all, also when a situation moves the first purchase.
+    int start = m_case->months();
+    const int end = static_cast<int>(sheet().outlookEnd().number);
+    for (const Data::ProjectSituation& entry : std::as_const(entries)) {
+        cases.emplace_back(ProjectScript::inSituation(m_project, entry), m_context);
+        if (const ProjectSheet::Outlook outlook = cases.back().sheet().outlook(); !outlook.months.isEmpty()) {
+            start = std::min(start, outlook.start);
+        }
+    }
+    for (std::size_t i = 0; i < cases.size(); ++i) {
+        ProjectSheet& other = cases.at(i).sheet();
+        other.setStart(start);
+        other.setOutlookEnd(end);
+        Situation situation{entries.at(static_cast<qsizetype>(i)).name, 0, other.outlook()};
+        for (const ProjectLoan& entry : m_project.loans) {
+            if (!other.isSkipped(entry.step)) {
+                situation.borrowed += other.loan(entry.id).loan.amount;
+            }
+        }
+        result.append(situation);
+    }
+    return result;
+}
+
+QVariantMap ProjectController::situations() const
+{
+    const QVector<Situation> found = outlooks();
+    if (found.isEmpty()) {
+        return {};
+    }
+    const Situation* best = nullptr;
+    const Situation* second = nullptr;
+    const auto net = [](const Situation& entry) { return entry.outlook.months.last().net(); };
+    for (const Situation& entry : found) {
+        if (!entry.outlook.error.isEmpty()) {
+            continue;
+        }
+        if (best == nullptr || net(entry) > net(*best)) {
+            second = std::exchange(best, &entry);
+        } else if (second == nullptr || net(entry) > net(*second)) {
+            second = &entry;
+        }
+    }
+    if (best == nullptr) {
+        return {{"error", found.first().outlook.error}};
+    }
+    const int start = best->outlook.start;
+    const int months = static_cast<int>(best->outlook.months.size()) - 1;
+    const QString month = ProjectText::month(dateOf(start + months));
+
+    QVariantList rows;
+    QVariantList notes;
+    for (const Situation& entry : found) {
+        if (!entry.outlook.error.isEmpty()) {
+            notes.append(note(-1, QStringLiteral("%1: %2").arg(entry.name, entry.outlook.error)));
+            continue;
+        }
+        const ProjectSheet::Wealth& last = entry.outlook.months.last();
+        const double gap = net(entry) - net(*best);
+        rows.append(QVariantMap{
+            {"current", &entry == best && second != nullptr},
+            {"cells", QStringList{entry.name, money(entry.borrowed), money(entry.outlook.cost), money(entry.outlook.saved), money(last.savings), money(last.goods),
+                                  money(last.debt), money(last.net()), &entry == best ? QStringLiteral("—") : money(gap)}},
+        });
+        if (entry.outlook.lowest < -1) {
+            notes.append(note(-1, tr("%1: the savings go down to %2 in %3. This situation needs a loan, or more savings.")
+                                      .arg(entry.name, money(entry.outlook.lowest), ProjectText::month(dateOf(entry.outlook.lowestMonth)))));
+        }
+    }
+    const QString budget = money(best->outlook.budget);
+    notes.append(note(0, tr("Each situation has the same budget: %1 a month for the home and the savings. What the home does not cost is put aside, at %2 a year. "
+                            "The cost is what is lost: rent, interest, fees, charges, and the loss on the prices.").arg(budget, percent(best->outlook.rate))));
+    QString verdict;
+    if (second != nullptr) {
+        verdict = net(*best) - net(*second) < kHalfUnit
+            ? tr("In %1, \"%2\" and \"%3\" leave the same: %4.").arg(month, best->name, second->name, money(net(*best)))
+            : tr("In %1, \"%2\" leaves the most: %3, or %4 more than \"%5\".")
+                  .arg(month, best->name, money(net(*best)), money(net(*best) - net(*second)), second->name);
+    }
+    return {{"title", tr("What do you have after %1?").arg(duration(months))},
+            {"verdict", verdict},
+            {"notes", notes},
+            {"header", QStringList{tr("Situation"), tr("To borrow"), tr("Cost a month"), tr("Put aside a month"), tr("Savings at the end"),
+                                   tr("Value of the purchases"), tr("Left to pay back"), tr("Net worth"), tr("Difference")}},
+            {"rows", rows}};
+}
+
 // ── The charts ───────────────────────────────────────────────────────────────
 
 QVariantMap ProjectController::savingsChart() const
 {
     constexpr int kAfter = 24; // months after the last purchase or sale
     constexpr int kMaxPoints = 60;
-    const QVariantList used = usedAccounts();
+    struct Source {
+        QString name;
+        int account; // -1: the extra savings
+    };
+    QVector<Source> used;
+    for (const QVariant& id : usedAccounts()) {
+        used.append({m_context.account(id.toInt())->name, id.toInt()});
+    }
+    const double extra = m_case->extraSavings();
+    if (extra >= kHalfCent) {
+        used.append({tr("Extra savings"), -1});
+    }
     if (used.isEmpty()) {
         return {};
     }
@@ -1489,14 +1616,14 @@ QVariantMap ProjectController::savingsChart() const
         for (qsizetype i = 0; i < at.size(); ++i) {
             double value = 0;
             for (qsizetype index = layer; index <= lastOf; ++index) {
-                value += m_case->accountAt(used.at(index).toInt(), at.at(i));
+                value += used.at(index).account < 0 ? extra : m_case->accountAt(used.at(index).account, at.at(i));
             }
             under[i] += value;
             own.append(value);
             points.append(QVariantMap{{"x", msOf(dateOf(at.at(i)))}, {"y", under.at(i)}});
         }
         layers.append(QVariantMap{
-            {"name", lastOf > layer ? tr("Others") : m_context.account(used.at(layer).toInt())->name}, {"own", own}, {"points", points}});
+            {"name", lastOf > layer ? tr("Others") : used.at(layer).name}, {"own", own}, {"points", points}});
     }
     return {{"layers", layers},
             {"min", msOf(dateOf(0))},
@@ -1560,4 +1687,33 @@ QVariantMap ProjectController::comparisonChart() const
         most = std::max({most, at.buy, at.other});
     }
     return {{"buy", buy}, {"rent", rent}, {"max", most * kHeadroom}};
+}
+
+QVariantMap ProjectController::situationsChart() const
+{
+    constexpr int kStep = 3; // months
+    QVariantList series;
+    double least = 0;
+    double most = 1;
+    int start = 0;
+    qsizetype last = 0;
+    for (const Situation& entry : outlooks()) {
+        if (entry.outlook.months.isEmpty() || series.size() == kColors) {
+            continue;
+        }
+        start = entry.outlook.start;
+        last = entry.outlook.months.size() - 1;
+        QVariantList points;
+        for (qsizetype month = 0; month <= last; month = month < last ? std::min(month + kStep, last) : last + 1) {
+            const double value = entry.outlook.months.at(month).net();
+            points.append(QVariantMap{{"x", msOf(dateOf(start + static_cast<int>(month)))}, {"y", value}});
+            least = std::min(least, value);
+            most = std::max(most, value);
+        }
+        series.append(QVariantMap{{"name", entry.name}, {"points", points}});
+    }
+    if (series.isEmpty() || last == 0) {
+        return {};
+    }
+    return {{"series", series}, {"min", msOf(dateOf(start))}, {"maxX", msOf(dateOf(start + static_cast<int>(last)))}, {"minY", least * kHeadroom}, {"max", most * kHeadroom}};
 }

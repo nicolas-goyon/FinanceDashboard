@@ -133,7 +133,14 @@ double ProjectCase::outsideAt(int accountId, int month) const
     return series == nullptr ? 0 : series->points.at(std::clamp(month, 0, kMaxMonths)).outside;
 }
 
-double ProjectCase::savingsAt(int month) const
+double ProjectCase::extraSavings() const
+{
+    return m_sheet.total(Data::ProjectSection::ExtraSavings, 0).number;
+}
+
+double ProjectCase::savingsAt(int month) const { return accountsAt(month) + extraSavings(); }
+
+double ProjectCase::accountsAt(int month) const
 {
     double sum = 0;
     for (const Series& series : m_series) {
@@ -181,9 +188,9 @@ ProjectSheet::Outside ProjectCase::outside() const
     outside.today = m_context.today;
     outside.savings.reserve(kMaxMonths + 1);
     for (int month = 0; month <= kMaxMonths; ++month) {
-        outside.savings.append(savingsAt(month));
+        outside.savings.append(accountsAt(month));
     }
-    const double atDate = savingsAt(m_months);
+    const double atDate = accountsAt(m_months);
     for (const Series& series : m_series) {
         outside.averageReturn += atDate > 0 ? series.points.at(m_months).value / atDate * series.percent / kPercent : 0;
     }
@@ -210,6 +217,7 @@ QVector<Data::ProjectProblem> ProjectCase::problems() const
         add(loan.id, m_sheet.loan(loan.id).error);
         add(loan.id, m_sheet.cell(loan.id, loan.maxPayment).error);
     }
+    add(m_project.outlook.id, m_sheet.outlook().error);
     if (m_project.problems.isEmpty()) {
         for (qsizetype i = 0; i < m_project.events.size(); ++i) {
             add(m_project.events.at(i).id, m_sheet.month(static_cast<int>(i) + 1).error);

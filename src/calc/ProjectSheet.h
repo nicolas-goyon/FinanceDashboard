@@ -113,12 +113,36 @@ public:
         QString error;
     };
 
+    // What the user has at the end of a month of the outlook.
+    struct Wealth {
+        double savings = 0;
+        double goods = 0; // the value of what is bought and not sold
+        double debt = 0;  // of the loans
+        [[nodiscard]] double net() const { return savings + goods - debt; }
+    };
+    struct Outlook {
+        int start = 0;          // months from today, of months.first()
+        QVector<Wealth> months; // empty: no outlook, or an error
+        double rate = 0;
+        double budget = 0;      // of each month
+        double saved = 0;       // put aside a month, on average
+        // What is lost a month, on average: the rent, the interest, the fees, the loss
+        // on the prices… It is what the net worth does not have at the end.
+        double cost = 0;
+        double lowest = 0; // of the savings, at any time
+        int lowestMonth = 0;
+        QString error;
+    };
+
     // Another value for a line, or another month for an event ("and if…?").
     void setOutside(const Outside& outside);
     void setOverride(int lineId, double value);
     void setMonth(int step, int month);
     // The months of the comparison.
     void setHolding(int months);
+    // The outlook starts at this month at the latest, to compare two situations.
+    void setStart(int month);
+    void setOutlookEnd(int month);
     void clearOverrides();
 
     [[nodiscard]] Value line(int id) const;
@@ -146,9 +170,16 @@ public:
     [[nodiscard]] Value saleDebt(int step) const;
     // What a purchase costs each month after, with no loan.
     [[nodiscard]] Value running(int step) const;
+    // True for an event that is not in the situation of the project.
+    [[nodiscard]] bool isSkipped(int step) const;
     // The step of the sale of a purchase, of the purchase of a sale, or 0.
     [[nodiscard]] int otherSide(int step) const;
     [[nodiscard]] Comparison comparison() const;
+    // The savings, month after month, with the budget of the outlook of the project.
+    // available() uses them too when the project has an outlook.
+    [[nodiscard]] Outlook outlook() const;
+    // The month of the end of the outlook, from today.
+    [[nodiscard]] Value outlookEnd() const;
     // The line that has the time before the sale of the comparison, or -1: the time
     // is in the sale itself.
     [[nodiscard]] int holdingLine() const;
@@ -180,7 +211,15 @@ private:
     [[nodiscard]] Value loanFees(const Data::ProjectLoan& loan, double amount) const;
     [[nodiscard]] int stepOf(const QString& normalizedName, bool sale) const;
     [[nodiscard]] int purchase(int number) const; // the first one is 1. Its step, or 0
-    [[nodiscard]] double savingsAt(int month) const;
+    [[nodiscard]] double accountsAt(int month) const;
+    [[nodiscard]] Value savingsAt(int month) const; // with the extra savings
+    // The month of the first event, also a skipped one.
+    [[nodiscard]] Value firstMonth() const;
+    // Runs the outlook up to `end`, or up to just before the event `stop`. The value
+    // is the savings.
+    [[nodiscard]] Value follow(int end, int stop, Outlook* result) const;
+    [[nodiscard]] Value outlookRate() const;
+    [[nodiscard]] double firstCost(int step, QString& error) const; // the price
     [[nodiscard]] int comparedSale() const;
     [[nodiscard]] Value once(const QString& key, const QString& label, const std::function<Value()>& compute) const;
     [[nodiscard]] const Data::ProjectLoan* loanNamed(const Node& node) const;
@@ -196,6 +235,8 @@ private:
     QHash<int, double> m_overrides;
     QHash<int, int> m_months;
     QHash<int, int> m_delays;
+    int m_start = LoanCalc::kMaxMonths;
+    int m_end = -1; // of the outlook. -1: the one of the script
     mutable int m_step = 0; // of the formula that runs
     mutable QHash<QString, NodePtr> m_nodes; // by formula
     mutable QHash<QString, Value> m_values;
