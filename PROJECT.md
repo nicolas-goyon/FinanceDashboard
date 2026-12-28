@@ -107,6 +107,8 @@ A project is a small sheet that the app saves. A new one starts from a style: sm
 
 The monthly income at the top of a project is the average of the last months. The user can change it for the project, because the project can be years away.
 
+A right click on a project of the list opens a menu to duplicate, rename or remove it.
+
 Each project has three tabs:
 
 - **Home**: the state of the project, its calendar, and the accounts that pay for it. The project never uses an account that the user did not choose. Each chosen account can keep an amount.

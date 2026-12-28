@@ -2726,6 +2726,40 @@ void DbWriteTest::projectsAreSavedAndEdited()
     QCOMPARE(again.year(), page.year());
     QVERIFY(!again.canUndo());
 
+    // A copy has all of the project, and its changes do not touch the first one.
+    const QString name = page.name();
+    const int copy = list.duplicate(id);
+    QVERIFY(copy >= 0 && copy != id);
+    const int second = list.duplicate(id);
+    QCOMPARE(list.cards().size(), 3);
+    QCOMPARE(list.duplicate(9999), -1);
+    ProjectController copied;
+    copied.setProjectId(second);
+    QCOMPARE(copied.name(), name + QStringLiteral(" (copy 2)"));
+    copied.setProjectId(copy);
+    QCOMPARE(copied.name(), name + QStringLiteral(" (copy)"));
+    QCOMPARE(copied.lines().size(), page.lines().size());
+    QCOMPARE(copied.costTotals(), page.costTotals());
+    QCOMPARE(copied.loans().size(), page.loans().size());
+    QCOMPARE(copied.usedAccounts(), page.usedAccounts());
+    QCOMPARE(copied.income(), page.income());
+    QCOMPARE(copied.dateText(), page.dateText());
+    QVERIFY(copied.setIncome(QStringLiteral("5000")));
+    QVERIFY(copied.removeLine(copied.costGroups().first().toMap().value(QStringLiteral("ids")).toList().last().toInt()));
+    QVERIFY(list.rename(copy, QStringLiteral("  Plan  B ")));
+    QVERIFY(!list.rename(copy, QStringLiteral("  ")));
+    QVERIFY(!list.rename(9999, QStringLiteral("Plan C")));
+    copied.reload();
+    QCOMPARE(copied.name(), QStringLiteral("Plan B"));
+    again.reload();
+    QCOMPARE(again.name(), name);
+    QCOMPARE(again.lines(), page.lines());
+    QCOMPARE(again.income(), page.income());
+    QVERIFY(list.remove(second));
+    QVERIFY(list.remove(copy));
+    again.reload();
+    QCOMPARE(again.lines(), page.lines());
+
     QVERIFY(list.remove(id));
     QVERIFY(list.cards().isEmpty());
     again.reload();

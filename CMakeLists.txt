@@ -470,6 +470,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/PillButton.qml
         qml/components/GhostButton.qml
         qml/components/MenuAction.qml
+        qml/components/ActionMenu.qml
         qml/components/RowActionsMenu.qml
         qml/components/StatusBadge.qml
         qml/components/AccountKindBadge.qml

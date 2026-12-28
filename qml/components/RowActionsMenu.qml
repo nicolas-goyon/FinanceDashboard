@@ -10,9 +10,6 @@ import QtQuick.Controls
 //       MenuAction { text: qsTr("Edit"); onTriggered: … }
 //       MenuAction { text: qsTr("Remove"); danger: true; onTriggered: … }
 //   }
-//
-// The menu is a Menu of Qt Quick Controls with the colours of Theme
-// ("Customizing Menu": https://doc.qt.io/qt-6/qtquickcontrols-customize.html#customizing-menu).
 Rectangle {
     id: root
 
@@ -48,16 +45,10 @@ Rectangle {
     ToolTip.text: root.toolTipText
     ToolTip.delay: 600
 
-    Menu {
+    ActionMenu {
         id: menu
-        padding: 4
+        menuWidth: root.menuWidth
         // Not on a press on the button: its click closes the menu.
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
-        background: Rectangle {
-            implicitWidth: root.menuWidth
-            color: Theme.elevatedBg
-            radius: Theme.radiusControl
-            border.color: Theme.surface0
-        }
     }
 }
