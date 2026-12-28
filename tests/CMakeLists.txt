@@ -148,6 +148,8 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectCase.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectTemplates.h
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectTemplates.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectResources.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectResources.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectText.h
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectController.cpp

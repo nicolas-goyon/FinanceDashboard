@@ -636,6 +636,10 @@ file on another computer. The user carries the file. The app sends nothing.
   - `layoutChanged` is for the lists of ids only (a line, a loan or an account added or removed), and
     `changed` is for the values. Do not put a value in a list of ids: the Repeater would make the
     fields again, and the field that the user writes in would lose the focus.
+  - `ProjectResources` has the links of the Resources tab (asked by the maintainer on 2026-12-28):
+    pages of other sites, by subject and topic. Prefer a public source, and say in the text when it is
+    private. The app copies no rate from them, because a rate changes. `openResource()` opens only an
+    address of this list. After a check of all the links, change `kCheckedYear` and `kCheckedMonth`.
   - `ProjectField` gives its text when it loses the focus. Escape leaves it and keeps the text
     (asked by the maintainer on 2026-12-27). So a button that changes the lists calls
     `forceActiveFocus()` first.
@@ -1266,6 +1270,9 @@ The market data (`YahooFinanceProvider`):
 - A cache in memory keeps each answer for 10 minutes. It is lost when the app closes.
 - `market_test` tests the addresses and the answers with saved files. It never calls Yahoo.
 
+The links of the app (the Resources tab of a project, the pages of an asset) open in the browser of
+the user, after a click. The app itself sends nothing. The address has no data of a project.
+
 Do not add another network call without a decision of the maintainer. The app promises that the
 data of the user stays on the computer.
 
@@ -1407,7 +1414,7 @@ reason.
 | Investments sub-pages (Portfolio vs Deposits, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
 | Look back (the investments against an index) | `src/calc/Retrospective.h`, `src/controllers/investments/RetrospectiveController.h`, `qml/pages/InvestmentRetrospectivePage.qml` |
 | Forecast (scenarios for the next years) | `src/calc/Forecast.h`, `src/controllers/investments/ForecastController.h`, `qml/pages/InvestmentForecastPage.qml`, `qml/components/SliderField.qml`, goals: `src/models/InvestmentGoal.h`, `src/db/tables/InvestmentGoalsTable.h`, `qml/components/GoalDialog.qml` |
-| Projects (sheet, savings, loans) | `src/models/Project.h`, `src/calc/ProjectSheet.h`, `ProjectSavings.h`, `LoanCalc.h`, `src/db/tables/ProjectsTable.h`, `src/controllers/projects/`, `qml/pages/ProjectsPage.qml`, `ProjectHomePage.qml`, `ProjectCalculationsPage.qml`, `ProjectPresentationPage.qml`, `qml/components/Project*.qml` |
+| Projects (sheet, savings, loans) | `src/models/Project.h`, `src/calc/ProjectSheet.h`, `ProjectSavings.h`, `LoanCalc.h`, `src/db/tables/ProjectsTable.h`, `src/controllers/projects/`, `qml/pages/ProjectsPage.qml`, `ProjectHomePage.qml`, `ProjectCalculationsPage.qml`, `ProjectPresentationPage.qml`, `ProjectResourcesPage.qml` (links: `ProjectResources.h`), `qml/components/Project*.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
 | Sync between two computers | `src/controllers/sync/DatabaseSyncController.h`, `src/sync/SyncFile.h`, `qml/components/DatabaseSyncCard.qml`, § Sync between two computers |

@@ -109,13 +109,14 @@ The monthly income at the top of a project is the average of the last months. Th
 
 A right click on a project of the list opens a menu to duplicate, rename or remove it.
 
-Each project has three tabs:
+Each project has four tabs:
 
 - **Home**: the state of the project, its calendar, and the accounts that pay for it. The project never uses an account that the user did not choose. Each chosen account can keep an amount.
 - **Calculations**, the costs: each cost line, and the same project at other prices.
 - **Calculations**, the savings: the return and the monthly payment of each account, until the date of the purchase. A table compares other dates.
 - **Calculations**, the loans: the app finds the payment, the duration, the rate or the amount from the other three. It includes the insurance and the fees, and checks a maximum payment and a latest end.
 - **Presentation**: where the money goes and comes from, the price of the loan, the balance of the loan, and the calendar. A purchase in 2 steps also has its cost against a rent.
+- **Resources**: links to trusted pages about the costs of a purchase in France, by subject (real estate, car, other projects). The style chooses the first subject. The app does not copy their figures and writes no advice.
 
 The user types the rates and the returns (no market data).
 

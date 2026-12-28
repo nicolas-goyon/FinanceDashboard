@@ -388,6 +388,8 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/projects/ProjectCase.cpp
         src/controllers/projects/ProjectTemplates.h
         src/controllers/projects/ProjectTemplates.cpp
+        src/controllers/projects/ProjectResources.h
+        src/controllers/projects/ProjectResources.cpp
         src/controllers/projects/ProjectText.h
         src/controllers/projects/ProjectController.h
         src/controllers/projects/ProjectController.cpp
@@ -536,6 +538,7 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/ProjectHomePage.qml
         qml/pages/ProjectCalculationsPage.qml
         qml/pages/ProjectPresentationPage.qml
+        qml/pages/ProjectResourcesPage.qml
         qml/pages/DatabaseManagementPage.qml
         qml/pages/UpdatesPage.qml
         qml/pages/ImportSnapshotPage.qml

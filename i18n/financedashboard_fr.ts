@@ -7627,6 +7627,10 @@ Les données d'avant l'import sont dans :
             <translation>Présentation</translation>
         </message>
         <message>
+            <source>Resources</source>
+            <translation>Ressources</translation>
+        </message>
+        <message>
             <source>Rename the project</source>
             <translation>Renommer le projet</translation>
         </message>
@@ -12206,6 +12210,388 @@ Les données d'avant l'import sont dans :
         <message>
             <source>years before the resale</source>
             <translation>années avant la revente</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProjectResources</name>
+        <message>
+            <source>Real estate</source>
+            <translation>Immobilier</translation>
+        </message>
+        <message>
+            <source>Notary fees</source>
+            <translation>Frais de notaire</translation>
+        </message>
+        <message>
+            <source>Calculate the notary fees</source>
+            <translation>Calculer les frais de notaire</translation>
+        </message>
+        <message>
+            <source>A calculator from the national agency for housing information.</source>
+            <translation>Un simulateur de l'agence nationale pour l'information sur le logement.</translation>
+        </message>
+        <message>
+            <source>What the notary fees contain</source>
+            <translation>Ce que contiennent les frais de notaire</translation>
+        </message>
+        <message>
+            <source>The part of the notary, with its scale by price band, and the taxes.</source>
+            <translation>La part du notaire, avec son barème par tranche de prix, et les taxes.</translation>
+        </message>
+        <message>
+            <source>The tax rate of each department</source>
+            <translation>Le taux de chaque département</translation>
+        </message>
+        <message>
+            <source>The transfer tax is a part of the notary fees, and each department chooses its rate. Open the newest table (PDF).</source>
+            <translation>Les droits de mutation font partie des frais de notaire, et chaque département choisit son taux. Ouvrez le tableau le plus récent (PDF).</translation>
+        </message>
+        <message>
+            <source>How this rate can change</source>
+            <translation>Comment ce taux peut évoluer</translation>
+        </message>
+        <message>
+            <source>The limits that the law sets to the departments, and until when.</source>
+            <translation>Les limites que la loi fixe aux départements, et jusqu'à quand.</translation>
+        </message>
+        <message>
+            <source>Who raised the rate in 2025</source>
+            <translation>Qui a augmenté le taux en 2025</translation>
+        </message>
+        <message>
+            <source>An article of May 2025: the departments that raised it, and those that did not.</source>
+            <translation>Un article de mai 2025 : les départements qui l'ont augmenté, et ceux qui ne l'ont pas fait.</translation>
+        </message>
+        <message>
+            <source>The transfer tax from 2012 to 2023</source>
+            <translation>Les droits de mutation de 2012 à 2023</translation>
+        </message>
+        <message>
+            <source>What the departments collected each year, why it changed, and the differences between them (PDF).</source>
+            <translation>Ce que les départements ont perçu chaque année, pourquoi cela a changé, et les écarts entre eux (PDF).</translation>
+        </message>
+        <message>
+            <source>Costs that you can forget</source>
+            <translation>Les frais auxquels on ne pense pas</translation>
+        </message>
+        <message>
+            <source>The other costs of a purchase</source>
+            <translation>Les autres frais d'un achat</translation>
+        </message>
+        <message>
+            <source>Agency, guarantee of the loan, connections, taxes, insurance, moving: a list to compare with your lines.</source>
+            <translation>Agence, garantie du prêt, raccordements, taxes, assurance, déménagement : une liste à comparer avec vos lignes.</translation>
+        </message>
+        <message>
+            <source>Buy a flat in a shared building</source>
+            <translation>Acheter en copropriété</translation>
+        </message>
+        <message>
+            <source>The charges, the documents to ask for before you sign, and who pays the works.</source>
+            <translation>Les charges, les documents à demander avant de signer, et qui paie les travaux.</translation>
+        </message>
+        <message>
+            <source>Property tax</source>
+            <translation>La taxe foncière</translation>
+        </message>
+        <message>
+            <source>Who pays it, and who can pay less.</source>
+            <translation>Qui la paie, et qui peut payer moins.</translation>
+        </message>
+        <message>
+            <source>Local tax rates on a map</source>
+            <translation>Les taux des impôts locaux sur une carte</translation>
+        </message>
+        <message>
+            <source>The property tax rate of each town, to compare two places.</source>
+            <translation>Le taux de taxe foncière de chaque commune, pour comparer deux endroits.</translation>
+        </message>
+        <message>
+            <source>Prices, rents and place</source>
+            <translation>Prix, loyers et emplacement</translation>
+        </message>
+        <message>
+            <source>Prices of the sales near an address</source>
+            <translation>Les prix de vente autour d'une adresse</translation>
+        </message>
+        <message>
+            <source>The real sales that the tax office recorded, and the change of the price per m².</source>
+            <translation>Les ventes réelles enregistrées par l'administration fiscale, et l'évolution du prix au m².</translation>
+        </message>
+        <message>
+            <source>Price index of the old properties</source>
+            <translation>L'indice des prix des logements anciens</translation>
+        </message>
+        <message>
+            <source>The change of the prices over the years, for the line "Change of the prices a year".</source>
+            <translation>L'évolution des prix au fil des ans, pour la ligne « Évolution des prix par an ».</translation>
+        </message>
+        <message>
+            <source>Rents of each town</source>
+            <translation>Les loyers de chaque commune</translation>
+        </message>
+        <message>
+            <source>Estimated rents per m² in 2025, with charges, to compare buying with renting.</source>
+            <translation>Les loyers estimés au m² en 2025, charges comprises, pour comparer l'achat et la location.</translation>
+        </message>
+        <message>
+            <source>Risks of an address</source>
+            <translation>Les risques d'une adresse</translation>
+        </message>
+        <message>
+            <source>Floods, clay soils, pollution: check the address before you make an offer.</source>
+            <translation>Inondations, sols argileux, pollution : vérifiez l'adresse avant de faire une offre.</translation>
+        </message>
+        <message>
+            <source>Home loan</source>
+            <translation>Prêt immobilier</translation>
+        </message>
+        <message>
+            <source>Rates of the new home loans</source>
+            <translation>Les taux des nouveaux crédits immobiliers</translation>
+        </message>
+        <message>
+            <source>The average rate month after month, to check the rate of your loan.</source>
+            <translation>Le taux moyen mois après mois, pour vérifier le taux de votre prêt.</translation>
+        </message>
+        <message>
+            <source>How much you can borrow</source>
+            <translation>Combien vous pouvez emprunter</translation>
+        </message>
+        <message>
+            <source>A calculator of your budget for the purchase.</source>
+            <translation>Un simulateur de votre budget pour l'achat.</translation>
+        </message>
+        <message>
+            <source>Zero-interest loan (PTZ)</source>
+            <translation>Prêt à taux zéro (PTZ)</translation>
+        </message>
+        <message>
+            <source>The conditions: your income, the place and the property.</source>
+            <translation>Les conditions : vos revenus, le lieu et le logement.</translation>
+        </message>
+        <message>
+            <source>Insurance of the loan</source>
+            <translation>L'assurance emprunteur</translation>
+        </message>
+        <message>
+            <source>You can choose another insurer than the bank.</source>
+            <translation>Vous pouvez choisir un autre assureur que la banque.</translation>
+        </message>
+        <message>
+            <source>Early repayment</source>
+            <translation>Le remboursement anticipé</translation>
+        </message>
+        <message>
+            <source>The maximum penalty when you sell before the end of the loan, and when there is none.</source>
+            <translation>L'indemnité maximale si vous vendez avant la fin du prêt, et quand il n'y en a pas.</translation>
+        </message>
+        <message>
+            <source>Works and resale</source>
+            <translation>Travaux et revente</translation>
+        </message>
+        <message>
+            <source>Help to pay the works</source>
+            <translation>Les aides pour les travaux</translation>
+        </message>
+        <message>
+            <source>The public aids for a renovation, with their calculators.</source>
+            <translation>Les aides publiques à la rénovation, avec leurs simulateurs.</translation>
+        </message>
+        <message>
+            <source>Quote or contract for the works</source>
+            <translation>Devis ou contrat pour les travaux</translation>
+        </message>
+        <message>
+            <source>What a company must give you before it starts.</source>
+            <translation>Ce qu'une entreprise doit vous remettre avant de commencer.</translation>
+        </message>
+        <message>
+            <source>Tax on the gain of a sale</source>
+            <translation>L'impôt sur la plus-value</translation>
+        </message>
+        <message>
+            <source>A calculator of the gain, and of the tax to pay if there is one.</source>
+            <translation>Un simulateur de la plus-value, et de l'impôt à payer s'il y en a un.</translation>
+        </message>
+        <message>
+            <source>Car</source>
+            <translation>Voiture</translation>
+        </message>
+        <message>
+            <source>Registration and taxes</source>
+            <translation>Carte grise et taxes</translation>
+        </message>
+        <message>
+            <source>Calculate the price of the registration</source>
+            <translation>Calculer le prix de la carte grise</translation>
+        </message>
+        <message>
+            <source>The calculator uses the car and your department.</source>
+            <translation>Le simulateur tient compte de la voiture et de votre département.</translation>
+        </message>
+        <message>
+            <source>What the registration contains</source>
+            <translation>Ce que contient le prix de la carte grise</translation>
+        </message>
+        <message>
+            <source>The taxes, one by one, and the part of the region.</source>
+            <translation>Les taxes, une par une, et la part de la région.</translation>
+        </message>
+        <message>
+            <source>Tax on the CO2 of the car</source>
+            <translation>Le malus CO2</translation>
+        </message>
+        <message>
+            <source>Paid once, at the first registration in France. It can be several thousand euros.</source>
+            <translation>Payé une fois, à la première immatriculation en France. Il peut atteindre plusieurs milliers d'euros.</translation>
+        </message>
+        <message>
+            <source>Tax on the weight of the car</source>
+            <translation>Le malus au poids</translation>
+        </message>
+        <message>
+            <source>It is added to the tax on the CO2 for a heavy car.</source>
+            <translation>Il s'ajoute au malus CO2 pour une voiture lourde.</translation>
+        </message>
+        <message>
+            <source>What the car costs each month</source>
+            <translation>Ce que la voiture coûte chaque mois</translation>
+        </message>
+        <message>
+            <source>The average budget of a car</source>
+            <translation>Le budget moyen d'une voiture</translation>
+        </message>
+        <message>
+            <source>A study of 2025 by a private car club: purchase, insurance, parking, energy, maintenance and tolls (PDF).</source>
+            <translation>Une étude de 2025 d'un club automobile privé : achat, assurance, stationnement, énergie, entretien et péages (PDF).</translation>
+        </message>
+        <message>
+            <source>Price of the insurance</source>
+            <translation>Le prix de l'assurance</translation>
+        </message>
+        <message>
+            <source>What makes it go up or down.</source>
+            <translation>Ce qui le fait monter ou baisser.</translation>
+        </message>
+        <message>
+            <source>Fuel prices near you</source>
+            <translation>Les prix des carburants près de chez vous</translation>
+        </message>
+        <message>
+            <source>The price of each station.</source>
+            <translation>Le prix de chaque station.</translation>
+        </message>
+        <message>
+            <source>Prices of the technical inspection</source>
+            <translation>Les prix du contrôle technique</translation>
+        </message>
+        <message>
+            <source>Compare the centres on a map.</source>
+            <translation>Comparez les centres sur une carte.</translation>
+        </message>
+        <message>
+            <source>Choose an electric car</source>
+            <translation>Choisir une voiture électrique</translation>
+        </message>
+        <message>
+            <source>Charging, maintenance, insurance, loss of value and aids.</source>
+            <translation>Recharge, entretien, assurance, perte de valeur et aides.</translation>
+        </message>
+        <message>
+            <source>Buy a used car</source>
+            <translation>Acheter d'occasion</translation>
+        </message>
+        <message>
+            <source>History of a used car</source>
+            <translation>L'historique d'une voiture d'occasion</translation>
+        </message>
+        <message>
+            <source>Owners, accidents, mileage: ask the seller for this free report.</source>
+            <translation>Propriétaires, accidents, kilométrage : demandez ce rapport gratuit au vendeur.</translation>
+        </message>
+        <message>
+            <source>Rules of the technical inspection</source>
+            <translation>Les règles du contrôle technique</translation>
+        </message>
+        <message>
+            <source>When it is necessary, and what happens after a failure.</source>
+            <translation>Quand il est obligatoire, et ce qui se passe après un échec.</translation>
+        </message>
+        <message>
+            <source>Pay for the car</source>
+            <translation>Payer la voiture</translation>
+        </message>
+        <message>
+            <source>Loan for a purchase</source>
+            <translation>Le crédit affecté</translation>
+        </message>
+        <message>
+            <source>A loan for one purchase, for example a car, and your rights.</source>
+            <translation>Un crédit pour un seul achat, par exemple une voiture, et vos droits.</translation>
+        </message>
+        <message>
+            <source>Lease with or without a purchase (LOA, LLD)</source>
+            <translation>Location avec ou sans achat (LOA, LLD)</translation>
+        </message>
+        <message>
+            <source>The difference between the two, to compare with a loan.</source>
+            <translation>La différence entre les deux, à comparer avec un crédit.</translation>
+        </message>
+        <message>
+            <source>Other projects</source>
+            <translation>Autres projets</translation>
+        </message>
+        <message>
+            <source>Budget and loan</source>
+            <translation>Budget et crédit</translation>
+        </message>
+        <message>
+            <source>Calculate your budget</source>
+            <translation>Calculer votre budget</translation>
+        </message>
+        <message>
+            <source>A sheet to download, with the expenses of 12 months.</source>
+            <translation>Un tableau à télécharger, avec les dépenses de 12 mois.</translation>
+        </message>
+        <message>
+            <source>Tools for your money</source>
+            <translation>Des outils pour votre argent</translation>
+        </message>
+        <message>
+            <source>Guides and tools about the budget, the savings and the loans.</source>
+            <translation>Des guides et des outils sur le budget, l'épargne et les crédits.</translation>
+        </message>
+        <message>
+            <source>Works</source>
+            <translation>Travaux</translation>
+        </message>
+        <message>
+            <source>Trip</source>
+            <translation>Voyage</translation>
+        </message>
+        <message>
+            <source>Advice for travellers</source>
+            <translation>Conseils aux voyageurs</translation>
+        </message>
+        <message>
+            <source>The safety and the entry rules of each country, before you book.</source>
+            <translation>La sécurité et les règles d'entrée de chaque pays, avant de réserver.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProjectResourcesPage</name>
+        <message>
+            <source>Pages of trusted sources to find the costs, the rates and the rules. A click opens the page in your browser.</source>
+            <translation>Des pages de sources fiables pour trouver les frais, les taux et les règles. Un clic ouvre la page dans votre navigateur.</translation>
+        </message>
+        <message>
+            <source>The pages are in French and give the rules of France. Links checked in %1.</source>
+            <translation>Les pages donnent les règles françaises. Liens vérifiés en %1.</translation>
+        </message>
+        <message>
+            <source>Opens %1</source>
+            <translation>Ouvre %1</translation>
         </message>
     </context>
     <context>
