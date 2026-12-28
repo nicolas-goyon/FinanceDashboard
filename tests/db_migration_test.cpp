@@ -40,6 +40,7 @@
 //   - step 20 adds subcategories.is_transfer, and links no subcategory.
 //   - step 21 adds savings_rates and accounts.ceiling_cents (NULL: the legal ceiling).
 //   - step 22 adds the four tables of the projects.
+//   - step 23 adds projects.income_cents (NULL: the income of the app).
 //   - step 12 gives each account its kind (accounts.kind), from its old names
 //     or its assets.
 
@@ -160,6 +161,7 @@ private slots:
     void version19GetsTheTransferSubcategories();
     void version20GetsTheSavingsRates();
     void version21GetsTheProjects();
+    void version22KeepsItsProjects();
     void version14OnlinePricesAreAdded();
 
 private:
@@ -1251,12 +1253,14 @@ void DbMigrationTest::version21GetsTheProjects()
     loan.latestEnd = QDate(2050, 1, 1);
     project.loans = {loan};
     project.accounts = {{account, 100000, 6.5, 20000}};
+    project.incomeCents = 320000;
     project.id = db.saveProject(project);
     QVERIFY2(project.id >= 0, qPrintable(db.lastError()));
     QCOMPARE(db.loadProjects().size(), qsizetype(1));
     QVERIFY(db.loadProjects().first() == project);
 
     // A second save replaces the rows.
+    project.incomeCents.reset();
     project.lines.removeFirst();
     project.lines.first().id = 1;
     project.loans.first().id = 2;
@@ -1284,6 +1288,33 @@ void DbMigrationTest::version21GetsTheProjects()
     QVERIFY(db.saveProject(project) >= 0);
     QVERIFY2(db.resetAll(), qPrintable(db.lastError()));
     QVERIFY(db.loadProjects().isEmpty());
+}
+
+void DbMigrationTest::version22KeepsItsProjects()
+{
+    // A file of schema version 22: a project with no income of its own.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v22.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    Data::Project project;
+    project.name = QStringLiteral("House");
+    project.date = QDate(2029, 12, 1);
+    project.lines = {{1, Data::ProjectSection::Cost, 1, QStringLiteral("Price"), QStringLiteral("250 000"), Data::ProjectUnit::Money, false}};
+    project.id = db.saveProject(project);
+    QVERIFY(project.id >= 0);
+    const QByteArray digest = db.contentDigest();
+    db.close();
+    execOn(path, {
+        QStringLiteral("ALTER TABLE projects DROP COLUMN income_cents;"),
+        QStringLiteral("PRAGMA user_version = 22;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    QCOMPARE(db.contentDigest(), digest);
+    QCOMPARE(db.loadProjects().size(), qsizetype(1));
+    QVERIFY(db.loadProjects().first() == project);
 }
 
 void DbMigrationTest::version16GetsTheGoals()

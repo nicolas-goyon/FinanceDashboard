@@ -80,7 +80,7 @@ yours). The Forecast tab of Savings shows what each account becomes with a payme
 its ceiling. **Projects** answers "what will it cost, how much will I have, and how much must I
 borrow?". A new project starts from a style: a small investment (a car), a large one (a house), a
 large one in 2 steps (buy a flat, sell it and buy another one, against a rent), or an almost empty
-sheet. Its Home tab chooses the accounts that pay for it, and what to keep on each one. Its
+sheet. The monthly income at the top is your average, and you can change it for the project. Its Home tab chooses the accounts that pay for it, and what to keep on each one. Its
 Calculations tab is a small sheet: each line is an amount or a formula (`8 % * [Price]`), with the
 savings of each account (its return, its payment a month), the loans (the app finds the payment, the
 duration, the rate or the amount, and checks your maximum) and the same purchase at other prices and

@@ -37,6 +37,8 @@ class ProjectController : public QObject
     Q_PROPERTY(int year READ year NOTIFY changed)
     Q_PROPERTY(int month READ month NOTIFY changed)
     Q_PROPERTY(QString dateText READ dateText NOTIFY changed)
+    // { text, note, custom (typed by the user) }
+    Q_PROPERTY(QVariantMap income READ income NOTIFY changed)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY changed)
     // Why the last change was not saved, or empty.
     Q_PROPERTY(QString error READ error NOTIFY changed)
@@ -106,6 +108,7 @@ public:
     [[nodiscard]] int year() const { return m_project.date.year(); }
     [[nodiscard]] int month() const { return m_project.date.month(); }
     [[nodiscard]] QString dateText() const;
+    [[nodiscard]] QVariantMap income() const;
     [[nodiscard]] bool canUndo() const { return !m_undo.isEmpty(); }
     [[nodiscard]] QString error() const { return m_error; }
     [[nodiscard]] QVariantList kpis() const;
@@ -138,6 +141,8 @@ public:
     Q_INVOKABLE bool setName(const QString& name);
     Q_INVOKABLE bool setDate(int year, int month);
     Q_INVOKABLE bool setMonthsFromToday(int months);
+    // The monthly income of this project. An empty text: the one of the app again.
+    Q_INVOKABLE bool setIncome(const QString& text);
 
     // `section` as in otherGroups; 1 for a cost. The id of the new line.
     Q_INVOKABLE int addLine(int section, int step);

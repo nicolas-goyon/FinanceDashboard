@@ -59,6 +59,8 @@ public:
     // What does not fit under the ceiling of the account.
     [[nodiscard]] double outsideAt(int accountId, int month) const;
     [[nodiscard]] double savingsAt(int month) const;
+    // The income that the user typed for this project, or the one of the app.
+    [[nodiscard]] double monthlyIncome() const;
     [[nodiscard]] double monthlyPayments() const;
     // The first month when the savings are enough, for the sheet of the date of the
     // purchase.

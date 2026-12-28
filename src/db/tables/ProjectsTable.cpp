@@ -107,7 +107,8 @@ bool ProjectsTable::createTables()
             "  id            INTEGER PRIMARY KEY AUTOINCREMENT,"
             "  name          TEXT NOT NULL,"
             "  style         TEXT NOT NULL,"
-            "  purchase_date TEXT NOT NULL"
+            "  purchase_date TEXT NOT NULL,"
+            "  income_cents  INTEGER"
             ");"),
         QStringLiteral(
             "CREATE TABLE IF NOT EXISTS project_lines ("
@@ -159,14 +160,15 @@ bool ProjectsTable::createTables()
 int ProjectsTable::save(const Data::Project& project)
 {
     QSqlQuery query(db());
-    const QVariantList values = {project.name, toDb(kStyles, project.style), dateToDb(project.date)};
+    const QVariantList values = {project.name, toDb(kStyles, project.style), dateToDb(project.date),
+                                 project.incomeCents ? QVariant(*project.incomeCents) : QVariant()};
     int id = project.id;
     if (id < 0) {
-        if (!run(query, QStringLiteral("INSERT INTO projects (name, style, purchase_date) VALUES (?, ?, ?);"), values)) {
+        if (!run(query, QStringLiteral("INSERT INTO projects (name, style, purchase_date, income_cents) VALUES (?, ?, ?, ?);"), values)) {
             return -1;
         }
         id = query.lastInsertId().toInt();
-    } else if (!run(query, QStringLiteral("UPDATE projects SET name = ?, style = ?, purchase_date = ? WHERE id = ?;"),
+    } else if (!run(query, QStringLiteral("UPDATE projects SET name = ?, style = ?, purchase_date = ?, income_cents = ? WHERE id = ?;"),
                     values + QVariantList{id})
                || query.numRowsAffected() != 1) {
         return -1;
@@ -233,7 +235,7 @@ QVector<Data::Project> ProjectsTable::all() const
     QVector<Data::Project> result;
     QHash<int, qsizetype> indexOf;
     QSqlQuery query(db());
-    if (!run(query, QStringLiteral("SELECT id, name, style, purchase_date FROM projects ORDER BY id;"), {})) {
+    if (!run(query, QStringLiteral("SELECT id, name, style, purchase_date, income_cents FROM projects ORDER BY id;"), {})) {
         return result;
     }
     while (query.next()) {
@@ -242,6 +244,9 @@ QVector<Data::Project> ProjectsTable::all() const
         project.name = query.value(1).toString();
         project.style = fromDb(kStyles, query.value(2).toString());
         project.date = QDate::fromString(query.value(3).toString(), Qt::ISODate);
+        if (!query.isNull(4)) { // NOLINT(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
+            project.incomeCents = query.value(4).toLongLong(); // NOLINT(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
+        }
         indexOf.insert(project.id, result.size());
         result.append(project);
     }

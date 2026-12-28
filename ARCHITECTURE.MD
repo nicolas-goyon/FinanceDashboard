@@ -614,6 +614,9 @@ file on another computer. The user carries the file. The app sends nothing.
     functions are always accepted, so a project works after a change of language. A name has no
     difference for case and accents. The result of a line is a number or a message (`Value::error`),
     for example for a formula that uses itself. Do not add a function in one language only.
+  - `projects.income_cents` (schema step 23) is the monthly income that the user types at the top of a
+    project, because it can change before the purchase. NULL is the income of the app (the average of
+    the full months). `[#Monthly income]` uses it (`ProjectCase::monthlyIncome()`).
   - `[#…]` figures come from `ProjectContext` (the accounts, the income and the spending of the full
     months). `ProjectCase` puts a project and this context together.
   - `ProjectSavings` gives the savings of each account month after month: its own return a year, and

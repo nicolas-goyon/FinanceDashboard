@@ -276,6 +276,29 @@ bool ProjectController::setMonthsFromToday(int months)
     return setDate(date.year(), date.month());
 }
 
+QVariantMap ProjectController::income() const
+{
+    const QString computed = money(m_context.monthlyIncome);
+    const bool custom = m_project.incomeCents.has_value();
+    return {{"text", money(m_case->monthlyIncome())},
+            {"custom", custom},
+            {"note", custom ? tr("Your amount for this project. Your average today: %1.").arg(computed)
+                            : tr("The average of your last months. Write another amount if it will change before the project.")}};
+}
+
+bool ProjectController::setIncome(const QString& text)
+{
+    std::optional<qint64> cents;
+    if (!text.trimmed().isEmpty()) {
+        const std::optional<double> value = typedNumber(text);
+        if (!value || *value < 0 || !Money::isValid(*value)) {
+            return false;
+        }
+        cents = Money::toCents(*value);
+    }
+    return apply(false, [&cents](Data::Project& project) { project.incomeCents = cents; });
+}
+
 // ── Lines and loans ──────────────────────────────────────────────────────────
 
 const ProjectLine* ProjectController::line(int id) const
@@ -863,7 +886,7 @@ QVariantList ProjectController::references() const
         const ProjectSheet::LoanValue value = sheet().loan(entry.id);
         add(QStringLiteral("%1 · %2").arg(name, value.ok() ? money(value.loan.payment) : QStringLiteral("—")), QStringLiteral("[%1]").arg(name));
     }
-    figure(Figure::MonthlyIncome, money(m_context.monthlyIncome));
+    figure(Figure::MonthlyIncome, money(m_case->monthlyIncome()));
     figure(Figure::MonthlySpending, money(m_context.monthlySpending));
     figure(Figure::NetWorth, money(m_context.netWorth));
     for (const ProjectContext::Account& account : m_context.accounts) {

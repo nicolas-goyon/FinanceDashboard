@@ -105,6 +105,8 @@ The tabs: Overview, My positions, Update, History, and the analysis pages.
 
 A project is a small sheet that the app saves. A new one starts from a style: small investment (a car), large investment (a house), large investment in 2 steps, or generic. Each line is an amount or a formula. A formula uses the other lines, the loans, and the figures of the app.
 
+The monthly income at the top of a project is the average of the last months. The user can change it for the project, because the project can be years away.
+
 Each project has three tabs:
 
 - **Home**: the state of the project, its calendar, and the accounts that pay for it. The project never uses an account that the user did not choose. Each chosen account can keep an amount.

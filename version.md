@@ -305,17 +305,18 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the start of the year (YearGains, PositionsController, calc_test, db_write_test).
 - Projects are now small sheets that are saved. A new project starts from a style: small
   investment (a car), large investment (a house), large investment in 2 steps (buy, sell and
-  buy again, against a rent), or generic. Each one has three tabs. Home chooses the accounts
-  that pay for it, and what to keep on each one. Calculations has the costs, as amounts or
-  formulas that use the other lines (8 % * [Price]), the savings of each account with its own
-  return and payment, the loans (the app finds the payment, the duration, the rate or the
-  amount, and checks a maximum payment and a latest end), and the same project at other prices
-  and dates. Presentation shows the result: where the money goes and comes from, the price of
-  the loan, what costs the most, and when buying becomes cheaper than renting. Escape leaves a
-  field and keeps its text. Undo takes back the last changes. The example projects are gone
-  (ProjectSheet, ProjectSavings, LoanCalc, ProjectController, schema step 22: tables projects,
-  project_lines, project_loans, project_accounts, calc_test, db_write_test, db_migration_test,
-  tst_projectfield).
+  buy again, against a rent), or generic. The monthly income at the top is the average of the
+  last months, and it can be changed for each project. Each one has three tabs. Home chooses
+  the accounts that pay for it, and what to keep on each one. Calculations has the costs, as
+  amounts or formulas that use the other lines (8 % * [Price]), the savings of each account
+  with its own return and payment, the loans (the app finds the payment, the duration, the rate
+  or the amount, and checks a maximum payment and a latest end), and the same project at other
+  prices and dates. Presentation shows the result: where the money goes and comes from, the
+  price of the loan, what costs the most, and when buying becomes cheaper than renting. Escape
+  leaves a field and keeps its text. Undo takes back the last changes. The example projects are
+  gone (ProjectSheet, ProjectSavings, LoanCalc, ProjectController, schema step 22: tables
+  projects, project_lines, project_loans, project_accounts, schema step 23: column
+  projects.income_cents, calc_test, db_write_test, db_migration_test, tst_projectfield).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

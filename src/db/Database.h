@@ -85,7 +85,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 22;
+    static constexpr int kSchemaVersion = 23;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -587,6 +587,7 @@ private:
     bool migrateTo20();                    // subcategories.is_transfer
     bool migrateTo21();                    // savings_rates, accounts.ceiling_cents
     bool migrateTo22();                    // the tables of the projects
+    bool migrateTo23();                    // the income of a project
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);
