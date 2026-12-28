@@ -776,7 +776,10 @@ file on another computer. The user carries the file. The app sends nothing.
   every few days. A day with no price keeps the last price before it (`positionAt()`). A short
   period starts the value axis near its lowest value (`valueMin`). The
   chart stacks one area an account (3 at most: the last one then holds the other accounts) under
-  the money invested. The composition is a treemap that the page computes from `holdings`: a
+  the money invested. Its other mode, "Gain / loss" (`gainMode`), draws `gainValues()`: the value
+  minus the money invested at the same points, the units already sold included, so its last point is
+  the KPI "Total gain". The fills (green above 0, red below) are two areas between the line and the
+  0. The page adds a point where the line crosses the 0. The composition is a treemap that the page computes from `holdings`: a
   click on a box shows the next level (account, category, line), and the path above it goes
   back. The return a year is `annualizedReturnPercent()`: the money-weighted rate (as XIRR) of
   the buys and the sells (`cashFlows()`) and the value of today, found by bisection. It needs

@@ -97,6 +97,7 @@ QtObject {
     // ── Area fills (chart colour, alpha 0x6e in dark, 0x55 in light) ─────────
     readonly property color blueArea: dark ? "#6e8b78f2" : "#553355cc"
     readonly property color greenArea: dark ? "#6e1fa894" : "#550e8a74"
+    readonly property color redArea: dark ? "#6eff6b7a" : "#55b4412f"
     readonly property color mauveArea: dark ? "#6ed08a1e" : "#55d4762a"
 
     // ── Shapes and fonts ─────────────────────────────────────────────────────

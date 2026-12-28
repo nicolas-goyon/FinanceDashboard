@@ -22,6 +22,7 @@ namespace {
 
 constexpr double kPercent = 100.0;
 constexpr double kValueAxisHeadroom = 1.08; // 8 % above the highest value
+constexpr double kGainAxisMargin = 0.1; // of the range of the gain, above and below it
 constexpr int kHeatMonths = 12;
 
 int toneOf(double value)
@@ -292,6 +293,7 @@ void InvestmentOverviewController::compute()
     // ── Chart: one layer an account ──────────────────────────────────────────
     m_timestamps.clear();
     m_investedValues.clear();
+    m_gainValues.clear();
     m_layers.clear();
     QVector<QVariantList> uppers(accounts.size());
     m_valueMax = 0;
@@ -304,13 +306,16 @@ void InvestmentOverviewController::compute()
         m_timestamps.append(static_cast<double>(end.startOfDay().toMSecsSinceEpoch()));
         double sum = 0;
         qint64 invested = 0;
+        qint64 gain = 0;
         for (int k = 0; k < accounts.size(); ++k) {
             const InvestmentCalc::Totals at = InvestmentCalc::totalsAt(accounts.at(k)->assets, end);
             sum += Money::fromCents(at.valueCents);
             invested += at.investedCents;
+            gain += at.gainCents();
             uppers[k].append(sum);
         }
         m_investedValues.append(Money::fromCents(invested));
+        m_gainValues.append(Money::fromCents(gain));
         m_valueMax = qMax(m_valueMax, qMax(sum, Money::fromCents(invested)));
         const double low = std::min(uppers.isEmpty() ? sum : uppers.first().last().toDouble(), Money::fromCents(invested));
         lowest = lowest < 0 ? low : std::min(lowest, low);
@@ -331,6 +336,17 @@ void InvestmentOverviewController::compute()
     } else {
         m_valueMax = m_valueMax > 0 ? m_valueMax * kValueAxisHeadroom : 1.0;
     }
+    // The axis of the gain: a long period always shows the 0.
+    m_gainMin = m_gainValues.isEmpty() || m_days == 0 ? 0 : m_gainValues.first().toDouble();
+    m_gainMax = m_gainMin;
+    for (const QVariant& value : std::as_const(m_gainValues)) {
+        m_gainMin = qMin(m_gainMin, value.toDouble());
+        m_gainMax = qMax(m_gainMax, value.toDouble());
+    }
+    const double gainMargin = qMax(1.0, (m_gainMax - m_gainMin) * kGainAxisMargin);
+    // No empty band under the 0 when there is no loss, or above it when there is no gain.
+    m_gainMin -= m_gainMin == 0 ? 0 : gainMargin;
+    m_gainMax += m_gainMax == 0 && m_gainMin < 0 ? 0 : gainMargin;
     m_minTimeMs = m_timestamps.isEmpty() ? 0 : m_timestamps.first().toDouble();
     m_maxTimeMs = m_timestamps.isEmpty() ? 1 : m_timestamps.last().toDouble();
 

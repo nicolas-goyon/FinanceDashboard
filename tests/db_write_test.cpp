@@ -2502,6 +2502,15 @@ void DbWriteTest::investmentAccountDetails()
     const QVariantMap line = page.holdings().first().toMap();
     QCOMPARE(line.value(QStringLiteral("gainText")).toString(), Fmt::money(208.0, true));
     QCOMPARE(line.value(QStringLiteral("quantityText")).toString(), QLocale().toString(10.5, 'f', 1));
+    // The gain chart: value − money invested. The last point is the total gain.
+    QCOMPARE(page.gainValues().size(), page.timestamps().size());
+    QCOMPARE(page.gainValues().last().toDouble(), 208.0);
+    for (int i = 0; i < page.gainValues().size(); ++i) {
+        const double value = page.layers().first().toMap().value(QStringLiteral("upper")).toList().at(i).toDouble();
+        QVERIFY(std::abs(page.gainValues().at(i).toDouble() - (value - page.investedValues().at(i).toDouble())) < 0.005);
+    }
+    QVERIFY(page.gainMin() <= 0);
+    QVERIFY(page.gainMax() > 208.0);
     // The price updates are not trades.
     QCOMPARE(page.trades().size(), 1);
     QCOMPARE(page.trades().first().toMap().value(QStringLiteral("amountText")).toString(), Fmt::money(1052.0));

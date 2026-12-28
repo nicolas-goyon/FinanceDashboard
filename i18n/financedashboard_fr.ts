@@ -5563,6 +5563,22 @@ Les données d'avant l'import sont dans :
     <context>
         <name>InvestmentOverviewPage</name>
         <message>
+            <source>Gain / loss</source>
+            <translation>Gain ou perte</translation>
+        </message>
+        <message>
+            <source>Gain / loss over time (%1)</source>
+            <translation>Gain ou perte dans le temps (%1)</translation>
+        </message>
+        <message>
+            <source>What you gained or lost since the first buy, day by day, with the units already sold. Money that you add or take out does not move the line.</source>
+            <translation>Ce que vous avez gagné ou perdu depuis le premier achat, jour après jour, avec les parts déjà vendues. L'argent que vous ajoutez ou retirez ne fait pas bouger la courbe.</translation>
+        </message>
+        <message>
+            <source>value − money invested.</source>
+            <translation>valeur − argent investi.</translation>
+        </message>
+        <message>
             <source>1 Y</source>
             <translation>1 an</translation>
         </message>
