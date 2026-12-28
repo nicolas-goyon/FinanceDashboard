@@ -776,7 +776,8 @@ file on another computer. The user carries the file. The app sends nothing.
   every few days. A day with no price keeps the last price before it (`positionAt()`). A short
   period starts the value axis near its lowest value (`valueMin`). The
   chart stacks one area an account (3 at most: the last one then holds the other accounts) under
-  the money invested. Its other mode, "Gain / loss" (`gainMode`), draws `gainValues()`: the value
+  the money invested. A layer that is not used follows the last one, in its colour: Qt Graphs 6.10
+  keeps the old path of the next line when a line before it becomes empty. Its other mode, "Gain / loss" (`gainMode`), draws `gainValues()`: the value
   minus the money invested at the same points, the units already sold included, so its last point is
   the KPI "Total gain". The fills (green above 0, red below) are two areas between the line and the
   0. The page adds a point where the line crosses the 0. The composition is a treemap that the page computes from `holdings`: a
