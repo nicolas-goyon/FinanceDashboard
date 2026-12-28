@@ -57,6 +57,10 @@ class InvestmentOverviewController : public QObject
     // 0, but a short period (`days`) starts the axis near its lowest value,
     // so that the change of a few days shows.
     Q_PROPERTY(double valueMin READ valueMin NOTIFY changed)
+    // The axis of the gain chart (gainValues()): 0 is always in it, but for a
+    // short period (`days`), which shows only the range of its values.
+    Q_PROPERTY(double gainMin READ gainMin NOTIFY changed)
+    Q_PROPERTY(double gainMax READ gainMax NOTIFY changed)
     Q_PROPERTY(double minTimeMs READ minTimeMs NOTIFY changed)
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
 
@@ -112,6 +116,8 @@ public:
     [[nodiscard]] QVariantList layers() const { return m_layers; }
     [[nodiscard]] double valueMax() const { return m_valueMax; }
     [[nodiscard]] double valueMin() const { return m_valueMin; }
+    [[nodiscard]] double gainMin() const { return m_gainMin; }
+    [[nodiscard]] double gainMax() const { return m_gainMax; }
     [[nodiscard]] double minTimeMs() const { return m_minTimeMs; }
     [[nodiscard]] double maxTimeMs() const { return m_maxTimeMs; }
     [[nodiscard]] QVariantList contributions() const { return m_contributions; }
@@ -123,10 +129,12 @@ public:
     [[nodiscard]] QVariantList accountRows() const { return m_accountRows; }
     [[nodiscard]] QVariantList trades() const { return m_trades; }
 
-    // The points of the chart (ms since the epoch) and the money invested at
-    // each point.
+    // The points of the chart (ms since the epoch), the money invested at each
+    // point, and the total gain at each point (value − money invested, with the
+    // units already sold).
     Q_INVOKABLE [[nodiscard]] QVariantList timestamps() const { return m_timestamps; }
     Q_INVOKABLE [[nodiscard]] QVariantList investedValues() const { return m_investedValues; }
+    Q_INVOKABLE [[nodiscard]] QVariantList gainValues() const { return m_gainValues; }
 
     // Reads the accounts and the assets again (the page calls it when it is
     // shown).
@@ -170,8 +178,11 @@ private:
     QVariantList m_layers;
     QVariantList m_timestamps;
     QVariantList m_investedValues;
+    QVariantList m_gainValues;
     double m_valueMax = 1;
     double m_valueMin = 0;
+    double m_gainMin = 0;
+    double m_gainMax = 1;
     double m_minTimeMs = 0;
     double m_maxTimeMs = 0;
     QVariantList m_contributions;

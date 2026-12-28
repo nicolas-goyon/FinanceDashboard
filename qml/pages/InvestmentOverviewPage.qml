@@ -8,7 +8,7 @@ import FinanceDashboard
 
 // ── Investments › Overview (Orbite redesign, v0.3.3) ─────────────────────────
 // A page to look at the portfolio, not to enter data: the KPIs, the value of
-// each account against the money invested, where the gain comes from, the
+// each account against the money invested (or the gain alone), where the gain comes from, the
 // composition (a click on a box shows what is in it), the performance of each
 // month and one row an account. The operations and the prices are entered on
 // My positions and Update tabs: "Update the values" opens the Update tab.
@@ -36,6 +36,10 @@ Item {
     // A period of 3 months or less: the axis shows the days.
     readonly property bool shortPeriod: controller.days > 0
 
+    // The chart shows the gain (value − money invested) in place of the value.
+    property bool gainMode: false
+    onGainModeChanged: page.fill()
+
     // The period of the euro banner, in days. Default: the last week.
     property int euroDays: 7
     // The rates of the period, for the small line of the banner.
@@ -53,7 +57,40 @@ Item {
         onChanged: page.fill()
     }
 
+    // Fills the lines of the chart shown (up to 1100 points each).
     function fill() {
+        if (page.gainMode)
+            page.fillGain()
+        else
+            page.fillValue()
+    }
+
+    function fillGain() {
+        const t = controller.timestamps()
+        const gains = controller.gainValues()
+        // The fills start at 0, or at the edge of the axis when 0 is outside it.
+        const base = Math.min(Math.max(0, controller.gainMin), controller.gainMax)
+        for (const line of [gainLine, gainBase, gainTop, lossBottom])
+            line.clear()
+        for (let i = 0; i < t.length; ++i) {
+            // The point where the line crosses the base: without it, the two
+            // fills overlap between the two days.
+            const before = i > 0 ? gains[i - 1] - base : 0
+            const after = gains[i] - base
+            if (before * after < 0) {
+                const crossing = t[i - 1] + (t[i] - t[i - 1]) * before / (before - after)
+                gainBase.append(crossing, base)
+                gainTop.append(crossing, base + ChartFill.zeroValue)
+                lossBottom.append(crossing, base - ChartFill.zeroValue)
+            }
+            gainLine.append(t[i], gains[i])
+            gainBase.append(t[i], base)
+            gainTop.append(t[i], Math.max(gains[i], base + ChartFill.zeroValue))
+            lossBottom.append(t[i], Math.min(gains[i], base - ChartFill.zeroValue))
+        }
+    }
+
+    function fillValue() {
         const t = controller.timestamps()
         const lines = [layer0, layer1, layer2]
         for (let k = 0; k < lines.length; ++k) {
@@ -374,7 +411,14 @@ Item {
                     Layout.preferredWidth: 3
                     Layout.fillHeight: true
                     implicitHeight: 360
-                    title: controller.layers.length > 1
+                    objectName: "valueChart"
+                    info: page.gainMode
+                        ? qsTr("What you gained or lost since the first buy, day by day, with the units already sold. Money that you add or take out does not move the line.")
+                        : ""
+                    method: page.gainMode ? qsTr("value − money invested.") : ""
+                    title: page.gainMode
+                        ? qsTr("Gain / loss over time (%1)").arg(controller.currencySymbol)
+                        : controller.layers.length > 1
                         ? qsTr("Value of each account and money invested (%1)").arg(controller.currencySymbol)
                         : qsTr("Value and money invested (%1)").arg(controller.currencySymbol)
 
@@ -382,7 +426,19 @@ Item {
                         anchors.fill: parent
                         spacing: 6
 
+                        ChipGroup {
+                            objectName: "chartModeChips"
+                            Layout.fillWidth: true
+                            model: [
+                                { value: false, label: qsTr("Value") },
+                                { value: true, label: qsTr("Gain / loss") }
+                            ]
+                            current: page.gainMode
+                            onPicked: (value) => page.gainMode = value
+                        }
+
                         Row {
+                            visible: !page.gainMode
                             spacing: 14
                             Repeater {
                                 model: controller.layers
@@ -407,6 +463,60 @@ Item {
                         }
 
                         GraphsView {
+                            visible: page.gainMode
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            theme: ChartTheme {}
+
+                            axisX: DateTimeAxis {
+                                gridVisible: false
+                                subGridVisible: false
+                                min: new Date(controller.minTimeMs)
+                                max: new Date(controller.maxTimeMs)
+                                labelFormat: "yyyy-MM-dd"
+                                labelDelegate: Component { DateAxisLabel { displayFormat: page.shortPeriod ? "d MMM" : "MMM yy" } }
+                            }
+                            axisY: ValueAxis {
+                                subGridVisible: false
+                                lineVisible: false
+                                min: controller.gainMin
+                                max: controller.gainMax
+                                labelFormat: "%.0f"
+                                labelDelegate: Component { MoneyAxisLabel {} }
+                            }
+
+                            // Green above 0, red below it. Filled by page.fillGain().
+                            AreaSeries {
+                                color: Theme.greenArea
+                                borderWidth: 0
+                                upperSeries: gainTop
+                                lowerSeries: gainBase
+                            }
+                            AreaSeries {
+                                color: Theme.redArea
+                                borderWidth: 0
+                                upperSeries: gainBase
+                                lowerSeries: lossBottom
+                            }
+                            LineSeries { id: gainTop; visible: false }
+                            LineSeries { id: lossBottom; visible: false }
+                            LineSeries { id: gainBase; color: Theme.overlay0; width: 1 }
+                            LineSeries {
+                                id: gainLine
+                                color: Theme.blue
+                                width: 2
+                                pointDelegate: Component {
+                                    HoverPoint {
+                                        seriesName: qsTr("Gain / loss")
+                                        suffix: " " + controller.currencySymbol
+                                        dateFormat: "d MMM yyyy"
+                                    }
+                                }
+                            }
+                        }
+
+                        GraphsView {
+                            visible: !page.gainMode
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             theme: ChartTheme {}
