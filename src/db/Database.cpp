@@ -45,6 +45,8 @@
 #include <utility>
 
 namespace {
+// The digests of the sync files: Database::syncHistory().
+const QString kSyncHistoryKey = QStringLiteral("sync.history");
 
 // SQLite's own message. QSqlError::text() joins the database and driver texts
 // with a space ("file is not a database Unable to fetch row").
@@ -539,6 +541,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 21: ok = migrateTo21(); break;
         case 22: ok = migrateTo22(); break;
         case 23: ok = migrateTo23(); break;
+        case 24: ok = migrateTo24(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -955,7 +958,7 @@ bool Database::migrateTo21()
 }
 
 // Version 22 — the projects (maintainer request of 2026-12-27): the four tables
-// of ProjectsTable. They are empty after the upgrade: the projects of before were
+// of the projects. They are empty after the upgrade: the projects of before were
 // examples, and were not saved.
 bool Database::migrateTo22()
 {
@@ -975,6 +978,32 @@ bool Database::migrateTo23()
         QSqlQuery alter(m_db);
         if (!alter.exec(QStringLiteral("ALTER TABLE projects ADD COLUMN income_cents INTEGER;"))) {
             m_lastError = sqlText(alter.lastError());
+            return false;
+        }
+    }
+    return true;
+}
+
+// Version 24 — the script of a project (maintainer request of 2026-12-28): the
+// column projects.script has all of the project, but its income and its accounts.
+// The lines, the loans, the name and the date of before become a script
+// (db/ProjectUpgrade.h), then their tables and columns go away.
+bool Database::migrateTo24()
+{
+    const QByteArray before = contentDigest();
+    if (!m_projectsTable.moveToScripts()) {
+        m_lastError = QStringLiteral("Cannot write the scripts of the projects (the application log has the SQLite error).");
+        return false;
+    }
+    // The data are the same, but not their digest. The history of the sync files
+    // gets the new one, so that this step does not look like a change of the user.
+    const QByteArray after = contentDigest();
+    QByteArrayList history = syncHistory();
+    const qsizetype at = history.lastIndexOf(before);
+    if (after != before && at >= 0) {
+        history.insert(at + 1, after);
+        if (!m_settingsTable.setValue(kSyncHistoryKey, QString::fromLatin1(history.join(' ')))) {
+            m_lastError = QStringLiteral("Could not write the settings.");
             return false;
         }
     }
@@ -3578,10 +3607,6 @@ bool Database::moveFile(const QString& source, const QString& target)
 }
 
 // ── Sync between two computers ────────────────────────────────────────────────
-
-namespace {
-const QString kSyncHistoryKey = QStringLiteral("sync.history");
-} // namespace
 
 bool Database::copyTo(const QString& path)
 {

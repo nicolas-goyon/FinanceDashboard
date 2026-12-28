@@ -3,6 +3,7 @@
 #include "ProjectCase.h"
 #include "ProjectTemplates.h"
 #include "ProjectText.h"
+#include "calc/ProjectScript.h"
 #include "db/Database.h"
 
 #include <QVariantMap>
@@ -10,15 +11,9 @@
 #include <Qt>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 
-using Data::ProjectStyle;
-
 namespace {
-// In the order of the page.
-constexpr std::array<ProjectStyle, 4> kStyles = {ProjectStyle::Small, ProjectStyle::Large, ProjectStyle::TwoSteps,
-                                                 ProjectStyle::Generic};
 constexpr double kPercent = 100.0;
 
 const Data::Project* findProject(const QVector<Data::Project>& projects, int id)
@@ -35,15 +30,15 @@ ProjectsController::ProjectsController(QObject* parent)
     reload();
 }
 
-QVariantList ProjectsController::styles() const
+QVariantList ProjectsController::templates() const
 {
     QVariantList rows;
-    for (const ProjectStyle style : kStyles) {
+    for (const ProjectTemplates::Kind kind : ProjectTemplates::kKinds) {
         rows.append(QVariantMap{
-            {"style", static_cast<int>(style)},
-            {"title", ProjectTemplates::title(style)},
-            {"question", ProjectTemplates::question(style)},
-            {"contents", ProjectTemplates::contents(style)},
+            {"kind", static_cast<int>(kind)},
+            {"title", ProjectTemplates::title(kind)},
+            {"question", ProjectTemplates::question(kind)},
+            {"contents", ProjectTemplates::contents(kind)},
         });
     }
     return rows;
@@ -58,24 +53,32 @@ void ProjectsController::reload()
         for (const Data::Project& project : projects) {
             ProjectCase entry(project, context);
             const ProjectSheet& sheet = entry.sheet();
-            const ProjectSheet::Value total = sheet.total(Data::ProjectSection::Cost);
-            QString loanText = tr("No loan");
-            if (!project.loans.isEmpty()) {
-                const ProjectSheet::LoanValue loan = sheet.loan(project.loans.first().id);
-                loanText = loan.ok() ? tr("%1 a month for %2").arg(ProjectText::money(loan.loan.payment), ProjectText::duration(loan.loan.months))
-                                     : tr("Loan to correct");
+            const bool ok = entry.problems().isEmpty();
+            double total = 0;
+            double needed = 0;
+            for (int step = 1; step <= project.events.size(); ++step) {
+                if (!project.events.at(step - 1).sale) {
+                    total += sheet.total(Data::ProjectSection::Cost, step).number;
+                    needed = step == entry.firstPurchase() ? total : needed;
+                }
+            }
+            double borrowed = 0;
+            for (const Data::ProjectLoan& loan : project.loans) {
+                borrowed += sheet.loan(loan.id).loan.amount;
             }
             const double have = entry.savingsAt(entry.months());
-            const double share = total.ok() && total.number > 0 ? std::clamp(have / total.number, 0.0, 1.0) : 0.0;
+            const double share = needed > 0 ? std::clamp(have / needed, 0.0, 1.0) : 0.0;
             m_cards.append(QVariantMap{
                 {"id", project.id},
                 {"name", project.name},
-                {"style", ProjectTemplates::title(project.style)},
-                {"total", total.ok() ? ProjectText::money(total.number) : tr("To correct")},
-                {"loan", loanText},
+                {"summary", ProjectText::summary(project)},
+                {"total", ok ? ProjectText::money(total) : tr("To correct")},
+                {"loan", !ok ? QString()
+                    : borrowed > 0 ? tr("%1 to borrow, up to %2 a month").arg(ProjectText::money(borrowed), ProjectText::money(entry.highestPayment()))
+                                   : tr("No loan")},
                 {"progress", share},
-                {"savings", tr("%1 saved in %2, or %3 % of the cost")
-                                .arg(ProjectText::money(have), ProjectText::month(project.date))
+                {"savings", tr("%1 saved in %2, or %3 % of the first purchase")
+                                .arg(ProjectText::money(have), ProjectText::month(context.today.addMonths(entry.months())))
                                 .arg(std::lround(share * kPercent))},
             });
         }
@@ -83,17 +86,35 @@ void ProjectsController::reload()
     emit changed();
 }
 
-int ProjectsController::create(int style)
+int ProjectsController::save(const Data::Project& project)
 {
-    const auto known = std::find_if(kStyles.cbegin(), kStyles.cend(), [style](ProjectStyle entry) { return static_cast<int>(entry) == style; });
-    if (known == kStyles.cend()) {
-        return -1;
-    }
     Database& db = Database::instance();
-    const int id = db.saveProject(ProjectTemplates::make(*known, QDate::currentDate()));
+    const int id = db.saveProject(project);
     m_error = id < 0 ? db.lastError() : QString();
     reload();
     return id;
+}
+
+int ProjectsController::create(int kind)
+{
+    const auto known = std::find_if(ProjectTemplates::kKinds.cbegin(), ProjectTemplates::kKinds.cend(),
+                                    [kind](ProjectTemplates::Kind entry) { return static_cast<int>(entry) == kind; });
+    return known == ProjectTemplates::kKinds.cend() ? -1 : save(ProjectTemplates::make(*known, QDate::currentDate()));
+}
+
+int ProjectsController::createFrom(const QString& script)
+{
+    Data::Project project = ProjectScript::make(script);
+    ProjectScript::fixDates(project, QDate::currentDate());
+    if (project.name.isEmpty() && !script.trimmed().isEmpty()) {
+        ProjectScript::setProjectName(project, tr("New project"));
+    }
+    return save(project);
+}
+
+QString ProjectsController::templateScript(int kind) const
+{
+    return ProjectTemplates::script(static_cast<ProjectTemplates::Kind>(kind));
 }
 
 int ProjectsController::duplicate(int id)
@@ -110,14 +131,12 @@ int ProjectsController::duplicate(int id)
     };
     Data::Project copy = *source;
     copy.id = -1;
-    copy.name = tr("%1 (copy)").arg(source->name);
-    for (int number = 2; isTaken(copy.name); ++number) {
-        copy.name = tr("%1 (copy %2)").arg(source->name).arg(number);
+    QString name = tr("%1 (copy)").arg(source->name);
+    for (int number = 2; isTaken(name); ++number) {
+        name = tr("%1 (copy %2)").arg(source->name).arg(number);
     }
-    const int copyId = db.saveProject(copy);
-    m_error = copyId < 0 ? db.lastError() : QString();
-    reload();
-    return copyId;
+    ProjectScript::setProjectName(copy, name);
+    return save(copy);
 }
 
 bool ProjectsController::rename(int id, const QString& name)
@@ -125,16 +144,11 @@ bool ProjectsController::rename(int id, const QString& name)
     Database& db = Database::instance();
     const QVector<Data::Project> projects = db.loadProjects();
     const Data::Project* source = findProject(projects, id);
-    const QString clean = name.simplified();
-    if (source == nullptr || clean.isEmpty()) {
+    if (source == nullptr) {
         return false;
     }
     Data::Project renamed = *source;
-    renamed.name = clean;
-    const bool ok = db.saveProject(renamed) >= 0;
-    m_error = ok ? QString() : db.lastError();
-    reload();
-    return ok;
+    return ProjectScript::setProjectName(renamed, name) && save(renamed) >= 0;
 }
 
 bool ProjectsController::remove(int id)

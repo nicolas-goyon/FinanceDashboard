@@ -7,11 +7,14 @@
 #include <QString>
 #include <QStringList>
 
+#include <array>
+#include <cstdint>
+
 // ── ProjectTemplates ─────────────────────────────────────────────────────────
 //
-// The first lines, formulas and loans of a new project, for each style. The names
-// are in the language of the app when the project is made. After that, they are
-// data of the user.
+// The first script of a new project, in the language of the app. After that, the
+// script is the user's. The app has no other rule for a template: each one is only
+// a text of calc/ProjectScript.h.
 //
 // The starting values are examples that the user changes. In December 2026, a loan
 // over 20 years costs about 3.9 % a year, and the notary takes about 8 % of the
@@ -19,12 +22,18 @@
 // interest, and 3 % of what is left, for an early repayment.
 namespace ProjectTemplates {
 
-// `today` + some months, for the date of the purchase. The id is -1.
-[[nodiscard]] Data::Project make(Data::ProjectStyle style, const QDate& today);
+enum class Kind : std::uint8_t { Generic, Car, House, TwoFlats, HouseAndCar };
 
-[[nodiscard]] QString title(Data::ProjectStyle style);
-[[nodiscard]] QString question(Data::ProjectStyle style);
-[[nodiscard]] QStringList contents(Data::ProjectStyle style);
+// In the order of the page.
+inline constexpr std::array<Kind, 5> kKinds = {Kind::Car, Kind::House, Kind::HouseAndCar, Kind::TwoFlats, Kind::Generic};
+
+[[nodiscard]] QString script(Kind kind);
+// With fixed dates, from `today`. The id is -1.
+[[nodiscard]] Data::Project make(Kind kind, const QDate& today);
+
+[[nodiscard]] QString title(Kind kind);
+[[nodiscard]] QString question(Kind kind);
+[[nodiscard]] QStringList contents(Kind kind);
 
 } // namespace ProjectTemplates
 

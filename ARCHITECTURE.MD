@@ -115,7 +115,8 @@ src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
 src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, RoundUps, RegularCalc,
                       NetWorthCalc, CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile,
                       YearGains, Retrospective,
-                      Allocation, Forecast, and for a project ProjectSheet, ProjectSavings, LoanCalc).
+                      Allocation, Forecast, and for a project ProjectScript, ProjectSheet, ProjectSavings,
+                      LoanCalc).
                       calc_test checks them.
 src/update/           Release list, versions and SHA256SUMS parsing, with no network.
 src/market/           The market data of "Explore the markets" (see § Market data): the types, the
@@ -607,25 +608,46 @@ file on another computer. The user carries the file. The app sends nothing.
   - The payment comes at the end of each month. The usual one is the deposits less the withdrawals of
     the last 12 months, divided by 12. The sliders change one account, and are not saved.
   - "All accounts" adds the accounts of the net worth, each with its own payment and rate.
-- The projects (schema step 22, asked by the maintainer on 2026-12-27) are small sheets:
-  - A project (`models/Project.h`, `ProjectsTable`) has lines (a name, a formula, a unit and a
-    section), loans, and the accounts that pay for it. Four tables: `projects`, `project_lines`,
-    `project_loans` and `project_accounts`. Each save writes all the rows of the project again. The
-    removal of an account also removes it from the projects.
-  - `ProjectTemplates` makes the first lines of a style: small, large, large in 2 steps, generic. A
-    formula of a template has keys, and `localized()` writes the names of the language of the app.
-    After that, a style changes nothing: the user can change every line.
+- The projects (asked by the maintainer on 2026-12-27) are small sheets. A script defines each one
+  (asked by the maintainer on 2026-12-28, schema step 24):
+  - The script (`calc/ProjectScript`) is the only source of a project: the purchases, the sales, their
+    named costs, the loans and the calculations. The engine knows no type of project. Do not add a
+    number of purchases or a style to the code: write a script.
+  - `ProjectScript::parse()` reads the script and fills `models/Project.h`. The ids of the lines, the
+    loans and the events are the line numbers of the script. A `step` is the place of an event in
+    `Project::events`, from 1. 0 is the project itself.
+  - A page changes one line of the script (`setFormula()`, `addPurchase()`…). The other lines and the
+    comments stay as the user wrote them. Then the script is read again.
+  - Each keyword has an English and a French name, and both always work. `guide()` explains them. Do
+    not add a keyword in one language only.
+  - `fixDates()` replaces "in 9 months" by a fixed month when the project is saved.
+  - A problem in the script does not refuse it (`Project::problems`, with the line). The other lines
+    still give their results.
+  - The script has no account and no balance. So the user can give it to another person. The accounts
+    and the income are apart: the tables are `projects` (the script and the income) and
+    `project_accounts`. The removal of an account also removes it from the projects.
+  - `ProjectTemplates` has the scripts of the examples, in English and in French: generic, a car, a
+    house, two flats, a house and a car. After the creation, an example changes nothing.
+  - `ProjectUpgrade` (`src/db/`) makes the scripts of the projects of the steps 22 and 23. The figures
+    stay the same. The step changes rows, so it adds the new digest to the sync history.
+  - `ProjectScriptEditor.qml` is the editor. `ProjectScriptChecker` gives its problems and its
+    preview, and `ProjectScriptColors` its colours. The copy button copies the text only.
   - `ProjectSheet` (`calc/`) evaluates the formulas, and keeps each result until something changes.
     `[Line]` is a line, `[Loan 1.payment]` a field of a loan, `[#Total costs]` a figure of the app and
     `[@Account]` a balance. The English and the French names of the figures, the fields and the
     functions are always accepted, so a project works after a change of language. A name has no
-    difference for case and accents. The result of a line is a number or a message (`Value::error`),
+    difference for case and accents. A name looks in its own purchase first, and
+    `[Flat 1.price]` is a line of another one. The result of a line is a number or a message (`Value::error`),
     for example for a formula that uses itself. Do not add a function in one language only.
   - `projects.income_cents` (schema step 23) is the monthly income that the user types at the top of a
     project, because it can change before the purchase. NULL is the income of the app (the average of
     the full months). `[#Monthly income]` uses it (`ProjectCase::monthlyIncome()`).
   - `[#…]` figures come from `ProjectContext` (the accounts, the income and the spending of the full
     months). `ProjectCase` puts a project and this context together.
+  - The purchases follow their dates. Each one uses the savings that the ones before it left, and the
+    money of the sales. A sale pays back the rest of the loans of its purchase.
+  - A loan with no amount is automatic: what the savings do not pay. It can be 0 when the savings pay
+    for all of it. Then the pages show how much is left (asked by the maintainer on 2026-12-28).
   - `ProjectSavings` gives the savings of each account month after month: its own return a year, and
     its own payment at the end of each month. It is an estimate with one return, not the fortnights of
     `SavingsForecast`. A payment above the ceiling of the account counts without interest. The amount
@@ -633,7 +655,7 @@ file on another computer. The user carries the file. The app sends nothing.
   - `LoanCalc` finds one of four values from the other three: the payment, the duration, the rate or
     the amount. The payment has the insurance (a rate of the amount borrowed). A problem has a code
     (`Problem`), and `ProjectSheet` gives its text.
-  - `ProjectsController` has the list, the styles, and the actions of the right-click menu of a card
+  - `ProjectsController` has the list, the examples, and the actions of the right-click menu of a card
     (duplicate, rename, remove). `ProjectController` has one open project: it saves
     each change at once, and `undo()` takes back up to 40 changes.
   - `layoutChanged` is for the lists of ids only (a line, a loan or an account added or removed), and
@@ -646,8 +668,8 @@ file on another computer. The user carries the file. The app sends nothing.
   - `ProjectField` gives its text when it loses the focus. Escape leaves it and keeps the text
     (asked by the maintainer on 2026-12-27). So a button that changes the lists calls
     `forceActiveFocus()` first.
-  - The comparison with a rent shows when the project has lines in the sections Buy and Rent, and a
-    line that is the time before the resale (`ProjectLine::holding`, which cannot be removed).
+  - The comparison with another solution (a rent) shows when the script has a `compare` part and a
+    sale. The time before the resale is the delay of the sale (`ProjectSheet::comparison()`).
 - Account Details (Home) has one dashboard for each kind of account (`accounts.kind`).
   `AccountHistoryPage.qml` has the choice of the account and loads the dashboard of its kind:
   - Current account (`CurrentAccountDetails.qml`, `CurrentAccountController`): the balance, the
@@ -1417,7 +1439,7 @@ reason.
 | Investments sub-pages (Portfolio vs Deposits, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
 | Look back (the investments against an index) | `src/calc/Retrospective.h`, `src/controllers/investments/RetrospectiveController.h`, `qml/pages/InvestmentRetrospectivePage.qml` |
 | Forecast (scenarios for the next years) | `src/calc/Forecast.h`, `src/controllers/investments/ForecastController.h`, `qml/pages/InvestmentForecastPage.qml`, `qml/components/SliderField.qml`, goals: `src/models/InvestmentGoal.h`, `src/db/tables/InvestmentGoalsTable.h`, `qml/components/GoalDialog.qml` |
-| Projects (sheet, savings, loans) | `src/models/Project.h`, `src/calc/ProjectSheet.h`, `ProjectSavings.h`, `LoanCalc.h`, `src/db/tables/ProjectsTable.h`, `src/controllers/projects/`, `qml/pages/ProjectsPage.qml`, `ProjectHomePage.qml`, `ProjectCalculationsPage.qml`, `ProjectPresentationPage.qml`, `ProjectResourcesPage.qml` (links: `ProjectResources.h`), `qml/components/Project*.qml` |
+| Projects (sheet, savings, loans) | `src/models/Project.h`, `src/calc/ProjectScript.h`, `ProjectSheet.h`, `ProjectSavings.h`, `LoanCalc.h`, `src/db/tables/ProjectsTable.h`, `src/controllers/projects/`, `qml/pages/ProjectsPage.qml`, `ProjectHomePage.qml`, `ProjectCalculationsPage.qml`, `ProjectPresentationPage.qml`, `ProjectScriptPage.qml`, `ProjectResourcesPage.qml` (links: `ProjectResources.h`), `qml/components/Project*.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
 | Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
 | Sync between two computers | `src/controllers/sync/DatabaseSyncController.h`, `src/sync/SyncFile.h`, `qml/components/DatabaseSyncCard.qml`, § Sync between two computers |

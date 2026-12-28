@@ -1,8 +1,12 @@
 #include "ProjectResources.h"
 
+#include "calc/ProjectSheet.h"
+
 #include <QCoreApplication>
 #include <QDate>
 #include <QLocale>
+#include <QRegularExpression>
+#include <QStringList>
 #include <QVariantMap>
 #include <QVector>
 
@@ -225,15 +229,24 @@ QVariantList subjects()
     return result;
 }
 
-QString subjectOf(Data::ProjectStyle style)
+QString subjectOf(const Data::Project& project)
 {
-    switch (style) {
-    case Data::ProjectStyle::Small: return QStringLiteral("car");
-    case Data::ProjectStyle::Large:
-    case Data::ProjectStyle::TwoSteps: return QStringLiteral("realEstate");
-    case Data::ProjectStyle::Generic: break;
+    QStringList names{project.name};
+    for (const Data::ProjectEvent& event : project.events) {
+        names.append(event.name);
     }
-    return QStringLiteral("other");
+    for (const Data::ProjectLine& line : project.lines) {
+        names.append(line.name);
+    }
+    const QString text = ProjectSheet::normalized(names.join(QLatin1Char(' ')));
+    // The words are in the two languages of the app, with no accent.
+    static const QRegularExpression home(QStringLiteral("\\b(?:house|home|flat|apartment|land|notary|maison|appartements?|appart|studio|terrain|"
+                                                        "immobilier|notaire)\\b"));
+    static const QRegularExpression car(QStringLiteral("\\b(?:car|motorbike|voiture|auto|moto|carte grise)\\b"));
+    if (home.match(text).hasMatch()) {
+        return QStringLiteral("realEstate");
+    }
+    return car.match(text).hasMatch() ? QStringLiteral("car") : QStringLiteral("other");
 }
 
 QString checkedOn()

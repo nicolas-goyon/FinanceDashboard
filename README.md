@@ -79,9 +79,12 @@ valuations (the balances that you read at your bank), to add, change or remove. 
 button keeps the rate of the account, with its history, and its ceiling (the legal one of its type, or
 yours). The Forecast tab of Savings shows what each account becomes with a payment each month, until
 its ceiling. **Projects** answers "what will it cost, how much will I have, and how much must I
-borrow?". A new project starts from a style: a small investment (a car), a large one (a house), a
-large one in 2 steps (buy a flat, sell it and buy another one, against a rent), or an almost empty
-sheet. The monthly income at the top is your average, and you can change it for the project. Its Home tab chooses the accounts that pay for it, and what to keep on each one. Its
+borrow?". A script defines each project: what to buy and to sell, when, the named costs, the loans and the
+calculations. A new project starts from an example (a car, a house, two flats, a house and a car, or an
+almost empty one) or from a script that you paste or open. The Script tab changes this text, shows the
+lines to correct, explains the words and copies the script. The script has none of your accounts. The
+pages follow it: one part for each purchase, at its own date. When your savings pay for a purchase, the
+app says that no loan is needed and how much is left. The monthly income at the top is your average, and you can change it for the project. Its Home tab chooses the accounts that pay for it, and what to keep on each one. Its
 Calculations tab is a small sheet: each line is an amount or a formula (`8 % * [Price]`), with the
 savings of each account (its return, its payment a month), the loans (the app finds the payment, the
 duration, the rate or the amount, and checks your maximum) and the same purchase at other prices and

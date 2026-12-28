@@ -18,13 +18,15 @@
 
 // ── ProjectController ─────────────────────────────────────────────────────────
 //
-// Backs the pages of one project: Home, Calculations, Presentation and Resources. Each
-// change is saved at once, and undo() takes it back.
+// Backs the pages of one project: Home, Calculations, Presentation, Script and
+// Resources. Each change is a change of the script (calc/ProjectScript.h). It is
+// saved at once, and undo() takes it back.
 //
-// The lists of ids (costGroups, otherGroups, loanIds, usedAccounts) change with
+// The lists of ids (eventGroups, otherGroups, loanIds, usedAccounts) change with
 // layoutChanged only: a new value does not make the fields again, so the field that
-// has the focus keeps it. The rows read their texts from the maps lines, loans and
-// accounts, by id. A QML key is a text: lines["12"].
+// has the focus keeps it. The rows read their texts from the maps lines, loans,
+// events and accounts, by id. A QML key is a text: lines["12"]. The id of a line or
+// of a loan is its line in the script. The key of an event is its step.
 class ProjectController : public QObject
 {
     Q_OBJECT
@@ -32,11 +34,11 @@ class ProjectController : public QObject
 
     Q_PROPERTY(int projectId READ projectId WRITE setProjectId NOTIFY layoutChanged)
     Q_PROPERTY(QString name READ name NOTIFY changed)
-    Q_PROPERTY(QString styleText READ styleText NOTIFY changed)
-    // The purchase.
-    Q_PROPERTY(int year READ year NOTIFY changed)
-    Q_PROPERTY(int month READ month NOTIFY changed)
+    // "2 purchases, 1 sale"
+    Q_PROPERTY(QString summary READ summary NOTIFY changed)
+    // The first purchase of the script.
     Q_PROPERTY(QString dateText READ dateText NOTIFY changed)
+    Q_PROPERTY(QString script READ script NOTIFY changed)
     // { text, note, custom (typed by the user) }
     Q_PROPERTY(QVariantMap income READ income NOTIFY changed)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY changed)
@@ -46,17 +48,23 @@ class ProjectController : public QObject
     Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
 
     // ── Calculations ──────────────────────────────────────────────────────────
-    // [{ step, title, ids }] and [{ section, step, title, hint, ids }]
-    Q_PROPERTY(QVariantList costGroups READ costGroups NOTIFY layoutChanged)
+    // The purchases and the sales, in the order of the script:
+    // [{ step, sale, loanIds, sections: [{ section, step, title, ids }] }]
+    Q_PROPERTY(QVariantList eventGroups READ eventGroups NOTIFY layoutChanged)
+    // The steps of the events, in the order of their dates.
+    Q_PROPERTY(QVariantList eventOrder READ eventOrder NOTIFY changed)
+    // The lines of no event: [{ section, step (0), title, hint, ids }]
     Q_PROPERTY(QVariantList otherGroups READ otherGroups NOTIFY layoutChanged)
     Q_PROPERTY(QVariantList loanIds READ loanIds NOTIFY layoutChanged)
     Q_PROPERTY(QVariantList accountIds READ accountIds NOTIFY layoutChanged)
     Q_PROPERTY(QVariantList usedAccounts READ usedAccounts NOTIFY layoutChanged)
     // id → { name, formula, plain (a number typed by the user), unit, value, share,
-    // error, fixed (cannot be removed) }
+    // error }
     Q_PROPERTY(QVariantMap lines READ lines NOTIFY changed)
-    // step → text
-    Q_PROPERTY(QVariantMap costTotals READ costTotals NOTIFY changed)
+    // step → { name, sale, month (text), year, monthNumber, after (a text, or empty:
+    // the date is fixed), delay (formula), total, canSell, figures: [{ label, value }],
+    // notes: [{ tone, text }] }
+    Q_PROPERTY(QVariantMap events READ events NOTIFY changed)
     // id → { name, forStep, unknown, amount, …, maxPayment (texts), hints and
     // errors (by field), endYear, endMonth, results: [{ label, value }],
     // notes: [{ tone, text }] }
@@ -67,7 +75,8 @@ class ProjectController : public QObject
     Q_PROPERTY(QVariantList references READ references NOTIFY changed)
     // Another price: { title, header: [text], rows: [{ current, cells: [text] }] }
     Q_PROPERTY(QVariantMap priceTable READ priceTable NOTIFY changed)
-    // Another date: the same, each row with its `months` from today, and `note`.
+    // Another date for a purchase: the same, with its `step` and a `note`, and each
+    // row with its `months` from today.
     Q_PROPERTY(QVariantMap dateTable READ dateTable NOTIFY changed)
     // { results: [{ label, value }], notes: [{ tone, text }] }
     Q_PROPERTY(QVariantMap savings READ savings NOTIFY changed)
@@ -85,13 +94,13 @@ class ProjectController : public QObject
     // { label, value, text, color }.
     Q_PROPERTY(QVariantMap presentation READ presentation NOTIFY changed)
     // Buying against renting, or empty: { verdict, detail, months, monthsText,
-    // bars: [{ label, share, text, kind }] } or { error }
+    // other (the name of the other solution), bars: [{ label, share, text, kind }] } or { error }
     Q_PROPERTY(QVariantMap comparison READ comparison NOTIFY changed)
 
     // ── Resources (ProjectResources.h) ────────────────────────────────────────
     // [{ id, title, topics: [{ title, links: [{ title, source, host, text, url }] }] }]
     Q_PROPERTY(QVariantList resources READ resources NOTIFY changed)
-    // The id of the subject of the style.
+    // The id of the subject to show first.
     Q_PROPERTY(QString resourceSubject READ resourceSubject NOTIFY changed)
     Q_PROPERTY(QString resourcesCheckedOn READ resourcesCheckedOn NOTIFY changed)
 
@@ -111,22 +120,22 @@ public:
     [[nodiscard]] int projectId() const { return m_project.id; }
     void setProjectId(int id);
     [[nodiscard]] QString name() const { return m_project.name; }
-    [[nodiscard]] QString styleText() const;
-    [[nodiscard]] int year() const { return m_project.date.year(); }
-    [[nodiscard]] int month() const { return m_project.date.month(); }
+    [[nodiscard]] QString summary() const;
+    [[nodiscard]] QString script() const { return m_project.script; }
     [[nodiscard]] QString dateText() const;
     [[nodiscard]] QVariantMap income() const;
     [[nodiscard]] bool canUndo() const { return !m_undo.isEmpty(); }
     [[nodiscard]] QString error() const { return m_error; }
     [[nodiscard]] QVariantList kpis() const;
 
-    [[nodiscard]] QVariantList costGroups() const;
+    [[nodiscard]] QVariantList eventGroups() const;
+    [[nodiscard]] QVariantList eventOrder() const;
     [[nodiscard]] QVariantList otherGroups() const;
     [[nodiscard]] QVariantList loanIds() const;
     [[nodiscard]] QVariantList accountIds() const;
     [[nodiscard]] QVariantList usedAccounts() const;
     [[nodiscard]] QVariantMap lines() const;
-    [[nodiscard]] QVariantMap costTotals() const;
+    [[nodiscard]] QVariantMap events() const;
     [[nodiscard]] QVariantMap loans() const;
     [[nodiscard]] QVariantMap accounts() const;
     [[nodiscard]] QVariantList references() const;
@@ -151,12 +160,22 @@ public:
 
     // A setter returns false, and changes nothing, for a value that it refuses.
     Q_INVOKABLE bool setName(const QString& name);
-    Q_INVOKABLE bool setDate(int year, int month);
-    Q_INVOKABLE bool setMonthsFromToday(int months);
+    // `writing`: the user still types. The dates stay as they are, and undo() takes
+    // back all of the text typed.
+    Q_INVOKABLE bool setScript(const QString& script, bool writing);
     // The monthly income of this project. An empty text: the one of the app again.
     Q_INVOKABLE bool setIncome(const QString& text);
 
-    // `section` as in otherGroups; 1 for a cost. The id of the new line.
+    // Each one gives the step, or -1. A sale starts at the price of its purchase.
+    Q_INVOKABLE int addPurchase();
+    Q_INVOKABLE int addSale(int step);
+    Q_INVOKABLE bool removeEvent(int step); // a purchase goes away with its sale
+    Q_INVOKABLE bool setEventName(int step, const QString& name); // also in the formulas
+    Q_INVOKABLE bool setEventDate(int step, int year, int month);
+    Q_INVOKABLE bool setEventMonths(int step, int monthsFromToday);
+    Q_INVOKABLE bool setEventDelay(int step, const QString& delay);
+
+    // `section` as in eventGroups and otherGroups. The id of the new line.
     Q_INVOKABLE int addLine(int section, int step);
     Q_INVOKABLE bool removeLine(int id);
     Q_INVOKABLE bool setLineName(int id, const QString& name); // also in the formulas
@@ -165,7 +184,7 @@ public:
     // The months before the resale, while a slider moves.
     Q_INVOKABLE void setHolding(int months);
 
-    Q_INVOKABLE int addLoan();
+    Q_INVOKABLE int addLoan(int step);
     Q_INVOKABLE bool removeLoan(int id);
     Q_INVOKABLE bool setLoanName(int id, const QString& name);
     // `field`: a key of the texts of `loans`.
@@ -194,22 +213,23 @@ signals:
 
 private:
     // Runs a change on the project, saves it, and keeps the project of before for
-    // undo(). `layout`: rows were added or removed.
-    bool apply(bool layout, const std::function<void(Data::Project&)>& change);
+    // undo(). False when the change is refused.
+    bool apply(const std::function<bool(Data::Project&)>& change);
+    void keepForUndo(const Data::Project& before);
     void store();
-    void refresh(bool layout);
+    // `reset`: another project. If not, layoutChanged comes when a list of ids is new.
+    void refresh(bool reset);
     [[nodiscard]] const ProjectSheet& sheet() const { return m_case->sheet(); }
-    [[nodiscard]] int newId() const;
     [[nodiscard]] QString freeName(const QString& base) const;
-    [[nodiscard]] bool isNameTaken(const QString& name, int exceptId) const;
     [[nodiscard]] const Data::ProjectLine* line(int id) const;
     [[nodiscard]] const Data::ProjectLoan* loan(int id) const;
-    [[nodiscard]] const Data::ProjectLine* holdingLine() const;
-    [[nodiscard]] int holdingMonths() const;
-    [[nodiscard]] bool hasStep2() const;
-    [[nodiscard]] QDate loanStart(const Data::ProjectLoan& loan) const;
+    [[nodiscard]] const Data::ProjectEvent* event(int step) const;
+    [[nodiscard]] QVector<int> purchases() const; // their steps
+    [[nodiscard]] double sumOf(Data::ProjectSection section) const; // of all of the purchases
+    [[nodiscard]] QDate dateOfStep(int step) const;
     [[nodiscard]] QDate dateOf(int monthsFromToday) const;
     [[nodiscard]] QVariantMap loanMap(const Data::ProjectLoan& loan) const;
+    [[nodiscard]] QVariantMap eventMap(int step) const;
     [[nodiscard]] QVariantList loanNotes(const Data::ProjectLoan& loan, const ProjectSheet::LoanValue& value) const;
     [[nodiscard]] QStringList otherProjectsOf(int accountId) const;
 
@@ -218,7 +238,9 @@ private:
     ProjectContext m_context;
     mutable std::optional<ProjectCase> m_case;
     QVector<Data::Project> m_undo;
+    QVariantList m_layout; // the lists of ids of the last layoutChanged
     QString m_error;
+    bool m_writing = false;
     // The slider of the duration: one step of undo, and one save at its end.
     QTimer m_sliderTimer;
 };

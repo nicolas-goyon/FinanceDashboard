@@ -23,6 +23,7 @@ SectionCard {
         required property string label
         // 0 to 3 as in setLoanUnknown, -1 for a field that the app never finds.
         property int unknown: -1
+        property string placeholder // what an empty field means
         readonly property bool found: cell.unknown >= 0 && cell.unknown === root.loan.unknown
         readonly property string error: root.loan.errors?.[cell.name] || ""
 
@@ -42,6 +43,7 @@ SectionCard {
             visible: !cell.found
             Layout.fillWidth: true
             formula: true
+            placeholderText: cell.placeholder
             value: root.loan[cell.name] || ""
             onCommitted: (text) => root.project.setLoanField(root.loanId, cell.name, text)
         }
@@ -112,7 +114,8 @@ SectionCard {
         columns: root.width >= 480 ? 3 : 2
         columnSpacing: 10
         rowSpacing: 10
-        LoanField { name: "amount"; label: qsTr("Amount borrowed"); unknown: 3 }
+        LoanField { name: "amount"; label: qsTr("Amount borrowed"); unknown: 3; placeholder: qsTr("automatic") }
+        LoanField { name: "own"; label: qsTr("Own money"); placeholder: qsTr("all the savings") }
         LoanField { name: "rate"; label: qsTr("Rate a year"); unknown: 2 }
         LoanField { name: "insurance"; label: qsTr("Insurance a year") }
         LoanField { name: "months"; label: qsTr("Duration in months"); unknown: 1 }
@@ -122,7 +125,6 @@ SectionCard {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
-            Layout.columnSpan: parent.columns === 3 ? 2 : 1
             Layout.alignment: Qt.AlignTop
             spacing: 3
             Text { Layout.fillWidth: true; elide: Text.ElideRight; text: qsTr("Finished at the latest"); font.pixelSize: 13; color: Theme.overlay0 }

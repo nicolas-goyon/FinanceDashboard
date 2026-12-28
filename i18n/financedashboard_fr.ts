@@ -7564,20 +7564,8 @@ Les données d'avant l'import sont dans :
             <translation>Sans prêt</translation>
         </message>
         <message>
-            <source>%1 a month for %2</source>
-            <translation>%1 par mois sur %2</translation>
-        </message>
-        <message>
-            <source>Loan to correct</source>
-            <translation>Prêt à corriger</translation>
-        </message>
-        <message>
             <source>To correct</source>
             <translation>À corriger</translation>
-        </message>
-        <message>
-            <source>%1 saved in %2, or %3 % of the cost</source>
-            <translation>%1 de côté en %2, soit %3 % du coût</translation>
         </message>
         <message>
             <source>%1 (copy)</source>
@@ -7586,6 +7574,18 @@ Les données d'avant l'import sont dans :
         <message>
             <source>%1 (copy %2)</source>
             <translation>%1 (copie %2)</translation>
+        </message>
+        <message>
+            <source>%1 to borrow, up to %2 a month</source>
+            <translation>%1 à emprunter, jusqu'à %2 par mois</translation>
+        </message>
+        <message>
+            <source>%1 saved in %2, or %3 % of the first purchase</source>
+            <translation>%1 d'épargne en %2, soit %3 % du premier achat</translation>
+        </message>
+        <message>
+            <source>New project</source>
+            <translation>Nouveau projet</translation>
         </message>
     </context>
     <context>
@@ -7605,10 +7605,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Name</source>
             <translation>Nom</translation>
-        </message>
-        <message>
-            <source>A style gives the first lines. You can change, add and remove all of them after.</source>
-            <translation>Un style donne les premières lignes. Vous pourrez ensuite toutes les modifier, en ajouter et en supprimer.</translation>
         </message>
         <message>
             <source>No project yet. A project is a small sheet: what it costs, what you will have saved, and what to borrow.</source>
@@ -7665,6 +7661,30 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Duplicate</source>
             <translation>Dupliquer</translation>
+        </message>
+        <message>
+            <source>Paste a script or open a file. You can change all of it after.</source>
+            <translation>Collez un script ou ouvrez un fichier. Vous pourrez tout modifier ensuite.</translation>
+        </message>
+        <message>
+            <source>A template gives the first purchases and lines. You can change, add and remove all of them after.</source>
+            <translation>Un modèle donne les premiers achats et les premières lignes. Vous pourrez tout modifier, ajouter et supprimer ensuite.</translation>
+        </message>
+        <message>
+            <source>From a script</source>
+            <translation>À partir d'un script</translation>
+        </message>
+        <message>
+            <source>A text that defines a whole project: copied from another one, or that you write.</source>
+            <translation>Un texte qui définit tout un projet : copié d'un autre, ou écrit par vous.</translation>
+        </message>
+        <message>
+            <source>Create the project</source>
+            <translation>Créer le projet</translation>
+        </message>
+        <message>
+            <source>Script</source>
+            <translation>Script</translation>
         </message>
     </context>
     <context>
@@ -11584,36 +11604,16 @@ Les données d'avant l'import sont dans :
     <context>
         <name>ProjectCalculationsPage</name>
         <message>
-            <source>Cost</source>
-            <translation>Coût</translation>
-        </message>
-        <message>
             <source>Savings</source>
             <translation>Épargne</translation>
-        </message>
-        <message>
-            <source>Loan</source>
-            <translation>Prêt</translation>
         </message>
         <message>
             <source>Assumptions and other calculations</source>
             <translation>Hypothèses et autres calculs</translation>
         </message>
         <message>
-            <source>How much does the project cost?</source>
-            <translation>Combien coûte le projet ?</translation>
-        </message>
-        <message>
             <source>Write an amount, or a calculation such as 8 % * [Price]. While you write a calculation, the bar at the bottom gives what it can use.</source>
             <translation>Écrivez un montant, ou un calcul comme 8 % * [Prix]. Pendant l'écriture, la barre du bas propose tout ce que le calcul peut utiliser.</translation>
-        </message>
-        <message>
-            <source>Total</source>
-            <translation>Total</translation>
-        </message>
-        <message>
-            <source>＋  Cost</source>
-            <translation>＋  Poste de coût</translation>
         </message>
         <message>
             <source>How much will I have saved?</source>
@@ -11636,24 +11636,16 @@ Les données d'avant l'import sont dans :
             <translation>Choisir les comptes</translation>
         </message>
         <message>
-            <source>Date of the purchase</source>
-            <translation>Date d'achat visée</translation>
-        </message>
-        <message>
-            <source>How much to borrow, and at what cost?</source>
-            <translation>Combien emprunter, et à quel prix ?</translation>
-        </message>
-        <message>
-            <source>This project has no loan. Add one to see the monthly payment and its cost.</source>
-            <translation>Ce projet n'a pas de prêt. Ajoutez-en un pour voir la mensualité et son coût.</translation>
-        </message>
-        <message>
-            <source>＋  Loan</source>
-            <translation>＋  Prêt</translation>
-        </message>
-        <message>
             <source>＋  Line</source>
             <translation>＋  Ligne</translation>
+        </message>
+        <message>
+            <source>Sale of "%1"</source>
+            <translation>Vente de « %1 »</translation>
+        </message>
+        <message>
+            <source>＋  Purchase</source>
+            <translation>＋  Achat</translation>
         </message>
     </context>
     <context>
@@ -11682,18 +11674,6 @@ Les données d'avant l'import sont dans :
             <translation>Prêt</translation>
         </message>
         <message>
-            <source>Cost of the project</source>
-            <translation>Coût du projet</translation>
-        </message>
-        <message>
-            <source>First purchase</source>
-            <translation>Premier achat</translation>
-        </message>
-        <message>
-            <source>Second purchase</source>
-            <translation>Second achat</translation>
-        </message>
-        <message>
             <source>Assumptions</source>
             <translation>Hypothèses</translation>
         </message>
@@ -11710,28 +11690,8 @@ Les données d'avant l'import sont dans :
             <translation>résultats, hors total</translation>
         </message>
         <message>
-            <source>Funding of the second purchase</source>
-            <translation>Financement du second achat</translation>
-        </message>
-        <message>
             <source>Other funding</source>
             <translation>Autres financements</translation>
-        </message>
-        <message>
-            <source>what pays with no loan and no savings</source>
-            <translation>ce qui paie sans prêt ni épargne</translation>
-        </message>
-        <message>
-            <source>Cost of buying</source>
-            <translation>Coût de l'achat</translation>
-        </message>
-        <message>
-            <source>what you do not get back</source>
-            <translation>ce que vous ne récupérez pas</translation>
-        </message>
-        <message>
-            <source>Cost of renting</source>
-            <translation>Coût de la location</translation>
         </message>
         <message>
             <source>error</source>
@@ -11768,10 +11728,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>The banks usually lend for 25 years at most.</source>
             <translation>Les banques prêtent en général sur 25 ans au plus.</translation>
-        </message>
-        <message>
-            <source>for the second purchase</source>
-            <translation>pour le second achat</translation>
         </message>
         <message>
             <source>calculated, with the insurance</source>
@@ -11822,16 +11778,8 @@ Les données d'avant l'import sont dans :
             <translation>Total</translation>
         </message>
         <message>
-            <source>And if "%1" changed?</source>
-            <translation>Et si « %1 » changeait ?</translation>
-        </message>
-        <message>
             <source>The loan does not follow the date while no account pays for the project.</source>
             <translation>Le prêt ne suit pas la date tant qu'aucun compte ne paie le projet.</translation>
-        </message>
-        <message>
-            <source>The loan does not follow the date: its amount does not use the savings. Put [#%1] in the line of your own money to link them.</source>
-            <translation>Le prêt ne suit pas la date : son montant n'utilise pas l'épargne. Mettez [#%1] dans la ligne de l'apport pour les relier.</translation>
         </message>
         <message>
             <source>Click a date to choose it. The prices of the project stay the same.</source>
@@ -11878,28 +11826,8 @@ Les données d'avant l'import sont dans :
             <translation>Gains estimés</translation>
         </message>
         <message>
-            <source>Cost of the first purchase</source>
-            <translation>Coût du premier achat</translation>
-        </message>
-        <message>
-            <source>then %1 for the second one</source>
-            <translation>puis %1 pour le second</translation>
-        </message>
-        <message>
-            <source>1 line</source>
-            <translation>1 ligne</translation>
-        </message>
-        <message>
-            <source>%1 lines</source>
-            <translation>%1 lignes</translation>
-        </message>
-        <message>
             <source>To borrow</source>
             <translation>À emprunter</translation>
-        </message>
-        <message>
-            <source>then %1</source>
-            <translation>puis %1</translation>
         </message>
         <message>
             <source>for %1</source>
@@ -11910,44 +11838,12 @@ Les données d'avant l'import sont dans :
             <translation>assurance comprise</translation>
         </message>
         <message>
-            <source>if loan 1 goes to its end</source>
-            <translation>si le prêt 1 va à son terme</translation>
-        </message>
-        <message>
             <source>interest, insurance and fees</source>
             <translation>intérêts, assurance et frais</translation>
         </message>
         <message>
-            <source>Savings at the date</source>
-            <translation>Épargne à la date</translation>
-        </message>
-        <message>
-            <source>in %1</source>
-            <translation>en %1</translation>
-        </message>
-        <message>
-            <source>%1 today and %2 a month: %3 in %4, or %5 % of the cost.</source>
-            <translation>%1 aujourd'hui et %2 par mois : %3 en %4, soit %5 % du coût.</translation>
-        </message>
-        <message>
-            <source>The date of the purchase is past. Choose another one.</source>
-            <translation>La date d'achat est passée. Choisissez-en une autre.</translation>
-        </message>
-        <message>
-            <source>1 line to correct in Calculations.</source>
-            <translation>1 ligne à corriger dans Calculs.</translation>
-        </message>
-        <message>
-            <source>%1 lines to correct in Calculations.</source>
-            <translation>%1 lignes à corriger dans Calculs.</translation>
-        </message>
-        <message>
             <source>No account pays for this project yet. Check the ones to use.</source>
             <translation>Aucun compte ne paie encore ce projet. Cochez ceux à utiliser.</translation>
-        </message>
-        <message>
-            <source>%1 will be missing at this date. You have it in %2.</source>
-            <translation>Il manquera %1 à cette date. Vous les aurez en %2.</translation>
         </message>
         <message>
             <source>%1 will be missing at this date.</source>
@@ -11956,18 +11852,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>A loan can pay the difference.</source>
             <translation>Un prêt peut payer la différence.</translation>
-        </message>
-        <message>
-            <source>Your savings pay for all of the project at this date.</source>
-            <translation>L'épargne couvre tout le projet à cette date.</translation>
-        </message>
-        <message>
-            <source>Your savings and the loan pay for all of the project at this date.</source>
-            <translation>L'épargne et le prêt couvrent tout le projet à cette date.</translation>
-        </message>
-        <message>
-            <source>%1: %2</source>
-            <translation>%1 : %2</translation>
         </message>
         <message>
             <source>%1: %2 a month, %3 above your maximum.</source>
@@ -11982,20 +11866,8 @@ Les données d'avant l'import sont dans :
             <translation>%1 disponibles pour le projet</translation>
         </message>
         <message>
-            <source>You have the savings that the project needs</source>
-            <translation>Vous avez l'épargne nécessaire au projet</translation>
-        </message>
-        <message>
-            <source>Resale, then second purchase</source>
-            <translation>Revente, puis second achat</translation>
-        </message>
-        <message>
             <source>End of "%1"</source>
             <translation>Fin de « %1 »</translation>
-        </message>
-        <message>
-            <source>%1: %2.</source>
-            <translation>%1 : %2.</translation>
         </message>
         <message>
             <source>%1: %2, with a loan of %3 at %4 a month.</source>
@@ -12014,20 +11886,8 @@ Les données d'avant l'import sont dans :
             <translation>Aucun compte n'est choisi.</translation>
         </message>
         <message>
-            <source>Expected savings: %1.</source>
-            <translation>Épargne prévue : %1.</translation>
-        </message>
-        <message>
             <source>The %1 of loan fees are included.</source>
             <translation>Les %1 de frais de prêt sont compris.</translation>
-        </message>
-        <message>
-            <source>Over %1, buying and selling costs %2 more than renting.</source>
-            <translation>Sur %1, acheter puis revendre coûte %2 de plus que louer.</translation>
-        </message>
-        <message>
-            <source>Over %1, buying and selling costs %2 less than renting.</source>
-            <translation>Sur %1, acheter puis revendre coûte %2 de moins que louer.</translation>
         </message>
         <message>
             <source>The largest part is "%1": %2 % of the cost of buying.</source>
@@ -12038,16 +11898,8 @@ Les données d'avant l'import sont dans :
             <translation>Acheter devient moins cher à partir de %1.</translation>
         </message>
         <message>
-            <source>Renting stays cheaper, even after 15 years.</source>
-            <translation>Louer reste moins cher, même au bout de 15 ans.</translation>
-        </message>
-        <message>
             <source>Buy, then sell</source>
             <translation>Acheter puis revendre</translation>
-        </message>
-        <message>
-            <source>Rent</source>
-            <translation>Loyer</translation>
         </message>
         <message>
             <source>Your amount for this project. Your average today: %1.</source>
@@ -12056,6 +11908,238 @@ Les données d'avant l'import sont dans :
         <message>
             <source>The average of your last months. Write another amount if it will change before the project.</source>
             <translation>La moyenne de vos derniers mois. Écrivez un autre montant s'il doit changer d'ici le projet.</translation>
+        </message>
+        <message>
+            <source>New purchase</source>
+            <translation>Nouvel achat</translation>
+        </message>
+        <message>
+            <source>Loan to pay back</source>
+            <translation>Prêt à rembourser</translation>
+        </message>
+        <message>
+            <source>Money back</source>
+            <translation>Argent récupéré</translation>
+        </message>
+        <message>
+            <source>Savings after</source>
+            <translation>Épargne après</translation>
+        </message>
+        <message>
+            <source>The price does not pay the rest of the loan: %1 is missing.</source>
+            <translation>Le prix ne couvre pas le reste du prêt : il manque %1.</translation>
+        </message>
+        <message>
+            <source>Savings before</source>
+            <translation>Épargne avant</translation>
+        </message>
+        <message>
+            <source>Own money</source>
+            <translation>Apport</translation>
+        </message>
+        <message>
+            <source>Left after</source>
+            <translation>Il reste</translation>
+        </message>
+        <message>
+            <source>No loan is needed: your savings pay for all of it, and %1 is left.</source>
+            <translation>Aucun prêt nécessaire : votre épargne paie tout, et il reste %1.</translation>
+        </message>
+        <message>
+            <source>Your savings pay for all of it, and %1 is left.</source>
+            <translation>Votre épargne paie tout, et il reste %1.</translation>
+        </message>
+        <message>
+            <source>after the purchase of "%1"</source>
+            <translation>après l'achat de « %1 »</translation>
+        </message>
+        <message>
+            <source>This loan is not needed: the own money and the funding pay for all of it.</source>
+            <translation>Ce prêt n'est pas nécessaire : l'apport et les aides paient tout.</translation>
+        </message>
+        <message>
+            <source>no loan is needed</source>
+            <translation>aucun prêt nécessaire</translation>
+        </message>
+        <message>
+            <source>%1: what is missing</source>
+            <translation>%1 : ce qui manque</translation>
+        </message>
+        <message>
+            <source>what is missing</source>
+            <translation>ce qui manque</translation>
+        </message>
+        <message>
+            <source>all the savings: %1</source>
+            <translation>toute l'épargne : %1</translation>
+        </message>
+        <message>
+            <source>all the savings</source>
+            <translation>toute l'épargne</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <translation>aucun</translation>
+        </message>
+        <message>
+            <source>Paid back at the sale</source>
+            <translation>Remboursé à la vente</translation>
+        </message>
+        <message>
+            <source>sale %1.%2</source>
+            <translation>vente %1.%2</translation>
+        </message>
+        <message>
+            <source>And if "%1" were at another date?</source>
+            <translation>Et si « %1 » se faisait à une autre date ?</translation>
+        </message>
+        <message>
+            <source>The price first, then its costs</source>
+            <translation>Le prix d'abord, puis les frais</translation>
+        </message>
+        <message>
+            <source>Costs</source>
+            <translation>Coûts</translation>
+        </message>
+        <message>
+            <source>Then each month</source>
+            <translation>Ensuite, chaque mois</translation>
+        </message>
+        <message>
+            <source>Then each year</source>
+            <translation>Ensuite, chaque année</translation>
+        </message>
+        <message>
+            <source>The other solution</source>
+            <translation>L'autre solution</translation>
+        </message>
+        <message>
+            <source>each month, to compare with a purchase that you sell</source>
+            <translation>par mois, à comparer avec un achat que vous revendez</translation>
+        </message>
+        <message>
+            <source>And if "%1" of "%2" changed?</source>
+            <translation>Et si « %1 » de « %2 » changeait ?</translation>
+        </message>
+        <message>
+            <source>The loan does not follow the date: its amount does not use the savings. To link them, leave the amount and the own money of the loan empty.</source>
+            <translation>Le prêt ne suit pas la date : son montant n'utilise pas l'épargne. Pour les relier, laissez vides le montant et l'apport du prêt.</translation>
+        </message>
+        <message>
+            <source>%1 loans</source>
+            <translation>%1 prêts</translation>
+        </message>
+        <message>
+            <source>Highest monthly payment</source>
+            <translation>Mensualité la plus haute</translation>
+        </message>
+        <message>
+            <source>%1 of your income</source>
+            <translation>%1 de vos revenus</translation>
+        </message>
+        <message>
+            <source>Cost of the loans</source>
+            <translation>Coût des prêts</translation>
+        </message>
+        <message>
+            <source>Left at the end</source>
+            <translation>Il reste à la fin</translation>
+        </message>
+        <message>
+            <source>savings in %1</source>
+            <translation>épargne en %1</translation>
+        </message>
+        <message>
+            <source>%1 today and %2 a month: %3 in %4, or %5 % of the cost of "%6".</source>
+            <translation>%1 aujourd'hui et %2 par mois : %3 en %4, soit %5 % du coût de « %6 ».</translation>
+        </message>
+        <message>
+            <source>1 line to correct in Script.</source>
+            <translation>1 ligne à corriger dans Script.</translation>
+        </message>
+        <message>
+            <source>%1 lines to correct in Script.</source>
+            <translation>%1 lignes à corriger dans Script.</translation>
+        </message>
+        <message>
+            <source>This project has no purchase yet. Add one in Calculations.</source>
+            <translation>Ce projet n'a pas encore d'achat. Ajoutez-en un dans Calculs.</translation>
+        </message>
+        <message>
+            <source>%1: the date is past. Choose another one.</source>
+            <translation>%1 : la date est passée. Choisissez-en une autre.</translation>
+        </message>
+        <message>
+            <source>%1: %2 will be missing at this date. You have it in %3.</source>
+            <translation>%1 : il manquera %2 à cette date. Vous les aurez en %3.</translation>
+        </message>
+        <message>
+            <source>%1: %2 will be missing at this date.</source>
+            <translation>%1 : il manquera %2 à cette date.</translation>
+        </message>
+        <message>
+            <source>%1: your savings and the loan pay for all of it. %2 is left.</source>
+            <translation>%1 : votre épargne et le prêt paient tout. Il reste %2.</translation>
+        </message>
+        <message>
+            <source>%1: no loan is needed, and %2 is left.</source>
+            <translation>%1 : aucun prêt nécessaire, et il reste %2.</translation>
+        </message>
+        <message>
+            <source>You have the savings that the first purchase needs</source>
+            <translation>Vous avez l'épargne nécessaire au premier achat</translation>
+        </message>
+        <message>
+            <source>Sale of "%1": %2 back</source>
+            <translation>Vente de « %1 » : %2 récupérés</translation>
+        </message>
+        <message>
+            <source>Sale of "%1"</source>
+            <translation>Vente de « %1 »</translation>
+        </message>
+        <message>
+            <source>Purchase of "%1": %2</source>
+            <translation>Achat de « %1 » : %2</translation>
+        </message>
+        <message>
+            <source>Purchase of "%1"</source>
+            <translation>Achat de « %1 »</translation>
+        </message>
+        <message>
+            <source>Savings and money of the sales</source>
+            <translation>Épargne et argent des ventes</translation>
+        </message>
+        <message>
+            <source>%1: %2, with no loan.</source>
+            <translation>%1 : %2, sans prêt.</translation>
+        </message>
+        <message>
+            <source>%1: %2, with %3 of loans and at most %4 a month.</source>
+            <translation>%1 : %2, avec %3 de prêts et au plus %4 par mois.</translation>
+        </message>
+        <message>
+            <source>Expected savings in %1: %2.</source>
+            <translation>Épargne prévue en %1 : %2.</translation>
+        </message>
+        <message>
+            <source>Left after the sale of "%1"</source>
+            <translation>Il reste après la vente de « %1 »</translation>
+        </message>
+        <message>
+            <source>Left after "%1"</source>
+            <translation>Il reste après « %1 »</translation>
+        </message>
+        <message>
+            <source>Over %1, buying then selling "%2" costs %3 more than "%4".</source>
+            <translation>Sur %1, acheter puis revendre « %2 » coûte %3 de plus que « %4 ».</translation>
+        </message>
+        <message>
+            <source>Over %1, buying then selling "%2" costs %3 less than "%4".</source>
+            <translation>Sur %1, acheter puis revendre « %2 » coûte %3 de moins que « %4 ».</translation>
+        </message>
+        <message>
+            <source>"%1" stays cheaper, even after 15 years.</source>
+            <translation>« %1 » reste moins cher, même après 15 ans.</translation>
         </message>
     </context>
     <context>
@@ -12070,10 +12154,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Where the project is</source>
             <translation>Où en est le projet</translation>
-        </message>
-        <message>
-            <source>Date of the purchase</source>
-            <translation>Date d'achat visée</translation>
         </message>
         <message>
             <source>Accounts used</source>
@@ -12177,6 +12257,18 @@ Les données d'avant l'import sont dans :
             <source>Finished at the latest</source>
             <translation>Fini au plus tard</translation>
         </message>
+        <message>
+            <source>automatic</source>
+            <translation>automatique</translation>
+        </message>
+        <message>
+            <source>Own money</source>
+            <translation>Apport</translation>
+        </message>
+        <message>
+            <source>all the savings</source>
+            <translation>toute l'épargne</translation>
+        </message>
     </context>
     <context>
         <name>ProjectPresentationPage</name>
@@ -12208,10 +12300,6 @@ Les données d'avant l'import sont dans :
     <context>
         <name>ProjectRentComparison</name>
         <message>
-            <source>Buy or rent?</source>
-            <translation>Acheter ou louer ?</translation>
-        </message>
-        <message>
             <source>Time before the resale</source>
             <translation>Durée avant la revente</translation>
         </message>
@@ -12220,12 +12308,12 @@ Les données d'avant l'import sont dans :
             <translation>Acheter puis revendre</translation>
         </message>
         <message>
-            <source>Rent</source>
-            <translation>Loyer</translation>
-        </message>
-        <message>
             <source>years before the resale</source>
             <translation>années avant la revente</translation>
+        </message>
+        <message>
+            <source>Buy, or "%1"?</source>
+            <translation>Acheter, ou « %1 » ?</translation>
         </message>
     </context>
     <context>
@@ -12688,180 +12776,9 @@ Les données d'avant l'import sont dans :
             <source>The first value of %1 is a loan, for example [Loan 1].</source>
             <translation>La première valeur de %1 est un prêt, par exemple [Prêt 1].</translation>
         </message>
-    </context>
-    <context>
-        <name>ProjectTemplates</name>
         <message>
-            <source>My project</source>
-            <translation>Mon projet</translation>
-        </message>
-        <message>
-            <source>First cost</source>
-            <translation>Premier coût</translation>
-        </message>
-        <message>
-            <source>Unexpected costs</source>
-            <translation>Imprévus</translation>
-        </message>
-        <message>
-            <source>New car</source>
-            <translation>Nouvelle voiture</translation>
-        </message>
-        <message>
-            <source>Own money</source>
-            <translation>Apport</translation>
-        </message>
-        <message>
-            <source>Time you keep it</source>
-            <translation>Durée de possession</translation>
-        </message>
-        <message>
-            <source>Loss of value a year</source>
-            <translation>Perte de valeur par an</translation>
-        </message>
-        <message>
-            <source>Insurance and maintenance a month</source>
-            <translation>Assurance et entretien par mois</translation>
-        </message>
-        <message>
-            <source>Price of the car</source>
-            <translation>Prix de la voiture</translation>
-        </message>
-        <message>
-            <source>Registration</source>
-            <translation>Carte grise</translation>
-        </message>
-        <message>
-            <source>Equipment</source>
-            <translation>Équipement</translation>
-        </message>
-        <message>
-            <source>Trade-in of the old one</source>
-            <translation>Reprise de l'ancienne</translation>
-        </message>
-        <message>
-            <source>Value at the resale</source>
-            <translation>Valeur à la revente</translation>
-        </message>
-        <message>
-            <source>Real cost a month</source>
-            <translation>Coût réel par mois</translation>
-        </message>
-        <message>
-            <source>Car loan</source>
-            <translation>Prêt auto</translation>
-        </message>
-        <message>
-            <source>House purchase</source>
-            <translation>Achat de la maison</translation>
-        </message>
-        <message>
-            <source>Loan fees</source>
-            <translation>Taux des frais de prêt</translation>
-        </message>
-        <message>
-            <source>Property tax a year</source>
-            <translation>Taxe foncière par an</translation>
-        </message>
-        <message>
-            <source>Maintenance and charges a month</source>
-            <translation>Entretien et charges par mois</translation>
-        </message>
-        <message>
-            <source>Price of the house</source>
-            <translation>Prix de la maison</translation>
-        </message>
-        <message>
-            <source>Notary fees</source>
-            <translation>Frais de notaire</translation>
-        </message>
-        <message>
-            <source>Works</source>
-            <translation>Travaux</translation>
-        </message>
-        <message>
-            <source>Moving</source>
-            <translation>Déménagement</translation>
-        </message>
-        <message>
-            <source>Furniture</source>
-            <translation>Meubles</translation>
-        </message>
-        <message>
-            <source>Budget of the house a month</source>
-            <translation>Budget de la maison par mois</translation>
-        </message>
-        <message>
-            <source>Part of the loan in my income</source>
-            <translation>Part du prêt dans mes revenus</translation>
-        </message>
-        <message>
-            <source>Home loan</source>
-            <translation>Prêt maison</translation>
-        </message>
-        <message>
-            <source>Two flats</source>
-            <translation>Deux appartements</translation>
-        </message>
-        <message>
-            <source>Time before the resale</source>
-            <translation>Durée avant la revente</translation>
-        </message>
-        <message>
-            <source>Change of the prices a year</source>
-            <translation>Évolution des prix par an</translation>
-        </message>
-        <message>
-            <source>Agency rate at the resale</source>
-            <translation>Taux d'agence à la revente</translation>
-        </message>
-        <message>
-            <source>Rent a month</source>
-            <translation>Loyer par mois</translation>
-        </message>
-        <message>
-            <source>Owner charges a month</source>
-            <translation>Charges de propriétaire par mois</translation>
-        </message>
-        <message>
-            <source>Return of my savings</source>
-            <translation>Rendement de mon épargne</translation>
-        </message>
-        <message>
-            <source>Price of flat 1</source>
-            <translation>Prix de l'appartement 1</translation>
-        </message>
-        <message>
-            <source>Notary 1</source>
-            <translation>Notaire 1</translation>
-        </message>
-        <message>
-            <source>Moving 1</source>
-            <translation>Déménagement 1</translation>
-        </message>
-        <message>
-            <source>Price of the resale</source>
-            <translation>Prix de revente</translation>
-        </message>
-        <message>
-            <source>Left to pay back on loan 1</source>
-            <translation>Reste à rembourser du prêt 1</translation>
-        </message>
-        <message>
-            <source>Price of flat 2</source>
-            <translation>Prix de l'appartement 2</translation>
-        </message>
-        <message>
-            <source>Notary 2</source>
-            <translation>Notaire 2</translation>
-        </message>
-        <message>
-            <source>Moving 2</source>
-            <translation>Déménagement 2</translation>
-        </message>
-        <message>
-            <source>Money back from the resale</source>
-            <translation>Argent récupéré à la revente</translation>
+            <source>Two loans of this purchase have no amount. Write the amount of one of them.</source>
+            <translation>Deux prêts de cet achat n'ont pas de montant. Écrivez le montant de l'un des deux.</translation>
         </message>
         <message>
             <source>Interest of the loan</source>
@@ -12876,30 +12793,6 @@ Les données d'avant l'import sont dans :
             <translation>Frais du prêt</translation>
         </message>
         <message>
-            <source>Early repayment penalty</source>
-            <translation>Pénalité de remboursement anticipé</translation>
-        </message>
-        <message>
-            <source>Agency at the resale</source>
-            <translation>Agence à la revente</translation>
-        </message>
-        <message>
-            <source>Works that you do not get back</source>
-            <translation>Travaux non récupérés</translation>
-        </message>
-        <message>
-            <source>Property tax</source>
-            <translation>Taxe foncière</translation>
-        </message>
-        <message>
-            <source>Owner charges</source>
-            <translation>Charges de propriétaire</translation>
-        </message>
-        <message>
-            <source>One more move</source>
-            <translation>Un déménagement de plus</translation>
-        </message>
-        <message>
             <source>Loss on the price</source>
             <translation>Perte sur le prix</translation>
         </message>
@@ -12908,40 +12801,15 @@ Les données d'avant l'import sont dans :
             <translation>Rendement perdu sur l'apport</translation>
         </message>
         <message>
-            <source>Rents</source>
-            <translation>Loyers</translation>
+            <source>Several lines have the name "%1". Write which one: [%2.%1].</source>
+            <translation>Plusieurs lignes s'appellent « %1 ». Précisez laquelle : [%2.%1].</translation>
         </message>
+    </context>
+    <context>
+        <name>ProjectTemplates</name>
         <message>
-            <source>Loan 1</source>
-            <translation>Prêt 1</translation>
-        </message>
-        <message>
-            <source>Loan 2</source>
-            <translation>Prêt 2</translation>
-        </message>
-        <message>
-            <source>Small investment</source>
-            <translation>Petit investissement</translation>
-        </message>
-        <message>
-            <source>Large investment</source>
-            <translation>Gros investissement</translation>
-        </message>
-        <message>
-            <source>Large investment in 2 steps</source>
-            <translation>Gros investissement en 2 étapes</translation>
-        </message>
-        <message>
-            <source>Generic</source>
-            <translation>Générique</translation>
-        </message>
-        <message>
-            <source>A car: how much does it really cost a month?</source>
-            <translation>Une voiture : combien coûte-t-elle vraiment par mois ?</translation>
-        </message>
-        <message>
-            <source>A house: how much to borrow, and can you pay it each month?</source>
-            <translation>Une maison : combien emprunter, et la mensualité est-elle tenable ?</translation>
+            <source>Trade-in of the old one</source>
+            <translation>Reprise de l'ancienne</translation>
         </message>
         <message>
             <source>Buy, sell, and buy again two years later: is it more expensive than a rent?</source>
@@ -12972,10 +12840,6 @@ Les données d'avant l'import sont dans :
             <translation>Budget par mois une fois dedans</translation>
         </message>
         <message>
-            <source>Two purchases and two loans</source>
-            <translation>Deux achats et deux prêts</translation>
-        </message>
-        <message>
             <source>Comparison with a rent</source>
             <translation>Comparaison avec un loyer</translation>
         </message>
@@ -12988,8 +12852,56 @@ Les données d'avant l'import sont dans :
             <translation>Un montant à atteindre</translation>
         </message>
         <message>
-            <source>As many lines and loans as you want</source>
-            <translation>Autant de lignes et de prêts que vous voulez</translation>
+            <source>A car</source>
+            <translation>Une voiture</translation>
+        </message>
+        <message>
+            <source>A house</source>
+            <translation>Une maison</translation>
+        </message>
+        <message>
+            <source>A house and a car</source>
+            <translation>Une maison et une voiture</translation>
+        </message>
+        <message>
+            <source>Two flats, one after the other</source>
+            <translation>Deux appartements, l'un après l'autre</translation>
+        </message>
+        <message>
+            <source>Another project</source>
+            <translation>Un autre projet</translation>
+        </message>
+        <message>
+            <source>How much does it really cost a month?</source>
+            <translation>Combien coûte-t-elle vraiment par mois ?</translation>
+        </message>
+        <message>
+            <source>How much to borrow, and can you pay it each month?</source>
+            <translation>Combien emprunter, et la mensualité est-elle tenable ?</translation>
+        </message>
+        <message>
+            <source>Does the car leave enough money for the house?</source>
+            <translation>La voiture laisse-t-elle assez d'argent pour la maison ?</translation>
+        </message>
+        <message>
+            <source>Two purchases, two years apart</source>
+            <translation>Deux achats, à deux ans d'écart</translation>
+        </message>
+        <message>
+            <source>What is left after the first one</source>
+            <translation>Ce qui reste après le premier</translation>
+        </message>
+        <message>
+            <source>A loan for the house only</source>
+            <translation>Un prêt pour la maison seulement</translation>
+        </message>
+        <message>
+            <source>Two purchases, a sale and two loans</source>
+            <translation>Deux achats, une vente et deux prêts</translation>
+        </message>
+        <message>
+            <source>As many purchases, lines and loans as you want</source>
+            <translation>Autant d'achats, de lignes et de prêts que vous voulez</translation>
         </message>
     </context>
     <context>
@@ -13009,6 +12921,247 @@ Les données d'avant l'import sont dans :
         <message>
             <source>%1 months</source>
             <translation>%1 mois</translation>
+        </message>
+        <message>
+            <source>No purchase</source>
+            <translation>Aucun achat</translation>
+        </message>
+        <message>
+            <source>1 purchase</source>
+            <translation>1 achat</translation>
+        </message>
+        <message>
+            <source>%1 purchases</source>
+            <translation>%1 achats</translation>
+        </message>
+        <message>
+            <source>1 sale</source>
+            <translation>1 vente</translation>
+        </message>
+        <message>
+            <source>%1 sales</source>
+            <translation>%1 ventes</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProjectEventCard</name>
+        <message>
+            <source>Sale of "%1"</source>
+            <translation>Vente de « %1 »</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProjectEventDate</name>
+        <message>
+            <source>%1, in %2</source>
+            <translation>%1, en %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProjectEventSheet</name>
+        <message>
+            <source>Sale of "%1"</source>
+            <translation>Vente de « %1 »</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Date</source>
+            <translation>Date</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Supprimer</translation>
+        </message>
+        <message>
+            <source>＋  Sale</source>
+            <translation>＋  Vente</translation>
+        </message>
+        <message>
+            <source>Cost</source>
+            <translation>Coût</translation>
+        </message>
+        <message>
+            <source>＋  Loan</source>
+            <translation>＋  Prêt</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProjectScript</name>
+        <message>
+            <source>This line is not understood. A cost is "name = amount".</source>
+            <translation>Cette ligne n'est pas comprise. Un coût s'écrit « nom = montant ».</translation>
+        </message>
+        <message>
+            <source>This part goes under a purchase.</source>
+            <translation>Cette partie se place sous un achat.</translation>
+        </message>
+        <message>
+            <source>Write another name between the quotes, without [ ] ; = or #.</source>
+            <translation>Écrivez un autre nom entre les guillemets, sans [ ] ; = ni #.</translation>
+        </message>
+        <message>
+            <source>Nothing goes after this name.</source>
+            <translation>Rien ne vient après ce nom.</translation>
+        </message>
+        <message>
+            <source>There is already a comparison.</source>
+            <translation>Il y a déjà une comparaison.</translation>
+        </message>
+        <message>
+            <source>There is already a loan "%1".</source>
+            <translation>Il y a déjà un prêt « %1 ».</translation>
+        </message>
+        <message>
+            <source>Write when: "in 9 months", "in September 2029" or "after 24 months".</source>
+            <translation>Écrivez quand : « dans 9 mois », « en septembre 2029 » ou « après 24 mois ».</translation>
+        </message>
+        <message>
+            <source>The name or the amount is missing.</source>
+            <translation>Le nom ou le montant manque.</translation>
+        </message>
+        <message>
+            <source>A name cannot have [ ] ; or quotes.</source>
+            <translation>Un nom ne peut pas contenir [ ] ; ni guillemets.</translation>
+        </message>
+        <message>
+            <source>"%1" is already in this part.</source>
+            <translation>« %1 » est déjà dans cette partie.</translation>
+        </message>
+        <message>
+            <source>"%1" is not a field of a loan.</source>
+            <translation>« %1 » n'est pas un champ d'un prêt.</translation>
+        </message>
+        <message>
+            <source>Write a month, such as 06/2050.</source>
+            <translation>Écrivez un mois, comme 06/2050.</translation>
+        </message>
+        <message>
+            <source>There are two sales of "%1".</source>
+            <translation>Il y a deux ventes de « %1 ».</translation>
+        </message>
+        <message>
+            <source>There are two purchases "%1".</source>
+            <translation>Il y a deux achats « %1 ».</translation>
+        </message>
+        <message>
+            <source>There is no purchase "%1".</source>
+            <translation>Il n'y a pas d'achat « %1 ».</translation>
+        </message>
+        <message>
+            <source>Renting</source>
+            <translation>Louer</translation>
+        </message>
+        <message>
+            <source>price</source>
+            <translation>prix</translation>
+        </message>
+        <message>
+            <source>sale price</source>
+            <translation>prix de vente</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProjectScriptChecker</name>
+        <message>
+            <source>%1 left after</source>
+            <translation>il reste %1</translation>
+        </message>
+        <message>
+            <source>%1 to borrow</source>
+            <translation>%1 à emprunter</translation>
+        </message>
+        <message>
+            <source>Sale of "%1"</source>
+            <translation>Vente de « %1 »</translation>
+        </message>
+        <message>
+            <source>To correct</source>
+            <translation>À corriger</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProjectScriptEditor</name>
+        <message>
+            <source>1 line to correct</source>
+            <translation>1 ligne à corriger</translation>
+        </message>
+        <message>
+            <source>%1 lines to correct</source>
+            <translation>%1 lignes à corriger</translation>
+        </message>
+        <message>
+            <source>Close the guide</source>
+            <translation>Fermer le mode d'emploi</translation>
+        </message>
+        <message>
+            <source>Guide</source>
+            <translation>Mode d'emploi</translation>
+        </message>
+        <message>
+            <source>Open a file</source>
+            <translation>Ouvrir un fichier</translation>
+        </message>
+        <message>
+            <source>Copied</source>
+            <translation>Copié</translation>
+        </message>
+        <message>
+            <source>Copy</source>
+            <translation>Copier</translation>
+        </message>
+        <message>
+            <source>How to write a script</source>
+            <translation>Comment écrire un script</translation>
+        </message>
+        <message>
+            <source>Each keyword works in English and in French. The spaces at the start of a line are free.</source>
+            <translation>Chaque mot-clé marche en français et en anglais. Les espaces au début des lignes sont libres.</translation>
+        </message>
+        <message>
+            <source>Script of the project</source>
+            <translation>Script du projet</translation>
+        </message>
+        <message>
+            <source>Paste or write a script here.</source>
+            <translation>Collez ou écrivez un script ici.</translation>
+        </message>
+        <message>
+            <source>Line %1: %2</source>
+            <translation>Ligne %1 : %2</translation>
+        </message>
+        <message>
+            <source>What the script gives</source>
+            <translation>Ce que donne le script</translation>
+        </message>
+        <message>
+            <source>The purchases and the sales show here.</source>
+            <translation>Les achats et les ventes s'affichent ici.</translation>
+        </message>
+        <message>
+            <source>Choose a script</source>
+            <translation>Choisir un script</translation>
+        </message>
+        <message>
+            <source>Text files (*.txt)</source>
+            <translation>Fichiers texte (*.txt)</translation>
+        </message>
+        <message>
+            <source>All files (*)</source>
+            <translation>Tous les fichiers (*)</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProjectScriptPage</name>
+        <message>
+            <source>The script defines all of the project: what to buy and to sell, the costs, the loans and the calculations. The other tabs change the same text. It has none of your accounts.</source>
+            <translation>Le script définit tout le projet : ce qu'il faut acheter et revendre, les coûts, les prêts et les calculs. Les autres onglets modifient le même texte. Il ne contient aucun de vos comptes.</translation>
+        </message>
+        <message>
+            <source>This text is not saved: a script cannot be empty or longer than 50 000 characters.</source>
+            <translation>Ce texte n'est pas enregistré : un script ne peut pas être vide ni dépasser 50 000 caractères.</translation>
         </message>
     </context>
 </TS>

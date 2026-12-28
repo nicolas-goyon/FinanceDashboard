@@ -31,7 +31,9 @@
 
 #include "calc/LoanCalc.h"
 #include "calc/ProjectSavings.h"
+#include "calc/ProjectScript.h"
 #include "calc/ProjectSheet.h"
+#include "db/ProjectUpgrade.h"
 #include "calc/Allocation.h"
 #include "calc/CashFlowCalc.h"
 #include "calc/Forecast.h"
@@ -100,6 +102,12 @@ private slots:
     void sheetNamesTheErrors();
     void sheetOfAHouse();
     void sheetRenamesTheReferences();
+    void scriptIsRead();
+    void scriptNamesTheErrors();
+    void scriptKeepsWhatTheUserWrote();
+    void projectWithSeveralPurchases();
+    void projectWithNothingToBorrow();
+    void oldProjectBecomesAScript();
     void allocationGroupsAndConcentration();
     void allocationFollowsTheEuro();
     void moneyFlowTotalsMatchWithAnOverspend();
@@ -186,22 +194,11 @@ namespace {
 
 ProjectSheet::Value valueOf(const QString& formula, const ProjectSheet::Outside& outside = {})
 {
-    Data::Project project;
-    project.lines = {
-        {1, Data::ProjectSection::Cost, 1, QStringLiteral("Prix"), QStringLiteral("250 000"), Data::ProjectUnit::Money, false},
-        {2, Data::ProjectSection::Funding, 1, QStringLiteral("Épargne à part"), QStringLiteral("1000"), Data::ProjectUnit::Money, false},
-        {3, Data::ProjectSection::Assumption, 1, QStringLiteral("Test"), formula, Data::ProjectUnit::Number, false},
-    };
-    Data::ProjectLoan loan;
-    loan.id = 4;
-    loan.name = QStringLiteral("Prêt 1");
-    loan.amount = QStringLiteral("200 000");
-    loan.rate = QStringLiteral("3,9 %");
-    loan.insurance = QStringLiteral("0,30 %");
-    loan.months = QStringLiteral("240");
-    loan.fees = QStringLiteral("1 % * [Prêt 1.montant]");
-    project.loans = {loan};
-    return ProjectSheet(project, outside).line(3);
+    const Data::Project project = ProjectScript::make(QStringLiteral(
+        "purchase \"House\"\n Prix = 250 000\nfunding\n Épargne à part = 1000\n"
+        "loan \"Prêt 1\"\n amount = 200 000\n rate = 3,9 %\n insurance = 0,30 %\n duration = 240\n fees = 1 % * [Prêt 1.montant]\n"
+        "assumptions\n Test (number) = %1").arg(formula));
+    return ProjectSheet(project, outside).line(project.lines.last().id);
 }
 
 } // namespace
@@ -284,12 +281,15 @@ void CalcTest::sheetReadsFormulas()
         {"[Prêt 1]", 200000}, {"[Prêt 1.montant]", 200000}, {"[pret 1.fees]", 2000}, {"[Prêt 1.durée]", 240},
         {"[Prêt 1.coût] - [Prêt 1.interest] - [Prêt 1.assurance]", 2000},
         {"MIN(3; 1; 2) + max(3; 1; 2)", 4}, {"SOMME(1; 2; 3)", 6}, {"SUM()", 0}, {"ARRONDI(2,6)", 3},
+        {"2 ans + 3 mois", 27}, {"24 months", 24}, {"250 \u20ac * 2", 500}, {"CROISSANCE(100; 10 %; 1 an)", 110},
+        {"[House.Prix] + [house.total]", 500000}, {"[House.reste]", -50000}, {"[House.mois gardés]", 0},
         {"SI(1 > 2; 10; 20)", 20}, {"IF([Prix] >= 250000; 1; 0)", 1}, {"IF(0 <> 0; 1/0; 7)", 7}, {"(2 = 2) + (2 < 1)", 1},
         {"EVOLUTION(100; 10 %; 24)", 121}, {"CAPITAL_RESTANT([Prêt 1]; 0)", 200000}, {"REMAINING([Prêt 1]; 999)", 0},
         {"ASSURANCE([Prêt 1]; 24)", 1200}, {"INTERETS([Prêt 1]; 1)", 650}, {"MENSUALITE(1200; 0; 12)", 100},
-        {"[@Livret A] + [#Revenus mensuels]", 23000}, {"[#Rendement moyen]", 0.05},
+        {"[#Savings today]", 1000}, {"[@Livret A] + [#Revenus mensuels]", 23000}, {"[#Rendement moyen]", 0.05},
     };
     ProjectSheet::Outside outside;
+    outside.savings = {1000};
     outside.monthlyIncome = 3000;
     outside.averageReturn = 0.05;
     outside.accounts.insert(ProjectSheet::normalized(u"Livret A"), 20000);
@@ -307,10 +307,10 @@ void CalcTest::sheetNamesTheErrors()
         const char* formula;
         const char* error;
     } cases[] = {
-        {"", "not complete"}, {"1 +", "not complete"}, {"(1 + 2", "parenthesis"}, {"[Prix", "\"]\" is missing"},
+        {"1 +", "not complete"}, {"(1 + 2", "parenthesis"}, {"[Prix", "\"]\" is missing"},
         {"1 2", "not expected"}, {"Prix * 2", "between brackets: [Prix]"}, {"[Loyer]", "\"Loyer\" does not exist"},
         {"[@Compte]", "does not exist"}, {"[#Nothing]", "does not exist"}, {"[Prêt 1.x]", "does not exist"},
-        {"FOO(1)", "FOO does not exist"}, {"SI(1; 2)", "SI needs 3 values"}, {"1 / 0", "not a number"},
+        {"[House.x]", "\"House.x\" does not exist"}, {"[Garage.Prix]", "does not exist"}, {"FOO(1)", "FOO does not exist"}, {"SI(1; 2)", "SI needs 3 values"}, {"1 / 0", "not a number"},
         {"1 / (1 / 0)", "not a number"}, {"MAX(1; 1 / 0)", "not a number"},
         {"INTERETS([Prix]; 2)", "is a loan"}, {"[Test] + 1", "uses itself, through \"Test\""},
     };
@@ -323,59 +323,39 @@ void CalcTest::sheetNamesTheErrors()
     QVERIFY(valueOf(QString(100000, QLatin1Char('('))).error.contains(QStringLiteral("too long")));
 
     // A loan that needs its own payment.
-    Data::Project project;
-    Data::ProjectLoan loan;
-    loan.id = 1;
-    loan.name = QStringLiteral("L");
-    loan.amount = QStringLiteral("[L.payment] * 10");
-    loan.rate = QStringLiteral("1 %");
-    loan.months = QStringLiteral("12");
-    project.loans = {loan};
-    QVERIFY(ProjectSheet(project, {}).loan(1).error.contains(QStringLiteral("uses itself")));
+    const Data::Project project = ProjectScript::make(QStringLiteral(
+        "purchase \"A\"\n price = 1\nloan \"L\"\n amount = [L.payment] * 10\n rate = 1 %\n duration = 12"));
+    QVERIFY(ProjectSheet(project, {}).loan(project.loans.first().id).error.contains(QStringLiteral("uses itself")));
 }
 
 void CalcTest::sheetOfAHouse()
 {
     // The house of the approved mockup, of 2026-12-27.
     using Data::ProjectSection;
-    using Data::ProjectUnit;
-    Data::Project project;
-    const auto add = [&project](ProjectSection section, const char* name, const char* formula, ProjectUnit unit = ProjectUnit::Money) {
-        project.lines.append({static_cast<int>(project.lines.size()) + 1, section, 1, QString::fromUtf8(name), QString::fromUtf8(formula), unit, false});
-    };
-    add(ProjectSection::Assumption, "Apport", "[#Épargne à la date]");
-    add(ProjectSection::Assumption, "Frais de prêt", "1,2 %", ProjectUnit::Percent);
-    add(ProjectSection::Cost, "Prix de la maison", "250 000");
-    add(ProjectSection::Cost, "Frais de notaire", "8 % * [Prix de la maison]");
-    add(ProjectSection::Cost, "Travaux", "19 500");
-    Data::ProjectLoan loan;
-    loan.id = 9;
-    loan.name = QStringLiteral("Prêt maison");
-    loan.amount = QString::fromUtf8("([#Total des coûts] - [#Total du financement] - [Apport]) / (1 - [Frais de prêt])");
-    loan.rate = QStringLiteral("3,9 %");
-    loan.insurance = QStringLiteral("0,30 %");
-    loan.months = QStringLiteral("240");
-    loan.fees = QString::fromUtf8("[Frais de prêt] * [Prêt maison.montant]");
-    project.loans = {loan};
-
+    const Data::Project project = ProjectScript::make(QStringLiteral(
+        "achat \"Maison\"\n prix = 250 000\n frais de notaire = 8 % * [prix]\n travaux = 19 500\n"
+        "prêt \"Prêt maison\"\n taux = 3,9 %\n assurance = 0,30 %\n durée = 20 ans\n frais = 1,2 %"));
+    QVERIFY(project.problems.isEmpty());
+    const int loanId = project.loans.first().id;
     ProjectSheet::Outside outside;
-    outside.savingsAtDate = 64912;
+    outside.savings = {64912};
     ProjectSheet sheet(project, outside);
-    QCOMPARE(sheet.total(ProjectSection::Cost).number, 289500.0);
-    const ProjectSheet::LoanValue value = sheet.loan(9);
+    QCOMPARE(sheet.total(ProjectSection::Cost, 1).number, 289500.0);
+    const ProjectSheet::LoanValue value = sheet.loan(loanId);
     QVERIFY2(value.ok(), qPrintable(value.error));
     QCOMPARE(std::round(value.loan.amount), 227316.0);
     QCOMPARE(std::round(value.loan.payment), 1422.0);
     QCOMPARE(std::round(value.cost), 116781.0);
     // The savings pay what the loan does not: exactly the savings of the date.
-    QVERIFY(std::abs(sheet.ownMoney().number - 64912) < 0.01);
+    QVERIFY(std::abs(sheet.ownMoney(1).number - 64912) < 0.01);
+    QVERIFY(std::abs(sheet.left(1).number) < 0.01);
 
     // Another price: the notary and the loan follow. Then as before.
-    sheet.setOverride(3, 200000);
-    QCOMPARE(sheet.total(ProjectSection::Cost).number, 235500.0);
-    QVERIFY(sheet.loan(9).loan.amount < value.loan.amount - 50000);
+    sheet.setOverride(project.lines.first().id, 200000);
+    QCOMPARE(sheet.total(ProjectSection::Cost, 1).number, 235500.0);
+    QVERIFY(sheet.loan(loanId).loan.amount < value.loan.amount - 50000);
     sheet.clearOverrides();
-    QCOMPARE(sheet.loan(9).loan.amount, value.loan.amount);
+    QCOMPARE(sheet.loan(loanId).loan.amount, value.loan.amount);
 }
 
 void CalcTest::sheetRenamesTheReferences()
@@ -386,6 +366,375 @@ void CalcTest::sheetRenamesTheReferences()
     QCOMPARE(ProjectSheet::cleanName(QStringLiteral(" #[A];  b ")), QStringLiteral("A b"));
     QVERIFY(ProjectSheet::isPlainNumber(QStringLiteral("250 000,5 %")));
     QVERIFY(!ProjectSheet::isPlainNumber(QStringLiteral("2 * 3")));
+}
+
+void CalcTest::scriptIsRead()
+{
+    using Data::ProjectSection;
+    using Data::ProjectUnit;
+    // The two languages, and no rule for the indentation.
+    const Data::Project project = ProjectScript::make(QStringLiteral(
+        "# House and car\n"
+        "PROJET \"House and car\"  # the name\n"
+        "hypotheses\n"
+        "rate = 3,9 %\n"
+        "  kept = 2 ans\n"
+        "  part (%) = 1 / 3\n"
+        "purchase \"Car\" in September 2029\n"
+        "  price = 14 000 # with the taxes\n"
+        "  other = 0\n"
+        "achat \"House\" après \"Car\" 24 mois\n"
+        "  price = 235 000\n"
+        "aides\n"
+        "  gift = 10 000\n"
+        "loan \"Bank\"\n"
+        "  Own Money = 20 000\n"
+        "  taux = [rate]\n"
+        "  payment = 900\n"
+        "  latest end = 06/2050\n"
+        "every month\n"
+        "  charges = 60\n"
+        "chaque année\n"
+        "  tax = 1 200\n"
+        "sale \"House\" after [kept]\n"
+        "  price = 250 000\n"
+        "results\n"
+        "  a = 1\n"
+        "compare \"Rent\"\n"
+        "  rent = 950\n"));
+    QVERIFY2(project.problems.isEmpty(), qPrintable(project.problems.isEmpty() ? QString() : project.problems.first().text));
+    QCOMPARE(project.name, QStringLiteral("House and car"));
+    QCOMPARE(project.alternative, QStringLiteral("Rent"));
+    QCOMPARE(project.events.size(), qsizetype(3));
+    QCOMPARE(project.events.at(0).date, QDate(2029, 9, 1));
+    QCOMPARE(project.events.at(1).after, QStringLiteral("Car"));
+    QCOMPARE(project.events.at(1).delay, QStringLiteral("24 mois"));
+    QVERIFY(project.events.at(2).sale);
+    QCOMPARE(project.events.at(2).after, QStringLiteral("House"));
+    const QVector<std::tuple<int, ProjectSection, int, ProjectUnit>> lines = {
+        {4, ProjectSection::Assumption, 0, ProjectUnit::Percent}, {5, ProjectSection::Assumption, 0, ProjectUnit::Months},
+        {6, ProjectSection::Assumption, 0, ProjectUnit::Percent}, {8, ProjectSection::Cost, 1, ProjectUnit::Money},
+        {9, ProjectSection::Cost, 1, ProjectUnit::Money}, {11, ProjectSection::Cost, 2, ProjectUnit::Money},
+        {13, ProjectSection::Funding, 2, ProjectUnit::Money}, {20, ProjectSection::Monthly, 2, ProjectUnit::Money},
+        {22, ProjectSection::Yearly, 2, ProjectUnit::Money}, {24, ProjectSection::Sale, 3, ProjectUnit::Money},
+        {26, ProjectSection::Result, 0, ProjectUnit::Money}, {28, ProjectSection::Alternative, 0, ProjectUnit::Money},
+    };
+    QCOMPARE(project.lines.size(), lines.size());
+    for (qsizetype i = 0; i < lines.size(); ++i) {
+        const Data::ProjectLine& line = project.lines.at(i);
+        QVERIFY2(std::tuple(line.id, line.section, line.step, line.unit) == lines.at(i), qPrintable(line.name));
+    }
+    const Data::ProjectLoan& loan = project.loans.first();
+    QVERIFY(loan.unknown == Data::LoanUnknown::Duration && loan.automatic());
+    QCOMPARE(loan.own, QStringLiteral("20 000"));
+    QCOMPARE(loan.latestEnd, QDate(2050, 6, 1));
+
+    // Written again, it is the same project.
+    const Data::Project same = ProjectScript::make(ProjectScript::write(project));
+    QVERIFY(same.problems.isEmpty());
+    ProjectSheet::Outside outside;
+    outside.today = QDate(2028, 9, 10);
+    outside.savings = {50000};
+    const ProjectSheet a(project, outside);
+    const ProjectSheet b(same, outside);
+    QCOMPARE(a.month(1).number, 12.0);
+    QCOMPARE(a.order(), (QVector<int>{1, 2, 3}));
+    for (int step = 1; step <= 3; ++step) {
+        QVERIFY2(a.left(step).ok(), qPrintable(a.left(step).error));
+        QCOMPARE(b.left(step).number, a.left(step).number);
+        QCOMPARE(b.month(step).number, a.month(step).number);
+    }
+    QCOMPARE(b.comparison().buy, a.comparison().buy);
+    QCOMPARE(b.comparison().other, 950.0 * 24);
+    // Both languages have a guide, with its keywords.
+    QVERIFY(ProjectScript::guide().contains(QStringLiteral("purchase \"")));
+    QCOMPARE(ProjectScript::keywordLength(QStringLiteral("  loan \"Bank\"")), qsizetype(7));
+    QCOMPARE(ProjectScript::keywordLength(QStringLiteral("  price = 1")), qsizetype(0));
+}
+
+void CalcTest::scriptNamesTheErrors()
+{
+    const struct {
+        const char* script;
+        int line;
+        const char* error;
+    } cases[] = {
+        {"hello", 1, "not understood"}, {"purchase \"A\"\n price =", 2, "missing"}, {"purchase \"A\"\n = 2", 2, "missing"},
+        {"funding\n gift = 1", 1, "under a purchase"}, {"project \"A\" x", 1, "Nothing goes after"}, {"loan \"L\"\n rate = 1", 1, "under a purchase"},
+        {"purchase \"\"", 1, "another name"}, {"purchase \"A;\"", 1, "another name"}, {"purchase \"A\" tomorrow", 1, "Write when"},
+        {"sale \"A\"", 1, "Write when"}, {"sale \"A\" after 2 months", 1, "no purchase \"A\""},
+        {"purchase \"B\" after \"A\" 2 months", 1, "no purchase \"A\""}, {"purchase \"A\"\npurchase \"a\"", 2, "two purchases"},
+        {"purchase \"A\"\n x = 1\n X = 2", 3, "already in this part"}, {"purchase \"A\"\nloan \"L\"\n x = 1", 3, "not a field"},
+        {"purchase \"A\"\nloan \"L\"\n latest end = soon", 3, "Write a month"},
+        {"purchase \"A\"\nloan \"L\"\nloan \"l\"", 3, "already a loan"}, {"compare \"R\"\ncompare \"S\"", 2, "already a comparison"},
+    };
+    for (const auto& test : cases) {
+        const Data::Project project = ProjectScript::make(QString::fromUtf8(test.script));
+        QVERIFY2(std::any_of(project.problems.cbegin(), project.problems.cend(),
+                             [&test](const Data::ProjectProblem& problem) {
+                                 return problem.line == test.line && problem.text.contains(QString::fromUtf8(test.error));
+                             }),
+                 test.script);
+    }
+    // Two prices with the same name: which one?
+    const Data::Project project = ProjectScript::make(QStringLiteral(
+        "purchase \"A\"\n price = 1\npurchase \"B\"\n price = 2\n half = [price] / 2\nresults\n x = [price]\n y = [B.price]"));
+    const ProjectSheet sheet(project, {});
+    QCOMPARE(sheet.line(5).number, 1.0);
+    QVERIFY(sheet.line(7).error.contains(QStringLiteral("Several lines")));
+    QCOMPARE(sheet.line(8).number, 2.0);
+}
+
+void CalcTest::scriptKeepsWhatTheUserWrote()
+{
+    using Data::ProjectSection;
+    Data::Project project = ProjectScript::make(QStringLiteral(
+        "project \"P\"\n"
+        "\n"
+        "purchase \"Flat\" in 2 months\n"
+        "    price = 100 # to check\n"
+        "    fees = 8 % * [price]\n"
+        "    # the bank\n"
+        "    loan \"L\"\n"
+        "    rate = 2 %\n"
+        "\n"
+        "sale \"Flat\" after 24 months\n"
+        "    price = [Flat.price] + [L.amount]\n"
+        "\n"
+        "results\n"
+        "    x = [Flat.price] + [sale Flat.price] + [Flat.total]\n"));
+    ProjectScript::fixDates(project, QDate(2026, 11, 30));
+    const auto row = [&project](int line) { return project.script.split(QLatin1Char('\n')).at(line - 1); };
+    QCOMPARE(row(3), QStringLiteral("purchase \"Flat\" in January 2027"));
+
+    // One line changes, with its indentation and its comment.
+    QVERIFY(ProjectScript::setFormula(project, 4, QStringLiteral(" 200 # no \n 3")));
+    QCOMPARE(row(4), QStringLiteral("    price = 200 # to check"));
+    QVERIFY(!ProjectScript::setFormula(project, 3, QStringLiteral("1")));
+    QVERIFY(ProjectScript::setUnit(project, 5, Data::ProjectUnit::Percent));
+    QCOMPARE(row(5), QStringLiteral("    fees (%) = 8 % * [price]"));
+    QVERIFY(ProjectScript::setUnit(project, 5, Data::ProjectUnit::Money));
+
+    // A name changes in the formulas that mean this line, and in no other.
+    QVERIFY(ProjectScript::setLineName(project, 4, QStringLiteral("cost")));
+    QCOMPARE(row(5), QStringLiteral("    fees = 8 % * [cost]"));
+    QCOMPARE(row(11), QStringLiteral("    price = [Flat.cost] + [L.amount]"));
+    QCOMPARE(row(14), QStringLiteral("    x = [Flat.cost] + [sale Flat.price] + [Flat.total]"));
+    QVERIFY(!ProjectScript::setLineName(project, 4, QStringLiteral("Fees")));
+    QVERIFY(ProjectScript::setLoanName(project, 7, QStringLiteral("Bank")));
+    QVERIFY(ProjectScript::setEventName(project, 3, QStringLiteral("House")));
+    QCOMPARE(row(10), QStringLiteral("sale \"House\" after 24 months"));
+    QCOMPARE(row(11), QStringLiteral("    price = [House.cost] + [Bank.amount]"));
+    QCOMPARE(row(14), QStringLiteral("    x = [House.cost] + [sale House.price] + [House.total]"));
+
+    // The dates.
+    QVERIFY(ProjectScript::setEventDate(project, 3, QDate(2030, 2, 1)));
+    QCOMPARE(project.events.first().date, QDate(2030, 2, 1));
+    QVERIFY(ProjectScript::setEventDelay(project, 10, QStringLiteral("3 years")));
+    QCOMPARE(row(10), QStringLiteral("sale \"House\" after 3 years"));
+
+    // New rows go at the end of their part, and a missing part is made.
+    const auto added = [&project](ProjectSection section, int step) {
+        const int id = ProjectScript::addLine(project, section, step, QStringLiteral("new"));
+        const auto found = std::find_if(project.lines.cbegin(), project.lines.cend(), [id](const Data::ProjectLine& line) { return line.id == id; });
+        const bool ok = found != project.lines.cend() && found->section == section && found->step == step && project.problems.isEmpty();
+        return ok && ProjectScript::removeLine(project, id);
+    };
+    for (const ProjectSection section : {ProjectSection::Cost, ProjectSection::Funding, ProjectSection::Monthly, ProjectSection::Yearly}) {
+        QVERIFY(added(section, 1));
+    }
+    QVERIFY(added(ProjectSection::Sale, 2));
+    for (const ProjectSection section : {ProjectSection::Assumption, ProjectSection::Result, ProjectSection::Alternative}) {
+        QVERIFY(added(section, 0));
+    }
+    QCOMPARE(ProjectScript::addLine(project, ProjectSection::Cost, 2, QStringLiteral("no")), -1);
+    QCOMPARE(ProjectScript::addLine(project, ProjectSection::Cost, 9, QStringLiteral("no")), -1);
+
+    int loan = project.loans.first().id;
+    QVERIFY(ProjectScript::setLoanField(project, loan, ProjectScript::LoanKey::Months, QStringLiteral("10 years")));
+    QVERIFY(ProjectScript::setLoanField(project, loan, ProjectScript::LoanKey::Rate, QString()));
+    QCOMPARE(project.loans.first().months, QStringLiteral("10 years"));
+    QVERIFY(project.loans.first().rate.isEmpty());
+    loan = ProjectScript::addLoan(project, 1, QStringLiteral("Second"));
+    QVERIFY(loan > 0 && project.loans.size() == 2 && project.loans.last().step == 1);
+    QVERIFY(ProjectScript::removeLoan(project, loan));
+    QCOMPARE(project.loans.size(), qsizetype(1));
+    QVERIFY(project.script.contains(QStringLiteral("# the bank")));
+
+    // Another purchase, and its sale. A purchase goes away with its sale.
+    const int car = ProjectScript::addPurchase(project, QStringLiteral("Car"), QDate(2031, 1, 1));
+    QVERIFY(car > 0 && project.events.size() == 3);
+    const int sale = ProjectScript::addSale(project, 3);
+    QVERIFY(sale > 0 && project.events.last().sale);
+    QCOMPARE(ProjectScript::addSale(project, 3), -1);
+    QVERIFY(project.problems.isEmpty());
+    QVERIFY(ProjectScript::removeEvent(project, project.events.first().id));
+    QCOMPARE(project.events.size(), qsizetype(2));
+    QVERIFY(ProjectScript::setProjectName(project, QStringLiteral("  \"Q\" ")));
+    QCOMPARE(project.name, QStringLiteral("Q"));
+}
+
+void CalcTest::projectWithSeveralPurchases()
+{
+    // 100 000 today, then 1 000 a month.
+    ProjectSheet::Outside outside;
+    outside.today = QDate(2027, 1, 15);
+    for (int month = 0; month <= 120; ++month) {
+        outside.savings.append(100000 + (1000 * month));
+    }
+    // The order is the one of the dates, not of the script.
+    const Data::Project project = ProjectScript::make(QStringLiteral(
+        "purchase \"C\" after \"A\" 24 months\n price = 10 000\n"
+        "purchase \"B\" in January 2028\n price = 30 000\n"
+        "purchase \"A\" in 6 months\n price = 80 000\nloan \"L\"\n amount = 40 000\n rate = 0 %\n duration = 40 months\n"
+        "sale \"A\" after 24 months\n price = 90 000\n agency = 5 000\n"));
+    QVERIFY(project.problems.isEmpty());
+    ProjectSheet sheet(project, outside);
+    QCOMPARE(sheet.order(), (QVector<int>{3, 2, 4, 1}));
+    QCOMPARE(sheet.available(3).number, 106000.0);
+    QCOMPARE(sheet.left(3).number, 66000.0);
+    QCOMPARE(sheet.available(2).number, 72000.0); // 112 000 - 40 000
+    QCOMPARE(sheet.left(2).number, 42000.0);
+    // The sale pays the rest of the loan: 24 of 40 payments are done.
+    QCOMPARE(sheet.saleDebt(4).number, 16000.0);
+    QCOMPARE(sheet.saleMoney(4).number, 69000.0);
+    // The sale is before the purchase of the same month.
+    QCOMPARE(sheet.available(1).number, 130000.0 - 40000 - 30000 + 69000);
+    // The first purchase moves, and the ones after it too.
+    sheet.setMonth(3, 18);
+    QCOMPARE(sheet.month(1).number, 42.0);
+    QCOMPARE(sheet.order().first(), 2);
+}
+
+void CalcTest::projectWithNothingToBorrow()
+{
+    ProjectSheet::Outside outside;
+    outside.savings = {50000};
+    const Data::Project project = ProjectScript::make(QStringLiteral(
+        "purchase \"Car\"\n price = 20 000\nloan \"L\"\n rate = 5 %\n duration = 48 months\n fees = 1,2 %\n"
+        "purchase \"House\"\n price = 100 000\nloan \"M\"\n payment = 800\n rate = 4 %"));
+    ProjectSheet sheet(project, outside);
+    // The savings are more than the price: no loan, no fees, no error.
+    const ProjectSheet::LoanValue none = sheet.loan(project.loans.first().id);
+    QVERIFY2(none.ok(), qPrintable(none.error));
+    QCOMPARE(none.loan.amount, 0.0);
+    QCOMPARE(none.loan.payment, 0.0);
+    QCOMPARE(none.fees, 0.0);
+    QCOMPARE(sheet.left(1).number, 30000.0);
+    // What is left goes to the next purchase.
+    const ProjectSheet::LoanValue next = sheet.loan(project.loans.last().id);
+    QVERIFY(next.ok() && std::abs(next.loan.amount - 70000) < 0.01);
+    QVERIFY(std::abs(sheet.left(2).number) < 0.01);
+    // The same with a payment and no duration.
+    outside.savings = {500000};
+    sheet.setOutside(outside);
+    QVERIFY(sheet.loan(project.loans.last().id).ok());
+    QCOMPARE(sheet.left(2).number, 380000.0);
+    QVERIFY(sheet.comparison().sale == 0);
+}
+
+void CalcTest::oldProjectBecomesAScript()
+{
+    // The project of two flats of the schema versions 22 and 23, with its figures.
+    const auto line = [](const char* section, const char* name, const char* formula, const char* unit = "money", int step = 1, bool holding = false) {
+        return ProjectUpgrade::OldLine{QLatin1String(section), step, QString::fromUtf8(name), QString::fromUtf8(formula), QLatin1String(unit), holding};
+    };
+    ProjectUpgrade::OldProject old;
+    old.name = QStringLiteral("Two flats");
+    old.date = QDate(2027, 9, 1);
+    old.lines = {
+        line("assumption", "Own money", "[#Savings at the date]"), line("assumption", "Loan fees", "1,2 %", "percent"),
+        line("assumption", "Time before the resale", "24", "months", 1, true),
+        line("assumption", "Change of the prices a year", "0 %", "percent"), line("assumption", "Agency rate", "5 %", "percent"),
+        line("assumption", "Rent a month", "950"), line("assumption", "Property tax a year", "1 000"),
+        line("assumption", "Owner charges a month", "60"), line("assumption", "Return of my savings", "[#Average return]", "percent"),
+        line("cost", "Price of flat 1", "220 000"), line("cost", "Notary 1", "8 % * [Price of flat 1]"),
+        line("cost", "Works = #1", "4 000"), line("cost", "Moving 1", "900"),
+        line("result", "Price of the resale", "GROWTH([Price of flat 1]; [Change of the prices a year]; [Time before the resale])"),
+        line("result", "Left on loan 1", "REMAINING([Loan 1]; [Time before the resale])"),
+        line("cost", "Price of flat 2", "[Price of the resale]", "money", 2), line("cost", "Notary 2", "8 % * [Price of flat 2]", "money", 2),
+        line("cost", "Moving 2", "900", "money", 2),
+        line("funding", "Money back", "[Price of the resale] - [Agency] - [Left on loan 1] - [Penalty]", "money", 2),
+        line("buy", "Notary fees", "[Notary 1]"), line("buy", "Interest", "INTEREST([Loan 1]; [Time before the resale])"),
+        line("buy", "Insurance", "INSURANCE([Loan 1]; [Time before the resale])"), line("buy", "Fees", "[Loan 1.fees]"),
+        line("buy", "Penalty", "MIN(3 % * [Left on loan 1]; [Left on loan 1] * [Loan 1.rate] / 2)"),
+        line("buy", "Agency", "[Agency rate] * [Price of the resale]"), line("buy", "Works lost", "[Works = #1]"),
+        line("buy", "Property tax", "[Property tax a year] * [Time before the resale] / 12"),
+        line("buy", "Owner charges", "[Owner charges a month] * [Time before the resale]"), line("buy", "One more move", "[Moving 1]"),
+        line("buy", "Loss on the price", "[Price of flat 1] - [Price of the resale]"),
+        line("buy", "Return lost", "GROWTH([Own money]; [Return of my savings]; [Time before the resale]) - [Own money]"),
+        line("buy", "Added by the user", "240"),
+        line("rent", "Rents", "[Rent a month] * [Time before the resale]"),
+    };
+    const auto loan = [](int step, const char* name, const char* amount, const char* fees) {
+        return ProjectUpgrade::OldLoan{step, QLatin1String(name), QStringLiteral("payment"), QLatin1String(amount), QStringLiteral("3,9 %"),
+                                       QStringLiteral("0,30 %"), QStringLiteral("300"), QStringLiteral("12"), QLatin1String(fees),
+                                       QStringLiteral("35 % * [#Monthly income]"), step == 1 ? QDate() : QDate(2060, 1, 1)};
+    };
+    old.loans = {loan(1, "Loan 1", "([#Total costs] - [#Total funding] - [Own money]) / (1 - [Loan fees])", "[Loan fees] * [Loan 1.amount]"),
+                 loan(2, "Loan 2", "([#Total costs 2] - [#Total funding 2]) / (1 - [Loan fees])", "[Loan fees] * [Loan 2.amount]")};
+    const QString script = ProjectUpgrade::scriptOf(old);
+    Data::Project project = ProjectScript::make(script);
+    QVERIFY2(project.problems.isEmpty(), qPrintable(script));
+    QCOMPARE(project.events.size(), qsizetype(3));
+    QCOMPARE(project.events.first().name, QStringLiteral("Flat 1"));
+    QCOMPARE(project.events.first().date, old.date);
+    QVERIFY(project.loans.first().automatic() && project.loans.last().automatic());
+
+    ProjectSheet::Outside outside;
+    outside.today = QDate(2026, 12, 28);
+    outside.averageReturn = 0.05;
+    for (const double savings : {0.0, 40000.0}) {
+        outside.savings = {savings};
+        const ProjectSheet sheet(project, outside);
+        for (const Data::ProjectLine& entry : project.lines) {
+            QVERIFY2(sheet.line(entry.id).ok(), qPrintable(entry.name + QStringLiteral(": ") + sheet.line(entry.id).error));
+        }
+        const ProjectSheet::LoanValue first = sheet.loan(project.loans.first().id);
+        const ProjectSheet::LoanValue second = sheet.loan(project.loans.last().id);
+        QCOMPARE(sheet.total(Data::ProjectSection::Cost, 1).number, 242500.0);
+        QCOMPARE(sheet.total(Data::ProjectSection::Cost, 3).number, 238500.0);
+        if (savings == 0) {
+            // As the version before this one.
+            QCOMPARE(std::round(first.loan.amount), 245445.0);
+            QCOMPARE(std::round(first.loan.payment * 100) / 100, 1343.40);
+            QCOMPARE(std::round(second.loan.amount), 270675.0);
+            QCOMPARE(std::round(second.loan.payment * 100) / 100, 1481.49);
+        }
+        // The cost of buying: the sum of the formulas of before.
+        double buy = 0;
+        for (const ProjectUpgrade::OldLine& entry : std::as_const(old.lines)) {
+            if (entry.section == QLatin1String("buy")) {
+                Data::Project other = project;
+                other.lines.append({9999, Data::ProjectSection::Result, 0, QStringLiteral("old"),
+                                    QString(entry.formula).replace(QStringLiteral("Works = #1"), QStringLiteral("Works 1")), Data::ProjectUnit::Money});
+                const ProjectSheet::Value value = ProjectSheet(other, outside).line(9999);
+                QVERIFY2(value.ok(), qPrintable(entry.name + QStringLiteral(": ") + value.error));
+                buy += value.number;
+            }
+        }
+        const ProjectSheet::Comparison comparison = sheet.comparison();
+        QVERIFY2(comparison.error.isEmpty(), qPrintable(comparison.error));
+        QCOMPARE(comparison.months, 24);
+        QVERIFY2(std::abs(comparison.buy - buy) < 0.01, qPrintable(QStringLiteral("%1, not %2").arg(comparison.buy).arg(buy)));
+        QCOMPARE(comparison.other, 950.0 * 24);
+    }
+    ProjectSheet moved(project, outside);
+    moved.setHolding(60);
+    QCOMPARE(moved.comparison().months, 60);
+    QCOMPARE(moved.month(3).number, moved.month(1).number + 60);
+
+    // A sheet that the user wrote: each line is still there.
+    ProjectUpgrade::OldProject own;
+    own.name = QStringLiteral("Trip");
+    own.lines = {line("cost", "Plane", ""), line("rent", "Other", "2 * [Plane]"), line("buy", "Lost", "3"), line("result", "Total (number)", "[#Total costs]", "percent")};
+    own.loans = {{1, QStringLiteral("L"), QStringLiteral("rate"), QStringLiteral("[Plane]"), QStringLiteral("9"), QString(), QStringLiteral("12"),
+                  QStringLiteral("50"), QString(), QString(), {}}};
+    project = ProjectScript::make(ProjectUpgrade::scriptOf(own));
+    QVERIFY(project.problems.isEmpty());
+    QCOMPARE(project.lines.size(), qsizetype(4));
+    QVERIFY(project.loans.first().unknown == Data::LoanUnknown::Rate);
+    QCOMPARE(project.loans.first().amount, QStringLiteral("[Plane]"));
 }
 
 namespace {

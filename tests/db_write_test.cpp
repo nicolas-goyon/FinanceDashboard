@@ -42,6 +42,8 @@
 #include "controllers/projects/ProjectController.h"
 #include "controllers/projects/ProjectResources.h"
 #include "controllers/projects/ProjectTemplates.h"
+#include "calc/ProjectScript.h"
+#include "controllers/projects/ProjectScriptChecker.h"
 #include "controllers/projects/ProjectText.h"
 #include "controllers/projects/ProjectsController.h"
 #include "controllers/savings/SavingsAccountController.h"
@@ -235,7 +237,8 @@ private slots:
     void investmentAccountDetails();
     void savingsValuationsAreChecked();
     void projectsAreSavedAndEdited();
-    void projectStylesHaveNoError();
+    void projectTemplatesHaveNoError();
+    void projectScriptDefinesTheProject();
     void projectResourcesAreSafeLinks();
     void savingsRateAndCeilingDriveTheForecast();
     void transferIsLinkedToATrade();
@@ -2720,11 +2723,11 @@ void DbWriteTest::savingsRateAndCeilingDriveTheForecast()
     // A project on the account: its own rate and ceiling first, then the ones that
     // the user gives. What does not fit under the ceiling counts too.
     ProjectsController projects;
-    const int project = projects.create(static_cast<int>(Data::ProjectStyle::Generic));
+    const int project = projects.create(static_cast<int>(ProjectTemplates::Kind::Generic));
     QVERIFY(project >= 0);
     ProjectController sheet;
     sheet.setProjectId(project);
-    QVERIFY(sheet.setMonthsFromToday(24));
+    QVERIFY(sheet.setEventMonths(1, 24));
     QVERIFY(sheet.setAccountUsed(livret, true));
     QCOMPARE(sheet.accounts().value(QString::number(livret)).toMap().value(QStringLiteral("free")).toString(), ProjectText::money(1500.0));
     QVERIFY(sheet.setAccountField(livret, QStringLiteral("percent"), QStringLiteral("0")));
@@ -2738,6 +2741,15 @@ void DbWriteTest::savingsRateAndCeilingDriveTheForecast()
     QVERIFY(sheet.usedAccounts().isEmpty());
 }
 
+namespace {
+// The ids of the costs of the first purchase.
+QVariantList firstCosts(const ProjectController& page)
+{
+    const QVariantList sections = page.eventGroups().first().toMap().value(QStringLiteral("sections")).toList();
+    return sections.first().toMap().value(QStringLiteral("ids")).toList();
+}
+} // namespace
+
 void DbWriteTest::projectsAreSavedAndEdited()
 {
     Database& db = Database::instance();
@@ -2746,15 +2758,15 @@ void DbWriteTest::projectsAreSavedAndEdited()
     QVERIFY(db.addBalanceCheckpoint(account, QDate::currentDate(), 40000.0, QString()) >= 0);
     ProjectsController list;
     QVERIFY(list.cards().isEmpty()); // no example project
-    QCOMPARE(list.styles().size(), 4);
+    QCOMPARE(list.templates().size(), 5);
     QCOMPARE(list.create(99), -1);
-    const int id = list.create(static_cast<int>(Data::ProjectStyle::Large));
+    const int id = list.create(static_cast<int>(ProjectTemplates::Kind::House));
     QVERIFY2(id >= 0, qPrintable(list.error()));
     QCOMPARE(list.cards().size(), 1);
 
     ProjectController page;
     page.setProjectId(id);
-    const QVariantList costs = page.costGroups().first().toMap().value(QStringLiteral("ids")).toList();
+    const QVariantList costs = firstCosts(page);
     QCOMPARE(costs.size(), 5);
     const int price = costs.first().toInt();
     const int notary = costs.at(1).toInt();
@@ -2774,7 +2786,7 @@ void DbWriteTest::projectsAreSavedAndEdited()
     QVERIFY(!page.setLineName(price, QStringLiteral("  ")));
     QVERIFY(page.setLineFormula(notary, QStringLiteral("[Nothing]")));
     QVERIFY(!line(notary, "error").isEmpty());
-    QCOMPARE(page.costTotals().value(QStringLiteral("1")).toString(), QStringLiteral("To correct"));
+    QCOMPARE(page.events().value(QStringLiteral("1")).toMap().value(QStringLiteral("total")).toString(), QStringLiteral("To correct"));
     QVERIFY(page.presentation().isEmpty());
     page.undo();
     QCOMPARE(line(notary, "value"), ProjectText::money(24000.0));
@@ -2791,10 +2803,10 @@ void DbWriteTest::projectsAreSavedAndEdited()
     QVERIFY(page.setAccountField(account, QStringLiteral("percent"), QStringLiteral("7 %")));
     QVERIFY(!page.setAccountField(account, QStringLiteral("percent"), QStringLiteral("101")));
     QVERIFY(!page.setAccountField(account, QStringLiteral("keep"), QStringLiteral("abc")));
-    QVERIFY(page.setMonthsFromToday(12));
+    QVERIFY(page.setEventMonths(1, 12));
     const double expected = (30000 * 1.07) + (200 * 0.07 / (std::pow(1.07, 1.0 / 12) - 1));
     QCOMPARE(page.accounts().value(QString::number(account)).toMap().value(QStringLiteral("atDate")).toString(), ProjectText::money(expected));
-    QVERIFY(!page.setDate(2000, 1));
+    QVERIFY(!page.setEventDate(1, 2000, 1));
 
     // Later: more savings, a smaller loan.
     const QVariantList dates = page.dateTable().value(QStringLiteral("rows")).toList();
@@ -2840,7 +2852,7 @@ void DbWriteTest::projectsAreSavedAndEdited()
     QCOMPARE(again.loans(), page.loans());
     QCOMPARE(again.income(), page.income());
     QCOMPARE(again.accounts(), page.accounts());
-    QCOMPARE(again.year(), page.year());
+    QCOMPARE(again.script(), page.script());
     QVERIFY(!again.canUndo());
 
     // A copy has all of the project, and its changes do not touch the first one.
@@ -2856,13 +2868,13 @@ void DbWriteTest::projectsAreSavedAndEdited()
     copied.setProjectId(copy);
     QCOMPARE(copied.name(), name + QStringLiteral(" (copy)"));
     QCOMPARE(copied.lines().size(), page.lines().size());
-    QCOMPARE(copied.costTotals(), page.costTotals());
+    QCOMPARE(copied.events(), page.events());
     QCOMPARE(copied.loans().size(), page.loans().size());
     QCOMPARE(copied.usedAccounts(), page.usedAccounts());
     QCOMPARE(copied.income(), page.income());
     QCOMPARE(copied.dateText(), page.dateText());
     QVERIFY(copied.setIncome(QStringLiteral("5000")));
-    QVERIFY(copied.removeLine(copied.costGroups().first().toMap().value(QStringLiteral("ids")).toList().last().toInt()));
+    QVERIFY(copied.removeLine(firstCosts(copied).last().toInt()));
     QVERIFY(list.rename(copy, QStringLiteral("  Plan  B ")));
     QVERIFY(!list.rename(copy, QStringLiteral("  ")));
     QVERIFY(!list.rename(9999, QStringLiteral("Plan C")));
@@ -2905,32 +2917,29 @@ void DbWriteTest::projectResourcesAreSafeLinks()
         }
         QCOMPARE(urls.removeDuplicates(), 0);
     }
-    for (const Data::ProjectStyle style : {Data::ProjectStyle::Generic, Data::ProjectStyle::Small, Data::ProjectStyle::Large,
-                                           Data::ProjectStyle::TwoSteps}) {
-        QVERIFY(ids.contains(ProjectResources::subjectOf(style)));
-    }
+    const auto subject = [&ids](const char* script) {
+        const QString id = ProjectResources::subjectOf(ProjectScript::make(QString::fromUtf8(script)));
+        return ids.contains(id) ? id : QString();
+    };
+    QCOMPARE(subject("achat \"Appartement 1\""), QStringLiteral("realEstate"));
+    QCOMPARE(subject("purchase \"House\"\npurchase \"Car\""), QStringLiteral("realEstate"));
+    QCOMPARE(subject("achat \"Voiture\""), QStringLiteral("car"));
+    QCOMPARE(subject("project \"Automatic trip\"\npurchase \"Trip\""), QStringLiteral("other"));
     // Another address does not open.
     QVERIFY(!ProjectResources::contains(QUrl(QStringLiteral("https://www.service-public.gouv.fr/"))));
     QVERIFY(!ProjectResources::contains(QUrl(QStringLiteral("file:///etc/passwd"))));
 }
 
-void DbWriteTest::projectStylesHaveNoError()
+void DbWriteTest::projectTemplatesHaveNoError()
 {
     const auto check = [this]() {
-        for (const Data::ProjectStyle style : {Data::ProjectStyle::Generic, Data::ProjectStyle::Small, Data::ProjectStyle::Large,
-                                               Data::ProjectStyle::TwoSteps}) {
-            const Data::Project project = ProjectTemplates::make(style, QDate::currentDate());
+        for (const ProjectTemplates::Kind kind : ProjectTemplates::kKinds) {
+            const Data::Project project = ProjectTemplates::make(kind, QDate::currentDate());
             QVERIFY(Data::isValidProject(project));
-            ProjectCase entry(project, ProjectContext::load());
-            for (const Data::ProjectLine& line : project.lines) {
-                const ProjectSheet::Value value = entry.sheet().line(line.id);
-                QVERIFY2(value.ok(), qPrintable(line.name + QStringLiteral(": ") + line.formula + QStringLiteral(": ") + value.error));
-            }
-            for (const Data::ProjectLoan& loan : project.loans) {
-                const ProjectSheet::LoanValue value = entry.sheet().loan(loan.id);
-                QVERIFY2(value.ok(), qPrintable(loan.name + QStringLiteral(": ") + value.error));
-                QVERIFY(entry.sheet().cell(loan.id, loan.maxPayment).ok());
-            }
+            QVERIFY(!project.name.isEmpty() && project.events.first().date > QDate::currentDate());
+            const ProjectCase entry(project, ProjectContext::load());
+            const QVector<Data::ProjectProblem> problems = entry.problems();
+            QVERIFY2(problems.isEmpty(), qPrintable(project.name + QStringLiteral(": ") + (problems.isEmpty() ? QString() : problems.first().text)));
         }
     };
     check();
@@ -2940,30 +2949,116 @@ void DbWriteTest::projectStylesHaveNoError()
     check();
     QLocale::setDefault(before);
 
-    // Two steps: the parts of the cost of buying make its total, and a longer time
-    // makes buying cheaper than renting.
+    // Two flats: a longer time makes buying cheaper than renting.
     ProjectsController list;
     ProjectController page;
-    page.setProjectId(list.create(static_cast<int>(Data::ProjectStyle::TwoSteps)));
+    page.setProjectId(list.create(static_cast<int>(ProjectTemplates::Kind::TwoFlats)));
     const QVariantMap comparison = page.comparison();
     QCOMPARE(comparison.value(QStringLiteral("months")).toInt(), 24);
-    QVERIFY(comparison.value(QStringLiteral("verdict")).toString().contains(QStringLiteral("more than renting")));
+    QVERIFY(comparison.value(QStringLiteral("verdict")).toString().contains(QStringLiteral("more than \"Rent\"")));
     // A high rent, and a longer time.
     const QVariantMap lines = page.lines();
     const auto rent = std::find_if(lines.cbegin(), lines.cend(), [](const QVariant& line) {
-        return line.toMap().value(QStringLiteral("name")).toString() == QStringLiteral("Rent a month");
+        return line.toMap().value(QStringLiteral("name")).toString() == QStringLiteral("rent");
     });
     QVERIFY(rent != lines.cend());
     QVERIFY(page.setLineFormula(rent.key().toInt(), QStringLiteral("1500")));
     page.setHolding(120);
     page.setHolding(118);
-    QVERIFY(page.comparison().value(QStringLiteral("verdict")).toString().contains(QStringLiteral("less than renting")));
+    QVERIFY(page.comparison().value(QStringLiteral("verdict")).toString().contains(QStringLiteral("less than \"Rent\"")));
     page.undo(); // the slider is one step
     QCOMPARE(page.comparison().value(QStringLiteral("months")).toInt(), 24);
     page.undo();
     QVERIFY(!page.canUndo());
     QVERIFY(!page.comparisonChart().isEmpty() && !page.debtChart().isEmpty() && page.savingsChart().isEmpty());
     QVERIFY(!page.presentation().isEmpty());
+}
+
+void DbWriteTest::projectScriptDefinesTheProject()
+{
+    Database& db = Database::instance();
+    const int account = db.addAccount(QStringLiteral("PEA"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                      Data::AccountKind::Investment);
+    QVERIFY(db.addBalanceCheckpoint(account, QDate::currentDate(), 90000.0, QString()) >= 0);
+    ProjectsController list;
+    QCOMPARE(list.createFrom(QStringLiteral("  ")), -1);
+    // A script with errors is saved: the user finishes it later.
+    const int id = list.createFrom(QStringLiteral("purchase \"Car\" in 6 months\n price = 20 000\nloan \"Bank\"\n rate = 5 %\n duration = 4 years\noops"));
+    QVERIFY2(id >= 0, qPrintable(list.error()));
+    ProjectController page;
+    page.setProjectId(id);
+    QCOMPARE(page.name(), QStringLiteral("New project"));
+    QVERIFY(!page.script().contains(QStringLiteral("in 6 months"))); // a fixed month
+    QVERIFY(page.alerts().first().toMap().value(QStringLiteral("text")).toString().contains(QStringLiteral("1 line to correct")));
+    QVERIFY(page.presentation().isEmpty());
+
+    // Typing is one step of undo, whatever the number of keys.
+    const QString before = page.script();
+    QString script = before;
+    script.remove(QStringLiteral("\noops"));
+    QVERIFY(page.setScript(script, true));
+    script += QStringLiteral("\npurchase \"House\" after \"Car\" 24 months\n price = 50 000\n");
+    QVERIFY(page.setScript(script, true));
+    QVERIFY(page.setScript(script, false));
+    QCOMPARE(page.summary(), QStringLiteral("2 purchases"));
+    QCOMPARE(page.eventGroups().size(), 2);
+    page.undo();
+    QCOMPARE(page.script(), before);
+    QVERIFY(!page.canUndo());
+    QVERIFY(page.setScript(script, false));
+    QVERIFY(!page.setScript(QString(), false));
+
+    // The savings are more than the price: no loan, and what is left.
+    QVERIFY(page.setAccountUsed(account, true));
+    const auto figure = [&page](const char* step, int index) {
+        return page.events().value(QLatin1String(step)).toMap().value(QStringLiteral("figures")).toList().at(index).toMap()
+            .value(QStringLiteral("value")).toString();
+    };
+    QCOMPARE(figure("1", 2), ProjectText::money(0));
+    QCOMPARE(figure("1", 3), ProjectText::money(70000));
+    QCOMPARE(figure("2", 3), ProjectText::money(20000));
+    const QString loan = page.loanIds().first().toString();
+    const QVariantMap card = page.loans().value(loan).toMap();
+    QVERIFY(!card.contains(QStringLiteral("results")));
+    const QString text = card.value(QStringLiteral("notes")).toList().first().toMap().value(QStringLiteral("text")).toString();
+    QVERIFY2(text.contains(QStringLiteral("No loan is needed")) && text.contains(ProjectText::money(70000)), qPrintable(text));
+    QCOMPARE(page.kpis().last().toMap().value(QStringLiteral("value")).toString(), ProjectText::money(20000));
+    QVERIFY(page.debtChart().isEmpty());
+
+    // The buttons of Calculations change the script.
+    QSignalSpy layout(&page, &ProjectController::layoutChanged);
+    const int sale = page.addSale(1);
+    QCOMPARE(sale, 3);
+    QCOMPARE(page.addSale(1), -1);
+    QCOMPARE(layout.size(), 1);
+    QVERIFY(page.setEventDelay(sale, QStringLiteral("12")));
+    QVERIFY(page.script().contains(QStringLiteral("sale \"Car\" after 12 months")));
+    QCOMPARE(figure("2", 0), ProjectText::money(90000)); // the car is sold at its price
+    QCOMPARE(layout.size(), 1); // no new row
+    QVERIFY(page.setEventName(1, QStringLiteral("Van")));
+    QVERIFY(page.script().contains(QStringLiteral("after \"Van\" 24 months")));
+    QVERIFY(!page.setEventName(1, QStringLiteral("House")));
+    const int bike = page.addPurchase();
+    QCOMPARE(bike, 4);
+    QVERIFY(page.addLoan(bike) > 0);
+    QCOMPARE(page.addLoan(sale), -1);
+    QVERIFY(page.removeEvent(1));
+    QCOMPARE(page.summary(), QStringLiteral("2 purchases"));
+    QVERIFY(!page.removeEvent(9));
+
+    // The editor gives the errors by line, and the dates.
+    ProjectScriptChecker checker;
+    checker.setProjectId(id);
+    checker.setScript(QStringLiteral("purchase \"A\" in 2 months\n price = 30 000\n x = [y]\nhello"));
+    checker.check();
+    QCOMPARE(checker.problems().size(), 2);
+    QCOMPARE(checker.problems().first().toMap().value(QStringLiteral("line")).toInt(), 3);
+    checker.setScript(QStringLiteral("purchase \"A\" in 2 months\n price = 30 000"));
+    checker.check();
+    QVERIFY(checker.problems().isEmpty());
+    QVERIFY(checker.events().first().toMap().value(QStringLiteral("detail")).toString().contains(ProjectText::money(60000)));
+    QVERIFY(checker.guide().contains(QStringLiteral("purchase")));
+    QVERIFY(checker.readFile(QUrl::fromLocalFile(QStringLiteral("/no/such/file"))).isEmpty());
 }
 
 void DbWriteTest::savingsValuationsAreChecked()

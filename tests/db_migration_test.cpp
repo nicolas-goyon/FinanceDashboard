@@ -1224,8 +1224,6 @@ void DbMigrationTest::version21GetsTheProjects()
     db.close();
     execOn(path, {
         QStringLiteral("DROP TABLE projects;"),
-        QStringLiteral("DROP TABLE project_lines;"),
-        QStringLiteral("DROP TABLE project_loans;"),
         QStringLiteral("DROP TABLE project_accounts;"),
         QStringLiteral("PRAGMA user_version = 21;"),
     });
@@ -1237,21 +1235,7 @@ void DbMigrationTest::version21GetsTheProjects()
     QCOMPARE(db.contentDigest(), digest);
 
     Data::Project project;
-    project.name = QStringLiteral("House");
-    project.style = Data::ProjectStyle::TwoSteps;
-    project.date = QDate(2029, 12, 1);
-    project.lines = {
-        {1, Data::ProjectSection::Rent, 1, QStringLiteral("Rent"), QStringLiteral("950"), Data::ProjectUnit::Months, true},
-        {2, Data::ProjectSection::Cost, 2, QStringLiteral("Price"), QString(), Data::ProjectUnit::Percent, false},
-    };
-    Data::ProjectLoan loan;
-    loan.id = 3;
-    loan.step = 2;
-    loan.name = QStringLiteral("Loan");
-    loan.unknown = Data::LoanUnknown::Rate;
-    loan.amount = QStringLiteral("[Price]");
-    loan.latestEnd = QDate(2050, 1, 1);
-    project.loans = {loan};
+    project.script = QStringLiteral("project \"House\"\npurchase \"House\" in December 2029\n price = 250 000 # to check\n");
     project.accounts = {{account, 100000, 6.5, 20000}};
     project.incomeCents = 320000;
     project.id = db.saveProject(project);
@@ -1260,16 +1244,16 @@ void DbMigrationTest::version21GetsTheProjects()
     QVERIFY(db.loadProjects().first() == project);
 
     // A second save replaces the rows.
+    QCOMPARE(db.loadProjects().first().name, QStringLiteral("House"));
+    QCOMPARE(db.loadProjects().first().lines.size(), qsizetype(1));
     project.incomeCents.reset();
-    project.lines.removeFirst();
-    project.lines.first().id = 1;
-    project.loans.first().id = 2;
+    project.script += QStringLiteral("this line has an error\n");
     QCOMPARE(db.saveProject(project), project.id);
     QVERIFY(db.loadProjects().first() == project);
 
     // Refused, and nothing changes.
     Data::Project wrong = project;
-    wrong.name = QStringLiteral(" ");
+    wrong.script = QStringLiteral(" \n");
     QCOMPARE(db.saveProject(wrong), -1);
     wrong = project;
     wrong.accounts.first().percent = -1;
@@ -1292,29 +1276,62 @@ void DbMigrationTest::version21GetsTheProjects()
 
 void DbMigrationTest::version22KeepsItsProjects()
 {
-    // A file of schema version 22: a project with no income of its own.
+    // A file of schema version 22: the lines and the loans are in tables.
     Database& db = Database::instance();
     const QString path = m_dir->filePath(QStringLiteral("v22.db"));
     QVERIFY2(db.open(path), qPrintable(db.lastError()));
-    Data::Project project;
-    project.name = QStringLiteral("House");
-    project.date = QDate(2029, 12, 1);
-    project.lines = {{1, Data::ProjectSection::Cost, 1, QStringLiteral("Price"), QStringLiteral("250 000"), Data::ProjectUnit::Money, false}};
-    project.id = db.saveProject(project);
-    QVERIFY(project.id >= 0);
-    const QByteArray digest = db.contentDigest();
+    const int account = db.addAccount(QStringLiteral("PEA"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                      Data::AccountKind::Investment);
     db.close();
     execOn(path, {
-        QStringLiteral("ALTER TABLE projects DROP COLUMN income_cents;"),
-        QStringLiteral("PRAGMA user_version = 22;"),
+        QStringLiteral("DROP TABLE projects;"),
+        QStringLiteral("CREATE TABLE projects (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, style TEXT NOT NULL, "
+                       "purchase_date TEXT NOT NULL);"),
+        QStringLiteral("CREATE TABLE project_lines (id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL, position INTEGER NOT NULL, "
+                       "section TEXT NOT NULL, step INTEGER NOT NULL DEFAULT 1, name TEXT NOT NULL, formula TEXT NOT NULL, "
+                       "unit TEXT NOT NULL, holding INTEGER NOT NULL DEFAULT 0);"),
+        QStringLiteral("CREATE TABLE project_loans (id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL, position INTEGER NOT NULL, "
+                       "step INTEGER NOT NULL DEFAULT 1, name TEXT NOT NULL, unknown TEXT NOT NULL, amount TEXT NOT NULL, rate TEXT NOT NULL, "
+                       "insurance TEXT NOT NULL, months TEXT NOT NULL, payment TEXT NOT NULL, fees TEXT NOT NULL, max_payment TEXT NOT NULL, "
+                       "latest_end TEXT NOT NULL);"),
+        QStringLiteral("INSERT INTO projects VALUES (3, 'My house', 'large', '2029-12-01'), (5, 'Trip', 'generic', '2028-02-01');"),
+        QStringLiteral("INSERT INTO project_lines (project_id, position, section, name, formula, unit) VALUES "
+                       "(3, 1, 'cost', 'Notary', '8 % * [Price of the house]', 'money'), (3, 0, 'cost', 'Price of the house', '250 000', 'money'), "
+                       "(5, 0, 'cost', 'Plane', '900', 'money');"),
+        QStringLiteral("INSERT INTO project_loans (project_id, position, name, unknown, amount, rate, insurance, months, payment, fees, "
+                       "max_payment, latest_end) VALUES (3, 0, 'Bank', 'payment', '100 000', '4 %', '', '240', '', '0', '', '2055-01-01');"),
+        QStringLiteral("INSERT INTO project_accounts (project_id, position, account_id, keep_cents) VALUES (3, 0, %1, 500);").arg(account),
     });
     QVERIFY(!QTest::currentTestFailed());
-
+    // A sync file with these data: the new version number keeps the old tables.
     QVERIFY2(db.open(path), qPrintable(db.lastError()));
-    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
-    QCOMPARE(db.contentDigest(), digest);
-    QCOMPARE(db.loadProjects().size(), qsizetype(1));
-    QVERIFY(db.loadProjects().first() == project);
+    QVERIFY(db.recordSync());
+    const QByteArray digest = db.contentDigest();
+    db.close();
+    execOn(path, {QStringLiteral("PRAGMA user_version = 22;")});
+    QVERIFY(!QTest::currentTestFailed());
+
+    // Twice: the second time has nothing to do.
+    for (int i = 0; i < 2; ++i) {
+        QVERIFY2(db.open(path), qPrintable(db.lastError()));
+        QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+        // The sync still knows its data, of before and of now.
+        QCOMPARE(db.syncHistory(), (QByteArrayList{digest, db.contentDigest()}));
+        const QVector<Data::Project> projects = db.loadProjects();
+        QCOMPARE(projects.size(), qsizetype(2));
+        const Data::Project& house = projects.first();
+        QVERIFY2(house.problems.isEmpty(), qPrintable(house.script));
+        QCOMPARE(house.id, 3);
+        QCOMPARE(house.name, QStringLiteral("My house"));
+        QCOMPARE(house.events.first().name, QStringLiteral("House"));
+        QCOMPARE(house.events.first().date, QDate(2029, 12, 1));
+        QCOMPARE(house.lines.first().formula, QStringLiteral("250 000"));
+        QCOMPARE(house.loans.first().latestEnd, QDate(2055, 1, 1));
+        QCOMPARE(house.accounts.first().keepCents, qint64(500));
+        QVERIFY(!house.incomeCents.has_value());
+        QCOMPARE(projects.last().events.first().name, QStringLiteral("Trip"));
+        db.close();
+    }
 }
 
 void DbMigrationTest::version16GetsTheGoals()

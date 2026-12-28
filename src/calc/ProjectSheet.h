@@ -4,10 +4,12 @@
 #include "calc/LoanCalc.h"
 #include "models/Project.h"
 
+#include <QDate>
 #include <QHash>
 #include <QSet>
 #include <QString>
 #include <QStringView>
+#include <QVector>
 
 #include <array>
 #include <cstdint>
@@ -16,12 +18,16 @@
 
 // ── ProjectSheet ─────────────────────────────────────────────────────────────
 //
-// The small spreadsheet of a project: it reads the formulas of the lines and of
-// the loans, and gives their values. No database.
+// The calculations of a project: the formulas of its lines and of its loans, its
+// purchases and sales in the order of their dates, and the savings that each one
+// leaves for the next. ProjectScript reads the project. No database.
 //
 //   250 000             a number. "3,5" and "3.5" are the same, a space groups the
 //                       digits. "8 %" is 0.08
-//   [House price]       the value of a line
+//   24 months, 2 years  a duration, in months
+//   [House price]       a line of the same purchase, or the only one with this name
+//   [Flat 1.price]      a line of a purchase, [sale Flat 1.price] of its sale
+//   [Flat 1.total]      a figure of a purchase (EventField)
 //   [Loan 1.payment]    a field of a loan. [Loan 1] is its amount
 //   [#Total costs]      a figure of the project or of the app (Figure)
 //   [@Livret A]         the balance of an account
@@ -47,25 +53,27 @@ public:
         SavingsAtDate,
         AverageReturn, // a fraction
     };
+    enum class EventField : std::uint8_t { Total, MonthsKept, Sale, Left };
     enum class Function : std::uint8_t {
         Min, Max, Sum, If, Round, Growth, Payment, Interest, Insurance, Remaining,
     };
-    enum class LoanField : std::uint8_t { Amount, Rate, Months, Payment, Interest, Insurance, Fees, Cost };
+    enum class LoanField : std::uint8_t { Amount, Rate, Months, Payment, Interest, Insurance, Fees, Cost, LeftToPay };
 
     // The name in a formula, in the language of the app: "Total costs", "MIN".
     [[nodiscard]] static QString nameOf(Figure figure);
     [[nodiscard]] static QString nameOf(Function function);
     [[nodiscard]] static QString nameOf(LoanField field);
+    [[nodiscard]] static QString nameOf(EventField field);
 
     static constexpr qsizetype kMaxFormula = 500; // characters
 
     // The figures that do not come from the project.
     struct Outside {
+        QDate today;
+        QVector<double> savings; // of the accounts, after 0, 1, 2… months. The last one stays
         double monthlyIncome = 0;
         double monthlySpending = 0;
         double netWorth = 0;
-        double savingsToday = 0;
-        double savingsAtDate = 0;
         double averageReturn = 0;
         QHash<QString, double> accounts; // balance, by normalized(name)
     };
@@ -91,18 +99,59 @@ public:
     ProjectSheet(const ProjectSheet&) = delete;
     ProjectSheet& operator=(const ProjectSheet&) = delete;
 
-    // Another date, or another value for a line ("and if the price changed?").
+    // Buying then selling, against the other solution, over the months of the sale.
+    struct Part {
+        QString name;
+        double value = 0;
+    };
+    struct Comparison {
+        int sale = 0; // its step, 0: no sale or no other solution
+        int months = 0;
+        QVector<Part> parts; // of the cost of buying
+        double buy = 0;
+        double other = 0;
+        QString error;
+    };
+
+    // Another value for a line, or another month for an event ("and if…?").
     void setOutside(const Outside& outside);
     void setOverride(int lineId, double value);
+    void setMonth(int step, int month);
+    // The months of the comparison.
+    void setHolding(int months);
     void clearOverrides();
 
     [[nodiscard]] Value line(int id) const;
-    [[nodiscard]] Value total(Data::ProjectSection section, int step = 1) const;
+    [[nodiscard]] Value total(Data::ProjectSection section, int step) const;
     [[nodiscard]] LoanValue loan(int id) const;
     // A formula of a loan. 0 for an empty one.
     [[nodiscard]] Value cell(int loanId, const QString& formula) const;
-    // The savings that a step needs: costs + loan fees − funding − loans.
-    [[nodiscard]] Value ownMoney(int step = 1) const;
+
+    // ── The purchases and the sales ───────────────────────────────────────────
+    // Months from today. 0 for a date that is past.
+    [[nodiscard]] Value month(int step) const;
+    // The steps, in the order of their dates. A sale is before a purchase of the
+    // same month: it can pay for it. Empty when a date has an error.
+    [[nodiscard]] QVector<int> order() const;
+    // The savings when the event comes: less what the purchases before it took, and
+    // with the money of the sales.
+    [[nodiscard]] Value available(int step) const;
+    // The savings that a purchase needs: costs + loan fees − funding − loans.
+    [[nodiscard]] Value ownMoney(int step) const;
+    // The savings after the event.
+    [[nodiscard]] Value left(int step) const;
+    // What a sale gives: its price less its costs and the rest of the loans.
+    [[nodiscard]] Value saleMoney(int step) const;
+    // What is left to pay back at the sale.
+    [[nodiscard]] Value saleDebt(int step) const;
+    // What a purchase costs each month after, with no loan.
+    [[nodiscard]] Value running(int step) const;
+    // The step of the sale of a purchase, of the purchase of a sale, or 0.
+    [[nodiscard]] int otherSide(int step) const;
+    [[nodiscard]] Comparison comparison() const;
+    // The line that has the time before the sale of the comparison, or -1: the time
+    // is in the sale itself.
+    [[nodiscard]] int holdingLine() const;
 
     // Lower case, with no accent and no space around.
     [[nodiscard]] static QString normalized(QStringView name);
@@ -123,19 +172,31 @@ private:
     [[nodiscard]] Value runBinary(const Node& node) const;
     [[nodiscard]] Value runFunction(const Node& node) const;
     [[nodiscard]] Value reference(const Node& node) const;
-    [[nodiscard]] Value evaluate(const QString& formula) const;
+    // `step`: the event of the formula. Its names are the lines of this event first.
+    [[nodiscard]] Value evaluate(const QString& formula, int step) const;
+    [[nodiscard]] Value eventReference(const QString& typed) const;
+    [[nodiscard]] Value eventField(int step, EventField field) const;
+    [[nodiscard]] Value automaticAmount(const Data::ProjectLoan& loan) const;
+    [[nodiscard]] Value loanFees(const Data::ProjectLoan& loan, double amount) const;
+    [[nodiscard]] int stepOf(const QString& normalizedName, bool sale) const;
+    [[nodiscard]] int purchase(int number) const; // the first one is 1. Its step, or 0
+    [[nodiscard]] double savingsAt(int month) const;
+    [[nodiscard]] int comparedSale() const;
     [[nodiscard]] Value once(const QString& key, const QString& label, const std::function<Value()>& compute) const;
     [[nodiscard]] const Data::ProjectLoan* loanNamed(const Node& node) const;
     // A loan without its fees: they are often a part of its amount.
     [[nodiscard]] LoanValue solved(int id) const;
-    [[nodiscard]] static Value field(const LoanValue& loan, LoanField field);
+    [[nodiscard]] Value field(const LoanValue& loan, LoanField field, const Data::ProjectLoan& entry) const;
     void reset();
 
     Data::Project m_project;
     Outside m_outside;
-    QHash<QString, int> m_lineNames; // normalized name → index
+    QMultiHash<QString, int> m_lineNames; // normalized name → index
     QHash<QString, int> m_loanNames;
     QHash<int, double> m_overrides;
+    QHash<int, int> m_months;
+    QHash<int, int> m_delays;
+    mutable int m_step = 0; // of the formula that runs
     mutable QHash<QString, NodePtr> m_nodes; // by formula
     mutable QHash<QString, Value> m_values;
     mutable QHash<int, LoanValue> m_loans;

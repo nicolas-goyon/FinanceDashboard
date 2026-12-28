@@ -179,6 +179,8 @@ set(FD_CORE_SOURCES
     src/db/tables/AssetOperationsTable.cpp
     src/db/tables/SqlPrepare.h
     src/db/tables/SqlText.h
+    src/db/ProjectUpgrade.h
+    src/db/ProjectUpgrade.cpp
     src/db/Database.h
     src/db/Database.cpp
     src/utils/Formatter.h
@@ -204,6 +206,8 @@ set(FD_CORE_SOURCES
     src/calc/ProjectSavings.cpp
     src/calc/ProjectSheet.h
     src/calc/ProjectSheet.cpp
+    src/calc/ProjectScript.h
+    src/calc/ProjectScript.cpp
     src/calc/InvestmentCalc.h
     src/calc/InvestmentCalc.cpp
     src/calc/InvestorProfile.h
@@ -391,6 +395,11 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/projects/ProjectResources.h
         src/controllers/projects/ProjectResources.cpp
         src/controllers/projects/ProjectText.h
+        # The Script tab: the errors while the user types, and the colours.
+        src/controllers/projects/ProjectScriptChecker.h
+        src/controllers/projects/ProjectScriptChecker.cpp
+        src/controllers/projects/ProjectScriptColors.h
+        src/controllers/projects/ProjectScriptColors.cpp
         src/controllers/projects/ProjectController.h
         src/controllers/projects/ProjectController.cpp
         src/controllers/dataentry/SnapshotImportController.h
@@ -455,6 +464,10 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ProjectCalendar.qml
         qml/components/ProjectFigures.qml
         qml/components/ProjectLoanCard.qml
+        qml/components/ProjectEventDate.qml
+        qml/components/ProjectEventCard.qml
+        qml/components/ProjectEventSheet.qml
+        qml/components/ProjectScriptEditor.qml
         qml/components/ProjectSavingsChart.qml
         qml/components/ProjectLoansChart.qml
         qml/components/ProjectRentComparison.qml
@@ -538,6 +551,7 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/ProjectHomePage.qml
         qml/pages/ProjectCalculationsPage.qml
         qml/pages/ProjectPresentationPage.qml
+        qml/pages/ProjectScriptPage.qml
         qml/pages/ProjectResourcesPage.qml
         qml/pages/DatabaseManagementPage.qml
         qml/pages/UpdatesPage.qml

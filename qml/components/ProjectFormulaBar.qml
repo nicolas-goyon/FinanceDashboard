@@ -51,16 +51,7 @@ Rectangle {
                 spacing: 6
                 Repeater {
                     objectName: "projectReferences"
-                    // The lines of the project first, then the figures of the app.
-                    model: {
-                        if (!root.visible)
-                            return []
-                        const lines = root.project.lines
-                        return root.project.costGroups.concat(root.project.otherGroups)
-                            .reduce((ids, group) => ids.concat(group.ids), [])
-                            .map((id) => ({ label: lines[id].name + " · " + lines[id].value, text: "[" + lines[id].name + "]" }))
-                            .concat(root.project.references)
-                    }
+                    model: root.visible ? root.project.references : []
                     delegate: GhostButton {
                         required property var modelData
                         text: modelData.label

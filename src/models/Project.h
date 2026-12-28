@@ -6,6 +6,7 @@
 #include <QVector>
 #include <QtTypes>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -13,26 +14,26 @@
 
 // ── Data::Project ────────────────────────────────────────────────────────────
 //
-// A project of the Projects page: a small sheet (lines with formulas), the loans,
-// and the accounts that pay for it. The rows of the tables `projects`,
-// `project_lines`, `project_loans` and `project_accounts`
-// (db/tables/ProjectsTable.h). The formulas are the text that the user typed
-// (calc/ProjectSheet.h reads them).
+// A project of the Projects page. Its script (a text of the user) defines all of
+// it: what to buy and to sell, when, the costs, the loans and the calculations.
+// calc/ProjectScript.h reads the script and fills the other fields. The app saves
+// the script, the income and the accounts only (db/tables/ProjectsTable.h).
+//
+// The id of a line, a loan or an event is the number of its line in the script,
+// from 1. So an id can change when a line is added above it.
 
 namespace Data {
 
-// The style gives the first lines of a project (ProjectTemplates). After that it
-// is only a label.
-enum class ProjectStyle : std::uint8_t { Generic, Small, Large, TwoSteps };
-
 // Where a line is, and what counts it.
 enum class ProjectSection : std::uint8_t {
-    Assumption, // in no total
-    Cost,       // in the total of the costs
-    Funding,    // pays a part of the costs, with no loan and no savings
-    Result,     // in no total, shown in the presentation
-    Buy,        // what buying costs, for the comparison with a rent
-    Rent,       // what renting costs
+    Assumption,  // in no total
+    Result,      // in no total, shown in the presentation
+    Cost,        // of a purchase
+    Funding,     // pays a part of a purchase, with no loan and no savings
+    Monthly,     // what a purchase costs after, each month
+    Yearly,      // the same, each year
+    Sale,        // of a sale: its price first, then its costs
+    Alternative, // the other solution, each month (a rent)
 };
 
 enum class ProjectUnit : std::uint8_t { Money, Percent, Months, Number };
@@ -40,44 +41,46 @@ enum class ProjectUnit : std::uint8_t { Money, Percent, Months, Number };
 // What the app calculates in a loan, from the other fields.
 enum class LoanUnknown : std::uint8_t { Payment, Duration, Rate, Amount };
 
+// A purchase or a sale. `step` of the lines and of the loans is its place in
+// Project::events, from 1. 0 is for a line of no event.
+struct ProjectEvent {
+    int id = -1;
+    bool sale = false; // of the purchase with the same name
+    QString name;
+    // When: a month, or a delay (a formula, in months) after the purchase `after`.
+    // With no `after`, the delay starts today.
+    QDate date;
+    QString after;
+    QString delay;
+};
+
 struct ProjectLine {
-    // Unique in its project, for the lines and the loans together. Not saved: the
-    // table gives it when it reads the project.
     int id = -1;
     ProjectSection section = ProjectSection::Cost;
-    int step = 1; // 2: the second purchase of ProjectStyle::TwoSteps
+    int step = 0;
     QString name;
     QString formula;
     ProjectUnit unit = ProjectUnit::Money;
-    bool holding = false; // the months before the resale: the comparison moves this line
-
-    friend bool operator==(const ProjectLine& a, const ProjectLine& b)
-    {
-        return std::tie(a.id, a.section, a.step, a.name, a.formula, a.unit, a.holding)
-            == std::tie(b.id, b.section, b.step, b.name, b.formula, b.unit, b.holding);
-    }
 };
 
 struct ProjectLoan {
-    int id = -1; // as ProjectLine::id
-    int step = 1;
+    int id = -1;
+    int step = 0;
     QString name;
     LoanUnknown unknown = LoanUnknown::Payment;
-    // Formulas. The one of `unknown` does not count.
+    // Formulas. Empty: not in the script. With no `amount`, the loan pays what is
+    // missing after the own money.
     QString amount;
+    QString own; // empty: all the savings of the date
     QString rate;
     QString insurance;
     QString months;
-    QString payment; // with the insurance
-    QString fees;
+    QString payment;    // with the insurance
+    QString fees;       // an amount, or up to 100 % of the loan
     QString maxPayment; // empty: no maximum
     QDate latestEnd;    // the first day of a month; invalid: no limit
 
-    friend bool operator==(const ProjectLoan& a, const ProjectLoan& b)
-    {
-        return std::tie(a.id, a.step, a.name, a.unknown, a.amount, a.rate, a.insurance, a.months, a.payment, a.fees, a.maxPayment, a.latestEnd)
-            == std::tie(b.id, b.step, b.name, b.unknown, b.amount, b.rate, b.insurance, b.months, b.payment, b.fees, b.maxPayment, b.latestEnd);
-    }
+    [[nodiscard]] bool automatic() const { return amount.isEmpty() && unknown != LoanUnknown::Amount; }
 };
 
 struct ProjectAccount {
@@ -93,24 +96,34 @@ struct ProjectAccount {
     }
 };
 
+// A line of the script that the app cannot use.
+struct ProjectProblem {
+    int line = 0; // from 1
+    QString text;
+};
+
 struct Project {
     int id = -1;
-    QString name;
-    ProjectStyle style = ProjectStyle::Generic;
-    QDate date; // of the purchase: the first day of a month
+    QString script;
     // The monthly income at that time, typed by the user. Nothing: the one of the app.
     std::optional<qint64> incomeCents;
+    QVector<ProjectAccount> accounts;
+
+    // From the script.
+    QString name;
+    QVector<ProjectEvent> events;
     QVector<ProjectLine> lines;
     QVector<ProjectLoan> loans;
-    QVector<ProjectAccount> accounts;
+    QString alternative; // the name of the other solution
+    QVector<ProjectProblem> problems;
 
     friend bool operator==(const Project& a, const Project& b)
     {
-        return std::tie(a.id, a.name, a.style, a.date, a.incomeCents, a.lines, a.loans, a.accounts)
-            == std::tie(b.id, b.name, b.style, b.date, b.incomeCents, b.lines, b.loans, b.accounts);
+        return std::tie(a.id, a.script, a.incomeCents, a.accounts) == std::tie(b.id, b.script, b.incomeCents, b.accounts);
     }
 };
 
+inline constexpr qsizetype kMaxProjectScript = 50000; // characters
 inline constexpr double kMaxProjectPercent = 100.0;
 
 [[nodiscard]] inline bool isValidProjectAccount(const ProjectAccount& account)
@@ -119,27 +132,11 @@ inline constexpr double kMaxProjectPercent = 100.0;
         && std::isfinite(account.percent) && account.percent >= 0 && account.percent <= kMaxProjectPercent;
 }
 
+// A script with errors is valid: the user can finish it later.
 [[nodiscard]] inline bool isValidProject(const Project& project)
 {
-    if (project.name.trimmed().isEmpty() || !project.date.isValid() || project.incomeCents.value_or(0) < 0) {
-        return false;
-    }
-    for (const ProjectLine& line : project.lines) {
-        if (line.name.trimmed().isEmpty()) {
-            return false;
-        }
-    }
-    for (const ProjectLoan& loan : project.loans) {
-        if (loan.name.trimmed().isEmpty()) {
-            return false;
-        }
-    }
-    for (const ProjectAccount& account : project.accounts) {
-        if (!isValidProjectAccount(account)) {
-            return false;
-        }
-    }
-    return true;
+    return !project.script.trimmed().isEmpty() && project.script.size() <= kMaxProjectScript && project.incomeCents.value_or(0) >= 0
+        && std::all_of(project.accounts.cbegin(), project.accounts.cend(), isValidProjectAccount);
 }
 
 } // namespace Data

@@ -1,6 +1,7 @@
 #ifndef FINANCEDASHBOARD_CONTROLLERS_PROJECTS_PROJECTTEXT_H
 #define FINANCEDASHBOARD_CONTROLLERS_PROJECTS_PROJECTTEXT_H
 
+#include "models/Project.h"
 #include "utils/Formatter.h"
 
 #include <QChar>
@@ -10,6 +11,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <algorithm>
 #include <cmath>
 
 // The amounts, rates, durations and months of the Projects pages.
@@ -52,6 +54,24 @@ namespace ProjectText {
                                : text(QT_TRANSLATE_NOOP("ProjectText", "%1 months")).arg(rest));
     }
     return parts.join(QLatin1Char(' '));
+}
+
+// "2 purchases, 1 sale"
+[[nodiscard]] inline QString summary(const Data::Project& project)
+{
+    const auto text = [](const char* source) { return QCoreApplication::translate("ProjectText", source); };
+    const auto sales = std::count_if(project.events.cbegin(), project.events.cend(), [](const Data::ProjectEvent& event) { return event.sale; });
+    const auto purchases = project.events.size() - sales;
+    if (purchases == 0) {
+        return text(QT_TRANSLATE_NOOP("ProjectText", "No purchase"));
+    }
+    const QString bought = purchases == 1 ? text(QT_TRANSLATE_NOOP("ProjectText", "1 purchase"))
+                                          : text(QT_TRANSLATE_NOOP("ProjectText", "%1 purchases")).arg(purchases);
+    if (sales == 0) {
+        return bought;
+    }
+    return bought + QStringLiteral(", ") + (sales == 1 ? text(QT_TRANSLATE_NOOP("ProjectText", "1 sale"))
+                                                       : text(QT_TRANSLATE_NOOP("ProjectText", "%1 sales")).arg(sales));
 }
 
 // "December 2029"
