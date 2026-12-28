@@ -31,6 +31,8 @@ using Data::LogLevel;
 constexpr char16_t kDownwardsArrowWithCorner = 0x21B5; // ↵ (embedded-newline marker in log previews)
 constexpr int kPreviewMaxChars = 200;                  // parse-log preview truncation length
 
+constexpr qint64 kMaxFileBytes = 20LL * 1024 * 1024;    // a year of operations is well below 1 MB
+
 // Transaction row column layout (see the format spec in this file's header comment).
 constexpr int kExpectedColumnCount = 6;
 constexpr int kColConfirmationDate = 0;
@@ -393,6 +395,24 @@ QDate parseStatementDateNoYear(const QString& raw, const QDate& periodFrom, cons
     return {};
 }
 
+// True when the statement lists its rows from the newest to the oldest. The
+// running balances tell it: a row's balance is then the one of the row BELOW it
+// plus its own amount. The dates alone cannot order the rows of one day.
+bool isNewestFirst(const QVector<Data::ImportedTransaction>& rows)
+{
+    const auto net = [](const Data::ImportedTransaction& row) { return Money::toCents(row.credit) - Money::toCents(row.debit); };
+    int oldestFirst = 0;
+    int newestFirst = 0;
+    for (qsizetype i = 1; i < rows.size(); ++i) {
+        const Data::ImportedTransaction& above = rows.at(i - 1);
+        const Data::ImportedTransaction& below = rows.at(i);
+        const qint64 step = Money::toCents(below.balanceAfter) - Money::toCents(above.balanceAfter);
+        oldestFirst += step == net(below) ? 1 : 0;
+        newestFirst += -step == net(above) ? 1 : 0;
+    }
+    return newestFirst > oldestFirst;
+}
+
 } // namespace
 
 // NOLINTNEXTLINE(readability-function-cognitive-complexity) — the row-level
@@ -408,6 +428,14 @@ bool SumeriaCcpCsvExtractionTemplate::parse(const QString& filePath,
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         outLog.append(ImportLogEntry{ LogLevel::Error, 0,
             QCoreApplication::translate("SumeriaCcpCsvExtractionTemplate", "Could not open file: %1").arg(file.errorString()), QString() });
+        return false;
+    }
+
+    // Checked before the read: a file chosen by mistake must not fill the memory (#175).
+    if (file.size() > kMaxFileBytes) {
+        outLog.append(ImportLogEntry{ LogLevel::Error, 0,
+            QCoreApplication::translate("SumeriaCcpCsvExtractionTemplate", "The file is larger than %1 MB: it is not a bank statement")
+                .arg(kMaxFileBytes / (1024 * 1024)), QString() });
         return false;
     }
 
@@ -643,6 +671,16 @@ bool SumeriaCcpCsvExtractionTemplate::parse(const QString& filePath,
         // fills them after the parse, with Predict::CategoryPredictor.
         outStatement.transactions.append(transaction);
         ++parsedCount;
+    }
+
+    // The app keeps the rows in booking order: the order of two rows of one day
+    // is their order in the statement, and the balance before the first row of
+    // an account comes from it (NetWorthCalc::openingCents()).
+    if (isNewestFirst(outStatement.transactions)) {
+        std::reverse(outStatement.transactions.begin(), outStatement.transactions.end());
+        outLog.append(ImportLogEntry{ LogLevel::Info, 0,
+            QCoreApplication::translate("SumeriaCcpCsvExtractionTemplate", "The statement lists the newest operation first: the app put the "
+                           "rows in the order of the dates"), QString() });
     }
 
     if (parsedCount == 0) {

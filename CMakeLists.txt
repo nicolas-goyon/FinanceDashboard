@@ -397,6 +397,8 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/dataentry/SnapshotImportController.cpp
         src/controllers/dataentry/CategoryController.h
         src/controllers/dataentry/CategoryController.cpp
+        src/controllers/dataentry/CategoryRulesController.h
+        src/controllers/dataentry/CategoryRulesController.cpp
         src/controllers/dataentry/AccountController.h
         src/controllers/dataentry/AccountController.cpp
         src/controllers/dataentry/TransfersController.h
@@ -541,6 +543,7 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/UpdatesPage.qml
         qml/pages/ImportSnapshotPage.qml
         qml/pages/CategoriesManagePage.qml
+        qml/pages/CategoryRulesPage.qml
         qml/pages/AccountsManagePage.qml
         qml/pages/AccountTypesCategoriesPage.qml
         qml/pages/AccountTransactionsPage.qml

@@ -25,6 +25,7 @@
 
 #include "AccountController.h"
 #include "CategoryController.h"
+#include "CategoryRulesController.h"
 #include "DatabaseManagementController.h"
 #include "TransfersController.h"
 #include "controllers/cashflow/RegularOperationsController.h"
@@ -61,6 +62,7 @@
 #include <QDate>
 #include <QHash>
 #include <QRegularExpression>
+#include <QMap>
 #include <QSet>
 #include <QSignalSpy>
 #include <QScopeGuard>
@@ -209,6 +211,9 @@ private slots:
     void writeWithoutItsTransactionFails();
     void amountsAreWrittenToTheCent();
     void invalidAmountsAreRefused();
+    void editMovesTheLaterBalances();
+    void editReadsTheTypedValues();
+    void categoryRulesAreListedChangedAndRemoved();
     void tagCanBeOnTwoAccounts();
     void netWorthFlagIsSaved();
     void transferIsConfirmedRefusedAndMarked();
@@ -885,10 +890,118 @@ void DbWriteTest::invalidAmountsAreRefused()
              qPrintable(controller.statusText()));
     QVERIFY(!controller.updateTransaction(saved.id, QStringLiteral("2026-03-02"), QStringLiteral("2026-03-02"),
                                           saved.name, saved.description,
-                                          std::numeric_limits<double>::infinity(), 0.0, QString(), QString()));
+                                          QStringLiteral("20000000000000"), QString(), QString(), QString()));
     QVERIFY2(controller.statusText().contains(QStringLiteral("not a number, or it is too large")),
              qPrintable(controller.statusText()));
     QVERIFY(db.loadBalanceCheckpoints(account).isEmpty());
+}
+
+void DbWriteTest::editMovesTheLaterBalances()
+{
+    Database& db = Database::instance();
+    const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
+                                      QStringLiteral("EUR"), QStringLiteral(""));
+    // 500.00 before the first row. The row of the 9th was not kept: a jump of -5.00.
+    QVERIFY(db.insertTransactions(account, {booked(QDate(2026, 3, 2), 0.0, 20.0, 480.0),
+                                            booked(QDate(2026, 3, 5), 0.0, 30.0, 450.0),
+                                            booked(QDate(2026, 3, 10), 100.0, 0.0, 545.0),
+                                            booked(QDate(2026, 4, 3), 0.0, 45.0, 500.0)}));
+    // The start (before the rows of its day) and the end of the March statement.
+    QVERIFY(db.addBalanceCheckpoint(account, QDate(2026, 3, 2), 500.0, QString()) >= 0);
+    QVERIFY(db.addBalanceCheckpoint(account, QDate(2026, 3, 31), 545.0, QString()) >= 0);
+    const auto balances = [&db, account]() {
+        QMap<QString, double> result;
+        for (const Data::Transaction& row : db.transactionsForAccount(account)) {
+            result.insert(row.name.right(5), row.balanceAfter);
+        }
+        return result;
+    };
+    const auto rowOf = [&db, account](const QString& day) {
+        for (const Data::Transaction& row : db.transactionsForAccount(account)) {
+            if (row.name.endsWith(day)) {
+                return row;
+            }
+        }
+        return Data::Transaction{};
+    };
+
+    // An amount: the row and the later ones move, up to the checkpoint.
+    Data::Transaction edited = rowOf(QStringLiteral("03-05"));
+    edited.debit = 35.0;
+    QVERIFY2(db.updateTransaction(edited), qPrintable(db.lastError()));
+    QCOMPARE(balances(), (QMap<QString, double>{{"03-02", 480.0}, {"03-05", 445.0}, {"03-10", 540.0}, {"04-03", 500.0}}));
+
+    // The first row: the balance before it stays 500.00.
+    edited = rowOf(QStringLiteral("03-02"));
+    edited.debit = 10.0;
+    QVERIFY(db.updateTransaction(edited));
+    QCOMPARE(balances(), (QMap<QString, double>{{"03-02", 490.0}, {"03-05", 455.0}, {"03-10", 550.0}, {"04-03", 500.0}}));
+
+    // A date: the first row goes after the second one.
+    edited.confirmationDate = QDate(2026, 3, 6);
+    QVERIFY(db.updateTransaction(edited));
+    QCOMPARE(balances(), (QMap<QString, double>{{"03-02", 455.0}, {"03-05", 465.0}, {"03-10", 550.0}, {"04-03", 500.0}}));
+
+    // Only the text: no balance moves.
+    edited.category = QStringLiteral("Food");
+    const auto before = balances();
+    QVERIFY(db.updateTransaction(edited));
+    QCOMPARE(balances(), before);
+
+    edited.id = 9999;
+    QVERIFY(!db.updateTransaction(edited));
+}
+
+void DbWriteTest::editReadsTheTypedValues()
+{
+    Database& db = Database::instance();
+    const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
+                                      QStringLiteral("EUR"), QStringLiteral(""));
+    QVERIFY(db.insertTransactions(account, {booked(QDate(2026, 3, 2), 0.0, 20.0, 480.0)}));
+    const int id = db.transactionsForAccount(account).first().id;
+    AccountController controller;
+    const auto save = [&controller, id](const char* booking, const char* operation, const char* debit, const char* credit) {
+        return controller.updateTransaction(id, QString::fromLatin1(booking), QString::fromLatin1(operation),
+                                            QStringLiteral("ROW"), QString(), QString::fromLatin1(debit),
+                                            QString::fromLatin1(credit), QString(), QString());
+    };
+    QVERIFY(save("2026-03-02", "", "1 234,56", ""));
+    QCOMPARE(db.transactionsForAccount(account).first().debit, 1234.56);
+    // Refused, and the row stays as it was.
+    QVERIFY(!save("2026-03-02", "", "12 euros", ""));
+    QVERIFY(!save("2026-03-02", "", "-12", ""));
+    QVERIFY(!save("02/03/2026", "2026-03-02", "12", ""));
+    QVERIFY(!save("", "", "12", ""));
+    QCOMPARE(db.transactionsForAccount(account).first().debit, 1234.56);
+    QCOMPARE(db.transactionsForAccount(account).first().confirmationDate, QDate(2026, 3, 2));
+}
+
+void DbWriteTest::categoryRulesAreListedChangedAndRemoved()
+{
+    Database& db = Database::instance();
+    const int food = db.addCategory(QStringLiteral("Food"), QStringLiteral("#f9e2af"));
+    QVERIFY(db.addSubcategory(food, QStringLiteral("Bakery"), QStringLiteral("#f9e2af")) >= 0);
+    QVERIFY(db.addCategoryRule(QStringLiteral("SNCF"), QStringLiteral("Gone"), QString()) >= 0);
+    QVERIFY(db.addCategoryRule(QStringLiteral("BOULANGERIE"), QStringLiteral("Food"), QString()) >= 0);
+
+    CategoryRulesController controller;
+    QCOMPARE(controller.rules().size(), qsizetype(2));
+    const QVariantMap bakery = controller.rules().at(0).toMap(); // by pattern
+    const QVariantMap train = controller.rules().at(1).toMap();
+    QCOMPARE(bakery.value(QStringLiteral("pattern")).toString(), QStringLiteral("BOULANGERIE"));
+    QVERIFY(!bakery.value(QStringLiteral("missing")).toBool());
+    QVERIFY(train.value(QStringLiteral("missing")).toBool());
+
+    const int id = bakery.value(QStringLiteral("id")).toInt();
+    QVERIFY(!controller.changeTarget(id, QString(), QString()));
+    QVERIFY(!controller.changeTarget(9999, QStringLiteral("Food"), QString()));
+    QVERIFY(controller.changeTarget(id, QStringLiteral("Food"), QStringLiteral("Bakery")));
+    QCOMPARE(controller.rules().at(0).toMap().value(QStringLiteral("id")).toInt(), id); // the same rule
+    QCOMPARE(controller.rules().at(0).toMap().value(QStringLiteral("subcategory")).toString(), QStringLiteral("Bakery"));
+
+    QVERIFY(controller.removeRule(id));
+    QCOMPARE(controller.rules().size(), qsizetype(1));
+    QCOMPARE(db.loadCategoryRules().size(), qsizetype(1));
 }
 
 void DbWriteTest::tagCanBeOnTwoAccounts()

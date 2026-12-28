@@ -143,6 +143,10 @@
             <source>✓  Asset category removed</source>
             <translation>✓  Catégorie d'actifs supprimée</translation>
         </message>
+        <message>
+            <source>⚠  Write the amount without a sign, in Debit or in Credit</source>
+            <translation>⚠  Écrivez le montant sans signe, dans Débit ou dans Crédit</translation>
+        </message>
     </context>
     <context>
         <name>AccountFormDialog</name>
@@ -4587,6 +4591,14 @@ Les données d'avant l'import sont dans :
             <source>⇄ Saved as an internal transfer</source>
             <translation>⇄ Enregistrée comme virement interne</translation>
         </message>
+        <message>
+            <source>Choose…</source>
+            <translation>À choisir</translation>
+        </message>
+        <message>
+            <source>Show only the rows to check: %1 without a sure category</source>
+            <translation>Afficher seulement les lignes à vérifier : %1 sans catégorie sûre</translation>
+        </message>
     </context>
     <context>
         <name>InfoTip</name>
@@ -6476,6 +6488,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Regular Operations</source>
             <translation>Opérations régulières</translation>
+        </message>
+        <message>
+            <source>Category rules</source>
+            <translation>Règles de catégories</translation>
         </message>
     </context>
     <context>
@@ -8691,6 +8707,14 @@ Les données d'avant l'import sont dans :
             <source>No transaction rows were parsed</source>
             <translation>Aucune ligne d'opération n'a été lue</translation>
         </message>
+        <message>
+            <source>The file is larger than %1 MB: it is not a bank statement</source>
+            <translation>Le fichier dépasse %1 Mo : ce n'est pas un relevé bancaire</translation>
+        </message>
+        <message>
+            <source>The statement lists the newest operation first: the app put the rows in the order of the dates</source>
+            <translation>Le relevé commence par l'opération la plus récente : l'application a remis les lignes dans l'ordre des dates</translation>
+        </message>
     </context>
     <context>
         <name>TextSelectionLayer</name>
@@ -9286,16 +9310,8 @@ Les données d'avant l'import sont dans :
             <translation>Enregistrer</translation>
         </message>
         <message>
-            <source>Balance shown in the table is not recalculated after an edit — fix debit/credit here for categorization/bookkeeping, not to correct the bank's own running balance.</source>
-            <translation>Le solde affiché dans le tableau n'est pas recalculé après une modification — corrigez ici le débit/crédit pour la catégorisation ou la comptabilité, pas pour corriger le solde de la banque.</translation>
-        </message>
-        <message>
             <source>Confirm. date</source>
             <translation>Date de compta.</translation>
-        </message>
-        <message>
-            <source>yyyy-MM-dd</source>
-            <translation>aaaa-mm-jj</translation>
         </message>
         <message>
             <source>Operation date</source>
@@ -9384,6 +9400,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>⇄ Round-up</source>
             <translation>⇄ Arrondi</translation>
+        </message>
+        <message>
+            <source>A change of the amount or of the date also changes the balance of the next operations, up to the next balance checkpoint.</source>
+            <translation>Modifier le montant ou la date change aussi le solde des opérations suivantes, jusqu'au prochain point de solde.</translation>
         </message>
     </context>
     <context>
@@ -11122,6 +11142,80 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Not a transfer</source>
             <translation>Pas un virement</translation>
+        </message>
+    </context>
+    <context>
+        <name>CategoryRulesController</name>
+        <message>
+            <source>⚠  Could not save the rule. See the application log.</source>
+            <translation>⚠  Impossible d'enregistrer la règle. Voir le journal de l'application.</translation>
+        </message>
+        <message>
+            <source>✓  Rule changed</source>
+            <translation>✓  Règle modifiée</translation>
+        </message>
+        <message>
+            <source>⚠  Could not remove the rule. See the application log.</source>
+            <translation>⚠  Impossible de supprimer la règle. Voir le journal de l'application.</translation>
+        </message>
+        <message>
+            <source>✓  Rule removed</source>
+            <translation>✓  Règle supprimée</translation>
+        </message>
+    </context>
+    <context>
+        <name>CategoryRulesPage</name>
+        <message>
+            <source>Category rules</source>
+            <translation>Règles de catégories</translation>
+        </message>
+        <message>
+            <source>At each import, a rule gives its category to every operation of the merchant, for the money that goes out and the money that comes in. A change counts for the next imports: the saved operations stay as they are.</source>
+            <translation>À chaque import, une règle donne sa catégorie à toutes les opérations du marchand, pour l'argent qui sort comme pour l'argent qui entre. Une modification compte pour les prochains imports : les opérations enregistrées ne changent pas.</translation>
+        </message>
+        <message>
+            <source>Rules (%1)</source>
+            <translation>Règles (%1)</translation>
+        </message>
+        <message>
+            <source>No rule yet. In the review of an import, choose the category of a row, then click ＋ in the RULE column.</source>
+            <translation>Aucune règle pour l'instant. Pendant la relecture d'un import, choisissez la catégorie d'une ligne, puis cliquez sur ＋ dans la colonne RÈGLE.</translation>
+        </message>
+        <message>
+            <source>⚠ %1: not in your categories any more</source>
+            <translation>⚠ %1 : ne fait plus partie de vos catégories</translation>
+        </message>
+        <message>
+            <source>Edit</source>
+            <translation>Modifier</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Supprimer</translation>
+        </message>
+        <message>
+            <source>Change the rule</source>
+            <translation>Modifier la règle</translation>
+        </message>
+        <message>
+            <source>None</source>
+            <translation>Aucune</translation>
+        </message>
+        <message>
+            <source>Category</source>
+            <translation>Catégorie</translation>
+        </message>
+        <message>
+            <source>Subcategory</source>
+            <translation>Sous-catégorie</translation>
+        </message>
+        <message>
+            <source>Remove the rule?</source>
+            <translation>Supprimer la règle ?</translation>
+        </message>
+        <message>
+            <source>The next imports will not use the rule “%1” any more. The saved operations do not change.</source>
+            <translation>Les prochains imports n'utiliseront plus la règle « %1 ». Les opérations enregistrées ne changent pas.</translation>
         </message>
     </context>
     <context>

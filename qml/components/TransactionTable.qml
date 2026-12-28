@@ -295,6 +295,7 @@ ChartCard {
                                     Layout.minimumWidth: 0
                                     Layout.maximumWidth: Math.ceil(implicitWidth)
                                     text: txRow.modelData.name.length > 0 ? txRow.modelData.name : "—"
+                                    textFormat: Text.PlainText
                                     font.pixelSize: 15
                                     color: Theme.text
                                     elide: Text.ElideRight
@@ -350,6 +351,7 @@ ChartCard {
                                 Text {
                                     anchors.centerIn: parent
                                     text: txRow.modelData.category
+                                    textFormat: Text.PlainText
                                     font.pixelSize: 12
                                     color: Theme.adapt(CategoryController.categoryColor(txRow.modelData.category)) || Theme.overlay0
                                     elide: Text.ElideRight
@@ -368,6 +370,7 @@ ChartCard {
                                 Text {
                                     anchors.centerIn: parent
                                     text: txRow.modelData.subcategory
+                                    textFormat: Text.PlainText
                                     font.pixelSize: 12
                                     color: Theme.adapt(CategoryController.subcategoryColor(txRow.modelData.category, txRow.modelData.subcategory)) || Theme.overlay0
                                     elide: Text.ElideRight
@@ -455,10 +458,9 @@ ChartCard {
     // ── Edit transaction dialog ───────────────────────────────────────────────
     // Backs the "✎ Edit" action above — writes through
     // AccountController.updateTransaction() (by the row's real DB id, not
-    // its position in `rows`). balance_after is deliberately not editable
-    // here — see TransactionsTable::updateById()'s doc comment: editing
-    // debit/credit does NOT recompute the running balance chain for this or
-    // any later row, a known limitation.
+    // its position in `rows`). The balance is not a field: it follows the
+    // amount and the date, for this row and the later ones, up to the next
+    // balance checkpoint (Database::updateTransaction(), #256).
     //
     // Plain ComboBoxes (not ColorComboBox) for category/subcategory,
     // deliberately — same reasoning as AccountsManagePage.qml's account
@@ -478,6 +480,8 @@ ChartCard {
 
         property int transactionId: -1
         property bool wasTransfer: false
+        // Why the last Save was refused.
+        property string message: ""
         // The box follows a subcategory that is an internal transfer: on when
         // the user picks one, off when the user leaves it. The user can
         // change it.
@@ -506,6 +510,7 @@ ChartCard {
 
         function openFor(row) {
             transactionId = row.id
+            message = ""
             editConfirmationDateRow.text = row.confirmationDateIso
             editOperationDateRow.text = row.operationDateIso
             editNameRow.text = row.name
@@ -533,13 +538,13 @@ ChartCard {
         Text {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: qsTr("Balance shown in the table is not recalculated after an edit — fix debit/credit "
-                + "here for categorization/bookkeeping, not to correct the bank's own running balance.")
+            text: qsTr("A change of the amount or of the date also changes the balance of the next operations, "
+                + "up to the next balance checkpoint.")
             font.pixelSize: 12
             color: Theme.overlay0
         }
-        FormRow { id: editConfirmationDateRow; label: qsTr("Confirm. date"); labelWidth: 110; placeholderText: qsTr("yyyy-MM-dd") }
-        FormRow { id: editOperationDateRow; label: qsTr("Operation date"); labelWidth: 110; placeholderText: qsTr("yyyy-MM-dd") }
+        DateField { id: editConfirmationDateRow; label: qsTr("Confirm. date"); labelWidth: 110 }
+        DateField { id: editOperationDateRow; label: qsTr("Operation date"); labelWidth: 110 }
         FormRow { id: editNameRow; label: qsTr("Name"); labelWidth: 110 }
         FormRow { id: editDescriptionRow; label: qsTr("Description"); labelWidth: 110 }
         FormRow { id: editDebitRow; label: qsTr("Debit"); labelWidth: 110; placeholderText: "0.00" }
@@ -587,6 +592,15 @@ ChartCard {
                 model: editDialog.rhythms
                 textRole: "label"
             }
+        }
+        Text {
+            visible: editDialog.message.length > 0
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: editDialog.message
+            textFormat: Text.PlainText
+            font.pixelSize: 13
+            color: Theme.red
         }
         // The rest of the form is saved, but not the rhythm.
         Text {
@@ -656,10 +670,6 @@ ChartCard {
         }
 
         onSaveClicked: {
-            var debit = parseFloat(editDebitRow.text.trim().replace(",", "."))
-            var credit = parseFloat(editCreditRow.text.trim().replace(",", "."))
-            if (isNaN(debit)) debit = 0
-            if (isNaN(credit)) credit = 0
             var category = editCategoryBox.currentIndex >= 0 ? editCategoryBox.currentText : ""
             var subcategory = editSubcategoryBox.currentIndex >= 0 ? editSubcategoryBox.currentText : ""
             var ok = AccountController.updateTransaction(
@@ -668,8 +678,9 @@ ChartCard {
                 editOperationDateRow.text.trim(),
                 editNameRow.text.trim(),
                 editDescriptionRow.text.trim(),
-                debit, credit,
+                editDebitRow.text, editCreditRow.text,
                 category, subcategory)
+            editDialog.message = ok ? "" : AccountController.statusText
             if (ok && editTransferBox.checked !== editDialog.wasTransfer)
                 ok = AccountController.setInternalTransfer(editDialog.transactionId, editTransferBox.checked)
             const months = editDialog.rhythms[editRhythmBox.currentIndex].value

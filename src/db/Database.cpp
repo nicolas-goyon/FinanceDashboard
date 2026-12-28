@@ -2155,7 +2155,29 @@ bool Database::updateTransaction(const Data::Transaction& tx)
         m_lastError = QCoreApplication::translate("Database", kInvalidAmount);
         return false;
     }
-    return m_transactionsTable.updateById(tx);
+    const std::optional<Data::Transaction> before = m_transactionsTable.byId(tx.id);
+    if (!before) {
+        m_lastError = QCoreApplication::translate("Database", "The transaction does not exist.");
+        return false;
+    }
+    // The amounts as the table stores them: whole cents (#33).
+    Data::Transaction after = tx;
+    after.debit = Money::roundToCents(tx.debit);
+    after.credit = Money::roundToCents(tx.credit);
+    const QHash<int, qint64> balances = NetWorthCalc::balancesAfterChange(
+        m_transactionsTable.allForAccount(before->accountId), m_balanceCheckpointsTable.allForAccount(before->accountId),
+        *before, after);
+    return inTransaction(QStringLiteral("updateTransaction"), [&]() {
+        if (!m_transactionsTable.updateById(after)) {
+            return false;
+        }
+        for (auto it = balances.cbegin(); it != balances.cend(); ++it) {
+            if (!m_transactionsTable.setBalanceAfter(it.key(), Money::fromCents(it.value()))) {
+                return false;
+            }
+        }
+        return true;
+    });
 }
 
 QString Database::manualRowError(const Data::Transaction& tx)

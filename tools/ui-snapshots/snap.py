@@ -49,6 +49,7 @@ PAGES = {
     "viewEditTransactions": "accountTransactions",
     "import": "importTransactions",
     "categories": "manageCategories",
+    "categoryRules": "categoryRules",
     "internalTransfers": "internalTransfers",
     "regularOperations": "regularOperations",
     "manageAccounts": "manageAccounts",

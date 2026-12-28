@@ -514,6 +514,9 @@ file on another computer. The user carries the file. The app sends nothing.
   - The value of an account at the end of a day: the latest balance checkpoint on or before the
     day, plus the rows booked after it. With no checkpoint: the balance before the first row,
     plus the rows. `CurrentAccountController` (Account Details) uses this rule too.
+  - An edit of the amount or the date of a saved row moves `balance_after` of this row and of the
+    later rows, up to the next checkpoint (`balancesAfterChange()`, #256). The balance before the
+    first row does not change.
   - A bank statement gives its balance at the start of its first day. When a checkpoint has the
     balance before the first row of its day, the rows of that day count after it.
   - The start value of a change (`startCents()`): the value before the period. When the data of
@@ -1050,6 +1053,9 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
 - The upgrade message gives the counts. The log gives the id of each rule.
 - Such a step calls the normalizer of the build that runs it. So `normalize()` of a key must give
   the same key. `tools/predictor_selftest.cpp` checks it.
+- The import review makes a rule. The page **Category rules** (`CategoryRulesController`,
+  `qml/pages/CategoryRulesPage.qml`) lists the rules, changes their category and removes them
+  (#249). The pattern is not editable there: a text typed by hand is not a key of `normalize()`.
 - A key has no direction words ("TRANSFER TO", "RECEIVED FROM"). A rule does not look at the
   sign of a row. A rule covers the debits and the credits of a name (decision of 2026-10-22).
 
@@ -1060,6 +1066,9 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
 - When the row has a bank reference (`bankReference()`), the fingerprint is the reference and the
   amount. Else it is every field.
 - The app does not save again a row that the account already has.
+- The rows of a statement go in the table from the oldest to the newest. A template that reads a
+  file in the other order reverses its rows (`isNewestFirst()`, from the running balances). The
+  balance before the first row of an account depends on this order.
 - Calculate the fingerprints on all the rows of a statement, before you filter them. The second
   identical row of a statement has occurrence 2 in its fingerprint.
 - The identity supposes one reference for each transaction. The import reports a skipped row
@@ -1391,7 +1400,7 @@ reason.
 |---|---|
 | Navigation (`currentViewId`, dock, tabs, Ctrl+K, overlay pages) | `qml/Main.qml` (comments at the top), `qml/components/Dock.qml`, `SectionTabs.qml`, `CommandPalette.qml` |
 | Statement import, review and report | `src/controllers/dataentry/SnapshotImportController.h`, `qml/pages/ImportSnapshotPage.qml`, `src/import/` |
-| Category prediction | `src/predict/CategoryPredictor.h`, `src/predict/LabelNormalizer.h` |
+| Category prediction, category rules | `src/predict/CategoryPredictor.h`, `src/predict/LabelNormalizer.h`, `src/controllers/dataentry/CategoryRulesController.h`, `qml/pages/CategoryRulesPage.qml` |
 | Categories, accounts, account types | `src/controllers/dataentry/CategoryController.h`, `AccountController.h` |
 | Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
 | Regular operations | `src/calc/RegularCalc.h`, `src/models/RegularOperation.h`, `src/controllers/cashflow/RegularOperationsController.h`, `qml/pages/RegularOperationsPage.qml` |

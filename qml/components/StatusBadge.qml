@@ -44,6 +44,7 @@ Rectangle {
         id: label
         anchors.centerIn: parent
         text: root.text
+        textFormat: Text.PlainText
         font.pixelSize: root.pillHeight >= 24 ? 14 : 12
         color: {
             if (root.variant === "success") return Theme.green

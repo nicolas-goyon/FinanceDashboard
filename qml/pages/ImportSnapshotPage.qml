@@ -75,6 +75,9 @@ Item {
         page.matchedAccountIndex >= 0 && page.matchedAccountIndex < AccountController.accounts.length
             ? AccountController.accounts[page.matchedAccountIndex].name : ""
 
+    // "Show only the rows to check": the indexes to show, or null for every row.
+    property var onlyRows: null
+
     function readMatches() {
         matchedAccountIndex = controller.matchAccountIndex(AccountController.accounts)
     }
@@ -82,6 +85,7 @@ Item {
     function goToReview() {
         readMatches()
         controller.roundUps = false
+        onlyRows = null
         selectAccountIndex(matchedAccountIndex)
         page.step = 1
     }
@@ -363,8 +367,8 @@ Item {
                             Text { text: "IBAN";        font.pixelSize: 13; color: Theme.overlay0 }
                             Text { text: qsTr("Period");      font.pixelSize: 13; color: Theme.overlay0 }
 
-                            Text { text: controller.statementInfo.holderName;    font.pixelSize: 15; color: Theme.text }
-                            Text { text: controller.statementInfo.accountName;   font.pixelSize: 15; color: Theme.text }
+                            Text { text: controller.statementInfo.holderName;    textFormat: Text.PlainText; font.pixelSize: 15; color: Theme.text }
+                            Text { text: controller.statementInfo.accountName;   textFormat: Text.PlainText; font.pixelSize: 15; color: Theme.text }
                             Text { text: controller.statementInfo.iban;          font.pixelSize: 15; color: Theme.text }
                             Text { text: controller.statementInfo.periodFromText + " → " + controller.statementInfo.periodToText; font.pixelSize: 15; color: Theme.text }
 
@@ -392,7 +396,7 @@ Item {
                         RowLayout {
                             spacing: 24
                             Text { text: qsTr("BIC:"); font.pixelSize: 13; color: Theme.overlay0 }
-                            Text { text: controller.statementInfo.bic; font.pixelSize: 15; color: Theme.text }
+                            Text { text: controller.statementInfo.bic; textFormat: Text.PlainText; font.pixelSize: 15; color: Theme.text }
                             Text { text: qsTr("Account tag:"); font.pixelSize: 13; color: Theme.overlay0 }
                             Text {
                                 text: controller.statementInfo.accountHash
@@ -570,6 +574,19 @@ Item {
                             palette.windowText: Theme.text
                         }
 
+                        // Only the rows without a sure category (#250). The list is the one
+                        // of the click: a row stays while the user chooses its category and
+                        // its subcategory.
+                        CheckBox {
+                            objectName: "toCheckBox"
+                            enabled: !controller.predicting && (checked || controller.toCheckCount > 0)
+                            Layout.bottomMargin: 8
+                            checked: page.onlyRows !== null
+                            onToggled: page.onlyRows = checked ? controller.rowsToCheck() : null
+                            text: qsTr("Show only the rows to check: %1 without a sure category").arg(controller.toCheckCount)
+                            palette.windowText: Theme.text
+                        }
+
                         // The columns need more width than the card has at the default window
                         // size (1280 px), so the header and the rows scroll horizontally (#60).
                         // The rows fill the card when it is wider than the columns.
@@ -595,15 +612,15 @@ Item {
                             ColumnLayout {
                                 id: txTable
                                 // The width of the card, or the width of the columns when it is more:
-                                // the 11 columns, 11 spacings of 8 between the 12 items of a row
-                                // (with the spacer), and the 10 + 10 margins of the row. It is
+                                // the 11 columns, the 10 spacings of 8 between them,
+                                // and the 10 + 10 margins of the row. It is
                                 // not read from the header RowLayout: its implicit width changes
                                 // with its width, and that is a binding loop.
                                 readonly property real columnsWidth: columnWidths.opDate + columnWidths.name
                                     + columnWidths.desc + columnWidths.debit + columnWidths.credit
                                     + columnWidths.balance + columnWidths.category + columnWidths.subcategory
                                     + columnWidths.confidence + columnWidths.rule + columnWidths.keep
-                                    + 11 * 8 + 20
+                                    + 10 * 8 + 20
                                 // Delayed: the width changes the implicit height of this layout, that
                                 // height changes the layout of the card, and that layout gives
                                 // availableWidth. Without the delay, that is a binding loop.
@@ -625,23 +642,22 @@ Item {
                                             minWidth: 60
                                             onWidthChangeRequested: (w) => columnWidths.opDate = w
                                         }
+                                        // NAME takes the width that the other columns leave.
                                         ColumnHeaderCell {
+                                            Layout.fillWidth: true
                                             Layout.preferredWidth: columnWidths.name
                                             text: qsTr("NAME")
                                             minWidth: 60
                                             onWidthChangeRequested: (w) => columnWidths.name = w
                                         }
                                         // Narrow column — rows only show a view-icon here (see the
-                                        // "Full description" Popup below), the fillWidth spacer after
-                                        // it takes up the space the old fillWidth DESCRIPTION text
-                                        // column used to, so DEBIT/CREDIT/… stay pinned to the right.
+                                        // "Full description" Popup below).
                                         ColumnHeaderCell {
                                             Layout.preferredWidth: columnWidths.desc
                                             text: qsTr("DESC.")
                                             minWidth: 32
                                             onWidthChangeRequested: (w) => columnWidths.desc = w
                                         }
-                                        Item { Layout.fillWidth: true }
                                         ColumnHeaderCell {
                                             Layout.preferredWidth: columnWidths.debit
                                             text: qsTr("DEBIT")
@@ -708,7 +724,8 @@ Item {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 44
                                         rowIndex: index
-                                        visible: !modelData.roundUp || showRoundUpsBox.checked
+                                        visible: (!modelData.roundUp || showRoundUpsBox.checked)
+                                            && (page.onlyRows === null || page.onlyRows.indexOf(index) !== -1)
                                         opacity: modelData.included ? 1.0 : 0.4
 
                                         RowLayout {
@@ -719,9 +736,12 @@ Item {
                                             TextField {
                                                 id: nameField
                                                 objectName: "rowNameField" // see onPredictionsAboutToBeApplied
+                                                Layout.fillWidth: true
                                                 Layout.preferredWidth: columnWidths.name
                                                 Layout.preferredHeight: 32
                                                 text: txRow.modelData.name
+                                                // A name longer than the field shows its beginning.
+                                                Component.onCompleted: cursorPosition = 0
                                                 font.pixelSize: 15
                                                 color: Theme.text
                                                 placeholderTextColor: Theme.surface1
@@ -751,7 +771,6 @@ Item {
                                                     descriptionPopup.open()
                                                 }
                                             }
-                                            Item { Layout.fillWidth: true }
                                             Text { Layout.preferredWidth: columnWidths.debit;   text: txRow.modelData.debitText;  font.pixelSize: 15; color: Theme.red; horizontalAlignment: Text.AlignRight }
                                             Text { Layout.preferredWidth: columnWidths.credit;  text: txRow.modelData.creditText; font.pixelSize: 15; color: Theme.green; horizontalAlignment: Text.AlignRight }
                                             Text { Layout.preferredWidth: columnWidths.balance; text: txRow.modelData.balanceText; font.pixelSize: 14; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
@@ -779,6 +798,7 @@ Item {
                                                 Layout.preferredHeight: 36
                                                 items: CategoryController.categories
                                                 currentName: txRow.modelData.category
+                                                placeholderText: qsTr("Choose…")
                                                 onNameActivated: (name) => controller.setRowCategory(txRow.modelData.index, name)
                                                 addText: qsTr("＋ New category…")
                                                 onAddRequested: newRowOptionDialog.openForCategory(txRow.modelData.index)
@@ -798,6 +818,7 @@ Item {
                                                 // list has only "＋ New subcategory…".
                                                 enabled: subcategoryBox.categoryIndex >= 0
                                                 currentName: txRow.modelData.subcategory
+                                                placeholderText: "—"
                                                 onNameActivated: (name) => controller.setRowSubcategory(txRow.modelData.index, name)
 
                                                 HoverHandler { id: subcategoryHover }
@@ -1112,6 +1133,7 @@ Item {
                                             id: catBadge
                                             anchors.centerIn: parent
                                             text: catRow.modelData.category
+                                            textFormat: Text.PlainText
                                             font.pixelSize: 13
                                             color: Theme.adapt(CategoryController.categoryColor(catRow.modelData.category)) || Theme.overlay0
                                         }
@@ -1257,6 +1279,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: logRow.modelData.message
+                                    textFormat: Text.PlainText
                                     font.pixelSize: 15
                                     color: Theme.text
                                     wrapMode: Text.WordWrap
@@ -1267,6 +1290,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.leftMargin: 70
                                 text: logRow.modelData.rawLine
+                                textFormat: Text.PlainText
                                 font.pixelSize: 13
                                 font.family: Fonts.monospace
                                 color: Theme.surface1

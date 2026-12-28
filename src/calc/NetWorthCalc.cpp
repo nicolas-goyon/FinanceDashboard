@@ -95,6 +95,62 @@ qint64 openingCents(const QVector<Data::Transaction>& rows)
     return first == nullptr ? 0 : Money::toCents(first->balanceAfter) - netCents(*first);
 }
 
+QHash<int, qint64> balancesAfterChange(const QVector<Data::Transaction>& rows,
+                                       const QVector<Data::AccountBalanceCheckpoint>& checkpoints,
+                                       const Data::Transaction& before, const Data::Transaction& after)
+{
+    const QDate oldDate = Data::bookingDate(before);
+    const QDate newDate = Data::bookingDate(after);
+    // A checkpoint is between a change on `from` and a row booked on `date`.
+    const auto anchored = [&](const QDate& from, const QDate& date) {
+        return std::any_of(checkpoints.cbegin(), checkpoints.cend(), [&](const Data::AccountBalanceCheckpoint& checkpoint) {
+            if (!checkpoint.date.isValid()) {
+                return false;
+            }
+            return isBeforeItsDay(checkpoint, rows) ? checkpoint.date > from && date >= checkpoint.date
+                                                    : checkpoint.date >= from && date > checkpoint.date;
+        });
+    };
+    // The row booked on `date` comes after the changed row when that one is on `from`.
+    const auto moves = [&](const Data::Transaction& row, const QDate& date, const QDate& from) {
+        return from.isValid() && (date > from || (date == from && row.id > before.id)) && !anchored(from, date);
+    };
+
+    QHash<int, qint64> changed;
+    const Data::Transaction* previous = nullptr; // the row just before the new place of the changed row
+    for (const Data::Transaction& row : rows) {
+        const QDate date = Data::bookingDate(row);
+        if (row.id == before.id || !date.isValid()) {
+            continue;
+        }
+        const qint64 delta = (moves(row, date, newDate) ? netCents(after) : 0)
+            - (moves(row, date, oldDate) ? netCents(before) : 0);
+        if (delta != 0) {
+            changed.insert(row.id, Money::toCents(row.balanceAfter) + delta);
+        }
+        const bool isBefore = newDate.isValid() && (date < newDate || (date == newDate && row.id < before.id));
+        if (isBefore
+            && (previous == nullptr || date > Data::bookingDate(*previous)
+                || (date == Data::bookingDate(*previous) && row.id > previous->id))) {
+            previous = &row;
+        }
+    }
+
+    const qint64 oldBalance = Money::toCents(before.balanceAfter);
+    qint64 balance = oldBalance;
+    if (oldDate == newDate) {
+        balance += netCents(after) - netCents(before);
+    } else if (newDate.isValid()) {
+        balance = netCents(after)
+            + (previous == nullptr ? openingCents(rows)
+                                   : changed.value(previous->id, Money::toCents(previous->balanceAfter)));
+    }
+    if (balance != oldBalance) {
+        changed.insert(before.id, balance);
+    }
+    return changed;
+}
+
 qint64 converted(const AccountHistory& account, qint64 cents)
 {
     return account.rate == 1.0 ? cents : Money::toCents(Money::fromCents(cents) * account.rate);
