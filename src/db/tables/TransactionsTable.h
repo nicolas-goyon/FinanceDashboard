@@ -74,8 +74,8 @@
 // debit/credit/category/subcategory are editable — `account_id`,
 // `balance_after`, and `source_template` are deliberately left alone: moving
 // a transaction to a different account or hand-editing the bank-declared
-// running balance isn't supported by this UI, and `balance_after` is NOT
-// recomputed for later rows when debit/credit changes (a known limitation).
+// running balance isn't supported by this UI. Database::updateTransaction()
+// writes the balances that change with the amount or the date (setBalanceAfter()).
 //
 // **removeById()**, **setBalanceAfter()** — for the page of a savings account
 // (Database::addTransaction(), changeTransaction(), removeTransaction()).

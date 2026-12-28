@@ -322,6 +322,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   value minus the money invested, day by day, for the accounts and the period chosen: green
   above 0, red below. Money that you add or take out does not move the line
   (`InvestmentOverviewController::gainValues()`).
+- Category rules (Cash Flow → Category rules): the list of the rules "always put this merchant
+  in this category" made in an import, to change their category or remove them. A rule whose
+  category is gone is marked (#249).
+- The review of an import can show only the rows to check: the rows with no category, and the
+  suggestions that are not sure (#250).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
@@ -412,6 +417,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   lines held, the performance of each month and the last buys and sells. The preset of 7 days
   is now a choice of two dates (CurrentAccountController, PaidInChart, CategoryDonutCard,
   db_write_test).
+- The edit of an operation: a calendar for the two dates, and a message when a date or an
+  amount can't be read. Before, such a date was erased and such an amount became 0 ("1 234,56"
+  became 1).
+- The table of the import review: the name of an operation uses the free width and shows its
+  beginning, and a category to choose is a plain field "Choose…" and not a dark block.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
@@ -457,6 +467,13 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Home → Account Details: an investment account showed 0 everywhere, because the page read only
   the transactions and an investment account has none. The value now comes from its assets, or
   from its valuations when it has no asset.
+- A change of the amount or the date of a saved operation now moves its balance and the
+  balances of the next operations, up to the next balance checkpoint. The balance before the
+  first operation of the account does not change any more (#256).
+- A statement that lists the newest operation first is put in the order of the dates. Before,
+  the starting balance of the account could be wrong.
+- The import refuses a file larger than 20 MB before it reads it (part of #175), and the import
+  pages and the table of operations show the texts of a statement as plain text (part of #173).
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.
@@ -471,6 +488,7 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - ARCHITECTURE.MD: SelectBox for every drop-down list (§ Drop-down lists), the sizes of the
   controls, the window palette, the veil of the dialogs and RowActionsMenu (§ Theme rule),
   MoneyAxisLabel and the fill under a value line (§ Chart style).
+- README: how to import the statements of a current account, step by step.
 
 ---
 

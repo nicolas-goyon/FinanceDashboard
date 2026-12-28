@@ -93,6 +93,8 @@ class SnapshotImportController : public QObject
     // "auto-filled N of M" line on the review screen; `summary` is the
     // ready-to-display sentence so QML doesn't assemble one.
     Q_PROPERTY(QVariantMap predictionInfo READ predictionInfo NOTIFY statementChanged)
+    // The number of rowsToCheck() now (#250).
+    Q_PROPERTY(int toCheckCount READ toCheckCount NOTIFY statementChanged)
     // True while the worker thread trains the predictor and scores the rows
     // (#52). save() refuses to run then.
     Q_PROPERTY(bool predicting READ predicting NOTIFY predictingChanged)
@@ -133,6 +135,7 @@ public:
     void setRoundUps(bool on);
     [[nodiscard]] int roundUpCount() const;
     [[nodiscard]] QString roundUpTotalText() const;
+    [[nodiscard]] int toCheckCount() const { return static_cast<int>(rowsToCheck().size()); }
     [[nodiscard]] bool predicting() const { return m_predicting; }
 
     [[nodiscard]] QVariantList logEntries() const;
@@ -148,6 +151,12 @@ public:
     Q_INVOKABLE void parseFile(const QUrl& fileUrl, const QString& templateId);
 
     // Row edits (index into the current statement's transactions).
+    // The rows that need the user before the save (#250): no category, or a
+    // suggestion whose badge is amber or red. Not the rows to skip, and not the
+    // round-ups when the option is on. A list and not a property: the page keeps
+    // it while the user works, so that a row does not go away at the first click.
+    Q_INVOKABLE [[nodiscard]] QVariantList rowsToCheck() const;
+
     Q_INVOKABLE void setRowCategory(int row, const QString& category);
     Q_INVOKABLE void setRowSubcategory(int row, const QString& subcategory);
     Q_INVOKABLE void setRowIncluded(int row, bool included);

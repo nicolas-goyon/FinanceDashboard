@@ -120,7 +120,7 @@ ApplicationWindow {
     // replace the StackLayout rather than living in it — see the Loaders
     // below.
     readonly property var overlayViewIds: [
-        "importTransactions", "manageCategories",
+        "importTransactions", "manageCategories", "categoryRules",
         "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers", "regularOperations",
         // The pages of the Investments sub-menu, and the market explorer.
         "investmentOverview", "investmentUpdate", "investmentHistory", "investmentAsset", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance",
@@ -165,6 +165,8 @@ ApplicationWindow {
             // The subscriptions, bills, income and transfers that come back.
             { id: "regularOperations", label: qsTr("Regular Operations") },
             { id: "manageCategories", label: qsTr("Categories") },
+            // "Always put this merchant in this category", made in the import review.
+            { id: "categoryRules", label: qsTr("Category rules") },
             // #207: the moves between two accounts of the net worth.
             { id: "internalTransfers", label: qsTr("Internal Transfers") },
             { id: "importTransactions", label: qsTr("Import a statement") }
@@ -513,6 +515,17 @@ ApplicationWindow {
         CategoriesManagePage {
             onCloseRequested: root.openView("accountTransactions")
         }
+    }
+
+    // ── Overlay — Category Rules (a tab of `sections`). Lazily loaded/unloaded via Loader.active. ──────────
+    Loader {
+        anchors {
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
+        }
+        active: root.currentViewId === "categoryRules"
+        visible: active
+        sourceComponent: CategoryRulesPage {}
     }
 
     // ── Overlay — Manage Accounts (a tab of `sections`). Lazily loaded/unloaded via Loader.active. ──────────

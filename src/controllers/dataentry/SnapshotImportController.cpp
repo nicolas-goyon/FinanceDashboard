@@ -263,6 +263,23 @@ QVariantMap SnapshotImportController::predictionInfo() const
     };
 }
 
+QVariantList SnapshotImportController::rowsToCheck() const
+{
+    QVariantList rows;
+    for (qsizetype row = 0; row < m_statement.transactions.size(); ++row) {
+        const Data::ImportedTransaction& transaction = m_statement.transactions.at(row);
+        if (!transaction.included || (m_roundUps && transaction.roundUp)) {
+            continue;
+        }
+        const bool unsure = transaction.confidence > 0.0
+            && Fmt::confidenceVariant(transaction.confidence) != QStringLiteral("success");
+        if (transaction.category.isEmpty() || unsure) {
+            rows.append(static_cast<int>(row));
+        }
+    }
+    return rows;
+}
+
 QVariantList SnapshotImportController::logEntries() const
 {
     QVariantList rows;

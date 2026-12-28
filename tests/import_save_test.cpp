@@ -52,6 +52,7 @@
 //        this account", and kept when the save fails
 
 #include "SnapshotImportController.h"
+#include "calc/NetWorthCalc.h"
 #include "db/Database.h"
 #include "import/SumeriaCcpCsvExtractionTemplate.h"
 #include "models/ImportLog.h"
@@ -249,6 +250,9 @@ private slots:
     void dateOutsideThePeriodIsLogged();
     void holderNameWithAnAccentIsRead();
     void unreadableStartBalanceKeepsTheEndBalance();
+    void newestFirstStatementIsReversed();
+    void tooLargeFileIsRefused();
+    void rowsToCheckAreTheUnsureOnes();
     void windows1252FileIsRead();
     void utf8ByteOrderMarkIsSkipped();
     void utf8FileWithABadByteStaysUtf8();
@@ -1025,6 +1029,55 @@ void ImportSaveTest::unreadableStartBalanceKeepsTheEndBalance()
     controller.addReconciliationAdjustment(m_account);
     QCOMPARE(controller.transactionRows().size(), qsizetype(1));   // no adjustment row
     QCOMPARE(controller.statementInfo().value(QStringLiteral("balanceStartText")).toString(), QStringLiteral("—"));
+}
+
+void ImportSaveTest::newestFirstStatementIsReversed()
+{
+    // Two rows on the last and on the first day: the dates alone do not order them.
+    const QByteArray rows = "03/09,03/09,\"BOULANGERIE\nInternal ref.: A4\",-10.00,,440.00\n"
+                            "03/09,03/09,\"SNCF\nInternal ref.: A3\",-30.00,,450.00\n"
+                            "03/01,03/01,\"SALARY\nInternal ref.: A2\",,100.00,480.00\n"
+                            "03/01,03/01,\"CARREFOUR\nInternal ref.: A1\",-120.00,,380.00\n";
+    const QByteArray csv = statement("From 03/01/2026 to 03/31/2026", "03/01/2026,500.00", "03/31/2026,440.00", rows);
+    Data::ImportedStatement read;
+    QVector<Data::ImportLogEntry> log;
+    QVERIFY(readStatement(csv, read, log));
+    QCOMPARE(read.transactions.size(), qsizetype(4));
+    QCOMPARE(read.transactions.first().name, QStringLiteral("CARREFOUR"));
+    QCOMPARE(read.transactions.last().name, QStringLiteral("BOULANGERIE"));
+    QCOMPARE(log.size(), qsizetype(1));
+    QVERIFY(log.first().level == Data::LogLevel::Info); // no warning
+
+    // The balance before the first row is the one of the statement.
+    SnapshotImportController controller;
+    parse(controller, csv);
+    QVERIFY(controller.save(m_account, QStringLiteral("Checking")));
+    QCOMPARE(NetWorthCalc::openingCents(Database::instance().transactionsForAccount(m_account)), qint64(50000));
+
+    // The other order does not change.
+    QVERIFY(readStatement(marchStatement(), read, log));
+    QCOMPARE(read.transactions.last().name.right(11), QStringLiteral("BOULANGERIE"));
+}
+
+void ImportSaveTest::tooLargeFileIsRefused()
+{
+    Data::ImportedStatement read;
+    QVector<Data::ImportLogEntry> log;
+    const QByteArray big = marchStatement() + QByteArray(21 * 1024 * 1024, '\n');
+    QVERIFY(!readStatement(big, read, log));
+    QCOMPARE(log.size(), qsizetype(1));
+    QVERIFY(log.first().level == Data::LogLevel::Error);
+}
+
+void ImportSaveTest::rowsToCheckAreTheUnsureOnes()
+{
+    SnapshotImportController controller;
+    parse(controller, marchStatement()); // no history: no suggestion
+    QCOMPARE(controller.rowsToCheck(), (QVariantList{0, 1, 2}));
+    controller.setRowCategory(0, QStringLiteral("Groceries")); // the choice of the user is sure
+    controller.setRowIncluded(2, false);                       // not saved: nothing to check
+    QCOMPARE(controller.rowsToCheck(), (QVariantList{1}));
+    QCOMPARE(controller.toCheckCount(), 1);
 }
 
 void ImportSaveTest::windows1252FileIsRead()

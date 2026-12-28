@@ -1,5 +1,6 @@
 #include "AccountController.h"
 
+#include "controllers/investments/InvestmentsController.h"
 #include "db/Database.h"
 #include "utils/AccountHashing.h"
 #include "utils/Formatter.h"
@@ -656,21 +657,39 @@ bool AccountController::setInternalTransfer(int transactionId, bool on)
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called
 // positionally from AccountTransactionsPage.qml's edit dialog.
 bool AccountController::updateTransaction(int transactionId, const QString& confirmationDateIso, const QString& operationDateIso,
-                                           const QString& name, const QString& description, double debit, double credit,
+                                           const QString& name, const QString& description,
+                                           const QString& debitText, const QString& creditText,
                                            const QString& category, const QString& subcategory)
 {
     if (transactionId < 0) {
         return false;
     }
-    if (!Money::isValid(debit) || !Money::isValid(credit)) {
+    double debit = 0.0;
+    double credit = 0.0;
+    if (!InvestmentsController::parseNumber(debitText, debit) || !InvestmentsController::parseNumber(creditText, credit)
+        || !Money::isValid(debit) || !Money::isValid(credit)) {
         setStatus(StatusMessage::Level::Warning, tr("⚠  The amount is not a number, or it is too large"));
+        return false;
+    }
+    if (debit < 0.0 || credit < 0.0) {
+        setStatus(StatusMessage::Level::Warning, tr("⚠  Write the amount without a sign, in Debit or in Credit"));
+        return false;
+    }
+    // A date that cannot be read is refused: an operation with no date is in
+    // no month and in no balance.
+    const QDate confirmationDate = QDate::fromString(confirmationDateIso, Qt::ISODate);
+    const QDate operationDate = QDate::fromString(operationDateIso, Qt::ISODate);
+    if ((!confirmationDateIso.isEmpty() && !confirmationDate.isValid())
+        || (!operationDateIso.isEmpty() && !operationDate.isValid())
+        || (!confirmationDate.isValid() && !operationDate.isValid())) {
+        setStatus(StatusMessage::Level::Warning, tr("⚠  Invalid date — use yyyy-MM-dd"));
         return false;
     }
 
     Data::Transaction tx;
     tx.id               = transactionId;
-    tx.confirmationDate = confirmationDateIso.isEmpty() ? QDate() : QDate::fromString(confirmationDateIso, Qt::ISODate);
-    tx.operationDate    = operationDateIso.isEmpty()    ? QDate() : QDate::fromString(operationDateIso, Qt::ISODate);
+    tx.confirmationDate = confirmationDate;
+    tx.operationDate    = operationDate;
     tx.name             = name;
     tx.description      = description;
     tx.debit            = debit;

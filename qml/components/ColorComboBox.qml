@@ -61,6 +61,8 @@ ComboBox {
     // Text of a last row "＋ New…" in the list (#237, see AddOptionPopup.qml).
     // Empty: no last row.
     property string addText: ""
+    // Shown on a plain field when nothing is chosen.
+    property string placeholderText: ""
 
     signal nameActivated(string name)
     // A click on the last row "＋ New…".
@@ -100,7 +102,7 @@ ComboBox {
 
     readonly property color currentColor: currentIndex >= 0 && items[currentIndex].color
         ? items[currentIndex].color
-        : emptyColor
+        : currentIndex < 0 ? Theme.inputBg : emptyColor
     readonly property color currentTextColor: readableTextColor(currentColor)
 
     delegate: ItemDelegate {
@@ -186,8 +188,8 @@ ComboBox {
         // characters. A small fixed inset is all that's needed.
         leftPadding: 8
         rightPadding: 2
-        text: control.displayText
-        color: control.currentTextColor
+        text: control.currentIndex < 0 ? control.placeholderText : control.displayText
+        color: control.currentIndex < 0 ? Theme.overlay0 : control.currentTextColor
         font.pixelSize: 15
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
@@ -196,6 +198,6 @@ ComboBox {
     background: Rectangle {
         radius: Theme.radiusControl
         color: control.currentColor
-        border.color: Theme.surface0
+        border.color: control.currentIndex < 0 ? Theme.surface1 : Theme.surface0
     }
 }

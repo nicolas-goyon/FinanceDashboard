@@ -114,6 +114,8 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/AccountController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/CategoryController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/CategoryController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/CategoryRulesController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/CategoryRulesController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/database/DatabaseManagementController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/database/DatabaseManagementController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/TransfersController.h

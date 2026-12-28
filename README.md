@@ -71,7 +71,8 @@ yearly payment that is in the app only once, set its rhythm with "✎ Edit" in a
 operations. When you add an operation or import some, the app
 proposes to link it to the same money on another account. The import can mark the round-ups of your
 payments as internal transfers. The Categories tab also moves a database with the older, more
-detailed default categories to the shorter list, after a preview. Savings has an
+detailed default categories to the shorter list, after a preview. The Category rules tab lists the
+rules that you made in an import: change their category, or remove them. Savings has an
 overview and one tab for each savings account: its value against the money paid in, its gains, its
 return per year, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. Its "Rate and ceiling"
@@ -234,6 +235,20 @@ data from before the import in a file next to the database (the last 5 imports).
 The app does not keep the password. Without it, nobody can read the file. The two computers need
 the same version of the app, or a newer one on the computer that imports. The language, the theme
 and the assets that you follow in **Explore the markets** stay on each computer.
+
+### Import the statements of a current account
+
+1. **Accounts → Manage Accounts**: add the account, with the kind **Current account**.
+2. In the app or on the website of your bank, export a statement as CSV. The app reads the CSV of
+   Sumeria. The statement must have a period shorter than 11 months, because its rows have no year.
+3. **Cash Flow → Import a statement**: choose the file, then the account. The next imports suggest
+   the account.
+4. Give a category to the rows. **Show only the rows to check** hides the rows with a sure
+   category. The ＋ of the RULE column keeps the category for the next imports of this merchant.
+5. Click **Save**. The app compares the balances of the statement with the rows that you keep. It
+   does not add a row that the account already has, so two statements can overlap.
+
+Start with the oldest statement. The app learns from each import, so the next ones need less work.
 
 ### Import the history of an investment account
 

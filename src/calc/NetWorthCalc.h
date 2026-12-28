@@ -6,6 +6,7 @@
 #include "models/Transaction.h"
 
 #include <QDate>
+#include <QHash>
 #include <QVector>
 
 // ── NetWorthCalc ─────────────────────────────────────────────────────────────
@@ -70,6 +71,17 @@ struct AccountHistory {
 // The balance before the first booked row (its balanceAfter minus its own
 // amount): where an account with no checkpoint starts. 0 with no booked row.
 [[nodiscard]] qint64 openingCents(const QVector<Data::Transaction>& rows);
+
+// The balances after the change of a row from `before` to `after` (its amount or
+// its booking date): the id of each row whose balanceAfter changes, and its new
+// balance in cents. `rows` are the rows of the account before the change.
+//   - The rows booked after the change move by the amount that changed. A jump
+//     that the bank gives between two rows (a row that was not kept) stays.
+//   - They move up to the next balance checkpoint only: after it, the value of
+//     the account starts from the checkpoint (valueCentsAt()).
+[[nodiscard]] QHash<int, qint64> balancesAfterChange(const QVector<Data::Transaction>& rows,
+                                                     const QVector<Data::AccountBalanceCheckpoint>& checkpoints,
+                                                     const Data::Transaction& before, const Data::Transaction& after);
 
 // The first row in booking order (its date, then its id), or null.
 [[nodiscard]] const Data::Transaction* firstBooked(const QVector<Data::Transaction>& rows);

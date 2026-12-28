@@ -160,19 +160,20 @@ public:
 
     // Edits an already-persisted transaction (by its real row id, from
     // transactionsForAccount()'s "id" field — NOT an index) — backs
-    // AccountTransactionsPage.qml's "✎ Edit" dialog. Dates are "yyyy-MM-dd" (Qt::ISODate) or empty.
-    // balance_after/account_id/source_template are never touched here — see
-    // TransactionsTable::updateById()'s doc comment for why (balance
-    // continuity is NOT recomputed when debit/credit changes — a known
-    // limitation). Returns false if the write failed or the id/dates don't
-    // parse; the caller is responsible for re-reading transactionsForAccount()
+    // AccountTransactionsPage.qml's "✎ Edit" dialog. Dates are "yyyy-MM-dd" (Qt::ISODate); one of
+    // the two can be empty. The amounts are the typed texts ("1 234,56"; empty
+    // is 0). The balances of the later rows follow
+    // (Database::updateTransaction()). Returns false, with the reason in
+    // statusText, if the write failed or if a date or an amount can't be read;
+    // the caller is responsible for re-reading transactionsForAccount()
     // afterward (this method doesn't touch any NOTIFYable property, so QML
     // must re-invoke it explicitly — same reasoning as CategoryController's
     // convenience lookups).
     // NOLINTNEXTLINE(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called
     // positionally from AccountTransactionsPage.qml's edit dialog.
     Q_INVOKABLE bool updateTransaction(int transactionId, const QString& confirmationDateIso, const QString& operationDateIso,
-                                        const QString& name, const QString& description, double debit, double credit,
+                                        const QString& name, const QString& description,
+                                        const QString& debitText, const QString& creditText,
                                         const QString& category, const QString& subcategory);
 
     // ── Balance checkpoints (the "magic number" anchor points) ──────────────────────────────

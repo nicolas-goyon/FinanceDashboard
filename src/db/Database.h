@@ -227,7 +227,10 @@ public:
     [[nodiscard]] int  transactionCountForAccount(int accountId) const;
     // Edits an already-persisted row in place (by Data::Transaction::id) —
     // see TransactionsTable::updateById() for exactly which fields this
-    // touches. Returns false if the DB isn't open or the write failed.
+    // touches. When the amount or the booking date changes, the balances of the
+    // row and of the later ones follow, up to the next balance checkpoint
+    // (NetWorthCalc::balancesAfterChange(), #256). One SQL transaction.
+    // Returns false if the DB isn't open, the row does not exist or a write failed.
     bool updateTransaction(const Data::Transaction& tx);
     // One transaction typed by hand (the page of a savings account): add,
     // change, remove. Each is one SQL transaction, and refuses, with a
@@ -235,7 +238,6 @@ public:
     // valid or is 0, an investment account, a row that does not exist.
     // They keep the balance before the first row of the account (see
     // keepOpening()), so today's balance moves by the amount that changed.
-    // updateTransaction() above does not: it only corrects a row.
     // Returns the id of the new row, or -1. `balanceAfter`, `fingerprint` and
     // `sourceTemplate` of `tx` are ignored; `transferId` > 0 marks the row
     // as an internal transfer with no other side, and Data::kStartingBalance
