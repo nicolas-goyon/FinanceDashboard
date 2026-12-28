@@ -12041,10 +12041,6 @@ Les données d'avant l'import sont dans :
             <source>The average of your last months. Write another amount if it will change before the project.</source>
             <translation>La moyenne de vos derniers mois. Écrivez un autre montant s'il doit changer d'ici le projet.</translation>
         </message>
-        <message>
-            <source>%1, calculated</source>
-            <translation>%1, calculé</translation>
-        </message>
     </context>
     <context>
         <name>ProjectFormulaBar</name>

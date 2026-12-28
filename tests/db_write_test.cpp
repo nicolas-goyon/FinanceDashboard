@@ -2810,7 +2810,7 @@ void DbWriteTest::projectsAreSavedAndEdited()
     QVERIFY(page.setLoanUnknown(loan, 1));
     QCOMPARE(loanText("months"), QStringLiteral("240 months"));
     QCOMPARE(page.loans().value(QString::number(loan)).toMap().value(QStringLiteral("hints")).toMap()
-                 .value(QStringLiteral("months")).toString(), QStringLiteral("20 years, calculated"));
+                 .value(QStringLiteral("months")).toString(), QStringLiteral("20 years"));
     QVERIFY(page.setLoanField(loan, QStringLiteral("rate"), QStringLiteral("3")));
     QCOMPARE(loanText("rate"), QStringLiteral("3 %"));
     QVERIFY(page.setLoanEnd(loan, QDate::currentDate().year() + 2, 6));
