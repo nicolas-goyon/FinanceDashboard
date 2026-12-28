@@ -249,6 +249,43 @@ Item {
                 currentViewId: page.tab
                 onViewSelected: (viewId) => page.openTab(viewId)
             }
+            // ── The income of the project ─────────────────────────────────────
+            ColumnLayout {
+                visible: page.tab !== "presentation"
+                Layout.fillWidth: true
+                spacing: 4
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Text { text: qsTr("Monthly income"); font.pixelSize: 14; font.bold: true; color: Theme.text }
+                    ProjectField {
+                        objectName: "projectIncome"
+                        Layout.preferredWidth: 120
+                        horizontalAlignment: Text.AlignRight
+                        value: current.income.text
+                        onCommitted: (text) => current.setIncome(text)
+                    }
+                    GhostButton {
+                        objectName: "projectIncomeReset"
+                        visible: current.income.custom
+                        text: qsTr("Use my average")
+                        textColor: Theme.blue
+                        onClicked: {
+                            page.commit()
+                            current.setIncome("")
+                        }
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+                Text {
+                    objectName: "projectIncomeNote"
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: current.income.note
+                    font.pixelSize: 13
+                    color: Theme.overlay0
+                }
+            }
             KpiGrid {
                 visible: page.tab !== "presentation"
                 Layout.fillWidth: true

@@ -165,10 +165,15 @@ std::optional<int> ProjectCase::readyMonth() const
     return std::nullopt;
 }
 
+double ProjectCase::monthlyIncome() const
+{
+    return m_project.incomeCents ? Money::fromCents(*m_project.incomeCents) : m_context.monthlyIncome;
+}
+
 ProjectSheet::Outside ProjectCase::outside() const
 {
     ProjectSheet::Outside outside;
-    outside.monthlyIncome = m_context.monthlyIncome;
+    outside.monthlyIncome = monthlyIncome();
     outside.monthlySpending = m_context.monthlySpending;
     outside.netWorth = m_context.netWorth;
     outside.savingsToday = Money::roundToCents(savingsAt(0));

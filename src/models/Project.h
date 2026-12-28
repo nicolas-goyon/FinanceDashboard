@@ -8,6 +8,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <tuple>
 
 // ── Data::Project ────────────────────────────────────────────────────────────
@@ -97,14 +98,16 @@ struct Project {
     QString name;
     ProjectStyle style = ProjectStyle::Generic;
     QDate date; // of the purchase: the first day of a month
+    // The monthly income at that time, typed by the user. Nothing: the one of the app.
+    std::optional<qint64> incomeCents;
     QVector<ProjectLine> lines;
     QVector<ProjectLoan> loans;
     QVector<ProjectAccount> accounts;
 
     friend bool operator==(const Project& a, const Project& b)
     {
-        return std::tie(a.id, a.name, a.style, a.date, a.lines, a.loans, a.accounts)
-            == std::tie(b.id, b.name, b.style, b.date, b.lines, b.loans, b.accounts);
+        return std::tie(a.id, a.name, a.style, a.date, a.incomeCents, a.lines, a.loans, a.accounts)
+            == std::tie(b.id, b.name, b.style, b.date, b.incomeCents, b.lines, b.loans, b.accounts);
     }
 };
 
@@ -118,7 +121,7 @@ inline constexpr double kMaxProjectPercent = 100.0;
 
 [[nodiscard]] inline bool isValidProject(const Project& project)
 {
-    if (project.name.trimmed().isEmpty() || !project.date.isValid()) {
+    if (project.name.trimmed().isEmpty() || !project.date.isValid() || project.incomeCents.value_or(0) < 0) {
         return false;
     }
     for (const ProjectLine& line : project.lines) {

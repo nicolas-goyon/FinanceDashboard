@@ -7598,6 +7598,14 @@ Les données d'avant l'import sont dans :
             <source>"%1", its lines and its loans are removed. Your accounts do not change.</source>
             <translation>« %1 », ses lignes et ses prêts sont supprimés. Vos comptes ne changent pas.</translation>
         </message>
+        <message>
+            <source>Monthly income</source>
+            <translation>Revenu mensuel</translation>
+        </message>
+        <message>
+            <source>Use my average</source>
+            <translation>Reprendre ma moyenne</translation>
+        </message>
     </context>
     <context>
         <name>ReleaseFeed</name>
@@ -11898,6 +11906,14 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Rent</source>
             <translation>Loyer</translation>
+        </message>
+        <message>
+            <source>Your amount for this project. Your average today: %1.</source>
+            <translation>Votre montant pour ce projet. Votre moyenne aujourd'hui : %1.</translation>
+        </message>
+        <message>
+            <source>The average of your last months. Write another amount if it will change before the project.</source>
+            <translation>La moyenne de vos derniers mois. Écrivez un autre montant s'il doit changer d'ici le projet.</translation>
         </message>
     </context>
     <context>

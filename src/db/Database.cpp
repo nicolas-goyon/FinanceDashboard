@@ -538,6 +538,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 20: ok = migrateTo20(); break;
         case 21: ok = migrateTo21(); break;
         case 22: ok = migrateTo22(); break;
+        case 23: ok = migrateTo23(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -961,6 +962,21 @@ bool Database::migrateTo22()
     if (!m_projectsTable.createTables()) {
         m_lastError = QStringLiteral("Cannot create the tables of the projects (the application log has the SQLite error).");
         return false;
+    }
+    return true;
+}
+
+// Version 23 — the monthly income of a project (maintainer request of 2026-12-28):
+// the column projects.income_cents. NULL: the income that the app calculates, as
+// before.
+bool Database::migrateTo23()
+{
+    if (!columnsOf(QStringLiteral("projects")).contains(QLatin1String("income_cents"))) {
+        QSqlQuery alter(m_db);
+        if (!alter.exec(QStringLiteral("ALTER TABLE projects ADD COLUMN income_cents INTEGER;"))) {
+            m_lastError = sqlText(alter.lastError());
+            return false;
+        }
     }
     return true;
 }

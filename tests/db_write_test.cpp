@@ -2690,11 +2690,29 @@ void DbWriteTest::projectsAreSavedAndEdited()
     QVERIFY(page.setLoanEnd(loan, QDate::currentDate().year() + 2, 6));
     QVERIFY(page.setLoanName(loan, QStringLiteral("Bank")));
 
+    // The income of the project: the maximum payment is 35 % of it.
+    const auto maximum = [&page, loan]() {
+        return page.loans().value(QString::number(loan)).toMap().value(QStringLiteral("hints")).toMap()
+            .value(QStringLiteral("maxPayment")).toString();
+    };
+    const QString before = maximum();
+    QVERIFY(!page.income().value(QStringLiteral("custom")).toBool());
+    QVERIFY(!page.setIncome(QStringLiteral("abc")));
+    QVERIFY(!page.setIncome(QStringLiteral("-1")));
+    QVERIFY(page.setIncome(QStringLiteral("4 000 \u20ac")));
+    QCOMPARE(page.income().value(QStringLiteral("text")).toString(), ProjectText::money(4000.0));
+    QCOMPARE(maximum(), QStringLiteral("= ") + ProjectText::money(1400.0));
+    QVERIFY(page.setIncome(QString()));
+    QVERIFY(!page.income().value(QStringLiteral("custom")).toBool());
+    QCOMPARE(maximum(), before);
+    QVERIFY(page.setIncome(QStringLiteral("4000")));
+
     // All of it is in the database.
     ProjectController again;
     again.setProjectId(id);
     QCOMPARE(again.lines(), page.lines());
     QCOMPARE(again.loans(), page.loans());
+    QCOMPARE(again.income(), page.income());
     QCOMPARE(again.accounts(), page.accounts());
     QCOMPARE(again.year(), page.year());
     QVERIFY(!again.canUndo());
