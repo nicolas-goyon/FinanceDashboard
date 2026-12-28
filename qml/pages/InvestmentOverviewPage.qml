@@ -95,7 +95,10 @@ Item {
         const lines = [layer0, layer1, layer2]
         for (let k = 0; k < lines.length; ++k) {
             lines[k].clear()
-            const layer = controller.layers[k]
+            // A layer that is not used follows the last one, in its colour. Do
+            // not leave its line empty or hidden: Qt Graphs 6.10 then keeps the
+            // old path of the line after it ("Money invested") on the chart.
+            const layer = controller.layers[Math.min(k, controller.layers.length - 1)]
             if (!layer)
                 continue
             for (let i = 0; i < t.length; ++i)
@@ -561,7 +564,6 @@ Item {
                             }
                             LineSeries {
                                 id: layer0
-                                visible: controller.layers.length > 0
                                 color: page.layerColors[0]
                                 width: 2
                                 pointDelegate: Component {
@@ -574,11 +576,11 @@ Item {
                             }
                             LineSeries {
                                 id: layer1
-                                visible: controller.layers.length > 1
-                                color: page.layerColors[1]
+                                color: page.layerColors[Math.min(1, Math.max(0, controller.layers.length - 1))]
                                 width: 2
                                 pointDelegate: Component {
                                     HoverPoint {
+                                        visible: controller.layers.length > 1
                                         seriesName: qsTr("Total")
                                         suffix: " " + controller.currencySymbol
                                         dateFormat: "d MMM yyyy"
@@ -587,11 +589,11 @@ Item {
                             }
                             LineSeries {
                                 id: layer2
-                                visible: controller.layers.length > 2
-                                color: page.layerColors[2]
+                                color: page.layerColors[Math.min(2, Math.max(0, controller.layers.length - 1))]
                                 width: 2
                                 pointDelegate: Component {
                                     HoverPoint {
+                                        visible: controller.layers.length > 2
                                         seriesName: qsTr("Total")
                                         suffix: " " + controller.currencySymbol
                                         dateFormat: "d MMM yyyy"
