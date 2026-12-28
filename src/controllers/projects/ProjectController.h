@@ -18,7 +18,7 @@
 
 // ── ProjectController ─────────────────────────────────────────────────────────
 //
-// Backs the three pages of one project: Home, Calculations and Presentation. Each
+// Backs the pages of one project: Home, Calculations, Presentation and Resources. Each
 // change is saved at once, and undo() takes it back.
 //
 // The lists of ids (costGroups, otherGroups, loanIds, usedAccounts) change with
@@ -88,6 +88,13 @@ class ProjectController : public QObject
     // bars: [{ label, share, text, kind }] } or { error }
     Q_PROPERTY(QVariantMap comparison READ comparison NOTIFY changed)
 
+    // ── Resources (ProjectResources.h) ────────────────────────────────────────
+    // [{ id, title, topics: [{ title, links: [{ title, source, host, text, url }] }] }]
+    Q_PROPERTY(QVariantList resources READ resources NOTIFY changed)
+    // The id of the subject of the style.
+    Q_PROPERTY(QString resourceSubject READ resourceSubject NOTIFY changed)
+    Q_PROPERTY(QString resourcesCheckedOn READ resourcesCheckedOn NOTIFY changed)
+
 public:
     // The colours of a list of parts. The last one is for the rest.
     static constexpr int kColors = 5;
@@ -132,9 +139,14 @@ public:
     [[nodiscard]] QString availableText() const;
     [[nodiscard]] QVariantMap presentation() const;
     [[nodiscard]] QVariantMap comparison() const;
+    [[nodiscard]] QVariantList resources() const;
+    [[nodiscard]] QString resourceSubject() const;
+    [[nodiscard]] QString resourcesCheckedOn() const;
 
     // Reads the project and the accounts again.
     Q_INVOKABLE void reload();
+    // Opens a page of `resources` in the browser, and no other address.
+    Q_INVOKABLE void openResource(const QString& url) const;
     Q_INVOKABLE void undo();
 
     // A setter returns false, and changes nothing, for a value that it refuses.

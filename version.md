@@ -306,16 +306,19 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Projects are now small sheets that are saved. A new project starts from a style: small
   investment (a car), large investment (a house), large investment in 2 steps (buy, sell and
   buy again, against a rent), or generic. The monthly income at the top is the average of the
-  last months, and it can be changed for each project. Each one has three tabs. Home chooses
-  the accounts that pay for it, and what to keep on each one. Calculations has the costs, as
+  last months, and it can be changed for each project. Each one has four tabs. Home chooses the
+  accounts that pay for it, and what to keep on each one. Calculations has the costs, as
   amounts or formulas that use the other lines (8 % * [Price]), the savings of each account
   with its own return and payment, the loans (the app finds the payment, the duration, the rate
   or the amount, and checks a maximum payment and a latest end), and the same project at other
   prices and dates. Presentation shows the result: where the money goes and comes from, the
-  price of the loan, what costs the most, and when buying becomes cheaper than renting. Escape
-  leaves a field and keeps its text. Undo takes back the last changes. A right click on a
-  project duplicates, renames or removes it. The example projects are gone (ProjectSheet,
-  ProjectSavings, LoanCalc, ProjectController, schema step 22: tables projects, project_lines,
+  price of the loan, what costs the most, and when buying becomes cheaper than renting.
+  Resources lists pages of trusted sources (Service Public, ANIL, DGFiP, Banque de France…)
+  about real estate, cars and other projects: notary fees and their rate by department, taxes,
+  prices, loans, running costs. A click opens the page in the browser. Escape leaves a field
+  and keeps its text. Undo takes back the last changes. A right click on a project duplicates,
+  renames or removes it. The example projects are gone (ProjectSheet, ProjectSavings, LoanCalc,
+  ProjectController, ProjectResources, schema step 22: tables projects, project_lines,
   project_loans, project_accounts, schema step 23: column projects.income_cents, component
   ActionMenu, calc_test, db_write_test, db_migration_test, tst_projectfield).
 - Investments → Overview: the chart of the value has a second view, "Gain / loss". It shows the

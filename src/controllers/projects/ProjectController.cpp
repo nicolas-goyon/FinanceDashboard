@@ -1,13 +1,17 @@
 #include "ProjectController.h"
 
+#include "ProjectResources.h"
 #include "ProjectTemplates.h"
 #include "ProjectText.h"
 #include "calc/LoanCalc.h"
 #include "db/Database.h"
 #include "utils/Money.h"
 
+#include <QDebug>
+#include <QDesktopServices>
 #include <QHash>
 #include <QRegularExpression>
+#include <QUrl>
 
 #include <algorithm>
 #include <array>
@@ -248,6 +252,22 @@ void ProjectController::undo()
 }
 
 QString ProjectController::styleText() const { return ProjectTemplates::title(m_project.style); }
+
+QVariantList ProjectController::resources() const { return ProjectResources::subjects(); }
+
+QString ProjectController::resourceSubject() const { return ProjectResources::subjectOf(m_project.style); }
+
+QString ProjectController::resourcesCheckedOn() const { return ProjectResources::checkedOn(); }
+
+void ProjectController::openResource(const QString& url) const
+{
+    const QUrl page(url);
+    if (!ProjectResources::contains(page)) {
+        qWarning().noquote() << "[ProjectController] not a page of the resources, not opened:" << url;
+        return;
+    }
+    QDesktopServices::openUrl(page);
+}
 QString ProjectController::dateText() const { return ProjectText::month(m_project.date); }
 
 QDate ProjectController::dateOf(int monthsFromToday) const

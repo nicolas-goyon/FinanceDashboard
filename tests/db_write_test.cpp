@@ -39,6 +39,7 @@
 #include "controllers/investments/PriceUpdateController.h"
 #include "controllers/investments/InvestmentOverviewController.h"
 #include "controllers/projects/ProjectController.h"
+#include "controllers/projects/ProjectResources.h"
 #include "controllers/projects/ProjectTemplates.h"
 #include "controllers/projects/ProjectText.h"
 #include "controllers/projects/ProjectsController.h"
@@ -230,6 +231,7 @@ private slots:
     void savingsValuationsAreChecked();
     void projectsAreSavedAndEdited();
     void projectStylesHaveNoError();
+    void projectResourcesAreSafeLinks();
     void savingsRateAndCeilingDriveTheForecast();
     void transferIsLinkedToATrade();
     void roundUpsAreApartFromTheTransfers();
@@ -2765,6 +2767,36 @@ void DbWriteTest::projectsAreSavedAndEdited()
     again.reload();
     QCOMPARE(again.projectId(), -1);
     QVERIFY(!again.setName(QStringLiteral("Gone")));
+}
+
+void DbWriteTest::projectResourcesAreSafeLinks()
+{
+    QStringList ids;
+    for (const QVariant& subject : ProjectResources::subjects()) {
+        ids.append(subject.toMap().value("id").toString());
+        QStringList urls;
+        for (const QVariant& topic : subject.toMap().value("topics").toList()) {
+            const QVariantList links = topic.toMap().value("links").toList();
+            QVERIFY(!links.isEmpty());
+            for (const QVariant& entry : links) {
+                const QVariantMap link = entry.toMap();
+                const QUrl url(link.value("url").toString(), QUrl::StrictMode);
+                QVERIFY2(url.isValid() && url.scheme() == QLatin1String("https"), qPrintable(link.value("url").toString()));
+                QVERIFY(ProjectResources::contains(url));
+                QVERIFY(!link.value("title").toString().isEmpty() && !link.value("text").toString().isEmpty());
+                QVERIFY(!link.value("source").toString().isEmpty() && !link.value("host").toString().isEmpty());
+                urls.append(url.toString());
+            }
+        }
+        QCOMPARE(urls.removeDuplicates(), 0);
+    }
+    for (const Data::ProjectStyle style : {Data::ProjectStyle::Generic, Data::ProjectStyle::Small, Data::ProjectStyle::Large,
+                                           Data::ProjectStyle::TwoSteps}) {
+        QVERIFY(ids.contains(ProjectResources::subjectOf(style)));
+    }
+    // Another address does not open.
+    QVERIFY(!ProjectResources::contains(QUrl(QStringLiteral("https://www.service-public.gouv.fr/"))));
+    QVERIFY(!ProjectResources::contains(QUrl(QStringLiteral("file:///etc/passwd"))));
 }
 
 void DbWriteTest::projectStylesHaveNoError()

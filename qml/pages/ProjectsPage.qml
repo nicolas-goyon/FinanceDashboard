@@ -7,13 +7,15 @@ import FinanceDashboard
 
 // ── Projects — PROJECT.md page 5 ─────────────────────────────────────────────
 // The list of the projects, the choice of a style for a new one, and one project:
-// its header, its tabs (Home, Calculations, Presentation) and the current tab.
+// its header, its tabs (Home, Calculations, Presentation, Resources) and the current tab.
 Item {
     id: page
 
     // "list", "styles" or "project".
     property string view: "list"
     property string tab: "home"
+    // The income, the figures and Undo are at the top of the tabs that change them.
+    readonly property bool editing: page.tab === "home" || page.tab === "calculations"
 
     // The field of a formula that has the focus, or null.
     readonly property ProjectField focusedField: page.Window.activeFocusItem as ProjectField
@@ -259,7 +261,7 @@ Item {
 
                 PillButton {
                     objectName: "projectUndo"
-                    visible: current.canUndo && page.tab !== "presentation"
+                    visible: current.canUndo && page.editing
                     text: qsTr("Undo")
                     variant: "neutral"
                     onClicked: {
@@ -289,14 +291,15 @@ Item {
                 views: [
                     { id: "home", label: qsTr("Home") },
                     { id: "calculations", label: qsTr("Calculations") },
-                    { id: "presentation", label: qsTr("Presentation") }
+                    { id: "presentation", label: qsTr("Presentation") },
+                    { id: "resources", label: qsTr("Resources") }
                 ]
                 currentViewId: page.tab
                 onViewSelected: (viewId) => page.openTab(viewId)
             }
             // ── The income of the project ─────────────────────────────────────
             ColumnLayout {
-                visible: page.tab !== "presentation"
+                visible: page.editing
                 Layout.fillWidth: true
                 spacing: 4
                 RowLayout {
@@ -332,7 +335,7 @@ Item {
                 }
             }
             KpiGrid {
-                visible: page.tab !== "presentation"
+                visible: page.editing
                 Layout.fillWidth: true
                 kpis: current.kpis
                 maxColumns: 5
@@ -343,7 +346,8 @@ Item {
                 Layout.fillWidth: true
                 active: page.view === "project"
                 sourceComponent: page.tab === "calculations" ? calculations
-                               : (page.tab === "presentation" ? presentation : home)
+                               : (page.tab === "presentation" ? presentation
+                               : (page.tab === "resources" ? resources : home))
             }
             Item { Layout.preferredHeight: 12 }
         }
@@ -367,6 +371,10 @@ Item {
     Component {
         id: presentation
         ProjectPresentationPage { project: current }
+    }
+    Component {
+        id: resources
+        ProjectResourcesPage { project: current }
     }
 
     ProjectFormulaBar {
