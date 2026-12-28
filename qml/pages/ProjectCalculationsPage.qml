@@ -5,8 +5,8 @@ import QtQuick.Layouts
 import FinanceDashboard
 
 // ── Projects → a project → Calculations ──────────────────────────────────────
-// The sheet of the project: what it costs, how much the accounts will have, how
-// much to borrow and at what cost, then the assumptions.
+// The sheet of the project: each purchase and each sale with its loans, how much
+// the accounts will have, other prices and dates, then the lines of no event.
 ColumnLayout {
     id: page
 
@@ -18,7 +18,7 @@ ColumnLayout {
 
     // Read once for each change, not once for each row.
     readonly property var lines: page.project.lines
-    readonly property var totals: page.project.costTotals
+    readonly property var events: page.project.events
     readonly property var loans: page.project.loans
     readonly property var accounts: page.project.accounts
     readonly property var priceTable: page.project.priceTable
@@ -32,88 +32,49 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.minimumWidth: 0
         spacing: 8
-        GhostButton { text: qsTr("Cost"); textColor: Theme.blue; onClicked: page.scrollRequested(costCard) }
+        Repeater {
+            model: page.project.eventGroups
+            delegate: GhostButton {
+                required property var modelData
+                required property int index
+                readonly property var event: page.events[modelData.step] ?? ({})
+                text: modelData.sale ? qsTr("Sale of \"%1\"").arg(event.name || "") : event.name || ""
+                textColor: Theme.blue
+                onClicked: page.scrollRequested(sheets.itemAt(index))
+            }
+        }
         GhostButton { text: qsTr("Savings"); textColor: Theme.blue; onClicked: page.scrollRequested(savingsCard) }
-        GhostButton { text: qsTr("Loan"); textColor: Theme.blue; onClicked: page.scrollRequested(loanCard) }
         GhostButton { text: qsTr("Assumptions and other calculations"); textColor: Theme.blue; onClicked: page.scrollRequested(otherCard) }
     }
-
-    // ── What it costs ────────────────────────────────────────────────────────
-    SectionCard {
-        id: costCard
+    Text {
         Layout.fillWidth: true
-        title: qsTr("How much does the project cost?")
-        hint: qsTr("Write an amount, or a calculation such as 8 % * [Price]. While you write a calculation, the bar at the bottom gives what it can use.")
+        wrapMode: Text.WordWrap
+        text: qsTr("Write an amount, or a calculation such as 8 % * [Price]. While you write a calculation, the bar at the bottom gives what it can use.")
+        font.pixelSize: 13
+        color: Theme.overlay0
+    }
 
-        GridLayout {
+    // ── What to buy and to sell ──────────────────────────────────────────────
+    Repeater {
+        id: sheets
+        model: page.project.eventGroups
+        delegate: ProjectEventSheet {
+            required property var modelData
             Layout.fillWidth: true
-            columns: page.wide ? 2 : 1
-            columnSpacing: 28
-            rowSpacing: 18
-            Repeater {
-                model: page.project.costGroups
-                delegate: ColumnLayout {
-                    id: group
-                    required property var modelData
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1.3
-                    Layout.alignment: Qt.AlignTop
-                    spacing: 0
-                    Text { text: group.modelData.title; font.pixelSize: 14; font.bold: true; color: Theme.text; Layout.bottomMargin: 4 }
-                    Repeater {
-                        model: group.modelData.ids
-                        delegate: ProjectLineRow {
-                            required property int modelData
-                            project: page.project
-                            lineId: modelData
-                            line: page.lines[modelData] ?? ({})
-                        }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 6
-                        Layout.leftMargin: 6
-                        Text { text: qsTr("Total"); font.pixelSize: 15; font.bold: true; color: Theme.text }
-                        Text {
-                            objectName: "projectTotal_" + group.modelData.step
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignRight
-                            text: page.totals[group.modelData.step] || ""
-                            font.pixelSize: 18
-                            font.bold: true
-                            font.family: Theme.displayFamily
-                            color: Theme.text
-                        }
-                    }
-                    GhostButton {
-                        objectName: "projectAddCost_" + group.modelData.step
-                        Layout.topMargin: 6
-                        text: qsTr("＋  Cost")
-                        textColor: Theme.blue
-                        onClicked: {
-                            page.forceActiveFocus()
-                            page.project.addLine(1, group.modelData.step)
-                        }
-                    }
-                }
-            }
-            ColumnLayout {
-                visible: (page.priceTable.rows || []).length > 0
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                Layout.alignment: Qt.AlignTop
-                spacing: 6
-                Text {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    textFormat: Text.PlainText
-                    text: page.priceTable.title || ""
-                    font.pixelSize: 14
-                    font.bold: true
-                    color: Theme.text
-                }
-                ProjectTable { header: page.priceTable.header || []; rows: page.priceTable.rows || [] }
-            }
+            project: page.project
+            group: modelData
+            events: page.events
+            lines: page.lines
+            loans: page.loans
+        }
+    }
+    PillButton {
+        objectName: "projectAddPurchase"
+        text: qsTr("＋  Purchase")
+        variant: "neutral"
+        onClicked: {
+            page.forceActiveFocus()
+            page.project.addPurchase()
         }
     }
 
@@ -199,14 +160,6 @@ ColumnLayout {
                     textColor: Theme.blue
                     onClicked: page.homeRequested()
                 }
-                Text { text: qsTr("Date of the purchase"); font.pixelSize: 13; color: Theme.overlay0 }
-                MonthField {
-                    Layout.fillWidth: true
-                    Layout.maximumWidth: 256
-                    year: page.project.year
-                    month: page.project.month
-                    onPicked: (year, month) => page.project.setDate(year, month)
-                }
             }
             ColumnLayout {
                 Layout.fillWidth: true
@@ -231,62 +184,42 @@ ColumnLayout {
         }
     }
 
-    // ── The loans ────────────────────────────────────────────────────────────
-    SectionCard {
-        id: loanCard
-        Layout.fillWidth: true
-        title: qsTr("How much to borrow, and at what cost?")
-
-        Text {
-            visible: page.project.loanIds.length === 0
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            text: qsTr("This project has no loan. Add one to see the monthly payment and its cost.")
-            font.pixelSize: 14
-            color: Theme.overlay0
-        }
-        ProjectTable {
-            objectName: "projectDates"
-            visible: (page.dateTable.rows || []).length > 0
-            header: page.dateTable.header || []
-            rows: page.dateTable.rows || []
-            clickable: true
-            onRowClicked: (row) => page.project.setMonthsFromToday(row.months)
-        }
-        Text {
-            visible: text.length > 0
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            text: page.dateTable.note || ""
-            font.pixelSize: 13
-            color: Theme.overlay0
-        }
-        PillButton {
-            objectName: "projectAddLoan"
-            text: qsTr("＋  Loan")
-            variant: "neutral"
-            onClicked: {
-                page.forceActiveFocus()
-                page.project.addLoan()
-            }
-        }
-    }
+    // ── Another price, another date ──────────────────────────────────────────
     GridLayout {
-        visible: page.project.loanIds.length > 0
+        visible: priceCard.visible || dateCard.visible
         Layout.fillWidth: true
-        columns: page.wide && page.project.loanIds.length > 1 ? 2 : 1
+        columns: page.wide && priceCard.visible && dateCard.visible ? 2 : 1
         columnSpacing: 24
         rowSpacing: 18
-        Repeater {
-            model: page.project.loanIds
-            delegate: ProjectLoanCard {
-                required property int modelData
+        SectionCard {
+            id: priceCard
+            visible: (page.priceTable.rows || []).length > 0
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            Layout.alignment: Qt.AlignTop
+            title: page.priceTable.title || ""
+            ProjectTable { header: page.priceTable.header || []; rows: page.priceTable.rows || [] }
+        }
+        SectionCard {
+            id: dateCard
+            visible: (page.dateTable.rows || []).length > 0
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            Layout.alignment: Qt.AlignTop
+            title: page.dateTable.title || ""
+            ProjectTable {
+                objectName: "projectDates"
+                header: page.dateTable.header || []
+                rows: page.dateTable.rows || []
+                clickable: true
+                onRowClicked: (row) => page.project.setEventMonths(page.dateTable.step, row.months)
+            }
+            Text {
                 Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                Layout.alignment: Qt.AlignTop
-                project: page.project
-                loanId: modelData
-                loan: page.loans[modelData] ?? ({})
+                wrapMode: Text.WordWrap
+                text: page.dateTable.note || ""
+                font.pixelSize: 13
+                color: Theme.overlay0
             }
         }
     }

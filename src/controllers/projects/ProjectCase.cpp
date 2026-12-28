@@ -7,6 +7,7 @@
 #include "controllers/common/NetWorthScope.h"
 #include "db/Database.h"
 #include "utils/Money.h"
+#include <QStringList>
 
 #include <algorithm>
 #include <cmath>
@@ -17,11 +18,6 @@ namespace {
 
 constexpr double kHalfCent = 0.005;
 constexpr double kPercent = 100.0;
-
-int monthsBetween(const QDate& from, const QDate& to)
-{
-    return ((to.year() - from.year()) * LoanCalc::kMonthsPerYear) + to.month() - from.month();
-}
 
 // The average income and spending of the full months since the first row.
 std::pair<double, double> monthlyFlows(const QVector<Data::Transaction>& rows, const QDate& today)
@@ -85,7 +81,6 @@ const ProjectContext::Account* ProjectContext::account(int id) const
 ProjectCase::ProjectCase(const Data::Project& project, const ProjectContext& context, bool returns)
     : m_project(project)
     , m_context(context)
-    , m_months(std::clamp(monthsBetween(context.today, project.date), 0, kMaxMonths))
     , m_sheet(project, {})
 {
     for (const Data::ProjectAccount& used : m_project.accounts) {
@@ -103,12 +98,19 @@ ProjectCase::ProjectCase(const Data::Project& project, const ProjectContext& con
         }
         m_series.append({used.accountId, plan.percent, ProjectSavings::project(plan, kMaxMonths)});
     }
+    for (qsizetype i = 0; i < m_project.events.size() && m_first == 0; ++i) {
+        m_first = m_project.events.at(i).sale ? 0 : static_cast<int>(i) + 1;
+    }
+    // The date of the first purchase, then the average return at this date.
+    m_sheet.setOutside(outside());
+    m_months = static_cast<int>(m_sheet.month(m_first).number);
     m_sheet.setOutside(outside());
 }
 
 void ProjectCase::setMonths(int months)
 {
     m_months = std::clamp(months, 0, kMaxMonths);
+    m_sheet.setMonth(m_first, m_months);
     m_sheet.setOutside(outside());
 }
 
@@ -153,8 +155,8 @@ double ProjectCase::monthlyPayments() const
 
 std::optional<int> ProjectCase::readyMonth() const
 {
-    const ProjectSheet::Value needed = m_sheet.ownMoney();
-    if (!needed.ok()) {
+    const ProjectSheet::Value needed = m_sheet.ownMoney(m_first);
+    if (m_first == 0 || !needed.ok()) {
         return std::nullopt;
     }
     for (int month = 0; month <= kMaxMonths; ++month) {
@@ -176,9 +178,12 @@ ProjectSheet::Outside ProjectCase::outside() const
     outside.monthlyIncome = monthlyIncome();
     outside.monthlySpending = m_context.monthlySpending;
     outside.netWorth = m_context.netWorth;
-    outside.savingsToday = Money::roundToCents(savingsAt(0));
+    outside.today = m_context.today;
+    outside.savings.reserve(kMaxMonths + 1);
+    for (int month = 0; month <= kMaxMonths; ++month) {
+        outside.savings.append(savingsAt(month));
+    }
     const double atDate = savingsAt(m_months);
-    outside.savingsAtDate = Money::roundToCents(atDate);
     for (const Series& series : m_series) {
         outside.averageReturn += atDate > 0 ? series.points.at(m_months).value / atDate * series.percent / kPercent : 0;
     }
@@ -186,4 +191,59 @@ ProjectSheet::Outside ProjectCase::outside() const
         outside.accounts.insert(ProjectSheet::normalized(ProjectSheet::cleanName(account.name)), account.balance);
     }
     return outside;
+}
+
+QVector<Data::ProjectProblem> ProjectCase::problems() const
+{
+    QVector<Data::ProjectProblem> result = m_project.problems;
+    QStringList known;
+    const auto add = [&result, &known](int line, const QString& error) {
+        if (!error.isEmpty() && !known.contains(error)) {
+            known.append(error);
+            result.append({line, error});
+        }
+    };
+    for (const Data::ProjectLine& line : m_project.lines) {
+        add(line.id, m_sheet.line(line.id).error);
+    }
+    for (const Data::ProjectLoan& loan : m_project.loans) {
+        add(loan.id, m_sheet.loan(loan.id).error);
+        add(loan.id, m_sheet.cell(loan.id, loan.maxPayment).error);
+    }
+    if (m_project.problems.isEmpty()) {
+        for (qsizetype i = 0; i < m_project.events.size(); ++i) {
+            add(m_project.events.at(i).id, m_sheet.month(static_cast<int>(i) + 1).error);
+        }
+    }
+    std::stable_sort(result.begin(), result.end(), [](const auto& a, const auto& b) { return a.line < b.line; });
+    return result;
+}
+
+ProjectCase::Span ProjectCase::paidMonths(const Data::ProjectLoan& loan) const
+{
+    const ProjectSheet::LoanValue value = m_sheet.loan(loan.id);
+    const int bought = static_cast<int>(m_sheet.month(loan.step).number);
+    if (!value.ok() || value.loan.months <= 0) {
+        return {bought + 1, bought};
+    }
+    int last = bought + value.loan.months;
+    if (const int sale = m_sheet.otherSide(loan.step); sale > 0) {
+        last = std::clamp(static_cast<int>(m_sheet.month(sale).number), bought, last);
+    }
+    return {bought + 1, last};
+}
+
+double ProjectCase::highestPayment() const
+{
+    double most = 0;
+    for (const Data::ProjectLoan& start : m_project.loans) {
+        const int month = paidMonths(start).first;
+        double sum = 0;
+        for (const Data::ProjectLoan& loan : m_project.loans) {
+            const Span span = paidMonths(loan);
+            sum += span.first <= month && month <= span.last ? m_sheet.loan(loan.id).loan.payment : 0;
+        }
+        most = std::max(most, sum);
+    }
+    return most;
 }

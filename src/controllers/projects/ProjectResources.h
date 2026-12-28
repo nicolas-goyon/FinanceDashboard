@@ -21,8 +21,8 @@ namespace ProjectResources {
 
 // [{ id, title, topics: [{ title, links: [{ title, source, host, text, url }] }] }]
 [[nodiscard]] QVariantList subjects();
-// The id of the subject to show first for a style.
-[[nodiscard]] QString subjectOf(Data::ProjectStyle style);
+// The id of the subject to show first, from the words of the names of a project.
+[[nodiscard]] QString subjectOf(const Data::Project& project);
 // "December 2026": the month of the last check of the links.
 [[nodiscard]] QString checkedOn();
 // True for an address of the list.

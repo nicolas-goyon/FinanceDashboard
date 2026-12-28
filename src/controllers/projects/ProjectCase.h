@@ -37,8 +37,7 @@ struct ProjectContext {
 
 // ── ProjectCase ──────────────────────────────────────────────────────────────
 //
-// A project with the money of its accounts over time, and its sheet at the date of
-// the purchase.
+// A project with the money of its accounts over time, and its sheet.
 class ProjectCase
 {
 public:
@@ -49,10 +48,13 @@ public:
 
     [[nodiscard]] const Data::Project& project() const { return m_project; }
     [[nodiscard]] ProjectSheet& sheet() { return m_sheet; }
+    [[nodiscard]] const ProjectSheet& sheet() const { return m_sheet; }
 
-    // From today to the purchase, 0 for a date that is past.
+    // The step of the first purchase of the script, or 0.
+    [[nodiscard]] int firstPurchase() const { return m_first; }
+    // From today to the first purchase, 0 for a date that is past.
     [[nodiscard]] int months() const { return m_months; }
-    // Moves the purchase, to compare two dates.
+    // Moves the first purchase, and what comes after it, to compare two dates.
     void setMonths(int months);
 
     [[nodiscard]] double accountAt(int accountId, int month) const;
@@ -62,8 +64,20 @@ public:
     // The income that the user typed for this project, or the one of the app.
     [[nodiscard]] double monthlyIncome() const;
     [[nodiscard]] double monthlyPayments() const;
-    // The first month when the savings are enough, for the sheet of the date of the
-    // purchase.
+    // What the user must correct, in the order of the script: the lines that it cannot
+    // read, then the formulas with no value. An error that comes from another line is
+    // there once.
+    [[nodiscard]] QVector<Data::ProjectProblem> problems() const;
+    // The months when a loan is paid, from its first payment to the last one, or to
+    // the sale. Both are months from today.
+    struct Span {
+        int first = 0;
+        int last = -1;
+    };
+    [[nodiscard]] Span paidMonths(const Data::ProjectLoan& loan) const;
+    // The highest sum of the payments of the loans in one month.
+    [[nodiscard]] double highestPayment() const;
+    // The first month when the savings are enough for the first purchase.
     [[nodiscard]] std::optional<int> readyMonth() const;
 
 private:
@@ -78,6 +92,7 @@ private:
     Data::Project m_project;
     ProjectContext m_context;
     QVector<Series> m_series;
+    int m_first = 0;
     int m_months = 0;
     ProjectSheet m_sheet;
 };

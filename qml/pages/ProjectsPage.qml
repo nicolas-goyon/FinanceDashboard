@@ -6,12 +6,13 @@ import QtQuick.Layouts
 import FinanceDashboard
 
 // ── Projects — PROJECT.md page 5 ─────────────────────────────────────────────
-// The list of the projects, the choice of a style for a new one, and one project:
-// its header, its tabs (Home, Calculations, Presentation, Resources) and the current tab.
+// The list of the projects, a new one from a template or from a script, and one
+// project: its header, its tabs (Home, Calculations, Presentation, Script,
+// Resources) and the current tab.
 Item {
     id: page
 
-    // "list", "styles" or "project".
+    // "list", "templates", "script" (a new project from a script) or "project".
     property string view: "list"
     property string tab: "home"
     // The income, the figures and Undo are at the top of the tabs that change them.
@@ -77,22 +78,23 @@ Item {
             spacing: 16
 
             PageHeader {
-                title: page.view === "styles" ? qsTr("New project") : qsTr("Projects")
-                showBack: page.view === "styles"
-                onBackClicked: page.view = "list"
+                title: page.view === "list" ? qsTr("Projects") : qsTr("New project")
+                showBack: page.view !== "list"
+                onBackClicked: page.view = page.view === "script" ? "templates" : "list"
 
                 PillButton {
                     objectName: "newProject"
                     visible: page.view === "list"
                     text: qsTr("＋  New project")
-                    onClicked: page.view = "styles"
+                    onClicked: page.view = "templates"
                 }
             }
             Text {
-                visible: page.view === "styles"
+                visible: page.view === "templates" || page.view === "script"
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: qsTr("A style gives the first lines. You can change, add and remove all of them after.")
+                text: page.view === "script" ? qsTr("Paste a script or open a file. You can change all of it after.")
+                                             : qsTr("A template gives the first purchases and lines. You can change, add and remove all of them after.")
                 font.pixelSize: 14
                 color: Theme.overlay0
             }
@@ -106,6 +108,7 @@ Item {
 
             GridLayout {
                 id: cards
+                visible: page.view !== "script"
                 Layout.fillWidth: true
                 columns: Math.max(1, Math.floor((width + columnSpacing) / (300 + columnSpacing)))
                 columnSpacing: 16
@@ -124,7 +127,7 @@ Item {
                             cardMenu.popup()
                         }
 
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: card.modelData.style; font.pixelSize: 13; color: Theme.overlay0 }
+                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: card.modelData.summary; font.pixelSize: 13; color: Theme.overlay0 }
                         Text {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
@@ -136,7 +139,7 @@ Item {
                             color: Theme.text
                         }
                         Text { text: card.modelData.total; font.pixelSize: 24; font.bold: true; font.family: Theme.displayFamily; color: Theme.text }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: card.modelData.loan; font.pixelSize: 14; color: Theme.subtext0 }
+                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: card.modelData.loan; font.pixelSize: 14; color: Theme.subtext0 }
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.topMargin: 6
@@ -154,13 +157,13 @@ Item {
                     }
                 }
                 Repeater {
-                    model: page.view === "styles" ? list.styles : []
+                    model: page.view === "templates" ? list.templates : []
                     delegate: Card {
-                        id: styleCard
+                        id: templateCard
                         required property var modelData
-                        objectName: "projectStyle_" + modelData.style
+                        objectName: "projectTemplate_" + modelData.kind
                         onClicked: {
-                            const id = list.create(styleCard.modelData.style)
+                            const id = list.create(templateCard.modelData.kind)
                             if (id >= 0)
                                 page.openProject(id)
                         }
@@ -168,15 +171,15 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            text: styleCard.modelData.title
+                            text: templateCard.modelData.title
                             font.pixelSize: 18
                             font.bold: true
                             font.family: Theme.displayFamily
                             color: Theme.text
                         }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: styleCard.modelData.question; font.pixelSize: 14; color: Theme.text }
+                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: templateCard.modelData.question; font.pixelSize: 14; color: Theme.text }
                         Repeater {
-                            model: styleCard.modelData.contents
+                            model: templateCard.modelData.contents
                             delegate: Text {
                                 required property string modelData
                                 Layout.fillWidth: true
@@ -188,10 +191,49 @@ Item {
                         }
                     }
                 }
+                Card {
+                    visible: page.view === "templates"
+                    objectName: "projectFromScript"
+                    onClicked: page.view = "script"
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: qsTr("From a script")
+                        font.pixelSize: 18
+                        font.bold: true
+                        font.family: Theme.displayFamily
+                        color: Theme.text
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: qsTr("A text that defines a whole project: copied from another one, or that you write.")
+                        font.pixelSize: 14
+                        color: Theme.text
+                    }
+                }
                 // One card does not take the whole line.
                 Repeater {
-                    model: Math.max(0, cards.columns - (page.view === "list" ? list.cards.length : list.styles.length))
+                    model: Math.max(0, cards.columns - (page.view === "list" ? list.cards.length : list.templates.length + 1))
                     delegate: Item { Layout.fillWidth: true; Layout.preferredWidth: 1 }
+                }
+            }
+            ProjectScriptEditor {
+                id: newScript
+                visible: page.view === "script"
+                Layout.fillWidth: true
+            }
+            PillButton {
+                objectName: "createFromScript"
+                visible: page.view === "script"
+                enabled: newScript.text.trim().length > 0
+                text: qsTr("Create the project")
+                onClicked: {
+                    const id = list.createFrom(newScript.text)
+                    if (id < 0)
+                        return
+                    newScript.text = ""
+                    page.openProject(id)
                 }
             }
             Item { Layout.preferredHeight: 8 }
@@ -253,7 +295,7 @@ Item {
             width: scroll.availableWidth - 40
             spacing: 16
 
-            Text { text: current.styleText; font.pixelSize: 13; color: Theme.overlay0; Layout.bottomMargin: -12 }
+            Text { text: current.summary; font.pixelSize: 13; color: Theme.overlay0; Layout.bottomMargin: -12 }
             PageHeader {
                 title: current.name
                 showBack: true
@@ -261,7 +303,7 @@ Item {
 
                 PillButton {
                     objectName: "projectUndo"
-                    visible: current.canUndo && page.editing
+                    visible: current.canUndo && (page.editing || page.tab === "script")
                     text: qsTr("Undo")
                     variant: "neutral"
                     onClicked: {
@@ -292,6 +334,7 @@ Item {
                     { id: "home", label: qsTr("Home") },
                     { id: "calculations", label: qsTr("Calculations") },
                     { id: "presentation", label: qsTr("Presentation") },
+                    { id: "script", label: qsTr("Script") },
                     { id: "resources", label: qsTr("Resources") }
                 ]
                 currentViewId: page.tab
@@ -347,7 +390,8 @@ Item {
                 active: page.view === "project"
                 sourceComponent: page.tab === "calculations" ? calculations
                                : (page.tab === "presentation" ? presentation
-                               : (page.tab === "resources" ? resources : home))
+                               : (page.tab === "script" ? script
+                               : (page.tab === "resources" ? resources : home)))
             }
             Item { Layout.preferredHeight: 12 }
         }
@@ -371,6 +415,10 @@ Item {
     Component {
         id: presentation
         ProjectPresentationPage { project: current }
+    }
+    Component {
+        id: script
+        ProjectScriptPage { project: current }
     }
     Component {
         id: resources

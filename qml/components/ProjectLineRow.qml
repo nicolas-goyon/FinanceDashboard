@@ -6,7 +6,7 @@ import QtQuick.Layouts
 // ── ProjectLineRow ───────────────────────────────────────────────────────────
 // One line of the sheet of a project: its name, its formula and its result. In a
 // narrow place the formula goes under the name.
-//   line: { name, formula, plain, unit, value, share, error, fixed }
+//   line: { name, formula, plain, unit, value, share, error }
 //   unitVisible: the unit can be changed. If not, the share of the total shows
 Item {
     id: root
@@ -96,8 +96,6 @@ Item {
             GhostButton {
                 objectName: "projectLineRemove"
                 Layout.preferredWidth: 26
-                opacity: root.line.fixed ? 0 : 1
-                enabled: !root.line.fixed
                 text: "×"
                 variant: "danger"
                 horizontalPadding: 0

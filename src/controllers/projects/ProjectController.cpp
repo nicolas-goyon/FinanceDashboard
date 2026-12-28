@@ -1,9 +1,9 @@
 #include "ProjectController.h"
 
 #include "ProjectResources.h"
-#include "ProjectTemplates.h"
 #include "ProjectText.h"
 #include "calc/LoanCalc.h"
+#include "calc/ProjectScript.h"
 #include "db/Database.h"
 #include "utils/Money.h"
 
@@ -19,10 +19,12 @@
 #include <utility>
 
 using Data::LoanUnknown;
+using Data::ProjectEvent;
 using Data::ProjectLine;
 using Data::ProjectLoan;
 using Data::ProjectSection;
 using Data::ProjectUnit;
+using ProjectScript::LoanKey;
 using ProjectText::duration;
 using ProjectText::money;
 using ProjectText::percent;
@@ -37,7 +39,7 @@ constexpr double kHalfUnit = 0.5;
 constexpr int kBankMaxMonths = 300;   // the banks lend for 25 years at most
 constexpr int kBreakEvenMonths = 180; // how far the comparison looks
 constexpr int kMonthsPerYear = LoanCalc::kMonthsPerYear;
-constexpr int kDefaultLoanMonths = 60;
+constexpr int kDefaultLoanMonths = 240; // when the app found none
 constexpr double kHeadroom = 1.05;
 
 QVariantMap pair(const QString& label, const QString& value)
@@ -93,20 +95,22 @@ QString withPercent(const QString& formula)
 
 struct LoanFieldEntry {
     const char* key;
+    LoanKey script;
     QString ProjectLoan::* text;
     ProjectUnit unit;
     std::optional<LoanUnknown> unknown;
 };
-const std::array<LoanFieldEntry, 7>& loanFields()
+const std::array<LoanFieldEntry, 8>& loanFields()
 {
-    static const std::array<LoanFieldEntry, 7> fields = {{
-        {"amount", &ProjectLoan::amount, ProjectUnit::Money, LoanUnknown::Amount},
-        {"rate", &ProjectLoan::rate, ProjectUnit::Percent, LoanUnknown::Rate},
-        {"insurance", &ProjectLoan::insurance, ProjectUnit::Percent, std::nullopt},
-        {"months", &ProjectLoan::months, ProjectUnit::Months, LoanUnknown::Duration},
-        {"payment", &ProjectLoan::payment, ProjectUnit::Money, LoanUnknown::Payment},
-        {"fees", &ProjectLoan::fees, ProjectUnit::Money, std::nullopt},
-        {"maxPayment", &ProjectLoan::maxPayment, ProjectUnit::Money, std::nullopt},
+    static const std::array<LoanFieldEntry, 8> fields = {{
+        {"amount", LoanKey::Amount, &ProjectLoan::amount, ProjectUnit::Money, LoanUnknown::Amount},
+        {"own", LoanKey::Own, &ProjectLoan::own, ProjectUnit::Money, std::nullopt},
+        {"rate", LoanKey::Rate, &ProjectLoan::rate, ProjectUnit::Percent, LoanUnknown::Rate},
+        {"insurance", LoanKey::Insurance, &ProjectLoan::insurance, ProjectUnit::Percent, std::nullopt},
+        {"months", LoanKey::Months, &ProjectLoan::months, ProjectUnit::Months, LoanUnknown::Duration},
+        {"payment", LoanKey::Payment, &ProjectLoan::payment, ProjectUnit::Money, LoanUnknown::Payment},
+        {"fees", LoanKey::Fees, &ProjectLoan::fees, ProjectUnit::Money, std::nullopt},
+        {"maxPayment", LoanKey::MaxPayment, &ProjectLoan::maxPayment, ProjectUnit::Money, std::nullopt},
     }};
     return fields;
 }
@@ -155,7 +159,7 @@ ProjectController::ProjectController(QObject* parent)
         store();
         emit changed();
     });
-    refresh(false);
+    refresh(true);
 }
 
 ProjectController::~ProjectController()
@@ -175,6 +179,7 @@ void ProjectController::setProjectId(int id)
     }
     m_undo.clear();
     m_error.clear();
+    m_writing = false;
     m_project = {};
     m_project.id = id;
     reload();
@@ -199,16 +204,14 @@ void ProjectController::reload()
     refresh(true);
 }
 
-void ProjectController::refresh(bool layout)
+void ProjectController::refresh(bool reset)
 {
     if (!m_context.today.isValid()) {
         m_context.today = QDate::currentDate();
     }
-    if (!m_project.date.isValid()) {
-        m_project.date = QDate(m_context.today.year(), m_context.today.month(), 1);
-    }
     m_case.emplace(m_project, m_context);
-    if (layout) {
+    const QVariantList layout{eventGroups(), otherGroups(), loanIds(), usedAccounts()};
+    if (std::exchange(m_layout, layout) != layout || reset) {
         emit layoutChanged();
     }
     emit changed();
@@ -220,23 +223,31 @@ void ProjectController::store()
     m_error = db.saveProject(m_project) < 0 ? db.lastError() : QString();
 }
 
-bool ProjectController::apply(bool layout, const std::function<void(Data::Project&)>& change)
+void ProjectController::keepForUndo(const Data::Project& before)
+{
+    m_undo.append(before);
+    if (m_undo.size() > kMaxUndo) {
+        m_undo.removeFirst();
+    }
+}
+
+bool ProjectController::apply(const std::function<bool(Data::Project&)>& change)
 {
     if (m_project.id < 0) {
         return false;
     }
     Data::Project next = m_project;
-    change(next);
+    if (!change(next)) {
+        return false;
+    }
+    m_writing = false;
     if (next == m_project) {
         return true;
     }
     m_sliderTimer.stop();
-    m_undo.append(std::exchange(m_project, next));
-    if (m_undo.size() > kMaxUndo) {
-        m_undo.removeFirst();
-    }
+    keepForUndo(std::exchange(m_project, next));
     store();
-    refresh(layout);
+    refresh(false);
     return true;
 }
 
@@ -246,16 +257,17 @@ void ProjectController::undo()
         return;
     }
     m_sliderTimer.stop();
+    m_writing = false;
     m_project = m_undo.takeLast();
     store();
     refresh(true);
 }
 
-QString ProjectController::styleText() const { return ProjectTemplates::title(m_project.style); }
+QString ProjectController::summary() const { return ProjectText::summary(m_project); }
 
 QVariantList ProjectController::resources() const { return ProjectResources::subjects(); }
 
-QString ProjectController::resourceSubject() const { return ProjectResources::subjectOf(m_project.style); }
+QString ProjectController::resourceSubject() const { return ProjectResources::subjectOf(m_project); }
 
 QString ProjectController::resourcesCheckedOn() const { return ProjectResources::checkedOn(); }
 
@@ -268,32 +280,47 @@ void ProjectController::openResource(const QString& url) const
     }
     QDesktopServices::openUrl(page);
 }
-QString ProjectController::dateText() const { return ProjectText::month(m_project.date); }
+
+QString ProjectController::dateText() const { return ProjectText::month(dateOf(m_case->months())); }
 
 QDate ProjectController::dateOf(int monthsFromToday) const
 {
     return QDate(m_context.today.year(), m_context.today.month(), 1).addMonths(monthsFromToday);
 }
 
+QDate ProjectController::dateOfStep(int step) const { return dateOf(static_cast<int>(sheet().month(step).number)); }
+
 bool ProjectController::setName(const QString& name)
 {
-    const QString clean = name.simplified();
-    return !clean.isEmpty() && apply(false, [&clean](Data::Project& project) { project.name = clean; });
+    return apply([&name](Data::Project& project) { return ProjectScript::setProjectName(project, name); });
 }
 
-bool ProjectController::setDate(int year, int month)
+bool ProjectController::setScript(const QString& script, bool writing)
 {
-    const QDate date(year, month, 1);
-    if (!date.isValid() || date < dateOf(0) || date > dateOf(ProjectCase::kMaxMonths)) {
+    if (m_project.id < 0 || script.size() > Data::kMaxProjectScript || script.trimmed().isEmpty()) {
         return false;
     }
-    return apply(false, [&date](Data::Project& project) { project.date = date; });
-}
-
-bool ProjectController::setMonthsFromToday(int months)
-{
-    const QDate date = dateOf(months);
-    return setDate(date.year(), date.month());
+    Data::Project next = ProjectScript::make(script);
+    if (!writing) {
+        ProjectScript::fixDates(next, m_context.today);
+    }
+    next.id = m_project.id;
+    next.incomeCents = m_project.incomeCents;
+    next.accounts = m_project.accounts;
+    if (next == m_project) {
+        m_writing = writing && m_writing;
+        return true;
+    }
+    m_sliderTimer.stop();
+    // One step of undo for all of the text typed.
+    if (!m_writing) {
+        keepForUndo(m_project);
+    }
+    m_writing = writing;
+    m_project = next;
+    store();
+    refresh(false);
+    return true;
 }
 
 QVariantMap ProjectController::income() const
@@ -316,10 +343,13 @@ bool ProjectController::setIncome(const QString& text)
         }
         cents = Money::toCents(*value);
     }
-    return apply(false, [&cents](Data::Project& project) { project.incomeCents = cents; });
+    return apply([&cents](Data::Project& project) {
+        project.incomeCents = cents;
+        return true;
+    });
 }
 
-// ── Lines and loans ──────────────────────────────────────────────────────────
+// ── Purchases, lines and loans ──────────────────────────────────────────────────────────
 
 const ProjectLine* ProjectController::line(int id) const
 {
@@ -333,197 +363,193 @@ const ProjectLoan* ProjectController::loan(int id) const
     return found == m_project.loans.cend() ? nullptr : &*found;
 }
 
-const ProjectLine* ProjectController::holdingLine() const
+const ProjectEvent* ProjectController::event(int step) const
 {
-    const auto found = std::find_if(m_project.lines.cbegin(), m_project.lines.cend(), [](const ProjectLine& entry) { return entry.holding; });
-    return found == m_project.lines.cend() ? nullptr : &*found;
+    return step < 1 || step > m_project.events.size() ? nullptr : &m_project.events.at(step - 1);
 }
 
-int ProjectController::holdingMonths() const
+QVector<int> ProjectController::purchases() const
 {
-    const ProjectLine* entry = holdingLine();
-    if (entry == nullptr) {
-        return 0;
+    QVector<int> steps;
+    for (int step = 1; step <= m_project.events.size(); ++step) {
+        if (!event(step)->sale) {
+            steps.append(step);
+        }
     }
-    const double months = sheet().line(entry->id).number;
-    return static_cast<int>(std::lround(std::clamp(months, 0.0, static_cast<double>(ProjectCase::kMaxMonths))));
+    return steps;
 }
 
-bool ProjectController::hasStep2() const
+double ProjectController::sumOf(ProjectSection section) const
 {
-    return std::any_of(m_project.lines.cbegin(), m_project.lines.cend(),
-                       [](const ProjectLine& entry) { return entry.section == ProjectSection::Cost && entry.step == 2; });
-}
-
-int ProjectController::newId() const
-{
-    int id = 0;
-    for (const ProjectLine& entry : m_project.lines) { id = std::max(id, entry.id); }
-    for (const ProjectLoan& entry : m_project.loans) { id = std::max(id, entry.id); }
-    return id + 1;
-}
-
-bool ProjectController::isNameTaken(const QString& name, int exceptId) const
-{
-    const QString wanted = ProjectSheet::normalized(name);
-    const auto same = [&wanted, exceptId](const auto& entry) {
-        return entry.id != exceptId && ProjectSheet::normalized(entry.name) == wanted;
-    };
-    return std::any_of(m_project.lines.cbegin(), m_project.lines.cend(), same)
-        || std::any_of(m_project.loans.cbegin(), m_project.loans.cend(), same);
+    double sum = 0;
+    for (const int step : purchases()) {
+        sum += sheet().total(section, step).number;
+    }
+    return sum;
 }
 
 QString ProjectController::freeName(const QString& base) const
 {
+    const auto taken = [this](const QString& name) {
+        const QString wanted = ProjectSheet::normalized(name);
+        const auto same = [&wanted](const auto& entry) { return ProjectSheet::normalized(entry.name) == wanted; };
+        return std::any_of(m_project.lines.cbegin(), m_project.lines.cend(), same)
+            || std::any_of(m_project.loans.cbegin(), m_project.loans.cend(), same)
+            || std::any_of(m_project.events.cbegin(), m_project.events.cend(), same);
+    };
     QString name = base;
-    for (int number = 2; isNameTaken(name, -1); ++number) {
+    for (int number = 2; taken(name); ++number) {
         name = QStringLiteral("%1 %2").arg(base).arg(number);
     }
     return name;
 }
 
+int ProjectController::addPurchase()
+{
+    // A year after what is already there.
+    int months = 0;
+    for (int step = 1; step <= m_project.events.size(); ++step) {
+        months = std::max(months, static_cast<int>(sheet().month(step).number));
+    }
+    const QDate month = dateOf(std::min(months + kMonthsPerYear, ProjectCase::kMaxMonths));
+    const QString name = freeName(tr("New purchase"));
+    const bool ok = apply([&](Data::Project& project) { return ProjectScript::addPurchase(project, name, month) > 0; });
+    return ok ? static_cast<int>(m_project.events.size()) : -1;
+}
+
+int ProjectController::addSale(int step)
+{
+    const bool ok = apply([step](Data::Project& project) { return ProjectScript::addSale(project, step) > 0; });
+    return ok ? static_cast<int>(m_project.events.size()) : -1;
+}
+
+bool ProjectController::removeEvent(int step)
+{
+    const ProjectEvent* entry = event(step);
+    return entry != nullptr && apply([id = entry->id](Data::Project& project) { return ProjectScript::removeEvent(project, id); });
+}
+
+bool ProjectController::setEventName(int step, const QString& name)
+{
+    const ProjectEvent* entry = event(step);
+    return entry != nullptr && apply([id = entry->id, &name](Data::Project& project) { return ProjectScript::setEventName(project, id, name); });
+}
+
+bool ProjectController::setEventDate(int step, int year, int month)
+{
+    const ProjectEvent* entry = event(step);
+    const QDate date(year, month, 1);
+    if (entry == nullptr || !date.isValid() || date < dateOf(0) || date > dateOf(ProjectCase::kMaxMonths)) {
+        return false;
+    }
+    return apply([id = entry->id, &date](Data::Project& project) { return ProjectScript::setEventDate(project, id, date); });
+}
+
+bool ProjectController::setEventMonths(int step, int monthsFromToday)
+{
+    const QDate date = dateOf(monthsFromToday);
+    return setEventDate(step, date.year(), date.month());
+}
+
+bool ProjectController::setEventDelay(int step, const QString& delay)
+{
+    const ProjectEvent* entry = event(step);
+    if (entry == nullptr) {
+        return false;
+    }
+    const std::optional<double> number = typedNumber(delay);
+    const QString typed = number && *number >= 0 && *number <= ProjectCase::kMaxMonths
+        ? ProjectScript::monthsText(static_cast<int>(std::lround(*number))) : delay;
+    return apply([id = entry->id, &typed](Data::Project& project) { return ProjectScript::setEventDelay(project, id, typed); });
+}
+
 int ProjectController::addLine(int section, int step)
 {
-    if (section < 0 || section > static_cast<int>(ProjectSection::Rent) || step < 1 || step > 2) {
+    if (section < 0 || section > static_cast<int>(ProjectSection::Alternative)) {
         return -1;
     }
-    ProjectLine added;
-    added.id = newId();
-    added.section = static_cast<ProjectSection>(section);
-    added.step = step;
-    added.name = freeName(tr("New line"));
-    added.formula = QStringLiteral("0");
-    return apply(true, [&added](Data::Project& project) { project.lines.append(added); }) ? added.id : -1;
+    int id = -1;
+    const QString name = freeName(tr("New line"));
+    apply([&](Data::Project& project) {
+        id = ProjectScript::addLine(project, static_cast<ProjectSection>(section), step, name);
+        return id > 0;
+    });
+    return id;
 }
 
 bool ProjectController::removeLine(int id)
 {
-    const ProjectLine* entry = line(id);
-    // The comparison needs its duration.
-    if (entry == nullptr || entry->holding) {
-        return false;
-    }
-    return apply(true, [id](Data::Project& project) {
-        project.lines.removeIf([id](const ProjectLine& candidate) { return candidate.id == id; });
-    });
+    return apply([id](Data::Project& project) { return ProjectScript::removeLine(project, id); });
 }
-
-namespace {
-
-void renameEverywhere(Data::Project& project, const QString& from, const QString& to)
-{
-    for (ProjectLine& entry : project.lines) {
-        entry.formula = ProjectSheet::renamed(entry.formula, from, to);
-    }
-    for (ProjectLoan& entry : project.loans) {
-        for (const LoanFieldEntry& field : loanFields()) {
-            entry.*(field.text) = ProjectSheet::renamed(entry.*(field.text), from, to);
-        }
-    }
-}
-
-template<typename Entries>
-void renameEntry(Data::Project& project, Entries& entries, int id, const QString& name)
-{
-    for (auto& entry : entries) {
-        if (entry.id == id) {
-            const QString from = std::exchange(entry.name, name);
-            renameEverywhere(project, from, name);
-            return;
-        }
-    }
-}
-
-} // namespace
 
 bool ProjectController::setLineName(int id, const QString& name)
 {
-    const QString clean = ProjectSheet::cleanName(name);
-    if (line(id) == nullptr || clean.isEmpty() || isNameTaken(clean, id)) {
-        return false;
-    }
-    return apply(false, [id, &clean](Data::Project& project) { renameEntry(project, project.lines, id, clean); });
+    return apply([id, &name](Data::Project& project) { return ProjectScript::setLineName(project, id, name); });
 }
 
 bool ProjectController::setLineFormula(int id, const QString& formula)
 {
-    return line(id) != nullptr && apply(false, [id, &formula](Data::Project& project) {
-        for (ProjectLine& entry : project.lines) {
-            if (entry.id == id) {
-                const QString typed = formula.trimmed().isEmpty() ? QStringLiteral("0") : formula.trimmed();
-                entry.formula = entry.unit == ProjectUnit::Percent ? withPercent(typed) : typed;
-            }
-        }
-    });
+    const ProjectLine* entry = line(id);
+    if (entry == nullptr) {
+        return false;
+    }
+    QString typed = formula.trimmed().isEmpty() ? QStringLiteral("0") : formula.trimmed();
+    const std::optional<double> number = typedNumber(typed);
+    if (entry->unit == ProjectUnit::Percent) {
+        typed = withPercent(typed);
+    } else if (entry->unit == ProjectUnit::Months && number && *number >= 0 && *number <= ProjectCase::kMaxMonths) {
+        typed = ProjectScript::monthsText(static_cast<int>(std::lround(*number)));
+    }
+    return apply([id, &typed](Data::Project& project) { return ProjectScript::setFormula(project, id, typed); });
 }
 
 bool ProjectController::setLineUnit(int id, int unit)
 {
-    if (line(id) == nullptr || unit < 0 || unit > static_cast<int>(ProjectUnit::Number)) {
-        return false;
-    }
-    return apply(false, [id, unit](Data::Project& project) {
-        for (ProjectLine& entry : project.lines) {
-            if (entry.id == id) {
-                entry.unit = static_cast<ProjectUnit>(unit);
-            }
-        }
-    });
+    return unit >= 0 && unit <= static_cast<int>(ProjectUnit::Number)
+        && apply([id, unit](Data::Project& project) { return ProjectScript::setUnit(project, id, static_cast<ProjectUnit>(unit)); });
 }
 
 void ProjectController::setHolding(int months)
 {
-    const ProjectLine* entry = holdingLine();
-    const QString formula = QString::number(std::clamp(months, kMinHolding, kMaxHolding));
-    if (entry == nullptr || entry->formula == formula) {
+    const int sale = sheet().comparison().sale;
+    if (sale == 0) {
+        return;
+    }
+    const QString text = ProjectScript::monthsText(std::clamp(months, kMinHolding, kMaxHolding));
+    Data::Project next = m_project;
+    const int id = sheet().holdingLine();
+    const bool ok = id > 0 ? ProjectScript::setFormula(next, id, text) : ProjectScript::setEventDelay(next, event(sale)->id, text);
+    if (!ok || next == m_project) {
         return;
     }
     if (!m_sliderTimer.isActive()) {
-        m_undo.append(m_project);
-        if (m_undo.size() > kMaxUndo) {
-            m_undo.removeFirst();
-        }
+        keepForUndo(m_project);
     }
-    const int id = entry->id;
-    for (ProjectLine& candidate : m_project.lines) {
-        if (candidate.id == id) {
-            candidate.formula = formula;
-        }
-    }
+    m_writing = false;
+    m_project = next;
     m_sliderTimer.start();
     refresh(false);
 }
 
-int ProjectController::addLoan()
+int ProjectController::addLoan(int step)
 {
-    using Figure = ProjectSheet::Figure;
-    ProjectLoan added;
-    added.id = newId();
-    added.name = freeName(tr("Loan"));
-    added.amount = QStringLiteral("[#%1] - [#%2] - [#%3]")
-                       .arg(ProjectSheet::nameOf(Figure::TotalCosts), ProjectSheet::nameOf(Figure::TotalFunding),
-                            ProjectSheet::nameOf(Figure::SavingsAtDate));
-    added.rate = QStringLiteral("3,9 %");
-    added.insurance = QStringLiteral("0,30 %");
-    added.months = QString::number(kDefaultLoanMonths);
-    added.fees = QStringLiteral("0");
-    return apply(true, [&added](Data::Project& project) { project.loans.append(added); }) ? added.id : -1;
+    int id = -1;
+    const QString name = freeName(tr("Loan"));
+    apply([&](Data::Project& project) {
+        id = ProjectScript::addLoan(project, step, name);
+        return id > 0;
+    });
+    return id;
 }
 
 bool ProjectController::removeLoan(int id)
 {
-    return loan(id) != nullptr && apply(true, [id](Data::Project& project) {
-        project.loans.removeIf([id](const ProjectLoan& candidate) { return candidate.id == id; });
-    });
+    return apply([id](Data::Project& project) { return ProjectScript::removeLoan(project, id); });
 }
 
 bool ProjectController::setLoanName(int id, const QString& name)
 {
-    const QString clean = ProjectSheet::cleanName(name);
-    if (loan(id) == nullptr || clean.isEmpty() || isNameTaken(clean, id)) {
-        return false;
-    }
-    return apply(false, [id, &clean](Data::Project& project) { renameEntry(project, project.loans, id, clean); });
+    return apply([id, &name](Data::Project& project) { return ProjectScript::setLoanName(project, id, name); });
 }
 
 bool ProjectController::setLoanField(int id, const QString& field, const QString& text)
@@ -534,14 +560,12 @@ bool ProjectController::setLoanField(int id, const QString& field, const QString
     if (found == fields.cend() || current == nullptr || found->unknown == current->unknown) {
         return false;
     }
-    return apply(false, [id, found, &text](Data::Project& project) {
-        for (ProjectLoan& entry : project.loans) {
-            if (entry.id == id) {
-                const QString typed = text.trimmed();
-                entry.*(found->text) = found->unit == ProjectUnit::Percent ? withPercent(typed) : typed;
-            }
-        }
-    });
+    QString typed = found->unit == ProjectUnit::Percent ? withPercent(text.trimmed()) : text.trimmed();
+    // A missing field is the one that the app finds: these ones keep a value.
+    if (typed.isEmpty() && found->unknown && *found->unknown != LoanUnknown::Amount) {
+        typed = QStringLiteral("0");
+    }
+    return apply([id, found, &typed](Data::Project& project) { return ProjectScript::setLoanField(project, id, found->script, typed); });
 }
 
 bool ProjectController::setLoanUnknown(int id, int unknown)
@@ -550,39 +574,39 @@ bool ProjectController::setLoanUnknown(int id, int unknown)
     if (current == nullptr || unknown < 0 || unknown > static_cast<int>(LoanUnknown::Amount)) {
         return false;
     }
-    const ProjectSheet::LoanValue solved = sheet().loan(id);
-    return apply(false, [id, unknown, &solved](Data::Project& project) {
-        for (ProjectLoan& entry : project.loans) {
-            if (entry.id != id || entry.unknown == static_cast<LoanUnknown>(unknown)) {
-                continue;
-            }
-            for (const LoanFieldEntry& field : loanFields()) {
-                if (solved.ok() && field.unknown == entry.unknown) {
-                    const double value = solvedField(solved.loan, entry.unknown);
-                    const QLocale french(QLocale::French);
-                    entry.*(field.text) = field.unit == ProjectUnit::Percent
-                        ? french.toString(value * kPercent, 'f', 3) + QStringLiteral(" %")
-                        : (field.unit == ProjectUnit::Months ? QString::number(value) : french.toString(value, 'f', 2));
-                }
-            }
-            entry.unknown = static_cast<LoanUnknown>(unknown);
-        }
+    const auto wanted = static_cast<LoanUnknown>(unknown);
+    const LoanUnknown before = current->unknown;
+    if (wanted == before) {
+        return true;
+    }
+    const double value = solvedField(sheet().loan(id).loan, before);
+    const auto entryOf = [](LoanUnknown key) {
+        return std::find_if(loanFields().cbegin(), loanFields().cend(), [key](const LoanFieldEntry& entry) { return entry.unknown == key; });
+    };
+    // The field that the app found keeps its value. With nothing found, an example.
+    const QLocale french(QLocale::French);
+    QString text;
+    switch (before) {
+    case LoanUnknown::Payment: text = value > 0 ? french.toString(value, 'f', 2) : QStringLiteral("500"); break;
+    case LoanUnknown::Amount: text = value > 0 ? french.toString(value, 'f', 2) : QString(); break; // empty: automatic
+    case LoanUnknown::Rate: text = value > 0 ? french.toString(value * kPercent, 'f', 3) + QStringLiteral(" %") : QStringLiteral("3,9 %"); break;
+    case LoanUnknown::Duration: text = ProjectScript::monthsText(value > 0 ? static_cast<int>(value) : kDefaultLoanMonths); break;
+    }
+    const auto from = entryOf(before);
+    const auto to = entryOf(wanted);
+    return apply([&](Data::Project& project) {
+        return ProjectScript::setLoanField(project, id, from->script, text) && ProjectScript::setLoanField(project, id, to->script, QString());
     });
 }
 
 bool ProjectController::setLoanEnd(int id, int year, int month)
 {
     const QDate date = year > 0 ? QDate(year, month, 1) : QDate();
-    if (loan(id) == nullptr || (year > 0 && !date.isValid())) {
+    if (year > 0 && !date.isValid()) {
         return false;
     }
-    return apply(false, [id, &date](Data::Project& project) {
-        for (ProjectLoan& entry : project.loans) {
-            if (entry.id == id) {
-                entry.latestEnd = date;
-            }
-        }
-    });
+    const QString text = date.isValid() ? date.toString(QStringLiteral("MM/yyyy")) : QString();
+    return apply([id, &text](Data::Project& project) { return ProjectScript::setLoanField(project, id, LoanKey::LatestEnd, text); });
 }
 
 // ── The accounts ─────────────────────────────────────────────────────────────
@@ -593,7 +617,7 @@ bool ProjectController::setAccountUsed(int accountId, bool used)
     if (account == nullptr) {
         return false;
     }
-    return apply(true, [account, used](Data::Project& project) {
+    return apply([account, used](Data::Project& project) {
         const auto same = [account](const Data::ProjectAccount& entry) { return entry.accountId == account->id; };
         if (!used) {
             project.accounts.removeIf(same);
@@ -601,6 +625,7 @@ bool ProjectController::setAccountUsed(int accountId, bool used)
             project.accounts.append({account->id, 0, std::clamp(account->percent, 0.0, Data::kMaxProjectPercent),
                                      Money::toCents(account->usualMonthly)});
         }
+        return true;
     });
 }
 
@@ -611,7 +636,7 @@ bool ProjectController::setAccountField(int accountId, const QString& field, con
         || (field == QLatin1String("percent") && *value > Data::kMaxProjectPercent)) {
         return false;
     }
-    return apply(false, [accountId, &field, &value](Data::Project& project) {
+    return apply([accountId, &field, &value](Data::Project& project) {
         for (Data::ProjectAccount& entry : project.accounts) {
             if (entry.accountId != accountId) {
                 continue;
@@ -624,6 +649,7 @@ bool ProjectController::setAccountField(int accountId, const QString& field, con
                 entry.monthlyCents = Money::toCents(*value);
             }
         }
+        return true;
     });
 }
 
@@ -689,57 +715,77 @@ QVariantMap ProjectController::accounts() const
 
 // ── Calculations ─────────────────────────────────────────────────────────────
 
-QVariantList ProjectController::costGroups() const
+QVariantList ProjectController::eventGroups() const
 {
-    const bool two = hasStep2();
-    QVariantList groups;
-    for (int step = 1; step <= (two ? 2 : 1); ++step) {
-        QVariantList ids;
+    const auto ids = [this](ProjectSection section, int step) {
+        QVariantList result;
         for (const ProjectLine& entry : m_project.lines) {
-            if (entry.section == ProjectSection::Cost && entry.step == step) {
-                ids.append(entry.id);
+            if (entry.section == section && entry.step == step) {
+                result.append(entry.id);
             }
         }
-        groups.append(QVariantMap{
-            {"step", step},
-            {"title", !two ? tr("Cost of the project") : (step == 1 ? tr("First purchase") : tr("Second purchase"))},
-            {"ids", ids},
-        });
+        return result;
+    };
+    QVariantList groups;
+    for (int step = 1; step <= m_project.events.size(); ++step) {
+        const bool sale = event(step)->sale;
+        QVariantList sections;
+        const auto add = [&](ProjectSection section, const QString& title) {
+            sections.append(QVariantMap{{"section", static_cast<int>(section)}, {"step", step}, {"title", title}, {"ids", ids(section, step)}});
+        };
+        QVariantList loans;
+        if (sale) {
+            add(ProjectSection::Sale, tr("The price first, then its costs"));
+        } else {
+            add(ProjectSection::Cost, tr("Costs"));
+            add(ProjectSection::Funding, tr("Other funding"));
+            add(ProjectSection::Monthly, tr("Then each month"));
+            add(ProjectSection::Yearly, tr("Then each year"));
+            for (const ProjectLoan& entry : m_project.loans) {
+                if (entry.step == step) {
+                    loans.append(entry.id);
+                }
+            }
+        }
+        groups.append(QVariantMap{{"step", step}, {"sale", sale}, {"sections", sections}, {"loanIds", loans}});
     }
     return groups;
+}
+
+QVariantList ProjectController::eventOrder() const
+{
+    QVariantList steps;
+    for (const int step : sheet().order()) {
+        steps.append(step);
+    }
+    // A date has an error: the order of the script.
+    for (int step = 1; steps.size() < m_project.events.size(); ++step) {
+        steps.append(step);
+    }
+    return steps;
 }
 
 QVariantList ProjectController::otherGroups() const
 {
     struct Group {
         ProjectSection section;
-        int step;
         QString title;
         QString hint;
-        bool always;
     };
-    const bool two = hasStep2();
-    const std::array<Group, 5> groups = {{
-        {ProjectSection::Assumption, 1, tr("Assumptions"), tr("what you suppose, in no total"), true},
-        {ProjectSection::Result, 1, tr("Other calculations"), tr("results, in no total"), true},
-        {ProjectSection::Funding, two ? 2 : 1, two ? tr("Funding of the second purchase") : tr("Other funding"),
-         tr("what pays with no loan and no savings"), true},
-        {ProjectSection::Buy, 1, tr("Cost of buying"), tr("what you do not get back"), false},
-        {ProjectSection::Rent, 1, tr("Cost of renting"), QString(), false},
+    const std::array<Group, 3> groups = {{
+        {ProjectSection::Assumption, tr("Assumptions"), tr("what you suppose, in no total")},
+        {ProjectSection::Result, tr("Other calculations"), tr("results, in no total")},
+        {ProjectSection::Alternative, tr("The other solution"), tr("each month, to compare with a purchase that you sell")},
     }};
     QVariantList result;
     for (const Group& group : groups) {
         QVariantList ids;
         for (const ProjectLine& entry : m_project.lines) {
-            // A line of funding of another step still shows.
-            if (entry.section == group.section && (entry.step == group.step || group.section == ProjectSection::Funding)) {
+            if (entry.section == group.section) {
                 ids.append(entry.id);
             }
         }
-        if (group.always || !ids.isEmpty()) {
-            result.append(QVariantMap{{"section", static_cast<int>(group.section)}, {"step", group.step},
-                                      {"title", group.title}, {"hint", group.hint}, {"ids", ids}});
-        }
+        result.append(QVariantMap{{"section", static_cast<int>(group.section)}, {"step", 0}, {"title", group.title}, {"hint", group.hint}, {"ids", ids}});
     }
     return result;
 }
@@ -773,31 +819,80 @@ QVariantMap ProjectController::lines() const
             {"value", value.ok() ? valueText(value.number, entry.unit) : tr("error")},
             {"share", share},
             {"error", value.error},
-            {"fixed", entry.holding},
         });
     }
     return result;
 }
 
-QVariantMap ProjectController::costTotals() const
+QVariantMap ProjectController::eventMap(int step) const
 {
-    QVariantMap result;
-    for (int step = 1; step <= 2; ++step) {
-        const ProjectSheet::Value total = sheet().total(ProjectSection::Cost, step);
-        result.insert(key(step), total.ok() ? money(total.number) : tr("To correct"));
+    const ProjectEvent& entry = *event(step);
+    const QString wrong = tr("To correct");
+    const auto text = [&wrong](const ProjectSheet::Value& value) { return value.ok() ? money(value.number) : wrong; };
+    const QDate date = dateOfStep(step);
+    const ProjectSheet::Value total = entry.sale ? sheet().saleMoney(step) : sheet().total(ProjectSection::Cost, step);
+    const ProjectSheet::Value available = sheet().available(step);
+    const ProjectSheet::Value left = sheet().left(step);
+
+    QVariantList figures;
+    QVariantList notes;
+    if (entry.sale) {
+        const ProjectSheet::Value debt = sheet().saleDebt(step);
+        figures = {pair(tr("Loan to pay back"), text(debt)), pair(tr("Money back"), text(total)), pair(tr("Savings after"), text(left))};
+        if (total.ok() && total.number < 0) {
+            notes.append(note(-1, tr("The price does not pay the rest of the loan: %1 is missing.").arg(money(-total.number))));
+        }
+    } else {
+        const ProjectSheet::Value own = sheet().ownMoney(step);
+        double borrowed = 0;
+        bool nothing = false; // a loan that the app finds useless
+        bool loansOk = true;
+        for (const ProjectLoan& loan : m_project.loans) {
+            if (loan.step == step) {
+                const ProjectSheet::LoanValue value = sheet().loan(loan.id);
+                loansOk = loansOk && value.ok();
+                borrowed += value.loan.amount;
+                nothing = nothing || (value.ok() && loan.automatic() && value.loan.amount < kHalfCent);
+            }
+        }
+        figures = {pair(tr("Savings before"), text(available)), pair(tr("Own money"), text(own)),
+                   pair(tr("To borrow"), loansOk ? money(borrowed) : wrong), pair(tr("Left after"), text(left))};
+        if (own.ok() && available.ok()) {
+            const double missing = own.number - std::max(0.0, available.number);
+            if (missing > 1) {
+                notes.append(note(-1, tr("%1 will be missing at this date.").arg(money(missing))));
+            } else if (nothing) {
+                notes.append(note(1, tr("No loan is needed: your savings pay for all of it, and %1 is left.").arg(money(left.number))));
+            } else if (borrowed < kHalfCent) {
+                notes.append(note(1, tr("Your savings pay for all of it, and %1 is left.").arg(money(left.number))));
+            }
+        }
     }
-    return result;
+    const QString after = entry.after.isEmpty() ? QString() : tr("after the purchase of \"%1\"").arg(entry.after);
+    return {{"name", entry.name}, {"sale", entry.sale}, {"month", ProjectText::month(date)}, {"year", date.year()},
+            {"monthNumber", date.month()}, {"after", after}, {"delay", entry.delay}, {"total", text(total)},
+            {"canSell", !entry.sale && sheet().otherSide(step) == 0}, {"figures", figures}, {"notes", notes}};
 }
 
-QDate ProjectController::loanStart(const ProjectLoan& loan) const
+QVariantMap ProjectController::events() const
 {
-    return m_project.date.addMonths((loan.step > 1 ? holdingMonths() : 0) + 1);
+    QVariantMap result;
+    for (int step = 1; step <= m_project.events.size(); ++step) {
+        result.insert(key(step), eventMap(step));
+    }
+    return result;
 }
 
 QVariantList ProjectController::loanNotes(const ProjectLoan& loan, const ProjectSheet::LoanValue& value) const
 {
     if (!value.ok()) {
         return {note(-1, value.error)};
+    }
+    if (value.loan.amount < kHalfCent) {
+        const ProjectSheet::Value left = sheet().left(loan.step);
+        const bool enough = left.ok() && left.number >= 0;
+        return {note(enough ? 1 : 0, enough ? tr("No loan is needed: your savings pay for all of it, and %1 is left.").arg(money(left.number))
+                                            : tr("This loan is not needed: the own money and the funding pay for all of it."))};
     }
     QVariantList notes;
     const LoanCalc::Loan& solved = value.loan;
@@ -819,7 +914,7 @@ QVariantList ProjectController::loanNotes(const ProjectLoan& loan, const Project
                                          ? tr("To stay under it, borrow for %1, or borrow %2 at most.").arg(duration(longer.months), money(amount))
                                          : tr("To stay under it, borrow %1 at most.").arg(money(amount)))));
     }
-    const QDate end = loanStart(loan).addMonths(solved.months - 1);
+    const QDate end = dateOfStep(loan.step).addMonths(solved.months);
     if (loan.latestEnd.isValid() && end > loan.latestEnd) {
         notes.append(note(-1, tr("The loan ends in %1, after the limit of %2.").arg(ProjectText::month(end), ProjectText::month(loan.latestEnd))));
     }
@@ -834,7 +929,7 @@ QVariantMap ProjectController::loanMap(const ProjectLoan& loan) const
     const ProjectSheet::LoanValue value = sheet().loan(loan.id);
     QVariantMap row{
         {"name", loan.name},
-        {"forStep", loan.step > 1 ? tr("for the second purchase") : QString()},
+        {"forStep", purchases().size() > 1 && event(loan.step) != nullptr ? event(loan.step)->name : QString()},
         {"unknown", static_cast<int>(loan.unknown)},
         {"endYear", loan.latestEnd.isValid() ? loan.latestEnd.year() : 0},
         {"endMonth", loan.latestEnd.isValid() ? loan.latestEnd.month() : 1},
@@ -850,7 +945,7 @@ QVariantMap ProjectController::loanMap(const ProjectLoan& loan) const
             if (value.ok() && loan.unknown == LoanUnknown::Duration) {
                 hint = duration(value.loan.months); // the colour of the field says that it is calculated
             }
-            hints.insert(name, hint);
+            hints.insert(name, value.ok() && value.loan.amount < kHalfCent && loan.unknown != LoanUnknown::Amount ? tr("no loan is needed") : hint);
             continue;
         }
         const QString text = loan.*(field.text);
@@ -858,8 +953,16 @@ QVariantMap ProjectController::loanMap(const ProjectLoan& loan) const
         const ProjectSheet::Value cell = sheet().cell(loan.id, text);
         if (!cell.ok()) {
             errors.insert(name, cell.error);
+        } else if (text.isEmpty() && field.text == &ProjectLoan::amount) {
+            hints.insert(name, value.ok() ? tr("%1: what is missing").arg(money(value.loan.amount)) : tr("what is missing"));
+        } else if (text.isEmpty() && field.text == &ProjectLoan::own) {
+            const ProjectSheet::Value all = sheet().available(loan.step);
+            hints.insert(name, all.ok() ? tr("all the savings: %1").arg(money(std::max(0.0, all.number))) : tr("all the savings"));
         } else if (text.isEmpty()) {
-            hints.insert(name, field.text == &ProjectLoan::maxPayment ? tr("no maximum") : tr("to fill"));
+            hints.insert(name, field.text == &ProjectLoan::maxPayment ? tr("no maximum")
+                             : field.unknown ? tr("to fill") : tr("none"));
+        } else if (field.text == &ProjectLoan::fees && value.ok() && cell.number <= 1) {
+            hints.insert(name, QStringLiteral("= %1").arg(money(value.fees)));
         } else if (field.unit == ProjectUnit::Months) {
             hints.insert(name, duration(static_cast<int>(std::lround(std::clamp(cell.number, 0.0, static_cast<double>(LoanCalc::kMaxMonths))))));
         } else if (!ProjectSheet::isPlainNumber(text)) {
@@ -868,13 +971,15 @@ QVariantMap ProjectController::loanMap(const ProjectLoan& loan) const
     }
     row.insert(QStringLiteral("hints"), hints);
     row.insert(QStringLiteral("errors"), errors);
-    if (value.ok()) {
+    if (value.ok() && value.loan.amount >= kHalfCent) {
+        const ProjectCase::Span span = m_case->paidMonths(loan);
+        const bool sold = span.last - span.first + 1 < value.loan.months;
         row.insert(QStringLiteral("results"), QVariantList{
             pair(tr("Monthly payment"), Fmt::money(value.loan.payment)),
             pair(tr("Interest"), money(value.loan.totalInterest)),
             pair(tr("Insurance"), money(value.loan.totalInsurance)),
             pair(tr("Total cost"), money(value.cost)),
-            pair(tr("Last payment"), ProjectText::month(loanStart(loan).addMonths(value.loan.months - 1))),
+            pair(sold ? tr("Paid back at the sale") : tr("Last payment"), ProjectText::month(dateOf(span.last))),
         });
     }
     return row;
@@ -901,14 +1006,35 @@ QVariantList ProjectController::references() const
         const QString name = ProjectSheet::nameOf(entry);
         add(QStringLiteral("%1 · %2").arg(name, value), QStringLiteral("[#%1]").arg(name));
     };
-    const ProjectSheet::Value costs = sheet().total(ProjectSection::Cost);
-    figure(Figure::TotalCosts, costs.ok() ? money(costs.number) : QStringLiteral("—"));
+    // The lines first. A name that is there twice needs the name of its purchase.
+    for (const ProjectLine& entry : m_project.lines) {
+        const auto same = std::count_if(m_project.lines.cbegin(), m_project.lines.cend(), [&entry](const ProjectLine& other) {
+            return ProjectSheet::normalized(other.name) == ProjectSheet::normalized(entry.name);
+        });
+        const ProjectEvent* of = event(entry.step);
+        QString name = entry.name;
+        if (same > 1 && of != nullptr) {
+            name = (of->sale ? tr("sale %1.%2") : QStringLiteral("%1.%2")).arg(of->name, entry.name);
+        }
+        const ProjectSheet::Value value = sheet().line(entry.id);
+        add(QStringLiteral("%1 · %2").arg(name, value.ok() ? valueText(value.number, entry.unit) : tr("error")), QStringLiteral("[%1]").arg(name));
+    }
+    using EventField = ProjectSheet::EventField;
+    for (const int step : purchases()) {
+        const QString name = QStringLiteral("%1.%2").arg(event(step)->name, ProjectSheet::nameOf(EventField::Total));
+        const ProjectSheet::Value costs = sheet().total(ProjectSection::Cost, step);
+        add(QStringLiteral("%1 · %2").arg(name, costs.ok() ? money(costs.number) : QStringLiteral("—")), QStringLiteral("[%1]").arg(name));
+    }
     figure(Figure::SavingsAtDate, money(m_case->savingsAt(m_case->months())));
     figure(Figure::SavingsToday, money(m_case->savingsAt(0)));
     for (const ProjectLoan& entry : m_project.loans) {
-        const QString name = QStringLiteral("%1.%2").arg(entry.name, ProjectSheet::nameOf(ProjectSheet::LoanField::Payment));
         const ProjectSheet::LoanValue value = sheet().loan(entry.id);
-        add(QStringLiteral("%1 · %2").arg(name, value.ok() ? money(value.loan.payment) : QStringLiteral("—")), QStringLiteral("[%1]").arg(name));
+        const auto field = [&](ProjectSheet::LoanField key, double number) {
+            const QString name = QStringLiteral("%1.%2").arg(entry.name, ProjectSheet::nameOf(key));
+            add(QStringLiteral("%1 · %2").arg(name, value.ok() ? money(number) : QStringLiteral("—")), QStringLiteral("[%1]").arg(name));
+        };
+        field(ProjectSheet::LoanField::Payment, value.loan.payment);
+        field(ProjectSheet::LoanField::Cost, value.cost);
     }
     figure(Figure::MonthlyIncome, money(m_case->monthlyIncome()));
     figure(Figure::MonthlySpending, money(m_context.monthlySpending));
@@ -926,17 +1052,19 @@ QVariantList ProjectController::references() const
 
 QVariantMap ProjectController::priceTable() const
 {
-    const auto price = std::find_if(m_project.lines.cbegin(), m_project.lines.cend(), [](const ProjectLine& entry) {
-        return entry.section == ProjectSection::Cost && entry.step == 1;
+    const int step = m_case->firstPurchase();
+    const auto price = std::find_if(m_project.lines.cbegin(), m_project.lines.cend(), [step](const ProjectLine& entry) {
+        return entry.section == ProjectSection::Cost && entry.step == step;
     });
-    if (price == m_project.lines.cend()) {
+    if (step == 0 || price == m_project.lines.cend()) {
         return {};
     }
     const ProjectSheet::Value base = sheet().line(price->id);
     if (!base.ok() || base.number <= 0) {
         return {};
     }
-    const bool withLoan = !m_project.loans.isEmpty();
+    const auto first = std::find_if(m_project.loans.cbegin(), m_project.loans.cend(), [step](const ProjectLoan& entry) { return entry.step == step; });
+    const bool withLoan = first != m_project.loans.cend();
     QStringList header{tr("Amount"), tr("Other costs"), tr("Total")};
     if (withLoan) {
         header.append(tr("Monthly payment"));
@@ -946,16 +1074,16 @@ QVariantMap ProjectController::priceTable() const
     for (const int share : {80, 90, 100, 110, 120}) {
         const double amount = base.number * share / kPercent;
         other.sheet().setOverride(price->id, amount);
-        const ProjectSheet::Value total = other.sheet().total(ProjectSection::Cost);
+        const ProjectSheet::Value total = other.sheet().total(ProjectSection::Cost, step);
         QStringList cells{money(amount), total.ok() ? money(total.number - amount) : QStringLiteral("—"),
                           total.ok() ? money(total.number) : QStringLiteral("—")};
         if (withLoan) {
-            const ProjectSheet::LoanValue loan = other.sheet().loan(m_project.loans.first().id);
+            const ProjectSheet::LoanValue loan = other.sheet().loan(first->id);
             cells.append(loan.ok() ? money(loan.loan.payment) : QStringLiteral("—"));
         }
         rows.append(QVariantMap{{"current", share == 100}, {"cells", cells}});
     }
-    return {{"title", tr("And if \"%1\" changed?").arg(price->name)}, {"header", header}, {"rows", rows}};
+    return {{"title", tr("And if \"%1\" of \"%2\" changed?").arg(price->name, event(step)->name)}, {"header", header}, {"rows", rows}};
 }
 
 QVariantMap ProjectController::dateTable() const
@@ -964,7 +1092,8 @@ QVariantMap ProjectController::dateTable() const
         return {};
     }
     const int loanId = m_project.loans.first().id;
-    const int current = m_case->months();
+    const int step = m_project.loans.first().step;
+    const int current = static_cast<int>(sheet().month(step).number);
     ProjectCase other(m_project, m_context);
     QVariantList rows;
     double first = 0;
@@ -974,7 +1103,7 @@ QVariantMap ProjectController::dateTable() const
         if ((shift < 0 && months <= 0) || months > ProjectCase::kMaxMonths) {
             continue;
         }
-        other.setMonths(months);
+        other.sheet().setMonth(step, months);
         const ProjectSheet::LoanValue loan = other.sheet().loan(loanId);
         const auto cell = [&loan](double value) { return loan.ok() ? money(value) : QStringLiteral("—"); };
         if (rows.isEmpty()) {
@@ -984,17 +1113,18 @@ QVariantMap ProjectController::dateTable() const
         rows.append(QVariantMap{
             {"current", shift == 0},
             {"months", months},
-            {"cells", QStringList{QLocale().toString(dateOf(months), QStringLiteral("MMM yyyy")), money(other.savingsAt(months)), cell(loan.loan.amount),
+            {"cells", QStringList{QLocale().toString(dateOf(months), QStringLiteral("MMM yyyy")), money(other.sheet().available(step).number), cell(loan.loan.amount),
                                   cell(loan.loan.payment), cell(loan.cost)}},
         });
     }
+    const bool usesSavings = m_project.loans.first().automatic() && m_project.loans.first().own.isEmpty();
     const QString note = usedAccounts().isEmpty()
         ? tr("The loan does not follow the date while no account pays for the project.")
-        : same && rows.size() > 1
-        ? tr("The loan does not follow the date: its amount does not use the savings. Put [#%1] in the line of your own money to link them.")
-              .arg(ProjectSheet::nameOf(ProjectSheet::Figure::SavingsAtDate))
+        : same && rows.size() > 1 && !usesSavings
+        ? tr("The loan does not follow the date: its amount does not use the savings. To link them, leave the amount and the own money of the loan empty.")
         : tr("Click a date to choose it. The prices of the project stay the same.");
-    return {{"title", QString()},
+    return {{"title", tr("And if \"%1\" were at another date?").arg(event(step)->name)},
+            {"step", step},
             {"header", QStringList{tr("Purchase"), tr("Savings"), tr("Loan"), tr("Monthly payment"), tr("Cost of the loan")}},
             {"rows", rows},
             {"note", note}};
@@ -1040,48 +1170,55 @@ QVariantMap ProjectController::savings() const
 
 QVariantList ProjectController::kpis() const
 {
-    const auto figure = [](const QString& label, const QString& value, const QString& sub) {
-        return QVariantMap{{"label", label}, {"value", value}, {"sub", sub}, {"tone", 0}};
+    const auto figure = [](const QString& label, const QString& value, const QString& sub, int tone = 0) {
+        return QVariantMap{{"label", label}, {"value", value}, {"sub", sub}, {"tone", tone}};
     };
-    const bool two = hasStep2();
-    const QString wrong = tr("To correct");
-    const auto total = [this, &wrong](int step) {
-        const ProjectSheet::Value value = sheet().total(ProjectSection::Cost, step);
-        return value.ok() ? money(value.number) : wrong;
-    };
-    qsizetype count = 0;
-    for (const ProjectLine& entry : m_project.lines) {
-        count += entry.section == ProjectSection::Cost ? 1 : 0;
-    }
-    QVariantList result{figure(two ? tr("Cost of the first purchase") : tr("Total cost"), total(1),
-                               two ? tr("then %1 for the second one").arg(total(2))
-                                   : (count == 1 ? tr("1 line") : tr("%1 lines").arg(count)))};
+    const auto text = [](bool ok, double value) { return ok ? money(value) : tr("To correct"); };
+    const QVector<int> bought = purchases();
+    const bool costsOk = std::all_of(bought.cbegin(), bought.cend(), [this](int step) { return sheet().total(ProjectSection::Cost, step).ok(); });
+    QVariantList result{figure(tr("Total cost"), text(costsOk, sumOf(ProjectSection::Cost)), summary())};
     if (!m_project.loans.isEmpty()) {
-        const ProjectSheet::LoanValue first = sheet().loan(m_project.loans.first().id);
-        const bool more = m_project.loans.size() > 1;
-        const ProjectSheet::LoanValue second = more ? sheet().loan(m_project.loans.at(1).id) : ProjectSheet::LoanValue{};
-        const auto text = [&wrong](const ProjectSheet::LoanValue& loan, double value) { return loan.ok() ? money(value) : wrong; };
-        result.append(figure(tr("To borrow"), text(first, first.loan.amount),
-                             more ? tr("then %1").arg(text(second, second.loan.amount))
-                                  : (first.ok() ? tr("for %1").arg(duration(first.loan.months)) : QString())));
-        result.append(figure(tr("Monthly payment"), text(first, first.loan.payment),
-                             more ? tr("then %1").arg(text(second, second.loan.payment)) : tr("with the insurance")));
-        result.append(figure(tr("Cost of the loan"), text(first, first.cost),
-                             more ? tr("if loan 1 goes to its end") : tr("interest, insurance and fees")));
+        double borrowed = 0;
+        double cost = 0;
+        int count = 0;
+        int months = 0;
+        bool ok = true;
+        for (const ProjectLoan& entry : m_project.loans) {
+            const ProjectSheet::LoanValue value = sheet().loan(entry.id);
+            ok = ok && value.ok();
+            borrowed += value.loan.amount;
+            cost += value.cost;
+            if (value.loan.amount >= kHalfCent) {
+                ++count;
+                months = value.loan.months;
+            }
+        }
+        const double payment = m_case->highestPayment();
+        const double income = m_case->monthlyIncome();
+        result.append(figure(tr("To borrow"), text(ok, borrowed), ok && count == 0 ? tr("no loan is needed")
+                                                                 : count == 1 ? tr("for %1").arg(duration(months)) : tr("%1 loans").arg(count)));
+        result.append(figure(tr("Highest monthly payment"), text(ok, payment),
+                             ok && income > 0 ? tr("%1 of your income").arg(percent(payment / income)) : tr("with the insurance")));
+        result.append(figure(tr("Cost of the loans"), text(ok, cost), tr("interest, insurance and fees")));
     }
-    result.append(figure(tr("Savings at the date"), money(m_case->savingsAt(m_case->months())), tr("in %1").arg(dateText())));
+    if (const QVector<int> order = sheet().order(); !order.isEmpty()) {
+        const ProjectSheet::Value left = sheet().left(order.last());
+        result.append(figure(tr("Left at the end"), text(left.ok(), left.number), tr("savings in %1").arg(ProjectText::month(dateOfStep(order.last()))),
+                             left.ok() && left.number < -1 ? -1 : 0));
+    }
     return result;
 }
 
 QVariantMap ProjectController::progress() const
 {
     const double have = m_case->savingsAt(m_case->months());
-    const ProjectSheet::Value cost = sheet().total(ProjectSection::Cost);
+    const int step = m_case->firstPurchase();
+    const ProjectSheet::Value cost = sheet().total(ProjectSection::Cost, step);
     const double share = cost.ok() && cost.number > 0 ? std::clamp(have / cost.number, 0.0, 1.0) : 0.0;
     return {{"share", share},
-            {"text", tr("%1 today and %2 a month: %3 in %4, or %5 % of the cost.")
-                         .arg(money(m_case->savingsAt(0)), money(m_case->monthlyPayments()), money(have), dateText())
-                         .arg(std::lround(share * kPercent))}};
+            {"text", tr("%1 today and %2 a month: %3 in %4, or %5 % of the cost of \"%6\".")
+                         .arg(money(m_case->savingsAt(0)), money(m_case->monthlyPayments()), money(have), dateText(),
+                              QString::number(std::lround(share * kPercent)), step > 0 ? event(step)->name : m_project.name)}};
 }
 
 QString ProjectController::availableText() const { return money(m_case->savingsAt(0)); }
@@ -1089,38 +1226,50 @@ QString ProjectController::availableText() const { return money(m_case->savingsA
 QVariantList ProjectController::alerts() const
 {
     QVariantList result;
-    if (m_project.date < dateOf(0)) {
-        result.append(note(-1, tr("The date of the purchase is past. Choose another one.")));
+    if (const qsizetype wrong = m_case->problems().size(); wrong > 0) {
+        result.append(note(-1, wrong == 1 ? tr("1 line to correct in Script.") : tr("%1 lines to correct in Script.").arg(wrong)));
     }
-    const auto wrong = std::count_if(m_project.lines.cbegin(), m_project.lines.cend(),
-                                     [this](const ProjectLine& entry) { return !sheet().line(entry.id).ok(); });
-    if (wrong > 0) {
-        result.append(note(-1, wrong == 1 ? tr("1 line to correct in Calculations.") : tr("%1 lines to correct in Calculations.").arg(wrong)));
+    if (m_project.events.isEmpty()) {
+        result.append(note(0, tr("This project has no purchase yet. Add one in Calculations.")));
+        return result;
     }
-    const ProjectSheet::Value needed = sheet().ownMoney();
     if (usedAccounts().isEmpty()) {
         result.append(note(0, tr("No account pays for this project yet. Check the ones to use.")));
-    } else if (needed.ok()) {
-        const double gap = needed.number - m_case->savingsAt(m_case->months());
-        if (gap > 1) {
-            const std::optional<int> ready = m_case->readyMonth();
-            QString text = ready ? tr("%1 will be missing at this date. You have it in %2.").arg(money(gap), ProjectText::month(dateOf(*ready)))
-                                 : tr("%1 will be missing at this date.").arg(money(gap));
-            if (m_project.loans.isEmpty()) {
+    }
+    for (const int step : purchases()) {
+        const ProjectEvent& entry = *event(step);
+        if (entry.date.isValid() && entry.date < dateOf(0)) {
+            result.append(note(-1, tr("%1: the date is past. Choose another one.").arg(entry.name)));
+        }
+        const ProjectSheet::Value own = sheet().ownMoney(step);
+        const ProjectSheet::Value available = sheet().available(step);
+        if (!own.ok() || !available.ok()) {
+            continue;
+        }
+        const bool withLoan = std::any_of(m_project.loans.cbegin(), m_project.loans.cend(), [this, step](const ProjectLoan& loan) {
+            return loan.step == step && sheet().loan(loan.id).loan.amount >= kHalfCent;
+        });
+        const double left = available.number - own.number;
+        const double missing = own.number - std::max(0.0, available.number);
+        if (missing > 1) {
+            const std::optional<int> ready = step == m_case->firstPurchase() ? m_case->readyMonth() : std::nullopt;
+            QString text = ready ? tr("%1: %2 will be missing at this date. You have it in %3.")
+                                       .arg(entry.name, money(missing), ProjectText::month(dateOf(*ready)))
+                                 : tr("%1: %2 will be missing at this date.").arg(entry.name, money(missing));
+            if (!withLoan) {
                 text += QLatin1Char(' ') + tr("A loan can pay the difference.");
             }
             result.append(note(-1, text));
+        } else if (withLoan) {
+            result.append(note(1, tr("%1: your savings and the loan pay for all of it. %2 is left.").arg(entry.name, money(std::max(0.0, left)))));
         } else {
-            result.append(note(1, m_project.loans.isEmpty() ? tr("Your savings pay for all of the project at this date.")
-                                                            : tr("Your savings and the loan pay for all of the project at this date.")));
+            result.append(note(1, tr("%1: no loan is needed, and %2 is left.").arg(entry.name, money(left))));
         }
     }
     for (const ProjectLoan& entry : m_project.loans) {
         const ProjectSheet::LoanValue value = sheet().loan(entry.id);
         const ProjectSheet::Value maximum = sheet().cell(entry.id, entry.maxPayment);
-        if (!value.ok()) {
-            result.append(note(-1, tr("%1: %2").arg(entry.name, value.error)));
-        } else if (maximum.ok() && maximum.number > 0) {
+        if (value.ok() && value.loan.amount >= kHalfCent && maximum.ok() && maximum.number > 0) {
             const bool over = value.loan.payment > maximum.number + kHalfCent;
             result.append(over ? note(-1, tr("%1: %2 a month, %3 above your maximum.")
                                               .arg(entry.name, money(value.loan.payment), money(value.loan.payment - maximum.number)))
@@ -1138,19 +1287,25 @@ QVariantList ProjectController::calendar() const
 {
     QVector<std::pair<QDate, QString>> steps{{dateOf(0), tr("%1 available for the project").arg(availableText())}};
     const std::optional<int> ready = m_case->readyMonth();
-    if (ready && *ready > 0 && *ready != m_case->months()) {
-        steps.append({dateOf(*ready), tr("You have the savings that the project needs")});
+    if (ready && *ready > 0 && *ready < m_case->months()) {
+        steps.append({dateOf(*ready), tr("You have the savings that the first purchase needs")});
     }
-    steps.append({m_project.date, tr("Purchase")});
-    const bool resale = holdingLine() != nullptr && hasStep2();
-    if (resale) {
-        steps.append({m_project.date.addMonths(holdingMonths()), tr("Resale, then second purchase")});
+    for (const int step : sheet().order()) {
+        const QString& name = event(step)->name;
+        if (event(step)->sale) {
+            const ProjectSheet::Value value = sheet().saleMoney(step);
+            steps.append({dateOfStep(step), value.ok() && value.number >= 0 ? tr("Sale of \"%1\": %2 back").arg(name, money(value.number)) : tr("Sale of \"%1\"").arg(name)});
+        } else {
+            const ProjectSheet::Value value = sheet().total(ProjectSection::Cost, step);
+            steps.append({dateOfStep(step), value.ok() ? tr("Purchase of \"%1\": %2").arg(name, money(value.number)) : tr("Purchase of \"%1\"").arg(name)});
+        }
     }
     for (const ProjectLoan& entry : m_project.loans) {
         const ProjectSheet::LoanValue value = sheet().loan(entry.id);
-        // The resale pays the first loan back.
-        if (value.ok() && value.loan.amount > 0 && !(resale && entry.step == 1)) {
-            steps.append({loanStart(entry).addMonths(value.loan.months - 1), tr("End of \"%1\"").arg(entry.name)});
+        const ProjectCase::Span span = m_case->paidMonths(entry);
+        // A sale pays its loan back.
+        if (value.ok() && value.loan.amount >= kHalfCent && span.last - span.first + 1 == value.loan.months) {
+            steps.append({dateOf(span.last), tr("End of \"%1\"").arg(entry.name)});
         }
     }
     std::stable_sort(steps.begin(), steps.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
@@ -1167,41 +1322,54 @@ QVariantList ProjectController::calendar() const
 
 QVariantMap ProjectController::presentation() const
 {
-    const ProjectSheet::Value cost = sheet().total(ProjectSection::Cost);
-    const ProjectSheet::Value funding = sheet().total(ProjectSection::Funding);
-    const ProjectSheet::Value own = sheet().ownMoney();
-    if (!cost.ok() || !funding.ok() || !own.ok()) {
+    const QVector<int> bought = purchases();
+    if (bought.isEmpty() || !m_case->problems().isEmpty()) {
         return {};
     }
+    const bool one = bought.size() == 1;
     QVector<std::pair<QString, double>> uses;
-    for (const ProjectLine& entry : m_project.lines) {
-        if (entry.section == ProjectSection::Cost && entry.step == 1) {
-            uses.append({entry.name, sheet().line(entry.id).number});
+    double own = 0;
+    for (const int step : bought) {
+        own += sheet().ownMoney(step).number;
+        if (!one) {
+            uses.append({event(step)->name, sheet().total(ProjectSection::Cost, step).number});
         }
     }
-    QVector<std::pair<QString, double>> sources{{tr("Savings"), own.number}};
+    double sold = 0;
+    for (int step = 1; step <= m_project.events.size(); ++step) {
+        sold += event(step)->sale ? sheet().saleMoney(step).number : 0;
+    }
+    if (one) {
+        for (const ProjectLine& entry : m_project.lines) {
+            if (entry.section == ProjectSection::Cost) {
+                uses.append({entry.name, sheet().line(entry.id).number});
+            }
+        }
+    }
+    QVector<std::pair<QString, double>> sources{{sold > 0 && !one ? tr("Savings and money of the sales") : tr("Savings"), own}};
     QVariantList credits;
     double fees = 0;
-    QString headline = tr("%1: %2.").arg(m_project.name, money(cost.number));
+    double borrowed = 0;
     for (const ProjectLoan& entry : m_project.loans) {
         const ProjectSheet::LoanValue value = sheet().loan(entry.id);
-        if (!value.ok()) {
-            return {};
+        if (value.loan.amount < kHalfCent) {
+            continue;
         }
-        if (entry.step == 1) {
-            sources.append({entry.name, value.loan.amount});
-            fees += value.fees;
-        }
-        if (credits.isEmpty()) {
-            headline = tr("%1: %2, with a loan of %3 at %4 a month.")
-                           .arg(m_project.name, money(cost.number), money(value.loan.amount), money(value.loan.payment));
-        }
+        sources.append({entry.name, value.loan.amount});
+        fees += value.fees;
+        borrowed += value.loan.amount;
         credits.append(QVariantMap{
             {"title", tr("%1, %2 at %3").arg(entry.name, duration(value.loan.months), percent(value.loan.rate))},
             {"parts", partsOf({{tr("Interest"), value.loan.totalInterest}, {tr("Insurance"), value.loan.totalInsurance}, {tr("Fees"), value.fees}}, false)},
         });
     }
-    sources.append({tr("Other funding"), funding.number});
+    sources.append({tr("Other funding"), sumOf(ProjectSection::Funding)});
+
+    const QString cost = money(sumOf(ProjectSection::Cost));
+    const QString payment = money(m_case->highestPayment());
+    const QString headline = credits.isEmpty() ? tr("%1: %2, with no loan.").arg(m_project.name, cost)
+        : credits.size() == 1 ? tr("%1: %2, with a loan of %3 at %4 a month.").arg(m_project.name, cost, money(borrowed), payment)
+                              : tr("%1: %2, with %3 of loans and at most %4 a month.").arg(m_project.name, cost, money(borrowed), payment);
 
     QStringList plan;
     for (const Data::ProjectAccount& entry : m_project.accounts) {
@@ -1209,19 +1377,24 @@ QVariantMap ProjectController::presentation() const
             plan.append(QStringLiteral("%1 %2").arg(account->name, money(m_case->accountAt(entry.accountId, m_case->months()))));
         }
     }
-    QString sourceNote = plan.isEmpty() ? tr("No account is chosen.") : tr("Expected savings: %1.").arg(plan.join(QStringLiteral(", ")));
+    QString sourceNote = plan.isEmpty() ? tr("No account is chosen.")
+                                        : tr("Expected savings in %1: %2.").arg(dateText(), plan.join(QStringLiteral(", ")));
     if (fees > kHalfCent) {
         sourceNote += QLatin1Char(' ') + tr("The %1 of loan fees are included.").arg(money(fees));
     }
     QVariantList results;
     for (const ProjectLine& entry : m_project.lines) {
         if (entry.section == ProjectSection::Result) {
-            const ProjectSheet::Value value = sheet().line(entry.id);
-            results.append(pair(entry.name, value.ok() ? valueText(value.number, entry.unit) : tr("error")));
+            results.append(pair(entry.name, valueText(sheet().line(entry.id).number, entry.unit)));
         }
     }
+    for (const int step : sheet().order()) {
+        const QString name = event(step)->name;
+        results.append(pair(event(step)->sale ? tr("Left after the sale of \"%1\"").arg(name) : tr("Left after \"%1\"").arg(name),
+                            money(sheet().left(step).number)));
+    }
     return {{"headline", headline},
-            {"uses", partsOf(uses, true)},
+            {"uses", partsOf(uses, one)},
             {"sources", partsOf(sources, false)},
             {"sourceNote", sourceNote},
             {"credits", credits},
@@ -1230,78 +1403,74 @@ QVariantMap ProjectController::presentation() const
 
 QVariantMap ProjectController::comparison() const
 {
-    const ProjectLine* holding = holdingLine();
-    const auto has = [this](ProjectSection section) {
-        return std::any_of(m_project.lines.cbegin(), m_project.lines.cend(), [section](const ProjectLine& entry) { return entry.section == section; });
-    };
-    if (holding == nullptr || !has(ProjectSection::Buy) || !has(ProjectSection::Rent)) {
+    const ProjectSheet::Comparison found = sheet().comparison();
+    if (found.sale == 0) {
         return {};
     }
-    const ProjectSheet::Value buy = sheet().total(ProjectSection::Buy);
-    const ProjectSheet::Value rent = sheet().total(ProjectSection::Rent);
-    if (!buy.ok() || !rent.ok()) {
-        return {{"error", buy.ok() ? rent.error : buy.error}};
+    if (!found.error.isEmpty()) {
+        return {{"error", found.error}};
     }
-    QVector<std::pair<QString, double>> parts;
+    QVector<ProjectSheet::Part> parts = found.parts;
     double positive = 0;
-    for (const ProjectLine& entry : m_project.lines) {
-        if (entry.section == ProjectSection::Buy) {
-            const double value = sheet().line(entry.id).number;
-            parts.append({entry.name, value});
-            positive += std::max(0.0, value);
-        }
+    for (const ProjectSheet::Part& part : std::as_const(parts)) {
+        positive += std::max(0.0, part.value);
     }
-    std::stable_sort(parts.begin(), parts.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+    std::stable_sort(parts.begin(), parts.end(), [](const auto& a, const auto& b) { return a.value > b.value; });
 
     std::optional<int> breakEven;
     ProjectCase other(m_project, m_context);
     for (int months = 1; months <= kBreakEvenMonths && !breakEven; ++months) {
-        other.sheet().setOverride(holding->id, months);
-        const ProjectSheet::Value a = other.sheet().total(ProjectSection::Buy);
-        const ProjectSheet::Value b = other.sheet().total(ProjectSection::Rent);
-        if (a.ok() && b.ok() && a.number <= b.number) {
+        other.sheet().setHolding(months);
+        const ProjectSheet::Comparison at = other.sheet().comparison();
+        if (at.error.isEmpty() && at.buy <= at.other) {
             breakEven = months;
         }
     }
 
-    const int months = holdingMonths();
-    const double gap = buy.number - rent.number;
-    const QString verdict = gap > 0 ? tr("Over %1, buying and selling costs %2 more than renting.").arg(duration(months), money(gap))
-                                    : tr("Over %1, buying and selling costs %2 less than renting.").arg(duration(months), money(-gap));
+    const QString& choice = m_project.alternative;
+    const QString& name = event(found.sale)->name;
+    const double gap = found.buy - found.other;
+    const QString verdict = gap > 0
+        ? tr("Over %1, buying then selling \"%2\" costs %3 more than \"%4\".").arg(duration(found.months), name, money(gap), choice)
+        : tr("Over %1, buying then selling \"%2\" costs %3 less than \"%4\".").arg(duration(found.months), name, money(-gap), choice);
     QString detail;
     if (positive > 0) {
         detail = tr("The largest part is \"%1\": %2 % of the cost of buying.")
-                     .arg(parts.first().first).arg(std::lround(parts.first().second / positive * kPercent)) + QLatin1Char(' ');
+                     .arg(parts.first().name).arg(std::lround(parts.first().value / positive * kPercent)) + QLatin1Char(' ');
     }
     detail += breakEven ? tr("Buying becomes cheaper from %1.").arg(duration(*breakEven))
-                        : tr("Renting stays cheaper, even after 15 years.");
+                        : tr("\"%1\" stays cheaper, even after 15 years.").arg(choice);
 
-    const double most = std::max({buy.number, rent.number, 1.0});
+    const double most = std::max({found.buy, found.other, 1.0});
     const auto bar = [most](const QString& label, double value, const QString& kind) {
         return QVariantMap{{"label", label}, {"share", std::clamp(value / most, 0.0, 1.0)}, {"text", money(value)}, {"kind", kind}};
     };
-    QVariantList bars{bar(tr("Buy, then sell"), buy.number, QStringLiteral("buy"))};
-    for (const auto& [label, value] : std::as_const(parts)) {
-        if (std::abs(value) >= kHalfUnit) {
-            bars.append(bar(label, value, QStringLiteral("part")));
+    QVariantList bars{bar(tr("Buy, then sell"), found.buy, QStringLiteral("buy"))};
+    for (const ProjectSheet::Part& part : std::as_const(parts)) {
+        if (std::abs(part.value) >= kHalfUnit) {
+            bars.append(bar(part.name, part.value, QStringLiteral("part")));
         }
     }
-    bars.append(bar(tr("Rent"), rent.number, QStringLiteral("rent")));
-    return {{"verdict", verdict}, {"detail", detail}, {"months", months}, {"monthsText", duration(months)}, {"bars", bars}};
+    bars.append(bar(choice, found.other, QStringLiteral("rent")));
+    return {{"verdict", verdict}, {"detail", detail}, {"months", found.months}, {"monthsText", duration(found.months)}, {"other", choice}, {"bars", bars}};
 }
 
 // ── The charts ───────────────────────────────────────────────────────────────
 
 QVariantMap ProjectController::savingsChart() const
 {
-    constexpr int kAfter = 24; // months after the purchase
+    constexpr int kAfter = 24; // months after the last purchase or sale
     constexpr int kMaxPoints = 60;
     const QVariantList used = usedAccounts();
     if (used.isEmpty()) {
         return {};
     }
     const int months = m_case->months();
-    const int end = std::min(months + kAfter, ProjectCase::kMaxMonths);
+    int last = months;
+    for (int step = 1; step <= m_project.events.size(); ++step) {
+        last = std::max(last, static_cast<int>(sheet().month(step).number));
+    }
+    const int end = std::min(last + kAfter, ProjectCase::kMaxMonths);
     const int step = std::max(1, (end + kMaxPoints - 1) / kMaxPoints);
     QVector<int> at;
     for (int month = 0; month < end; month += step) {
@@ -1314,12 +1483,12 @@ QVariantMap ProjectController::savingsChart() const
     const qsizetype count = std::min<qsizetype>(used.size(), kColors);
     for (qsizetype layer = 0; layer < count; ++layer) {
         // The last layer has the rest of the accounts.
-        const qsizetype last = layer == kColors - 1 ? used.size() - 1 : layer;
+        const qsizetype lastOf = layer == kColors - 1 ? used.size() - 1 : layer;
         QVariantList points;
         QVariantList own;
         for (qsizetype i = 0; i < at.size(); ++i) {
             double value = 0;
-            for (qsizetype index = layer; index <= last; ++index) {
+            for (qsizetype index = layer; index <= lastOf; ++index) {
                 value += m_case->accountAt(used.at(index).toInt(), at.at(i));
             }
             under[i] += value;
@@ -1327,7 +1496,7 @@ QVariantMap ProjectController::savingsChart() const
             points.append(QVariantMap{{"x", msOf(dateOf(at.at(i)))}, {"y", under.at(i)}});
         }
         layers.append(QVariantMap{
-            {"name", last > layer ? tr("Others") : m_context.account(used.at(layer).toInt())->name}, {"own", own}, {"points", points}});
+            {"name", lastOf > layer ? tr("Others") : m_context.account(used.at(layer).toInt())->name}, {"own", own}, {"points", points}});
     }
     return {{"layers", layers},
             {"min", msOf(dateOf(0))},
@@ -1344,15 +1513,14 @@ QVariantMap ProjectController::debtChart() const
     double most = 0;
     QDate first;
     QDate last;
-    const bool resale = holdingLine() != nullptr && hasStep2();
     for (const ProjectLoan& entry : m_project.loans) {
         const ProjectSheet::LoanValue value = sheet().loan(entry.id);
         if (!value.ok() || value.loan.amount <= 0) {
             continue;
         }
-        const QDate start = loanStart(entry).addMonths(-1);
-        // The resale pays the first loan back.
-        const int end = resale && entry.step == 1 ? std::min(holdingMonths(), value.loan.months) : value.loan.months;
+        const QDate start = dateOfStep(entry.step);
+        const ProjectCase::Span span = m_case->paidMonths(entry); // a sale pays its loan back
+        const int end = span.last - span.first + 1;
         const int step = std::max(1, (end + kMaxPoints - 1) / kMaxPoints);
         QVariantList points;
         for (int month = 0; month < end; month += step) {
@@ -1373,8 +1541,7 @@ QVariantMap ProjectController::debtChart() const
 QVariantMap ProjectController::comparisonChart() const
 {
     constexpr int kStep = 6; // months
-    const ProjectLine* holding = holdingLine();
-    if (holding == nullptr) {
+    if (sheet().comparison().sale == 0) {
         return {};
     }
     QVariantList buy;
@@ -1382,16 +1549,15 @@ QVariantMap ProjectController::comparisonChart() const
     double most = 1;
     ProjectCase other(m_project, m_context);
     for (int months = kMinHolding; months <= kMaxHolding; months += kStep) {
-        other.sheet().setOverride(holding->id, months);
-        const ProjectSheet::Value a = other.sheet().total(ProjectSection::Buy);
-        const ProjectSheet::Value b = other.sheet().total(ProjectSection::Rent);
-        if (!a.ok() || !b.ok()) {
+        other.sheet().setHolding(months);
+        const ProjectSheet::Comparison at = other.sheet().comparison();
+        if (!at.error.isEmpty()) {
             return {};
         }
         const double years = static_cast<double>(months) / kMonthsPerYear;
-        buy.append(QVariantMap{{"x", years}, {"y", std::max(0.0, a.number)}});
-        rent.append(QVariantMap{{"x", years}, {"y", std::max(0.0, b.number)}});
-        most = std::max({most, a.number, b.number});
+        buy.append(QVariantMap{{"x", years}, {"y", std::max(0.0, at.buy)}});
+        rent.append(QVariantMap{{"x", years}, {"y", std::max(0.0, at.other)}});
+        most = std::max({most, at.buy, at.other});
     }
     return {{"buy", buy}, {"rent", rent}, {"max", most * kHeadroom}};
 }

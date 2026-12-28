@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import QtGraphs
 
 // ── ProjectRentComparison ────────────────────────────────────────────────────
-// Buying then selling, against renting: the answer, what costs the most, and the
+// Buying then selling, against the other solution: the answer, what costs the most, and the
 // two costs for each duration.
 SectionCard {
     id: root
@@ -24,7 +24,7 @@ SectionCard {
         axisY.max = chart.max || 1
     }
 
-    title: qsTr("Buy or rent?")
+    title: qsTr("Buy, or \"%1\"?").arg(root.comparison.other || "")
 
     Component.onCompleted: root.fill()
     Connections {
@@ -128,7 +128,7 @@ SectionCard {
             }
             ChartLegend {
                 Layout.minimumWidth: 0
-                entries: [{ label: qsTr("Buy, then sell"), color: ProjectColors.of(0) }, { label: qsTr("Rent"), color: ProjectColors.of(1) }]
+                entries: [{ label: qsTr("Buy, then sell"), color: ProjectColors.of(0) }, { label: root.comparison.other || "", color: ProjectColors.of(1) }]
             }
             GraphsView {
                 Layout.fillWidth: true

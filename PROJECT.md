@@ -103,20 +103,21 @@ The tabs: Overview, My positions, Update, History, and the analysis pages.
 
 "Can I afford a house / car / X, and do I need a loan?"
 
-A project is a small sheet that the app saves. A new one starts from a style: small investment (a car), large investment (a house), large investment in 2 steps, or generic. Each line is an amount or a formula. A formula uses the other lines, the loans, and the figures of the app.
+A project is a small sheet that the app saves. A script defines it: the purchases and the sales with their dates, their named costs, the loans, and the calculations. There is no fixed type of project. A new one starts from an example: a car, a house, two flats, a house and a car, or generic. It can also start from a script that the user pastes or opens. The script has no account of the user, so the user can share it. Each line is an amount or a formula. A formula uses the other lines, the loans, and the figures of the app.
 
 The monthly income at the top of a project is the average of the last months. The user can change it for the project, because the project can be years away.
 
 A right click on a project of the list opens a menu to duplicate, rename or remove it.
 
-Each project has four tabs:
+Each project has five tabs:
 
 - **Home**: the state of the project, its calendar, and the accounts that pay for it. The project never uses an account that the user did not choose. Each chosen account can keep an amount.
 - **Calculations**, the costs: each cost line, and the same project at other prices.
 - **Calculations**, the savings: the return and the monthly payment of each account, until the date of the purchase. A table compares other dates.
-- **Calculations**, the loans: the app finds the payment, the duration, the rate or the amount from the other three. It includes the insurance and the fees, and checks a maximum payment and a latest end.
-- **Presentation**: where the money goes and comes from, the price of the loan, the balance of the loan, and the calendar. A purchase in 2 steps also has its cost against a rent.
-- **Resources**: links to trusted pages about the costs of a purchase in France, by subject (real estate, car, other projects). The style chooses the first subject. The app does not copy their figures and writes no advice.
+- **Calculations**, the loans: the app finds the payment, the duration, the rate or the amount from the other three. It includes the insurance and the fees, and checks a maximum payment and a latest end. With no amount, the loan is what the savings do not pay. It can be 0, and the page then shows how much is left.
+- **Presentation**: where the money goes and comes from, the price of the loan, the balance of the loan, and the calendar. A purchase with a resale can also have its cost against a rent.
+- **Script**: the text of the project, with the lines to fix and the result of each purchase. A guide explains the words, and a button copies the text. The other tabs change the same text.
+- **Resources**: links to trusted pages about the costs of a purchase in France, by subject (real estate, car, other projects). The project chooses the first subject. The app does not copy their figures and writes no advice.
 
 The user types the rates and the returns (no market data).
 
