@@ -7551,6 +7551,14 @@ Les données d'avant l'import sont dans :
             <source>%1 saved in %2, or %3 % of the cost</source>
             <translation>%1 de côté en %2, soit %3 % du coût</translation>
         </message>
+        <message>
+            <source>%1 (copy)</source>
+            <translation>%1 (copie)</translation>
+        </message>
+        <message>
+            <source>%1 (copy %2)</source>
+            <translation>%1 (copie %2)</translation>
+        </message>
     </context>
     <context>
         <name>ProjectsPage</name>
@@ -7621,6 +7629,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Use my average</source>
             <translation>Reprendre ma moyenne</translation>
+        </message>
+        <message>
+            <source>Duplicate</source>
+            <translation>Dupliquer</translation>
         </message>
     </context>
     <context>

@@ -6,6 +6,8 @@
 #include "db/Database.h"
 
 #include <QVariantMap>
+#include <QVector>
+#include <Qt>
 
 #include <algorithm>
 #include <array>
@@ -18,6 +20,13 @@ namespace {
 constexpr std::array<ProjectStyle, 4> kStyles = {ProjectStyle::Small, ProjectStyle::Large, ProjectStyle::TwoSteps,
                                                  ProjectStyle::Generic};
 constexpr double kPercent = 100.0;
+
+const Data::Project* findProject(const QVector<Data::Project>& projects, int id)
+{
+    const auto found = std::find_if(projects.cbegin(), projects.cend(), [id](const Data::Project& project) { return project.id == id; });
+    return found == projects.cend() ? nullptr : &*found;
+}
+
 } // namespace
 
 ProjectsController::ProjectsController(QObject* parent)
@@ -85,6 +94,47 @@ int ProjectsController::create(int style)
     m_error = id < 0 ? db.lastError() : QString();
     reload();
     return id;
+}
+
+int ProjectsController::duplicate(int id)
+{
+    Database& db = Database::instance();
+    const QVector<Data::Project> projects = db.loadProjects();
+    const Data::Project* source = findProject(projects, id);
+    if (source == nullptr) {
+        return -1;
+    }
+    const auto isTaken = [&projects](const QString& name) {
+        return std::any_of(projects.cbegin(), projects.cend(),
+                           [&name](const Data::Project& project) { return project.name.compare(name, Qt::CaseInsensitive) == 0; });
+    };
+    Data::Project copy = *source;
+    copy.id = -1;
+    copy.name = tr("%1 (copy)").arg(source->name);
+    for (int number = 2; isTaken(copy.name); ++number) {
+        copy.name = tr("%1 (copy %2)").arg(source->name).arg(number);
+    }
+    const int copyId = db.saveProject(copy);
+    m_error = copyId < 0 ? db.lastError() : QString();
+    reload();
+    return copyId;
+}
+
+bool ProjectsController::rename(int id, const QString& name)
+{
+    Database& db = Database::instance();
+    const QVector<Data::Project> projects = db.loadProjects();
+    const Data::Project* source = findProject(projects, id);
+    const QString clean = name.simplified();
+    if (source == nullptr || clean.isEmpty()) {
+        return false;
+    }
+    Data::Project renamed = *source;
+    renamed.name = clean;
+    const bool ok = db.saveProject(renamed) >= 0;
+    m_error = ok ? QString() : db.lastError();
+    reload();
+    return ok;
 }
 
 bool ProjectsController::remove(int id)

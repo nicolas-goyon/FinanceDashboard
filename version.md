@@ -313,10 +313,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   or the amount, and checks a maximum payment and a latest end), and the same project at other
   prices and dates. Presentation shows the result: where the money goes and comes from, the
   price of the loan, what costs the most, and when buying becomes cheaper than renting. Escape
-  leaves a field and keeps its text. Undo takes back the last changes. The example projects are
-  gone (ProjectSheet, ProjectSavings, LoanCalc, ProjectController, schema step 22: tables
-  projects, project_lines, project_loans, project_accounts, schema step 23: column
-  projects.income_cents, calc_test, db_write_test, db_migration_test, tst_projectfield).
+  leaves a field and keeps its text. Undo takes back the last changes. A right click on a
+  project duplicates, renames or removes it. The example projects are gone (ProjectSheet,
+  ProjectSavings, LoanCalc, ProjectController, schema step 22: tables projects, project_lines,
+  project_loans, project_accounts, schema step 23: column projects.income_cents, component
+  ActionMenu, calc_test, db_write_test, db_migration_test, tst_projectfield).
 - Investments → Overview: the chart of the value has a second view, "Gain / loss". It shows the
   value minus the money invested, day by day, for the accounts and the period chosen: green
   above 0, red below. Money that you add or take out does not move the line

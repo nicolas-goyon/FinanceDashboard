@@ -55,6 +55,7 @@ qml/components/AccountFormDialog.qml  The form of an account (add, edit). The ac
                       data again on AccountController.accountsChanged, so the new account shows.
 qml/components/SelectBox.qml  The drop-down list of the app: a ComboBox in the colours of Theme (see
                       § Drop-down lists). Chevron.qml is its arrow.
+qml/components/ActionMenu.qml  A menu of MenuAction items: a right click (`popup()`), or RowActionsMenu
 qml/components/RowActionsMenu.qml  The "⋯" button of a list of actions in a menu, at the end of a table row
                       or of the tabs (SectionTabs). MenuAction.qml is one entry of the menu.
 qml/components/SectionCard.qml  A card with a title, as high as its content (ChartCard has a fixed height).
@@ -626,7 +627,8 @@ file on another computer. The user carries the file. The app sends nothing.
   - `LoanCalc` finds one of four values from the other three: the payment, the duration, the rate or
     the amount. The payment has the insurance (a rate of the amount borrowed). A problem has a code
     (`Problem`), and `ProjectSheet` gives its text.
-  - `ProjectsController` has the list and the styles. `ProjectController` has one open project: it saves
+  - `ProjectsController` has the list, the styles, and the actions of the right-click menu of a card
+    (duplicate, rename, remove). `ProjectController` has one open project: it saves
     each change at once, and `undo()` takes back up to 40 changes.
   - `layoutChanged` is for the lists of ids only (a line, a loan or an account added or removed), and
     `changed` is for the values. Do not put a value in a list of ids: the Repeater would make the

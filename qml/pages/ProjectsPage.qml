@@ -35,6 +35,17 @@ Item {
         list.reload()
         page.view = "list"
     }
+    // The name and the removal of a project: the open one, or a card of the list.
+    function askName(id, name) {
+        renameDialog.projectId = id
+        renameDialog.name = name
+        renameDialog.open()
+    }
+    function askRemoval(id, name) {
+        removeDialog.projectId = id
+        removeDialog.name = name
+        removeDialog.open()
+    }
     function openTab(tab) {
         page.commit()
         page.tab = tab
@@ -105,6 +116,11 @@ Item {
                         required property var modelData
                         objectName: "projectCard_" + modelData.id
                         onClicked: page.openProject(card.modelData.id)
+                        onMenuRequested: {
+                            cardMenu.projectId = card.modelData.id
+                            cardMenu.name = card.modelData.name
+                            cardMenu.popup()
+                        }
 
                         Text { Layout.fillWidth: true; elide: Text.ElideRight; text: card.modelData.style; font.pixelSize: 13; color: Theme.overlay0 }
                         Text {
@@ -184,6 +200,7 @@ Item {
         id: cardRoot
         default property alias content: cardColumn.data
         signal clicked()
+        signal menuRequested() // a right click
 
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -200,6 +217,24 @@ Item {
         }
         HoverHandler { id: cardHover; cursorShape: Qt.PointingHandCursor }
         TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: cardRoot.clicked() }
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            gesturePolicy: TapHandler.ReleaseWithinBounds
+            onTapped: cardRoot.menuRequested()
+        }
+    }
+
+    ActionMenu {
+        id: cardMenu
+        objectName: "projectCardMenu"
+        // A click outside only closes the menu: it does not open a project.
+        modal: true
+        Overlay.modal: Item {}
+        property int projectId: -1
+        property string name
+        MenuAction { text: qsTr("Duplicate"); onTriggered: list.duplicate(cardMenu.projectId) }
+        MenuAction { text: qsTr("Rename"); onTriggered: page.askName(cardMenu.projectId, cardMenu.name) }
+        MenuAction { text: qsTr("Remove"); danger: true; onTriggered: page.askRemoval(cardMenu.projectId, cardMenu.name) }
     }
 
     // ══════════════════════════ One project ══════════════════════════════════
@@ -234,8 +269,18 @@ Item {
                 }
                 RowActionsMenu {
                     objectName: "projectMenu"
-                    MenuAction { text: qsTr("Rename"); onTriggered: renameDialog.open() }
-                    MenuAction { text: qsTr("Remove"); danger: true; onTriggered: removeDialog.open() }
+                    MenuAction {
+                        text: qsTr("Duplicate")
+                        onTriggered: {
+                            page.commit()
+                            current.reload() // saves the slider that still moves
+                            const id = list.duplicate(current.projectId)
+                            if (id >= 0)
+                                page.openProject(id)
+                        }
+                    }
+                    MenuAction { text: qsTr("Rename"); onTriggered: page.askName(current.projectId, current.name) }
+                    MenuAction { text: qsTr("Remove"); danger: true; onTriggered: page.askRemoval(current.projectId, current.name) }
                 }
             }
             NoteBox { visible: text.length > 0; tone: -1; text: current.error }
@@ -333,23 +378,38 @@ Item {
 
     FormDialog {
         id: renameDialog
+        property int projectId: -1
+        property string name
         dialogTitle: qsTr("Rename the project")
         saveEnabled: nameRow.text.trim().length > 0
-        onAboutToShow: nameRow.text = current.name
+        onAboutToShow: nameRow.text = renameDialog.name
         onOpened: nameRow.field.forceActiveFocus()
         onSaveClicked: {
-            current.setName(nameRow.text)
+            // The open project can undo its change.
+            if (page.view === "project")
+                current.setName(nameRow.text)
+            else
+                list.rename(renameDialog.projectId, nameRow.text)
             close()
+        }
+        Connections {
+            target: nameRow.field
+            function onAccepted() {
+                if (renameDialog.saveEnabled)
+                    renameDialog.saveClicked()
+            }
         }
         FormRow { id: nameRow; Layout.fillWidth: true; label: qsTr("Name"); field.maximumLength: 80 }
     }
     ConfirmDialog {
         id: removeDialog
+        property int projectId: -1
+        property string name
         dialogTitle: qsTr("Remove the project?")
-        message: qsTr("\"%1\", its lines and its loans are removed. Your accounts do not change.").arg(current.name)
+        message: qsTr("\"%1\", its lines and its loans are removed. Your accounts do not change.").arg(removeDialog.name)
         confirmText: qsTr("Remove")
         onConfirmed: {
-            if (list.remove(current.projectId))
+            if (list.remove(removeDialog.projectId))
                 page.view = "list"
         }
     }

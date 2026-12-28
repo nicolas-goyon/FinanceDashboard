@@ -32,6 +32,10 @@ public:
     Q_INVOKABLE void reload();
     // Saves a new project of a style (`style` of styles()). Its id, or -1.
     Q_INVOKABLE int create(int style);
+    // Saves a copy of a project, with a name that is free. Its id, or -1.
+    Q_INVOKABLE int duplicate(int id);
+    // False, and no change, for an empty name.
+    Q_INVOKABLE bool rename(int id, const QString& name);
     Q_INVOKABLE bool remove(int id);
 
 signals:
