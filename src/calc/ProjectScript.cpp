@@ -53,8 +53,9 @@ QString text(const char* source)
 bool isFrench() { return QLocale().language() == QLocale::French; }
 
 enum class Word : std::uint8_t {
-    ProjectName, Purchase, Sale, Loan, Situation, Compare, // with a name between quotes
-    Assumptions, Results, Funding, Monthly, Yearly, ExtraSavings, Outlook,
+    ProjectName, Purchase, Sale, Loan, Situation, Graph, Bars, Compare, // with a name between quotes
+    Assumptions, Results, Funding, Monthly, Yearly, ExtraSavings, Outlook, Timeline, Value,
+    Period, // every month, every year, once… with a flow or a time
 };
 
 template<typename Key>
@@ -65,7 +66,7 @@ struct Name {
 };
 
 // Saved scripts have these names: do not change one.
-constexpr std::array<Name<Word>, 13> kWords = {{
+constexpr std::array<Name<Word>, 17> kWords = {{
     {Word::ProjectName, "project", "projet"},
     {Word::Purchase, "purchase", "achat"},
     {Word::Sale, "sale", "vente"},
@@ -79,13 +80,22 @@ constexpr std::array<Name<Word>, 13> kWords = {{
     {Word::ExtraSavings, "extra savings", "épargne en plus"},
     {Word::Outlook, "outlook", "bilan"},
     {Word::Situation, "situation", "situation"},
+    {Word::Graph, "graph", "graphique"},
+    {Word::Bars, "bars", "barres"},
+    {Word::Timeline, "timeline", "chronologie"},
+    {Word::Value, "value", "valeur"},
 }};
-enum class OutlookKey : std::uint8_t { Months, Saving, Rate, Growth };
-constexpr std::array<Name<OutlookKey>, 4> kOutlookKeys = {{
+enum class OutlookKey : std::uint8_t { Months, Until, Saving, Budget, Rate, Growth, CostGrowth, BudgetGrowth };
+constexpr std::array<Name<OutlookKey>, 9> kOutlookKeys = {{
     {OutlookKey::Months, "duration", "durée"},
+    {OutlookKey::Until, "until", "jusqu'à"},
+    {OutlookKey::Until, "until", "jusqu'en"},
+    {OutlookKey::Budget, "budget a month", "budget par mois"},
     {OutlookKey::Saving, "savings a month", "épargne par mois"},
     {OutlookKey::Rate, "return", "rendement"},
     {OutlookKey::Growth, "change of the prices", "évolution des prix"},
+    {OutlookKey::CostGrowth, "change of the costs", "évolution des charges"},
+    {OutlookKey::BudgetGrowth, "change of the budget", "évolution du budget"},
 }};
 // Of a situation: "purchases = Flat 1; Flat 2".
 enum class ChoiceWord : std::uint8_t { Purchases, All, None };
@@ -139,8 +149,34 @@ struct Header {
     QString rest;
 };
 
+// "income every month after "Flat" for 12 months": the flow, the rhythm and the time.
+const QRegularExpression& periodPattern()
+{
+    static const QRegularExpression pattern(
+        QStringLiteral("^(?:(?<income>recettes|income)\\s+|(?<budget>budget)\\s+|(?:d[ée]penses|costs)\\s+)?"
+                       "(?:(?<month>chaque mois|every month)|(?<year>chaque ann[ée]e|every year)|(?<once>une fois|once)"
+                       "|tous les\\s+(?<tous>.+?\\s*(?:ans?|mois))|every\\s+(?<every>.+?\\s*(?:years?|months?)))(?=\\s|$)\\s*(?<rest>.*)$"),
+        QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
+    return pattern;
+}
+// "extra savings from purchase"
+const QRegularExpression& giftPattern()
+{
+    static const QRegularExpression pattern(QStringLiteral("^(?:[ée]pargne en plus|extra savings)\\s+(?<rest>.+)$"),
+                                            QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
+    return pattern;
+}
+
 std::optional<Header> headerOf(const QString& code)
 {
+    if (!code.contains(QLatin1Char('='))) {
+        const auto period = periodPattern().match(code);
+        const auto gift = giftPattern().match(code);
+        const bool plain = keyOf(kWords, code).has_value();
+        if (!plain && (period.hasMatch() || gift.hasMatch())) {
+            return Header{Word::Period, {}, (period.hasMatch() ? period : gift).captured(QStringLiteral("rest"))};
+        }
+    }
     static const QRegularExpression quoted(QStringLiteral("^([^\"=\\[]+)\"([^\"]*)\"\\s*(.*)$"));
     if (const auto match = quoted.match(code); match.hasMatch()) {
         if (const auto word = keyOf(kWords, match.captured(1)); word && isNamed(*word)) {
@@ -205,15 +241,83 @@ QString* fieldOf(ProjectLoan& loan, LoanKey key)
     return nullptr;
 }
 
+// Not for `until`, which is a month.
 QString& fieldOf(Data::ProjectOutlook& outlook, OutlookKey key)
 {
     switch (key) {
     case OutlookKey::Months: return outlook.months;
     case OutlookKey::Saving: return outlook.saving;
+    case OutlookKey::Budget: return outlook.budget;
     case OutlookKey::Rate: return outlook.rate;
+    case OutlookKey::CostGrowth: return outlook.costGrowth;
+    case OutlookKey::BudgetGrowth: return outlook.budgetGrowth;
+    case OutlookKey::Until:
     case OutlookKey::Growth: break;
     }
     return outlook.growth;
+}
+
+// "after "Flat" 12 months before June 2030": the word of each clause, and its text.
+struct Clause {
+    enum class Kind : std::uint8_t { Start, End, Duration };
+    Kind kind = Kind::Start;
+    QString text;
+};
+QVector<Clause> clausesOf(const QString& text, bool& ok)
+{
+    // The names in quotes and in brackets can have these words too.
+    static const QRegularExpression words(
+        QStringLiteral("\"[^\"]*\"|\\[[^\\]]*\\]|(?<![\\p{L}'’])(?:(?<end>avant|before|until|jusqu['’](?:à|en))|(?<during>pendant|for)"
+                       "|(?<start>apr[èe]s|after|d[èe]s|from|en|in|dans|at))(?![\\p{L}])"),
+        QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
+    QVector<Clause> result;
+    qsizetype last = 0;
+    const auto close = [&](qsizetype end) {
+        const QString part = text.sliced(last, end - last).trimmed();
+        if (result.isEmpty()) {
+            ok = ok && part.isEmpty();
+        } else {
+            result.last().text = part;
+            ok = ok && !part.isEmpty();
+        }
+    };
+    ok = true;
+    auto matches = words.globalMatch(text);
+    while (matches.hasNext()) {
+        const auto match = matches.next();
+        const bool end = match.hasCaptured(QStringLiteral("end"));
+        const bool during = match.hasCaptured(QStringLiteral("during"));
+        if (!end && !during && !match.hasCaptured(QStringLiteral("start"))) {
+            continue;
+        }
+        close(match.capturedStart());
+        result.append({end ? Clause::Kind::End : (during ? Clause::Kind::Duration : Clause::Kind::Start), {}});
+        last = match.capturedEnd();
+    }
+    close(text.size());
+    return result;
+}
+
+Data::ProjectPoint pointOf(const QString& text)
+{
+    using From = Data::ProjectPoint::From;
+    static const QRegularExpression event(QStringLiteral("^(?:l['’]|the\\s+)?(?:(?<sale>vente|sale)\\b|(?<purchase>achat|purchase)\\b)?\\s*(?:\"(?<name>[^\"]*)\")?\\s*(?<delay>.*)$"),
+                                          QRegularExpression::CaseInsensitiveOption);
+    Data::ProjectPoint point;
+    if (const QDate month = monthOf(text); month.isValid()) {
+        point.from = From::Month;
+        point.date = month;
+        return point;
+    }
+    const auto match = event.match(text);
+    point.sale = match.hasCaptured(QStringLiteral("sale"));
+    point.event = match.captured(QStringLiteral("name")).simplified();
+    point.delay = match.captured(QStringLiteral("delay"));
+    point.from = !point.event.isEmpty() ? From::Event : (match.hasCaptured(QStringLiteral("purchase")) ? From::FirstPurchase : From::Here);
+    if (point.sale && point.event.isEmpty()) {
+        point.from = From::None;
+    }
+    return point;
 }
 
 QString monthText(const QDate& month)
@@ -239,6 +343,8 @@ public:
         m_project.alternative.clear();
         m_project.outlook = {};
         m_project.situations.clear();
+        m_project.periods.clear();
+        m_project.graphs.clear();
         m_project.events.clear();
         m_project.lines.clear();
         m_project.loans.clear();
@@ -246,10 +352,22 @@ public:
         const QStringList rows = m_project.script.split(QLatin1Char('\n'));
         for (qsizetype i = 0; i < rows.size(); ++i) {
             m_line = static_cast<int>(i) + 1;
-            const QString code = rows.at(i).first(commentStart(rows.at(i))).trimmed();
+            const qsizetype comment = commentStart(rows.at(i));
+            const QString code = rows.at(i).first(comment).trimmed();
+            const QString said = rows.at(i).sliced(comment).mid(1).trimmed();
             if (code.isEmpty()) {
+                // The comments just above a line explain it. Not a line that is commented out.
+                if (said.isEmpty()) {
+                    m_note.clear();
+                } else if (!headerOf(said) && !entryOf(said)) {
+                    m_note += (m_note.isEmpty() ? QString() : QStringLiteral(" ")) + said;
+                }
                 continue;
             }
+            if (!said.isEmpty()) {
+                m_note = said;
+            }
+            m_code = code;
             if (const auto header = headerOf(code)) {
                 readHeader(*header);
             } else if (const auto entry = entryOf(code)) {
@@ -257,6 +375,7 @@ public:
             } else {
                 fail(text(QT_TRANSLATE_NOOP("ProjectScript", "This line is not understood. A cost is \"name = amount\".")));
             }
+            m_note.clear();
         }
         for (ProjectLoan& loan : m_project.loans) {
             if (!loan.payment.isEmpty()) {
@@ -265,6 +384,7 @@ public:
         }
         checkEvents();
         checkSituations();
+        checkPeriods();
     }
 
 private:
@@ -281,12 +401,16 @@ private:
         }
         m_section = section;
         m_open = purchase;
+        m_part = 0;
         m_place = Place::Lines;
     }
     void openAlone(ProjectSection section)
     {
         m_section = section;
         m_step = 0;
+        m_situation = 0;
+        m_timeline = false;
+        m_part = 0;
         m_open = true;
         m_place = Place::Lines;
     }
@@ -296,7 +420,7 @@ private:
         if (isNamed(header.word) && (header.name.isEmpty() || header.name != cleanName(header.name))) {
             fail(text(QT_TRANSLATE_NOOP("ProjectScript", "Write another name between the quotes, without [ ] ; = or #.")));
         }
-        if (!header.rest.isEmpty() && header.word != Word::Purchase && header.word != Word::Sale) {
+        if (!header.rest.isEmpty() && header.word != Word::Purchase && header.word != Word::Sale && header.word != Word::Period) {
             fail(text(QT_TRANSLATE_NOOP("ProjectScript", "Nothing goes after this name.")));
         }
         switch (header.word) {
@@ -319,8 +443,22 @@ private:
             }
             m_project.outlook.id = m_line;
             return;
+        case Word::Timeline:
+            openAlone(ProjectSection::Timeline);
+            m_timeline = true;
+            m_open = false; // a line needs a period
+            return;
+        case Word::Value: open(ProjectSection::Value); return;
+        case Word::Graph:
+        case Word::Bars:
+            openAlone(ProjectSection::Graph);
+            m_part = m_line;
+            m_project.graphs.append({m_line, header.name, header.word == Word::Bars});
+            return;
+        case Word::Period: readPeriod(header); return;
         case Word::Situation: {
             openAlone(ProjectSection::Assumption);
+            m_situation = m_line;
             m_place = Place::Situation;
             Data::ProjectSituation situation;
             situation.id = m_line;
@@ -329,8 +467,14 @@ private:
             return;
         }
         case Word::Funding: open(ProjectSection::Funding); return;
-        case Word::Monthly: open(ProjectSection::Monthly); return;
-        case Word::Yearly: open(ProjectSection::Yearly); return;
+        case Word::Monthly:
+        case Word::Yearly:
+            if (m_timeline || m_situation > 0) {
+                readPeriod(header);
+            } else {
+                open(header.word == Word::Monthly ? ProjectSection::Monthly : ProjectSection::Yearly);
+            }
+            return;
         case Word::Purchase:
         case Word::Sale: readEvent(header); return;
         case Word::Loan: break;
@@ -350,6 +494,75 @@ private:
         loan.name = header.name;
         m_project.loans.append(loan);
         m_place = Place::Loan;
+    }
+
+    void readPeriod(const Header& header)
+    {
+        using Period = Data::ProjectPeriod;
+        Period period;
+        period.id = m_line;
+        period.text = m_code;
+        const auto match = periodPattern().match(m_code);
+        const bool gift = !match.hasMatch();
+        const bool purchase = m_step > 0 && !m_project.events.at(m_step - 1).sale;
+        if (gift) {
+            openAlone(ProjectSection::ExtraSavings);
+            period.flow = Period::Flow::Savings;
+            period.repeat = Period::Repeat::Once;
+        } else {
+            if (!m_timeline && m_situation == 0 && !purchase) {
+                fail(text(QT_TRANSLATE_NOOP("ProjectScript", "This part goes under a purchase, a situation or \"%1\".")).arg(nameOf(kWords, Word::Timeline)));
+                m_open = false;
+                m_place = Place::Lines;
+                return;
+            }
+            period.flow = match.hasCaptured(QStringLiteral("income")) ? Period::Flow::Income
+                : (match.hasCaptured(QStringLiteral("budget")) ? Period::Flow::Budget : Period::Flow::Cost);
+            period.every = match.captured(QStringLiteral("tous")) + match.captured(QStringLiteral("every"));
+            period.repeat = match.hasCaptured(QStringLiteral("month")) ? Period::Repeat::Monthly
+                : match.hasCaptured(QStringLiteral("year"))            ? Period::Repeat::Yearly
+                : match.hasCaptured(QStringLiteral("once"))            ? Period::Repeat::Once
+                                                                       : Period::Repeat::Every;
+            period.step = m_step;
+            period.situation = m_situation;
+            m_section = ProjectSection::Timeline;
+            m_open = true;
+            m_place = Place::Lines;
+        }
+        m_part = m_line;
+        bool ok = true;
+        for (const Clause& clause : clausesOf(header.rest, ok)) {
+            QString& duration = period.duration;
+            Data::ProjectPoint& point = clause.kind == Clause::Kind::End ? period.end : period.start;
+            if (clause.kind == Clause::Kind::Duration ? !duration.isEmpty() : point.from != Data::ProjectPoint::From::None) {
+                ok = false; // twice
+            } else if (clause.kind == Clause::Kind::Duration) {
+                duration = clause.text;
+            } else {
+                point = pointOf(clause.text);
+                ok = ok && point.from != Data::ProjectPoint::From::None;
+            }
+        }
+        if (!ok) {
+            fail(text(QT_TRANSLATE_NOOP("ProjectScript", "Write when: \"after \"Flat\" 12 months\", \"before June 2030\", \"for 2 years\".")));
+        }
+        m_project.periods.append(period);
+    }
+
+    void checkPeriods()
+    {
+        for (const Data::ProjectPeriod& period : std::as_const(m_project.periods)) {
+            for (const Data::ProjectPoint& point : {period.start, period.end}) {
+                const QString wanted = ProjectSheet::normalized(point.event);
+                if (!wanted.isEmpty() && std::none_of(m_project.events.cbegin(), m_project.events.cend(), [&](const ProjectEvent& event) {
+                        return event.sale == point.sale && ProjectSheet::normalized(event.name) == wanted;
+                    })) {
+                    m_line = period.id;
+                    fail((point.sale ? text(QT_TRANSLATE_NOOP("ProjectScript", "There is no sale \"%1\"."))
+                                     : text(QT_TRANSLATE_NOOP("ProjectScript", "There is no purchase \"%1\"."))).arg(point.event));
+                }
+            }
+        }
     }
 
     void readEvent(const Header& header)
@@ -384,6 +597,9 @@ private:
         m_project.events.append(event);
         m_step = static_cast<int>(m_project.events.size());
         m_section = event.sale ? ProjectSection::Sale : ProjectSection::Cost;
+        m_situation = 0;
+        m_timeline = false;
+        m_part = 0;
         m_open = true;
         m_place = Place::Lines;
     }
@@ -391,6 +607,9 @@ private:
     void readEntry(const Entry& entry)
     {
         if (!m_open) {
+            if (m_timeline) {
+                fail(text(QT_TRANSLATE_NOOP("ProjectScript", "Write first when: \"%1\", for example.")).arg(nameOf(kWords, Word::Monthly)));
+            }
             return; // the header has the error
         }
         if (entry.name.isEmpty() || entry.formula.isEmpty()) {
@@ -409,12 +628,12 @@ private:
             return;
         }
         if (std::any_of(m_project.lines.cbegin(), m_project.lines.cend(), [this, &name](const ProjectLine& line) {
-                return line.step == m_step && ProjectSheet::normalized(line.name) == name;
+                return line.step == m_step && line.part == m_part && ProjectSheet::normalized(line.name) == name;
             })) {
             fail(text(QT_TRANSLATE_NOOP("ProjectScript", "\"%1\" is already in this part.")).arg(entry.name));
             return;
         }
-        m_project.lines.append({m_line, m_section, m_step, entry.name, entry.formula, entry.unit.value_or(guessedUnit(entry.formula))});
+        m_project.lines.append({m_line, m_section, m_step, entry.name, entry.formula, entry.unit.value_or(guessedUnit(entry.formula)), m_part, m_note});
     }
 
     void readLoanField(const Entry& entry)
@@ -447,6 +666,13 @@ private:
             fail(text(QT_TRANSLATE_NOOP("ProjectScript", "\"%1\" is not a field of the outlook.")).arg(entry.name));
             return;
         }
+        if (*key == OutlookKey::Until) {
+            m_project.outlook.until = monthOf(entry.formula);
+            if (!m_project.outlook.until.isValid()) {
+                fail(text(QT_TRANSLATE_NOOP("ProjectScript", "Write a month, such as 06/2050.")));
+            }
+            return;
+        }
         QString& field = fieldOf(m_project.outlook, *key);
         if (!field.isEmpty()) {
             fail(text(QT_TRANSLATE_NOOP("ProjectScript", "\"%1\" is already in this part.")).arg(entry.name));
@@ -475,7 +701,16 @@ private:
     // After the last line: a situation can come before what it names.
     void checkSituations()
     {
-        if (m_project.outlook.exists() && m_project.outlook.saving.isEmpty()) {
+        const Data::ProjectOutlook& outlook = m_project.outlook;
+        const bool twice = !outlook.saving.isEmpty() && !outlook.budget.isEmpty();
+        if (twice || (!outlook.until.isNull() && !outlook.months.isEmpty())) {
+            m_line = outlook.id;
+            fail(text(QT_TRANSLATE_NOOP("ProjectScript", "Write only one of \"%1\" and \"%2\"."))
+                     .arg(nameOf(kOutlookKeys, twice ? OutlookKey::Saving : OutlookKey::Months), nameOf(kOutlookKeys, twice ? OutlookKey::Budget : OutlookKey::Until)));
+        }
+        const bool planned = std::any_of(m_project.periods.cbegin(), m_project.periods.cend(),
+                                         [](const Data::ProjectPeriod& period) { return period.flow == Data::ProjectPeriod::Flow::Budget; });
+        if (outlook.exists() && outlook.saving.isEmpty() && outlook.budget.isEmpty() && !planned) {
             m_line = m_project.outlook.id;
             fail(text(QT_TRANSLATE_NOOP("ProjectScript", "Write what you put aside each month: \"%1 = 500\"."))
                      .arg(nameOf(kOutlookKeys, OutlookKey::Saving)));
@@ -537,10 +772,15 @@ private:
 
     Project& m_project;
     int m_line = 0;
+    QString m_code; // of this line
     int m_step = 0;
     ProjectSection m_section = ProjectSection::Assumption;
     bool m_open = true;
     Place m_place = Place::Lines;
+    int m_part = 0;           // the period or the graph of the lines
+    int m_situation = 0;      // the id of the situation of the part
+    bool m_timeline = false;  // in the part with this name
+    QString m_note;
 };
 
 // ── The changes ──────────────────────────────────────────────────────────────
@@ -669,7 +909,8 @@ qsizetype endOf(const QStringList& rows, qsizetype first, const std::function<bo
 bool any(const Header& /*header*/) { return true; }
 bool isTop(const Header& header)
 {
-    return header.word != Word::Loan && header.word != Word::Funding && header.word != Word::Monthly && header.word != Word::Yearly;
+    return header.word != Word::Loan && header.word != Word::Funding && header.word != Word::Monthly && header.word != Word::Yearly
+        && header.word != Word::Period && header.word != Word::Value;
 }
 
 qsizetype lastCode(const QStringList& rows)
@@ -762,6 +1003,10 @@ qsizetype keywordLength(const QString& line)
     if (!found) {
         return 0;
     }
+    if (found->word == Word::Period) {
+        const QString typed = code.trimmed();
+        return code.indexOf(typed) + typed.size() - found->rest.size();
+    }
     const qsizetype quote = code.indexOf(QLatin1Char('"'));
     return quote < 0 ? code.size() : quote;
 }
@@ -783,6 +1028,7 @@ Project make(const QString& script)
 Project inSituation(const Project& project, const Data::ProjectSituation& situation)
 {
     Project result = project;
+    result.situation = situation.id;
     for (ProjectEvent& event : result.events) {
         const QString name = ProjectSheet::normalized(event.name);
         event.skipped = !situation.all && std::none_of(situation.purchases.cbegin(), situation.purchases.cend(), [&name](const QString& purchase) {
@@ -806,7 +1052,7 @@ QString write(const Project& project)
     const auto add = [&](int step, ProjectSection section, const QString& title) {
         bool first = true;
         for (const ProjectLine& line : project.lines) {
-            if (line.step == step && line.section == section) {
+            if (line.step == step && line.section == section && line.part == 0) {
                 if (std::exchange(first, false) && !title.isEmpty()) {
                     if (step == 0) {
                         rows.append(QString());
@@ -817,8 +1063,31 @@ QString write(const Project& project)
             }
         }
     };
+    // The lines of a period or of a graph, under its header.
+    const auto addPart = [&](int part, const QString& title) {
+        rows.append(title);
+        for (const ProjectLine& line : project.lines) {
+            if (line.part == part) {
+                rows.append(lineText(line));
+            }
+        }
+    };
+    const auto addPeriods = [&](int step, int situation, bool gifts) {
+        for (const Data::ProjectPeriod& period : project.periods) {
+            if (period.step == step && period.situation == situation && gifts == (period.flow == Data::ProjectPeriod::Flow::Savings)) {
+                addPart(period.id, period.text);
+            }
+        }
+    };
     add(0, ProjectSection::Assumption, header(Word::Assumptions));
     add(0, ProjectSection::ExtraSavings, header(Word::ExtraSavings));
+    addPeriods(0, 0, true);
+    rows += {QString(), header(Word::Timeline)};
+    const qsizetype timeline = rows.size();
+    addPeriods(0, 0, false);
+    if (rows.size() == timeline) {
+        rows.remove(timeline - 2, 2);
+    }
     for (int step = 1; step <= project.events.size(); ++step) {
         rows += {QString(), eventText(project.events.at(step - 1))};
         add(step, ProjectSection::Cost, {});
@@ -826,6 +1095,8 @@ QString write(const Project& project)
         add(step, ProjectSection::Funding, header(Word::Funding));
         add(step, ProjectSection::Monthly, header(Word::Monthly));
         add(step, ProjectSection::Yearly, header(Word::Yearly));
+        add(step, ProjectSection::Value, header(Word::Value));
+        addPeriods(step, 0, false);
         for (ProjectLoan loan : project.loans) {
             if (loan.step != step) {
                 continue;
@@ -845,7 +1116,13 @@ QString write(const Project& project)
     add(0, ProjectSection::Alternative, header(Word::Compare, project.alternative));
     if (Data::ProjectOutlook outlook = project.outlook; outlook.exists()) {
         rows += {QString(), header(Word::Outlook)};
+        if (outlook.until.isValid()) {
+            rows.append(entry(nameOf(kOutlookKeys, OutlookKey::Until), monthText(outlook.until)));
+        }
         for (const auto& key : kOutlookKeys) {
+            if (key.key == OutlookKey::Until) {
+                continue;
+            }
             if (const QString value = fieldOf(outlook, key.key).simplified(); !value.isEmpty()) {
                 rows.append(entry(nameOf(kOutlookKeys, key.key), value));
             }
@@ -860,6 +1137,11 @@ QString write(const Project& project)
         for (const Data::ProjectSituation::Change& change : situation.changes) {
             rows.append(entry(change.name, change.formula));
         }
+        addPeriods(0, situation.id, false);
+    }
+    for (const Data::ProjectGraph& graph : project.graphs) {
+        rows.append(QString());
+        addPart(graph.id, header(graph.bars ? Word::Bars : Word::Graph, graph.name));
     }
     rows.append(QString());
     return rows.join(QLatin1Char('\n'));
@@ -944,7 +1226,7 @@ bool setLineName(Project& project, int lineId, const QString& name)
     const QString wanted = ProjectSheet::normalized(clean);
     int same = 0;
     for (const ProjectLine& other : project.lines) {
-        if (other.id != lineId && other.step == step && ProjectSheet::normalized(other.name) == wanted) {
+        if (other.id != lineId && other.step == step && other.part == line->part && ProjectSheet::normalized(other.name) == wanted) {
             return false;
         }
         same += ProjectSheet::normalized(other.name) == ProjectSheet::normalized(old) ? 1 : 0;
@@ -1040,6 +1322,20 @@ int addLine(Project& project, ProjectSection section, int step, const QString& n
             at = appendPart(rows, {header(word, section == ProjectSection::Alternative ? text(QT_TRANSLATE_NOOP("ProjectScript", "Renting")) : QString()), row}) + 1;
         }
     }
+    setRows(project, rows);
+    return static_cast<int>(at) + 1;
+}
+
+int addLineTo(Project& project, int partId, const QString& name)
+{
+    const bool known = std::any_of(project.periods.cbegin(), project.periods.cend(), [partId](const Data::ProjectPeriod& period) { return period.id == partId; })
+        || std::any_of(project.graphs.cbegin(), project.graphs.cend(), [partId](const Data::ProjectGraph& graph) { return graph.id == partId; });
+    if (!known) {
+        return -1;
+    }
+    QStringList rows = rowsOf(project);
+    const qsizetype at = endOf(rows, partId - 1, any);
+    rows.insert(at, entry(name, QStringLiteral("0")));
     setRows(project, rows);
     return static_cast<int>(at) + 1;
 }
@@ -1142,14 +1438,21 @@ bool setEventName(Project& project, int eventId, const QString& name)
         return result;
     });
     // The names between quotes: the purchase, its sale, and what comes after it.
+    QVector<int> named;
     for (const ProjectEvent& other : std::as_const(project.events)) {
-        QStringList parts = rows.at(other.id - 1).split(QLatin1Char('"'));
+        named.append(other.id);
+    }
+    for (const Data::ProjectPeriod& period : std::as_const(project.periods)) {
+        named.append(period.id);
+    }
+    for (const int id : std::as_const(named)) {
+        QStringList parts = rows.at(id - 1).split(QLatin1Char('"'));
         for (qsizetype i = 1; i < parts.size(); i += 2) {
             if (ProjectSheet::normalized(parts.at(i).simplified()) == oldWanted) {
                 parts[i] = clean;
             }
         }
-        rows[other.id - 1] = parts.join(QLatin1Char('"'));
+        rows[id - 1] = parts.join(QLatin1Char('"'));
     }
     changePurchase(project, rows, old, clean);
     setRows(project, rows);
@@ -1268,17 +1571,42 @@ chaque année
 comparer "Louer"                   une autre solution, par mois
   loyer = 950
 
-épargne en plus                    de l'argent qui n'est sur aucun compte
-  apport familial = 20 000
+Quand ? Sous un achat, sous une situation, ou sous « chronologie » :
+chaque mois avant achat            des dépenses, jusqu'au premier achat
+chaque année après 5 ans           sous un achat : 5 ans après lui
+une fois en septembre 2029
+tous les 10 ans après "Maison"
+recettes chaque mois après "Maison" pendant 12 mois
+budget chaque mois dès janvier 2030
+  nom = montant                    une ligne ou plus sous chacun
+  X peut être : un mois, "Achat", vente "Achat", achat (le premier), avec un
+  délai ou non : après "Maison" 2 ans. Un achat hors de la situation n'arrive
+  jamais : « avant » dure, « après » ne commence pas.
+
+épargne en plus dès achat          de l'argent reçu, qui n'est sur aucun compte
+  apport familial = 20 000         sans « dès » : il est là aujourd'hui
 
 bilan                              ce qu'il vous reste après des années
   durée = 10 ans                   après le premier achat
-  épargne par mois = 1 000         avec l'autre solution (le loyer)
+  jusqu'à = décembre 2035          ou une date
+  épargne par mois = 1 000         avec l'autre solution (comparer)
+  budget par mois = 1 700          ou : logement et épargne, dès aujourd'hui.
+                                   Le loyer est alors dans la chronologie
   rendement = 3 %                  par an, de toute l'épargne
   évolution des prix = 1 %         par an, de ce que vous gardez
+  évolution des charges = 2 %      par an
+  évolution du budget = 1 %        par an
 situation "Attendre"               une ligne du bilan, autant que voulu
   achats = Appartement 2           ou plusieurs : A; B, ou tous, ou aucun
   hypothèse = autre valeur         change une ligne des hypothèses
+
+valeur                             sous un achat : ce qu'il vaut dans le bilan
+  bien = 110 000                   si ce n'est pas son prix
+  évolution = 2 %                  par an
+
+graphique "Titre"                  une courbe par ligne, mois après mois
+  épargne = [Attendre.épargne]
+barres "Titre"                     une barre par ligne
 
 Formules :
   8 % * [prix]                     une ligne du même achat
@@ -1289,9 +1617,12 @@ Formules :
   [#Revenus mensuels]  [#Épargne à la date]  [#Patrimoine]
   MIN(a; b)  MAX(a; b)  SI(test; a; b)
   CROISSANCE(montant; taux par an; mois)
+  [bilan.patrimoine]  [Attendre.patrimoine]  .épargne  .biens  .prêts
+  .déboursé  .coût  .mis de côté  .gains : cumulés jusqu'à la fin
+  A_LA_DATE([bilan.épargne]; [Maison.mois])   à un autre mois
 
 nom (%) = ...                      l'unité du résultat : € % mois nombre
-# un commentaire)")
+# un commentaire                   il explique la ligne sous lui, ou la sienne)")
                       : QString::fromUtf8(R"(project "Name"                     the name of the project
 assumptions                        values to use again
 results                            other calculations, in no total
@@ -1321,17 +1652,42 @@ every year
 compare "Rent"                     another solution, each month
   rent = 950
 
-extra savings                      money that is on none of your accounts
-  family gift = 20 000
+When? Under a purchase, under a situation, or under "timeline":
+every month before purchase        costs, up to the first purchase
+every year after 5 years           under a purchase: 5 years after it
+once in September 2029
+every 10 years after "House"
+income every month after "House" for 12 months
+budget every month from January 2030
+  name = amount                    one line or more under each one
+  X can be: a month, "Purchase", sale "Purchase", purchase (the first one),
+  with a delay or not: after "House" 2 years. A purchase that is not in the
+  situation never comes: "before" goes on, and "after" does not start.
+
+extra savings from purchase        money that you get, on none of your accounts
+  family gift = 20 000             with no "from": you have it today
 
 outlook                            what you have after some years
   duration = 10 years              after the first purchase
-  savings a month = 1 000          with the other solution (the rent)
+  until = December 2035            or a date
+  savings a month = 1 000          with the other solution (compare)
+  budget a month = 1 700           or: the home and the savings, from today.
+                                   The rent is then in the timeline
   return = 3 %                     a year, of all the savings
   change of the prices = 1 %       a year, of what you keep
+  change of the costs = 2 %        a year
+  change of the budget = 1 %       a year
 situation "Wait"                   a line of the outlook, as many as you want
   purchases = Flat 2               or several: A; B, or all, or none
   assumption = other value         changes a line of the assumptions
+
+value                              under a purchase: its value in the outlook
+  home = 110 000                   if it is not its price
+  change = 2 %                     a year
+
+graph "Title"                      a curve for each line, month after month
+  savings = [Wait.savings]
+bars "Title"                       a bar for each line
 
 Formulas:
   8 % * [price]                    a line of the same purchase
@@ -1342,9 +1698,12 @@ Formulas:
   [#Monthly income]  [#Savings at the date]  [#Net worth]
   MIN(a; b)  MAX(a; b)  IF(test; a; b)
   GROWTH(amount; rate a year; months)
+  [outlook.net worth]  [Wait.net worth]  .savings  .goods  .loans
+  .paid  .cost  .put aside  .gains: summed up to the end
+  AT([outlook.savings]; [House.month])   at another month
 
 name (%) = ...                     the unit of the result: € % months number
-# a comment)");
+# a comment                        it explains the line under it, or its own)");
 }
 
 } // namespace ProjectScript
