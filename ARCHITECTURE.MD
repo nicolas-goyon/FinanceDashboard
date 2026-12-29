@@ -767,7 +767,11 @@ file on another computer. The user carries the file. The app sends nothing.
   account, of its category and of the portfolio (the investment accounts in its currency), the
   change of its price and its operations. A toggle sets the chart to the price of a unit and the
   cost of a unit held (`unitPrices()`, `averageCosts()`, axis `priceMin` to `priceMax`). The
-  markers then show the price of each trade. The chart has a point on each trade date and on the
+  markers then show the price of each trade. The third choice, "Price only", takes its points from
+  `AssetPriceController`: the price of a unit with nothing of what the user holds. For a linked
+  line, it reads the source for the whole period, also before the first buy, in the currency of
+  the account. It does not save these prices. With no link or no answer, it shows the prices that
+  the app has, and a note says it. The chart has a point on each trade date and on the
   day before, so a marker is on the line. The last 30 prices open in a dialog ("Price history"). The changes (buy, sell, edit, link,
   rename, removal) go through `InvestmentsController`, set to the account of the line
   (`indexOfAccount()`, `indexOfAsset()`). The back arrow returns to the tab that opened it.
@@ -1457,7 +1461,7 @@ reason.
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
 | Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `AssetOnlinePricesTable.h`, `src/controllers/investments/InvestmentsController.h`, `OnlineHistoryController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
 | My positions, Update tabs | `src/calc/YearGains.h`, `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
-| Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
+| Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `AssetPriceController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Account Details (one dashboard for each kind of account) | `qml/pages/AccountHistoryPage.qml`, `CurrentAccountDetails.qml`, `SavingsAccountDetails.qml`, `InvestmentAccountDetails.qml`, `src/controllers/cashflow/CurrentAccountController.h` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Asset Allocation (groups, concentration, risk of the euro, classification of the lines) | `src/calc/Allocation.h`, `src/models/AssetProfile.h`, `src/controllers/investments/AllocationController.h`, `AssetProfileController.h`, `qml/pages/InvestmentAllocationPage.qml`, `qml/components/AllocationCard.qml`, `AssetProfileDialog.qml` |

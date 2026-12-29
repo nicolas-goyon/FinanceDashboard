@@ -97,7 +97,8 @@ to see what is in it), the performance of each month and the accounts. Its My po
 A click on a line (My positions or History) opens the page of the line: its value, its
 gains, its chart with the buys and sells (the value of the line, or the price of a unit), its
 share of the portfolio, the change of its price, its operations, a button for its price history,
-and the buttons to buy, sell, link, rename or remove it. The light theme shows the big numbers and the titles in Caladea, a
+and the buttons to buy, sell, link, rename or remove it. "Price only" on this chart shows
+the price of a unit alone, over the whole period, also before your first buy. The light theme shows the big numbers and the titles in Caladea, a
 font that the app carries (SIL Open Font License 1.1, `assets/fonts/caladea/OFL.txt`).
 
 Every text and amount can be copied. Drag over a text to select it, or double-click an amount to
