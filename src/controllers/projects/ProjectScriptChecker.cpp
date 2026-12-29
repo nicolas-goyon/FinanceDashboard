@@ -1,5 +1,6 @@
 #include "ProjectScriptChecker.h"
 
+#include "ProjectLibrary.h"
 #include "ProjectText.h"
 #include "calc/ProjectScript.h"
 #include "db/Database.h"
@@ -23,6 +24,8 @@ ProjectScriptChecker::ProjectScriptChecker(QObject* parent)
 }
 
 QString ProjectScriptChecker::guide() const { return ProjectScript::guide(); }
+
+QVariantList ProjectScriptChecker::library() const { return ProjectLibrary::words(); }
 
 void ProjectScriptChecker::setScript(const QString& script)
 {
@@ -55,7 +58,8 @@ void ProjectScriptChecker::check()
             project.incomeCents = saved.incomeCents;
         }
     }
-    const ProjectCase entry(project, *m_context);
+    // The purchases as in the first situation, like the other tabs.
+    const ProjectCase entry(ProjectCase::inSituation(project, 0), *m_context);
     const ProjectSheet& sheet = entry.sheet();
 
     m_problems.clear();
@@ -84,6 +88,7 @@ void ProjectScriptChecker::check()
             {"detail", detail},
         });
     }
+    m_names = ProjectLibrary::names(entry, *m_context);
     m_summary = ProjectText::summary(project);
     emit checked();
 }

@@ -82,7 +82,8 @@ its ceiling. **Projects** answers "what will it cost, how much will I have, and 
 borrow?". A script defines each project: what to buy and to sell, when, the named costs, the loans and the
 calculations. A new project starts from an example (a car, a house, two flats, a house and a car, or an
 almost empty one) or from a script that you paste or open. The Script tab changes this text, shows the
-lines to correct, explains the words and copies the script. The script has none of your accounts. The
+lines to correct, explains the words and copies the script. A panel beside it lists the words, the functions and the names
+of the project with their type. A click inserts one, and Ctrl+/ puts lines in comments. The script has none of your accounts. The
 pages follow it: one part for each purchase, at its own date. When your savings pay for a purchase, the
 app says that no loan is needed and how much is left. A script can also compare several situations, such
 as buy now, buy later or stay a tenant. A timeline gives what you pay, receive and put aside before and

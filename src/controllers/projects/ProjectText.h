@@ -56,6 +56,25 @@ namespace ProjectText {
     return parts.join(QLatin1Char(' '));
 }
 
+// The result of a line, with its unit.
+[[nodiscard]] inline QString value(double number, Data::ProjectUnit unit)
+{
+    constexpr double kSmall = 1000.0; // under it, the cents count
+    constexpr double kHalfCent = 0.005;
+    constexpr double kCents = 100.0;
+    constexpr int kDigits = 4;
+    const QLocale french(QLocale::French);
+    switch (unit) {
+    case Data::ProjectUnit::Money:
+        return std::abs(number) < kSmall && std::abs(number - std::round(number)) > kHalfCent ? Fmt::money(number) : money(number);
+    case Data::ProjectUnit::Percent: return percent(number);
+    case Data::ProjectUnit::Months:
+        return QCoreApplication::translate("ProjectText", "%1 months").arg(french.toString(number, 'g', kDigits));
+    case Data::ProjectUnit::Number: break;
+    }
+    return french.toString(std::round(number * kCents) / kCents, 'g', QLocale::FloatingPointShortest);
+}
+
 // "2 purchases, 1 sale"
 [[nodiscard]] inline QString summary(const Data::Project& project)
 {

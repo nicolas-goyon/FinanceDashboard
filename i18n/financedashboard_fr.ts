@@ -11697,10 +11697,6 @@ Les données d'avant l'import sont dans :
     <context>
         <name>ProjectController</name>
         <message>
-            <source>%1 months</source>
-            <translation>%1 mois</translation>
-        </message>
-        <message>
             <source>Others</source>
             <translation>Autres</translation>
         </message>
@@ -13403,6 +13399,10 @@ Les données d'avant l'import sont dans :
             <source>All files (*)</source>
             <translation>Tous les fichiers (*)</translation>
         </message>
+        <message>
+            <source># Comment</source>
+            <translation># Commenter</translation>
+        </message>
     </context>
     <context>
         <name>ProjectScriptPage</name>
@@ -13424,6 +13424,33 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Net worth: the savings and the value of the purchases, less the loans</source>
             <translation>Patrimoine : l'épargne et la valeur des achats, moins les prêts</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProjectScriptPanel</name>
+        <message>
+            <source>Insert</source>
+            <translation>Insérer</translation>
+        </message>
+        <message>
+            <source>This project</source>
+            <translation>Ce projet</translation>
+        </message>
+        <message>
+            <source>Search: rate, before, MIN…</source>
+            <translation>Rechercher : taux, avant, MIN…</translation>
+        </message>
+        <message>
+            <source>line %1</source>
+            <translation>ligne %1</translation>
+        </message>
+        <message>
+            <source>Nothing has this name.</source>
+            <translation>Rien ne porte ce nom.</translation>
+        </message>
+        <message>
+            <source>The lines, the purchases and the loans of the script show here, with their results.</source>
+            <translation>Les lignes, les achats et les prêts du script s'affichent ici, avec leurs résultats.</translation>
         </message>
     </context>
 </TS>

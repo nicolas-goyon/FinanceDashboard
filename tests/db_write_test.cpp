@@ -43,6 +43,7 @@
 #include "controllers/projects/ProjectResources.h"
 #include "controllers/projects/ProjectTemplates.h"
 #include "calc/ProjectScript.h"
+#include "controllers/projects/ProjectLibrary.h"
 #include "controllers/projects/ProjectScriptChecker.h"
 #include "controllers/projects/ProjectText.h"
 #include "controllers/projects/ProjectsController.h"
@@ -240,6 +241,7 @@ private slots:
     void projectTemplatesHaveNoError();
     void projectScriptDefinesTheProject();
     void projectShowsOneSituation();
+    void projectLibraryIsTrue();
     void projectResourcesAreSafeLinks();
     void savingsRateAndCeilingDriveTheForecast();
     void transferIsLinkedToATrade();
@@ -3046,6 +3048,77 @@ void DbWriteTest::projectShowsOneSituation()
     QVERIFY(line > 0);
     QVERIFY(page.setLineFormula(line, QStringLiteral("50")));
     QCOMPARE(cell(page.situations().value(QStringLiteral("rows")).toList().at(1), 2).toInt(), (months * 650) + 500);
+}
+
+// Each text of the panel of the script editor works in a script, in both languages.
+void DbWriteTest::projectLibraryIsTrue()
+{
+    struct Words {
+        QLocale locale;
+        QString flat;
+        QString loan;
+        QString outlook;
+        QString results;
+        QString sale;
+    };
+    const QVector<Words> languages = {
+        {QLocale(QLocale::English, QLocale::UnitedStates), QStringLiteral("purchase \"Flat\" in 12 months\n price = 200 000\n"),
+         QStringLiteral("loan \"Loan\"\n"), QStringLiteral("outlook\n"), QStringLiteral("results\n"),
+         QStringLiteral("sale \"Flat\" after 24 months\n price = 200 000\n")},
+        {QLocale(QLocale::French, QLocale::France), QStringLiteral("achat \"T2\" dans 12 mois\n prix = 200 000\n"),
+         QStringLiteral("prêt \"Prêt\"\n"), QStringLiteral("bilan\n"), QStringLiteral("résultats\n"),
+         QStringLiteral("vente \"T2\" après 24 mois\n prix = 200 000\n")},
+    };
+    const QLocale before;
+    const ProjectContext context = ProjectContext::load();
+    for (const Words& words : languages) {
+        QLocale::setDefault(words.locale);
+        const QString rate = QStringLiteral("rate = 3 %\n duration = 240\n");
+        const QString base = words.flat + words.loan + QLatin1Char(' ') + rate + words.sale;
+        for (const QVariant& group : ProjectLibrary::words()) {
+            const QString id = group.toMap().value(QStringLiteral("id")).toString();
+            const QVariantList entries = group.toMap().value(QStringLiteral("entries")).toList();
+            QVERIFY(!entries.isEmpty());
+            for (const QVariant& value : entries) {
+                const QVariantMap entry = value.toMap();
+                const QString inserted = entry.value(QStringLiteral("insert")).toString();
+                QVERIFY2(!entry.value(QStringLiteral("text")).toString().isEmpty() && !entry.value(QStringLiteral("type")).toString().isEmpty(), qPrintable(inserted));
+                const QString text = QString(inserted).remove(QLatin1Char('{')).remove(QLatin1Char('}'));
+                QString script;
+                if (id == QStringLiteral("loan")) {
+                    script = words.flat + words.loan + text;
+                } else if (id == QStringLiteral("outlook")) {
+                    script = words.outlook + text + (text.contains(QStringLiteral(" = 1 700")) || text.contains(QStringLiteral(" = 900")) ? QString() : QStringLiteral("\nsavings a month = 1"));
+                } else if (id == QStringLiteral("blocks") || id == QStringLiteral("graphs") || id == QStringLiteral("timeline")) {
+                    // Under the purchase that it names, and with an outlook.
+                    QVERIFY2(ProjectScript::keywordLength(text.section(QLatin1Char('\n'), 0, 0)) > 0, qPrintable(text));
+                    const bool second = text.startsWith(QStringLiteral("sale")) || text.startsWith(QStringLiteral("vente"));
+                    const bool outlook = text.startsWith(words.outlook);
+                    script = (second ? words.flat : words.flat + words.sale + QStringLiteral("purchase \"New\" in 40 months\n price = 1\n")) + text
+                        + (outlook ? QString() : QStringLiteral("\noutlook\n budget a month = 2 000\n"));
+                } else if (id == QStringLiteral("writing")) {
+                    script = words.results + text + (text.startsWith(QLatin1Char('#')) ? QStringLiteral("\n a = 1") : QString());
+                } else {
+                    script = base + QStringLiteral("outlook\n budget a month = 2 000\n") + words.results + QStringLiteral(" a = ") + text + QLatin1Char('\n');
+                }
+                const ProjectCase entryCase(ProjectScript::make(script), context);
+                const QVector<Data::ProjectProblem> problems = id == QStringLiteral("loan") ? entryCase.project().problems : entryCase.problems();
+                QVERIFY2(problems.isEmpty(), qPrintable(script + QStringLiteral("\n-> ") + (problems.isEmpty() ? QString() : problems.first().text)));
+            }
+        }
+        // The names of a script are what a formula can use.
+        const ProjectCase entryCase(ProjectScript::make(base), context);
+        const QVariantList names = ProjectLibrary::names(entryCase, context);
+        QVERIFY(names.size() >= 2);
+        for (const QVariant& group : names) {
+            for (const QVariant& value : group.toMap().value(QStringLiteral("entries")).toList()) {
+                const QString text = value.toMap().value(QStringLiteral("insert")).toString();
+                const ProjectCase used(ProjectScript::make(base + words.results + QStringLiteral(" a = ") + text), context);
+                QVERIFY2(used.problems().isEmpty(), qPrintable(text));
+            }
+        }
+    }
+    QLocale::setDefault(before);
 }
 
 void DbWriteTest::projectScriptDefinesTheProject()
