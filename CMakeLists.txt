@@ -344,6 +344,8 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/investments/InvestmentOverviewController.cpp
         src/controllers/investments/AssetDetailController.h
         src/controllers/investments/AssetDetailController.cpp
+        src/controllers/investments/AssetPriceController.h
+        src/controllers/investments/AssetPriceController.cpp
         # The "My positions" and "Update" tabs of Investments.
         src/controllers/investments/PositionsController.h
         src/controllers/investments/PositionsController.cpp

@@ -138,13 +138,15 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - The page of a line of an investment account: click it on the My positions tab or its name on
   the History tab. It shows the value of the line, its unrealized and realized gains, the cost
   of a unit, its return a year, its value against the money invested, or the price of a unit
-  against the cost of a unit held (a toggle), over 6 months to the first buy, with each buy and
-  sell on the line (a point on each trade date), its share of the account, of its category and
-  of the portfolio, the change of its price over 1 month to the first buy, its operations (to
-  change or remove), a "Price history" button that opens its last 30 prices (online or typed by
-  hand), and a summary. Buttons buy, sell, link, rename and remove the line
-  (AssetDetailController, InvestmentAssetPage, OperationEditDialog shared with the History
-  tab).
+  against the cost of a unit held, or the price of a unit alone ("Price only", a toggle), over
+  6 months to the first buy, with each buy and sell on the line (a point on each trade date),
+  its share of the account, of its category and of the portfolio, the change of its price over
+  1 month to the first buy, its operations (to change or remove), a "Price history" button that
+  opens its last 30 prices (online or typed by hand), and a summary. Buttons buy, sell, link,
+  rename and remove the line. "Price only" shows nothing of what you hold: no cost, no buy, no
+  sell. For a linked line, it reads the online prices of the whole period, also before the
+  first buy, and gives the change over the period (AssetDetailController, AssetPriceController,
+  asset_link_test, InvestmentAssetPage, OperationEditDialog shared with the History tab).
 - Investments → My positions (replaces the Portfolio tab): the lines held in every investment
   account, in groups by account with a sub-group for each category of the account (or by
   category, or in one list), with a search and filters by account and category. Each line shows

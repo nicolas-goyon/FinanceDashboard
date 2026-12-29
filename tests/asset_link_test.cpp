@@ -8,6 +8,7 @@
 
 #include "AllocationController.h"
 #include "AssetLinkController.h"
+#include "AssetPriceController.h"
 #include "AssetProfileController.h"
 #include "EuroHistoryController.h"
 #include "EuroRateController.h"
@@ -174,6 +175,7 @@ private slots:
     void tradeAmountsAreConverted();
     void valueFollowsTheOnlineHistory();
     void farPriceStopsTheOnlineHistory();
+    void priceOnlyIgnoresTheInvestment();
     void retrospectiveComparesWithTheIndex();
     void forecastStartsFromTheAccount();
 
@@ -788,6 +790,85 @@ void AssetLinkTest::farPriceStopsTheOnlineHistory()
     QVERIFY(updated.isEmpty());
     QVERIFY(db.loadInvestmentAssets(m_account).first().onlinePrices.isEmpty());
     QCOMPARE(InvestmentsController().priceRows().size(), qsizetype(1));
+}
+
+void AssetLinkTest::priceOnlyIgnoresTheInvestment()
+{
+    Database& db = Database::instance();
+    const QDate today = QDate::currentDate();
+    const QDate buy = today.addDays(-30);
+    const QDate start = today.addMonths(-12);
+    const QString usd = QStringLiteral("USD");
+    const int asset = db.addInvestmentAsset(m_account, QStringLiteral("World"),
+                                            {0, 0, buy, Data::AssetOperationKind::Buy, 2, 100.0, 0});
+    QVERIFY2(asset >= 0, qPrintable(db.lastError()));
+    QVERIFY(db.setAssetPrices(today.addDays(-10), {{asset, 120.0}}));
+    const auto priceAt = [](const AssetPriceController& page, qsizetype i) {
+        return page.points().at(i).toMap().value(QStringLiteral("price")).toDouble();
+    };
+
+    // Nothing is read before the mode is chosen.
+    AssetPriceController page;
+    page.setAssetId(asset);
+    page.setMonths(12);
+    QVERIFY(page.points().isEmpty() && page.maxTimeMs() > page.minTimeMs());
+
+    // No link: the buy, the typed price and today, with a note.
+    page.setActive(true);
+    QVERIFY(source().ranges.isEmpty() && !page.running() && !page.note().isEmpty());
+    QCOMPARE(page.points().size(), qsizetype(3));
+    QCOMPARE(priceAt(page, 0), 100.0);
+    QCOMPARE(priceAt(page, 2), 120.0);
+
+    // Linked: the whole period, before the first buy too, in euros.
+    QVERIFY(db.setInvestmentAssetMarketLink(asset, {QStringLiteral("URTH"), QStringLiteral("World"), usd}));
+    page.refresh();
+    QVERIFY(page.running());
+    QCOMPARE(source().ranges.size(), qsizetype(1));
+    QCOMPARE(source().ranges.first().date, start);
+    const QVector<Data::DatedPrice> prices = {
+        {start.addDays(-2), 55.0}, {start.addDays(1), 66.0}, {today.addDays(-1), 132.0}};
+    const QVector<Data::DatedPrice> rates = {{start.addDays(-3), 1.1}};
+    QVERIFY(source().answerRange(QStringLiteral("URTH"), prices, usd));
+    QVERIFY(page.running());
+    QVERIFY(source().answerRange(QStringLiteral("rate:USD"), rates, usd));
+    QVERIFY(!page.running() && page.note().isEmpty());
+    QCOMPARE(page.points().size(), qsizetype(3));
+    QVERIFY(qFuzzyCompare(priceAt(page, 0), 50.0)); // the last price before the start
+    QCOMPARE(page.points().first().toMap().value(QStringLiteral("t")).toDouble(), page.minTimeMs());
+    QVERIFY(qFuzzyCompare(priceAt(page, 2), 120.0));
+    QVERIFY(page.changeText().startsWith(QStringLiteral("+140")));
+    QCOMPARE(page.changeTone(), 1);
+    QVERIFY(qFuzzyCompare(page.priceMin(), 43.0) && qFuzzyCompare(page.priceMax(), 127.0));
+    // Nothing is saved: the value of the line does not change.
+    QVERIFY(db.loadInvestmentAssets(m_account).first().onlinePrices.isEmpty());
+
+    // Another period: the late answer of the first one is ignored. 0 is since the first buy.
+    page.setMonths(6);
+    page.setMonths(0);
+    QCOMPARE(source().ranges.last().date, buy);
+    QVERIFY(source().answerRange(QStringLiteral("URTH"), {{buy, 1.0}}, QStringLiteral("EUR")));
+    QVERIFY(page.running());
+    QCOMPARE(page.points().size(), qsizetype(3));
+
+    // A long history is thinned, with its first and last prices.
+    QVector<Data::DatedPrice> daily;
+    for (int i = 1000; i >= 0; --i) {
+        daily.append({today.addDays(-i), 1000.0 - i + 1.0});
+    }
+    source().ranges.clear();
+    page.setMonths(36);
+    QVERIFY(source().answerRange(QStringLiteral("URTH"), daily, QStringLiteral("EUR")));
+    QVERIFY(page.points().size() <= AssetPriceController::kMaxPoints + 1 && page.points().size() > 200);
+    QCOMPARE(priceAt(page, 0), 1.0);
+    QCOMPARE(priceAt(page, page.points().size() - 1), 1001.0);
+
+    // A failure: the prices of the app, with the reason.
+    page.setMonths(12);
+    QVERIFY(source().answerRange(QStringLiteral("URTH"), {}, QString(), QStringLiteral("offline")));
+    QVERIFY(!page.running() && page.note().contains(QStringLiteral("offline")));
+    QCOMPARE(page.points().size(), qsizetype(3));
+    QCOMPARE(priceAt(page, 2), 120.0);
 }
 
 void AssetLinkTest::retrospectiveComparesWithTheIndex()

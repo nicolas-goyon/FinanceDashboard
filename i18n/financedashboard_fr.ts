@@ -1188,6 +1188,21 @@
         </message>
     </context>
     <context>
+        <name>AssetPriceController</name>
+        <message>
+            <source>This line is not linked: the chart shows only the prices that you entered.</source>
+            <translation>Cette ligne n'est pas liée : le graphique montre seulement les cours que vous avez saisis.</translation>
+        </message>
+        <message>
+            <source>The online prices are not available (%1). The chart shows the saved prices.</source>
+            <translation>Les cours en ligne ne sont pas disponibles (%1). Le graphique montre les cours enregistrés.</translation>
+        </message>
+        <message>
+            <source>No online price in the currency of the account. The chart shows the saved prices.</source>
+            <translation>Pas de cours en ligne dans la devise du compte. Le graphique montre les cours enregistrés.</translation>
+        </message>
+    </context>
+    <context>
         <name>AssetHistoryImport</name>
         <message>
             <source>The text has no operation.</source>
@@ -1359,6 +1374,22 @@
     </context>
     <context>
         <name>InvestmentAssetPage</name>
+        <message>
+            <source>Price of a unit (%1)</source>
+            <translation>Cours (%1)</translation>
+        </message>
+        <message>
+            <source>Price only</source>
+            <translation>Cours seul</translation>
+        </message>
+        <message>
+            <source>%1 over the period</source>
+            <translation>%1 sur la période</translation>
+        </message>
+        <message>
+            <source>Reading the online prices…</source>
+            <translation>Lecture des cours en ligne…</translation>
+        </message>
         <message>
             <source>%1 × %2</source>
             <translation>%1 × %2</translation>

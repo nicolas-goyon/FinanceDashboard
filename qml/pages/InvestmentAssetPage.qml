@@ -11,7 +11,8 @@ import FinanceDashboard
 // tab (the name of an asset). It shows the value of the line, its gains, the
 // cost of a unit and its return a year; a chart of the value of the line
 // against the money invested, or of the price of a unit against the cost of a
-// unit held (a toggle), with its buys and sells; its share of the account, of
+// unit held, with its buys and sells, or of the price alone over the whole
+// period (a toggle; AssetPriceController); its share of the account, of
 // its category and of the portfolio; the change of its price; its operations
 // (to change or remove); a summary. Its prices open in a dialog ("Price
 // history"). Read by
@@ -33,6 +34,15 @@ Item {
         onChanged: page.fillChart()
     }
 
+    // The price of a unit alone, for the "Price only" mode of the chart.
+    AssetPriceController {
+        id: priceOnly
+        assetId: page.assetId
+        months: detail.months
+        active: page.visible && page.priceOnlyMode
+        onChanged: if (page.chartMode === "priceOnly") page.fillChart()
+    }
+
     // For the changes: the account of the line, and the line in it.
     InvestmentsController {
         id: invest
@@ -40,6 +50,7 @@ Item {
             // A change of a line: read it again, and the prices of new dates.
             if (!page.loadingHistory) {
                 detail.reload()
+                priceOnly.refresh()
                 if (page.visible)
                     onlineHistory.refresh()
             }
@@ -66,35 +77,47 @@ Item {
     }
 
     // What the chart shows: "value" (the value of the line and the money
-    // invested) or "price" (the price of a unit and the cost of a unit held).
+    // invested), "price" (the price of a unit and the cost of a unit held) or
+    // "priceOnly" (the price of a unit, with nothing of what the user holds).
     property string chartMode: "value"
     onChartModeChanged: page.fillChart()
-    readonly property bool priceMode: page.chartMode === "price"
+    readonly property bool priceOnlyMode: page.chartMode === "priceOnly"
+    // The axis and the tool tips show a price of a unit.
+    readonly property bool priceMode: page.chartMode === "price" || page.priceOnlyMode
 
     function fillChart() {
         page.selectAccount()
+        // From chartMode, not from the properties of the page: they can still
+        // have their old value when onChartModeChanged calls this function.
+        const priceOnlyMode = page.chartMode === "priceOnly"
+        const priceMode = page.chartMode === "price"
         valueLine.clear()
         investedLine.clear()
         buyPoints.clear()
         sellPoints.clear()
+        if (priceOnlyMode) {
+            for (const p of priceOnly.points)
+                valueLine.append(p.t, p.price)
+            return
+        }
         const t = detail.timestamps()
-        const v = page.priceMode ? detail.unitPrices() : detail.values()
-        const inv = page.priceMode ? detail.averageCosts() : detail.investedValues()
+        const v = priceMode ? detail.unitPrices() : detail.values()
+        const inv = priceMode ? detail.averageCosts() : detail.investedValues()
         for (let i = 0; i < t.length; ++i) {
             // The price mode leaves out the days with no price, and the cost
             // of a unit when no unit is held.
-            if (!page.priceMode || v[i] > 0)
+            if (!priceMode || v[i] > 0)
                 valueLine.append(t[i], ChartFill.areaValue(v[i]))
-            if (!page.priceMode || inv[i] > 0)
+            if (!priceMode || inv[i] > 0)
                 investedLine.append(t[i], inv[i])
         }
         page.buyRows = detail.trades.filter(function (r) { return !r.sell })
         page.sellRows = detail.trades.filter(function (r) { return r.sell })
         // A marker on the value of the line after the trade, or on the price of the trade.
         for (const r of page.buyRows)
-            buyPoints.append(r.t, page.priceMode ? r.price : r.value)
+            buyPoints.append(r.t, priceMode ? r.price : r.value)
         for (const r of page.sellRows)
-            sellPoints.append(r.t, page.priceMode ? r.price : r.value)
+            sellPoints.append(r.t, priceMode ? r.price : r.value)
     }
     property var buyRows: []
     property var sellRows: []
@@ -336,7 +359,8 @@ Item {
                         objectName: "lineChart"
                         Layout.fillWidth: true
                         implicitHeight: 380
-                        title: page.priceMode ? qsTr("Price of a unit and cost of a unit held (%1)").arg(detail.currencySymbol)
+                        title: page.priceOnlyMode ? qsTr("Price of a unit (%1)").arg(detail.currencySymbol)
+                             : page.priceMode ? qsTr("Price of a unit and cost of a unit held (%1)").arg(detail.currencySymbol)
                                               : qsTr("Value of the line and money invested (%1)").arg(detail.currencySymbol)
 
                         ColumnLayout {
@@ -363,7 +387,8 @@ Item {
                                     objectName: "lineChartMode"
                                     model: [
                                         { value: "value", label: qsTr("Value") },
-                                        { value: "price", label: qsTr("Unit price") }
+                                        { value: "price", label: qsTr("Unit price") },
+                                        { value: "priceOnly", label: qsTr("Price only") }
                                     ]
                                     current: page.chartMode
                                     onPicked: (value) => page.chartMode = value
@@ -377,25 +402,49 @@ Item {
                                         Rectangle { width: 10; height: 10; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: Theme.blue }
                                         Text { text: page.priceMode ? qsTr("Price of a unit") : qsTr("Value"); font.pixelSize: 12; color: Theme.overlay0 }
                                     }
+                                    Text {
+                                        objectName: "linePriceChange"
+                                        visible: page.priceOnlyMode && priceOnly.changeText.length > 0
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: qsTr("%1 over the period").arg(priceOnly.changeText)
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                        color: priceOnly.changeTone > 0 ? Theme.green : priceOnly.changeTone < 0 ? Theme.red : Theme.overlay0
+                                    }
                                     Row {
+                                        visible: !page.priceOnlyMode
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 6
                                         Rectangle { width: 14; height: 2; anchors.verticalCenter: parent.verticalCenter; color: Theme.overlay0 }
                                         Text { text: page.priceMode ? qsTr("Cost of a unit held") : qsTr("Money invested"); font.pixelSize: 12; color: Theme.overlay0 }
                                     }
                                     Row {
+                                        visible: !page.priceOnlyMode
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 6
                                         Rectangle { width: 8; height: 8; rotation: 45; anchors.verticalCenter: parent.verticalCenter; color: Theme.green }
                                         Text { text: qsTr("buy"); font.pixelSize: 12; color: Theme.overlay0 }
                                     }
                                     Row {
+                                        visible: !page.priceOnlyMode
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 6
                                         Rectangle { width: 8; height: 8; rotation: 45; anchors.verticalCenter: parent.verticalCenter; color: Theme.red }
                                         Text { text: qsTr("sell"); font.pixelSize: 12; color: Theme.overlay0 }
                                     }
                                 }
+                            }
+
+                            // Why the prices are not those of the source.
+                            Text {
+                                objectName: "linePriceNote"
+                                visible: page.priceOnlyMode && text.length > 0
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                textFormat: Text.PlainText
+                                text: priceOnly.running ? qsTr("Reading the online prices…") : priceOnly.note
+                                font.pixelSize: 12
+                                color: Theme.overlay0
                             }
 
                             GraphsView {
@@ -406,16 +455,16 @@ Item {
                                 axisX: DateTimeAxis {
                                     gridVisible: false
                                     subGridVisible: false
-                                    min: new Date(detail.minTimeMs)
-                                    max: new Date(detail.maxTimeMs)
+                                    min: new Date(page.priceOnlyMode ? priceOnly.minTimeMs : detail.minTimeMs)
+                                    max: new Date(page.priceOnlyMode ? priceOnly.maxTimeMs : detail.maxTimeMs)
                                     labelFormat: "yyyy-MM-dd"
                                     labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
                                 }
                                 axisY: ValueAxis {
                                     subGridVisible: false
                                     lineVisible: false
-                                    min: page.priceMode ? detail.priceMin : 0
-                                    max: page.priceMode ? detail.priceMax : detail.valueMax
+                                    min: page.priceOnlyMode ? priceOnly.priceMin : page.priceMode ? detail.priceMin : 0
+                                    max: page.priceOnlyMode ? priceOnly.priceMax : page.priceMode ? detail.priceMax : detail.valueMax
                                     // A price can be under 10: two decimals.
                                     labelFormat: page.priceMode ? "%.2f" : "%.0f"
                                     labelDelegate: page.priceMode ? priceAxisLabel : moneyAxisLabel
