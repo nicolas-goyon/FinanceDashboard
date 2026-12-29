@@ -51,23 +51,38 @@ void ProjectsController::reload()
     if (!projects.isEmpty()) {
         const ProjectContext context = ProjectContext::load();
         for (const Data::Project& project : projects) {
-            ProjectCase entry(project, context);
+            const ProjectCase entry(ProjectCase::inSituation(project, 0), context);
             const ProjectSheet& sheet = entry.sheet();
             const bool ok = entry.problems().isEmpty();
             double total = 0;
             double needed = 0;
             for (int step = 1; step <= project.events.size(); ++step) {
-                if (!project.events.at(step - 1).sale) {
+                if (!project.events.at(step - 1).sale && !sheet.isSkipped(step)) {
                     total += sheet.total(Data::ProjectSection::Cost, step).number;
                     needed = step == entry.firstPurchase() ? total : needed;
                 }
             }
             double borrowed = 0;
             for (const Data::ProjectLoan& loan : project.loans) {
-                borrowed += sheet.loan(loan.id).loan.amount;
+                borrowed += sheet.isSkipped(loan.step) ? 0 : sheet.loan(loan.id).loan.amount;
             }
             const double have = entry.savingsAt(entry.months());
             const double share = needed > 0 ? std::clamp(have / needed, 0.0, 1.0) : 0.0;
+            // Nothing to buy: what there is at the end.
+            const ProjectSheet::Outlook outlook = entry.firstPurchase() == 0 && ok ? sheet.outlook() : ProjectSheet::Outlook{};
+            if (!outlook.months.isEmpty()) {
+                const int end = outlook.start + static_cast<int>(outlook.months.size()) - 1;
+                m_cards.append(QVariantMap{
+                    {"id", project.id},
+                    {"name", project.name},
+                    {"summary", ProjectText::summary(project)},
+                    {"total", ProjectText::money(outlook.months.last().net())},
+                    {"loan", tr("Net worth in %1, with no purchase").arg(ProjectText::month(context.today.addMonths(end)))},
+                    {"progress", 0.0},
+                    {"savings", QString()},
+                });
+                continue;
+            }
             m_cards.append(QVariantMap{
                 {"id", project.id},
                 {"name", project.name},

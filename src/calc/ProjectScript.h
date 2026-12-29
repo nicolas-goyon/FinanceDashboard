@@ -72,6 +72,8 @@ bool setLineName(Data::Project& project, int lineId, const QString& name);
 bool removeLine(Data::Project& project, int lineId);
 // The id of the new line, or -1. `step`: 0, or the event of the section.
 int addLine(Data::Project& project, Data::ProjectSection section, int step, const QString& name);
+// Under the header of a ProjectPeriod or of a ProjectGraph.
+int addLineTo(Data::Project& project, int partId, const QString& name);
 
 bool setLoanName(Data::Project& project, int loanId, const QString& name);
 // An empty text removes the field.

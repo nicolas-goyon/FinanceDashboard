@@ -673,10 +673,26 @@ file on another computer. The user carries the file. The app sends nothing.
     other assumptions (`ProjectScript::inSituation()`). `ProjectSheet::outlook()` runs its months.
     Each month has the same budget in all of them: the savings of the script plus the other solution.
     What the purchases do not cost is put aside. The other solution is paid while the user has no
-    purchase. All situations start and end in the same months (`setStart()`, `setOutlookEnd()`).
+    purchase. All situations start and end in the same months (`ProjectSheet::situation()`).
+  - The timeline (asked by the maintainer on 2026-12-29) has what a month costs before, during and
+    after a purchase. A `ProjectPeriod` is a header of the script, such as "every month before
+    "Flat"". It has a flow (cost, income, budget or extra savings), a repeat, and two moments. It is
+    under a purchase, under a situation, or under `timeline` for all of them.
+  - The month N of an outlook is what the user has N months after today. A period from the month N
+    pays from the month N + 1. A purchase of the month N shows in the month N. A purchase that is not
+    in the situation never comes.
+  - With `budget a month`, or a period that is not under a purchase, the outlook starts today
+    (`fromToday()`). Its budget replaces the payments of the accounts, and `compare` is no longer paid.
+  - `[outlook.savings]` and `[Rent.savings]` read an outlook in a formula, and `AT()` reads another
+    month. A cost cannot use the outlook that it changes: the user sees an error.
+  - The pages show one situation of the script (`ProjectController::shownSituation`). It is not saved.
+    The purchases of the other situations are there, in a lighter colour.
+  - A `graph` or a `bars` part of the script adds a graph to the presentation (`ProjectGraph.qml`). A
+    comment above a line or after it is its explanation on the pages (`ProjectLine::note`).
   - With an outlook, `available()` uses these months too, not only the payments of the accounts. So
     the loans are the same in all the tabs. Before the first purchase, the accounts count.
-  - The `extra savings` part is money that is on no account, from today, in every situation.
+  - The `extra savings` part is money that is on no account. It is there from today, or from a moment
+    of the timeline. Under a situation, it is for this one only.
   - The comparison with another solution (a rent) shows when the script has a `compare` part and a
     sale. The time before the resale is the delay of the sale (`ProjectSheet::comparison()`).
 - Account Details (Home) has one dashboard for each kind of account (`accounts.kind`).

@@ -1,5 +1,6 @@
 #include "ProjectSheet.h"
 
+#include "calc/ProjectScript.h"
 #include "utils/Money.h"
 
 #include <QCoreApplication>
@@ -9,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <optional>
 #include <tuple>
 #include <utility>
@@ -19,6 +21,10 @@ constexpr double kPercent = 100.0;
 constexpr double kEqual = 1e-9;
 constexpr double kHalfCent = 0.005;
 constexpr int kOutlookMonths = 120;
+const QString kRunning = QStringLiteral("the outlook"); // a key of ProjectSheet::m_running
+
+// The change of a month, for a change of a year.
+double monthly(double yearly) { return std::pow(1.0 + yearly, 1.0 / LoanCalc::kMonthsPerYear); }
 
 QString text(const char* source)
 {
@@ -55,7 +61,7 @@ constexpr std::array<Name<Figure>, 10> kFigures = {{
     {Figure::SavingsAtDate, "Savings at the date", "Épargne à la date"},
     {Figure::AverageReturn, "Average return", "Rendement moyen"},
 }};
-constexpr std::array<Name<Function>, 11> kFunctions = {{
+constexpr std::array<Name<Function>, 12> kFunctions = {{
     {Function::Min, "MIN", "MIN"},
     {Function::Max, "MAX", "MAX"},
     {Function::Sum, "SUM", "SOMME"},
@@ -67,6 +73,7 @@ constexpr std::array<Name<Function>, 11> kFunctions = {{
     {Function::Interest, "INTEREST", "INTERETS"},
     {Function::Insurance, "INSURANCE", "ASSURANCE"},
     {Function::Remaining, "REMAINING", "CAPITAL_RESTANT"},
+    {Function::At, "AT", "A_LA_DATE"},
 }};
 constexpr std::array<Name<LoanField>, 9> kLoanFields = {{
     {LoanField::Amount, "amount", "montant"},
@@ -79,12 +86,25 @@ constexpr std::array<Name<LoanField>, 9> kLoanFields = {{
     {LoanField::Cost, "cost", "coût"},
     {LoanField::LeftToPay, "left to pay", "reste dû"},
 }};
-constexpr std::array<Name<EventField>, 4> kEventFields = {{
+constexpr std::array<Name<EventField>, 5> kEventFields = {{
     {EventField::Total, "total", "total"},
     {EventField::MonthsKept, "months kept", "mois gardés"},
     {EventField::Sale, "sale", "vente"},
     {EventField::Left, "left", "reste"},
+    {EventField::Month, "month", "mois"},
 }};
+using OutlookField = ProjectSheet::OutlookField;
+constexpr std::array<Name<OutlookField>, 8> kOutlookFields = {{
+    {OutlookField::NetWorth, "net worth", "patrimoine"},
+    {OutlookField::Savings, "savings", "épargne"},
+    {OutlookField::Goods, "goods", "biens"},
+    {OutlookField::Debt, "loans", "prêts"},
+    {OutlookField::Paid, "paid", "déboursé"},
+    {OutlookField::Cost, "cost", "coût"},
+    {OutlookField::PutAside, "put aside", "mis de côté"},
+    {OutlookField::Gains, "gains", "gains"},
+}};
+constexpr double kNever = std::numeric_limits<double>::infinity();
 
 template<typename Names, typename Key>
 QString shownName(const Names& names, Key key)
@@ -132,6 +152,7 @@ QString ProjectSheet::nameOf(Figure figure) { return shownName(kFigures, figure)
 QString ProjectSheet::nameOf(Function function) { return shownName(kFunctions, function); }
 QString ProjectSheet::nameOf(LoanField field) { return shownName(kLoanFields, field); }
 QString ProjectSheet::nameOf(EventField field) { return shownName(kEventFields, field); }
+QString ProjectSheet::nameOf(OutlookField field) { return shownName(kOutlookFields, field); }
 
 QString ProjectSheet::normalized(QStringView name)
 {
@@ -403,6 +424,8 @@ void ProjectSheet::reset()
 {
     m_values.clear();
     m_loans.clear();
+    m_outlook.reset();
+    m_situations.clear();
 }
 
 void ProjectSheet::setOutside(const Outside& outside)
@@ -430,18 +453,6 @@ void ProjectSheet::setHolding(int months)
     } else {
         m_delays.insert(comparedSale(), months);
     }
-    reset();
-}
-
-void ProjectSheet::setStart(int month)
-{
-    m_start = month;
-    reset();
-}
-
-void ProjectSheet::setOutlookEnd(int month)
-{
-    m_end = month;
     reset();
 }
 
@@ -488,7 +499,7 @@ ProjectSheet::Value ProjectSheet::line(int id) const
     if (found == m_project.lines.cend()) {
         return failure(unknownName(QString::number(id)));
     }
-    return once(QStringLiteral("line%1").arg(id), found->name, [this, id, found]() {
+    return once(QStringLiteral("line%1").arg(id) + atKey(), found->name, [this, id, found]() {
         Value value = m_overrides.contains(id) ? Value{m_overrides.value(id), {}} : evaluate(found->formula, found->step);
         if (value.ok() && found->unit == Data::ProjectUnit::Money) {
             value.number = Money::roundToCents(value.number);
@@ -604,7 +615,7 @@ ProjectSheet::LoanValue ProjectSheet::loan(int id) const
 
 ProjectSheet::Value ProjectSheet::savingsAt(int month) const
 {
-    const Value extra = total(Data::ProjectSection::ExtraSavings, 0);
+    const Value extra = extraAt(month);
     return extra.ok() ? Value{accountsAt(month) + extra.number, {}} : extra;
 }
 
@@ -649,6 +660,13 @@ int ProjectSheet::otherSide(int step) const
     return stepOf(normalized(event.name), !event.sale);
 }
 
+int ProjectSheet::monthsTo(const QDate& date) const
+{
+    const int months = m_outside.today.isValid()
+        ? ((date.year() - m_outside.today.year()) * LoanCalc::kMonthsPerYear) + date.month() - m_outside.today.month() : 0;
+    return std::clamp(months, 0, LoanCalc::kMaxMonths);
+}
+
 ProjectSheet::Value ProjectSheet::month(int step) const
 {
     if (step < 1 || step > m_project.events.size()) {
@@ -660,9 +678,7 @@ ProjectSheet::Value ProjectSheet::month(int step) const
             return {static_cast<double>(m_months.value(step)), {}};
         }
         if (event.date.isValid()) {
-            const int months = m_outside.today.isValid()
-                ? ((event.date.year() - m_outside.today.year()) * LoanCalc::kMonthsPerYear) + event.date.month() - m_outside.today.month() : 0;
-            return {static_cast<double>(std::clamp(months, 0, LoanCalc::kMaxMonths)), {}};
+            return {static_cast<double>(monthsTo(event.date)), {}};
         }
         Value start;
         if (!event.after.isEmpty()) {
@@ -714,6 +730,14 @@ ProjectSheet::Value ProjectSheet::available(int step) const
         const Value when = month(step);
         if (!when.ok()) {
             return when;
+        }
+        // The purchase of another situation: as in the first one that has it.
+        if (isSkipped(step)) {
+            for (int index = 0; index < m_project.situations.size(); ++index) {
+                if (const ProjectSheet& other = situation(index); !other.isSkipped(step)) {
+                    return other.available(step);
+                }
+            }
         }
         const QVector<int> steps = order();
         if (!steps.contains(step)) {
@@ -833,6 +857,7 @@ ProjectSheet::Value ProjectSheet::eventField(int step, EventField field) const
     switch (field) {
     case EventField::Total: return total(Data::ProjectSection::Cost, step);
     case EventField::Left: return left(step);
+    case EventField::Month: return month(step);
     case EventField::Sale: return sale > 0 && !m_project.events.at(step - 1).skipped ? saleMoney(sale) : Value{};
     case EventField::MonthsKept: break;
     }
@@ -925,7 +950,7 @@ ProjectSheet::Value ProjectSheet::automaticAmount(const Data::ProjectLoan& loan)
 int ProjectSheet::comparedSale() const
 {
     for (int step = 1; step <= m_project.events.size(); ++step) {
-        if (m_project.events.at(step - 1).sale && otherSide(step) > 0) {
+        if (m_project.events.at(step - 1).sale && !isSkipped(step) && otherSide(step) > 0) {
             return step;
         }
     }
@@ -999,7 +1024,27 @@ ProjectSheet::Comparison ProjectSheet::comparison() const
         case ProjectSection::Alternative: result.other += value * months; break;
         case ProjectSection::Assumption:
         case ProjectSection::ExtraSavings:
+        case ProjectSection::Value:
+        case ProjectSection::Graph:
+        case ProjectSection::Timeline: // under it
         case ProjectSection::Result: break;
+        }
+    }
+    const int from = static_cast<int>(take(month(bought)));
+    for (const Data::ProjectPeriod& period : m_project.periods) {
+        if (period.step != bought || !counts(period) || period.flow == Data::ProjectPeriod::Flow::Budget) {
+            continue;
+        }
+        const Window window = windowOf(period);
+        take(Value{0, window.error});
+        double times = 0;
+        for (int at = from + 1; at <= from + result.months; ++at) {
+            times += shareOf(period, window, at);
+        }
+        for (const Data::ProjectLine& entry : m_project.lines) {
+            if (entry.part == period.id && times > 0) {
+                add(entry.name, take(line(entry.id)) * (period.flow == Data::ProjectPeriod::Flow::Income ? -times : times));
+            }
         }
     }
     double interest = 0;
@@ -1034,7 +1079,15 @@ ProjectSheet::Value ProjectSheet::outlookRate() const
     return m_project.outlook.rate.isEmpty() ? Value{m_outside.averageReturn, {}} : evaluate(m_project.outlook.rate, 0);
 }
 
-ProjectSheet::Value ProjectSheet::firstMonth() const
+bool ProjectSheet::fromToday() const
+{
+    return m_project.outlook.exists()
+        && (!m_project.outlook.budget.isEmpty() || std::any_of(m_project.periods.cbegin(), m_project.periods.cend(), [](const Data::ProjectPeriod& period) {
+               return period.step == 0 && period.flow != Data::ProjectPeriod::Flow::Savings;
+           }));
+}
+
+ProjectSheet::Value ProjectSheet::firstEvent() const
 {
     double first = m_start;
     for (int step = 1; step <= m_project.events.size(); ++step) {
@@ -1047,17 +1100,202 @@ ProjectSheet::Value ProjectSheet::firstMonth() const
     return {m_project.events.isEmpty() && m_start == LoanCalc::kMaxMonths ? 0 : first, {}};
 }
 
+ProjectSheet::Value ProjectSheet::firstMonth() const { return fromToday() ? Value{} : firstEvent(); }
+
 ProjectSheet::Value ProjectSheet::outlookEnd() const
 {
     const Value first = firstMonth();
-    if (m_end >= 0 && first.ok()) {
-        return {std::max(first.number, static_cast<double>(m_end)), {}};
+    if (!first.ok()) {
+        return first;
     }
+    const auto from = [&first](double month) {
+        return Value{std::clamp(month, first.number, static_cast<double>(LoanCalc::kMaxMonths)), {}};
+    };
+    if (m_end >= 0) {
+        return from(m_end);
+    }
+    if (m_project.outlook.until.isValid()) {
+        return from(monthsTo(m_project.outlook.until));
+    }
+    const Value event = firstEvent();
     const Value months = m_project.outlook.months.isEmpty() ? Value{kOutlookMonths, {}} : evaluate(m_project.outlook.months, 0);
-    if (!first.ok() || !months.ok()) {
-        return first.ok() ? months : first;
+    if (!event.ok() || !months.ok()) {
+        return event.ok() ? months : event;
     }
-    return {std::clamp(first.number + std::round(months.number), first.number, static_cast<double>(LoanCalc::kMaxMonths)), {}};
+    return from(event.number + std::round(months.number));
+}
+
+// ── The timeline ─────────────────────────────────────────────────────────────
+
+ProjectSheet::Value ProjectSheet::monthOf(const Data::ProjectPoint& point, int step) const
+{
+    using From = Data::ProjectPoint::From;
+    double base = 0;
+    switch (point.from) {
+    case From::None: return {};
+    case From::Month: return {static_cast<double>(monthsTo(point.date)), {}};
+    case From::Here:
+    case From::Event: {
+        const int event = point.from == From::Here ? step : stepOf(normalized(point.event), point.sale);
+        if (point.from == From::Event && event == 0) {
+            return failure(unknownName(point.event));
+        }
+        if (isSkipped(event)) {
+            return {kNever, {}};
+        }
+        const Value value = month(event);
+        if (!value.ok()) {
+            return value;
+        }
+        base = value.number;
+        break;
+    }
+    case From::FirstPurchase:
+        base = kNever;
+        for (int event = 1; event <= m_project.events.size(); ++event) {
+            if (!m_project.events.at(event - 1).sale && !isSkipped(event)) {
+                const Value value = month(event);
+                if (!value.ok()) {
+                    return value;
+                }
+                base = std::min(base, value.number);
+            }
+        }
+        break;
+    }
+    const Value delay = point.delay.isEmpty() ? Value{} : evaluate(point.delay, step);
+    return delay.ok() ? Value{base + std::round(delay.number), {}} : delay;
+}
+
+ProjectSheet::Window ProjectSheet::windowOf(const Data::ProjectPeriod& period) const
+{
+    using From = Data::ProjectPoint::From;
+    using Repeat = Data::ProjectPeriod::Repeat;
+    Window window;
+    const auto take = [&window](const Value& value) {
+        if (!value.ok() && window.error.isEmpty()) {
+            window.error = value.error;
+        }
+        return value.number;
+    };
+    // Under a purchase: while the user has it.
+    const Data::ProjectPoint here{From::Here, {}, {}, false, {}};
+    const double bought = period.step > 0 ? take(monthOf(here, period.step)) : 0;
+    window.start = period.start.from == From::None ? bought : std::max(bought, take(monthOf(period.start, period.step)));
+    window.end = period.end.from == From::None ? kNever : take(monthOf(period.end, period.step));
+    if (period.repeat == Repeat::Once) {
+        if (period.start.from == From::None && period.end.from != From::None) {
+            window.start = window.end - 1;
+        }
+        window.end = std::min(window.end, window.start + 1);
+    }
+    if (!period.duration.isEmpty()) {
+        window.end = std::min(window.end, window.start + std::round(take(evaluate(period.duration, period.step))));
+    }
+    if (const int sale = period.step > 0 ? otherSide(period.step) : 0; sale > 0) {
+        window.end = std::min(window.end, take(month(sale)));
+    }
+    if (period.repeat == Repeat::Every) {
+        window.every = static_cast<int>(std::lround(take(evaluate(period.every, period.step))));
+        if (window.every < 1 && window.error.isEmpty()) {
+            window.error = text(QT_TRANSLATE_NOOP("ProjectSheet", "The time between two costs must be 1 month or more."));
+        }
+    }
+    return window;
+}
+
+QString ProjectSheet::periodError(const Data::ProjectPeriod& period) const { return windowOf(period).error; }
+
+bool ProjectSheet::counts(const Data::ProjectPeriod& period) const
+{
+    return period.situation == 0 || period.situation == m_project.situation;
+}
+
+double ProjectSheet::shareOf(const Data::ProjectPeriod& period, const Window& window, int month)
+{
+    using Repeat = Data::ProjectPeriod::Repeat;
+    if (month <= window.start || month > window.end) {
+        return 0;
+    }
+    if (period.repeat == Repeat::Yearly) {
+        return 1.0 / LoanCalc::kMonthsPerYear;
+    }
+    if (period.repeat == Repeat::Every) {
+        const int passed = month - static_cast<int>(window.start);
+        return window.every > 0 && passed % window.every == 0 ? 1 : 0;
+    }
+    return 1;
+}
+
+ProjectSheet::Value ProjectSheet::amountOf(const Data::ProjectPeriod& period) const
+{
+    double sum = 0;
+    for (const Data::ProjectLine& entry : m_project.lines) {
+        if (entry.part == period.id) {
+            const Value value = line(entry.id);
+            if (!value.ok()) {
+                return value;
+            }
+            sum += value.number;
+        }
+    }
+    return {sum, {}};
+}
+
+ProjectSheet::Value ProjectSheet::extraAt(int month) const
+{
+    double sum = 0;
+    for (const Data::ProjectLine& entry : m_project.lines) {
+        if (entry.section != Data::ProjectSection::ExtraSavings) {
+            continue;
+        }
+        if (entry.part > 0) {
+            const auto period = std::find_if(m_project.periods.cbegin(), m_project.periods.cend(),
+                                             [&entry](const Data::ProjectPeriod& other) { return other.id == entry.part; });
+            if (!counts(*period)) {
+                continue;
+            }
+            const Window window = windowOf(*period);
+            if (!window.error.isEmpty()) {
+                return failure(window.error);
+            }
+            if (window.start > month) {
+                continue;
+            }
+        }
+        const Value value = line(entry.id);
+        if (!value.ok()) {
+            return value;
+        }
+        sum += value.number;
+    }
+    return {sum, {}};
+}
+
+ProjectSheet::Value ProjectSheet::valueOf(int step, double& growth) const
+{
+    double sum = 0;
+    bool written = false;
+    for (const Data::ProjectLine& entry : m_project.lines) {
+        if (entry.step == step && entry.section == Data::ProjectSection::Value) {
+            const Value value = line(entry.id);
+            if (!value.ok()) {
+                return value;
+            }
+            if (entry.unit == Data::ProjectUnit::Percent) {
+                growth = value.number;
+            } else {
+                sum += value.number;
+                written = true;
+            }
+        }
+    }
+    if (written) {
+        return {sum, {}};
+    }
+    QString error;
+    const double price = firstCost(step, error);
+    return {price, error};
 }
 
 double ProjectSheet::firstCost(int step, QString& error) const
@@ -1073,15 +1311,23 @@ double ProjectSheet::firstCost(int step, QString& error) const
     return value.number;
 }
 
-ProjectSheet::Value ProjectSheet::follow(int end, int stop, Outlook* result) const
+ProjectSheet::Value ProjectSheet::follow(int end, int stop, Outlook* result, bool purchases) const
 {
+    using Flow = Data::ProjectPeriod::Flow;
+    using Repeat = Data::ProjectPeriod::Repeat;
     // A purchase that is not sold yet.
     struct Held {
         int step = 0;
         int since = 0;
-        double price = 0;
+        double value = 0;
+        double growth = 1; // a month
         double running = 0;
         QVector<LoanCalc::Loan> loans;
+    };
+    struct Planned {
+        const Data::ProjectPeriod* period = nullptr;
+        Window window;
+        std::optional<double> amount; // when it is necessary: it can use a purchase before it
     };
     const Value first = firstMonth();
     if (!first.ok()) {
@@ -1095,37 +1341,59 @@ ProjectSheet::Value ProjectSheet::follow(int end, int stop, Outlook* result) con
     double cash = start.number;
 
     // Not before they are necessary: they can use the savings of the first purchase.
+    const Data::ProjectOutlook& plan = m_project.outlook;
+    const bool today = !plan.budget.isEmpty();
     double growth = 1;
-    double priceGrowth = 1;
+    double priceGrowth = 0;
+    double costGrowth = 0;
+    double budgetGrowth = 0;
     double budget = 0;
-    double other = 0;
+    double other = 0; // each month with no purchase
+    QVector<Planned> planned;
     if (end > now || result != nullptr) {
+        const auto cell = [this](const QString& formula) { return formula.isEmpty() ? Value{} : evaluate(formula, 0); };
         const Value rate = outlookRate();
-        const Value prices = m_project.outlook.growth.isEmpty() ? Value{} : evaluate(m_project.outlook.growth, 0);
-        const Value saving = m_project.outlook.saving.isEmpty() ? Value{} : evaluate(m_project.outlook.saving, 0);
-        const Value alternative = total(Data::ProjectSection::Alternative, 0);
-        for (const Value& value : {rate, prices, saving, alternative}) {
+        const Value prices = cell(plan.growth);
+        const Value costs = cell(plan.costGrowth);
+        const Value budgets = cell(plan.budgetGrowth);
+        const Value saving = cell(today ? plan.budget : plan.saving);
+        const Value alternative = today ? Value{} : total(Data::ProjectSection::Alternative, 0);
+        for (const Value& value : {rate, prices, costs, budgets, saving, alternative}) {
             if (!value.ok()) {
                 return value;
             }
         }
-        if (rate.number <= -1 || prices.number <= -1) {
+        if (std::min({rate.number, prices.number, costs.number, budgets.number}) <= -1) {
             return failure(text(QT_TRANSLATE_NOOP("ProjectSheet", "A change of a year must be above -100 %.")));
         }
-        growth = std::pow(1.0 + rate.number, 1.0 / LoanCalc::kMonthsPerYear);
-        priceGrowth = std::pow(1.0 + prices.number, 1.0 / LoanCalc::kMonthsPerYear);
+        growth = monthly(rate.number);
+        priceGrowth = prices.number;
+        costGrowth = costs.number;
+        budgetGrowth = budgets.number;
         other = alternative.number;
         budget = saving.number + other;
+        for (const Data::ProjectPeriod& period : m_project.periods) {
+            if (!counts(period) || period.flow == Flow::Savings) {
+                continue;
+            }
+            const Window window = windowOf(period);
+            if (!window.error.isEmpty()) {
+                return failure(window.error);
+            }
+            planned.append({&period, window, {}});
+        }
         if (result != nullptr) {
             result->rate = rate.number;
         }
     }
 
     QVector<Held> held;
-    double earned = 0;
-    double saved = 0;
+    Wealth sum;             // what is summed since the start
+    double given = cash;    // the savings of the start, the gifts, the funding and the budgets
+    double extra = cash - accountsAt(now);
     double lowest = cash;
     int lowestMonth = now;
+    double firstBudget = 0;
     const auto look = [&]() {
         if (cash < lowest) {
             lowest = cash;
@@ -1136,81 +1404,255 @@ ProjectSheet::Value ProjectSheet::follow(int end, int stop, Outlook* result) con
         if (result == nullptr) {
             return;
         }
-        Wealth wealth{cash, 0, 0};
+        Wealth wealth = sum;
+        wealth.savings = cash;
         for (const Held& entry : std::as_const(held)) {
-            wealth.goods += entry.price * std::pow(priceGrowth, now - entry.since);
+            wealth.goods += entry.value * std::pow(entry.growth, now - entry.since);
             for (const LoanCalc::Loan& loan : entry.loans) {
                 wealth.debt += loan.balanceAfter(now - entry.since);
             }
         }
+        wealth.cost = given + sum.gains - wealth.net();
         result->months.append(wealth);
     };
-    const auto runTo = [&](int month) {
-        while (now < month) {
-            record();
-            ++now;
-            double paid = held.isEmpty() ? other : 0;
-            for (const Held& entry : std::as_const(held)) {
-                paid += entry.running;
-                for (const LoanCalc::Loan& loan : entry.loans) {
-                    paid += now - entry.since <= loan.months ? loan.payment : 0;
-                }
+    // One month: the return, the budget, then the costs.
+    const auto step = [&]() -> QString {
+        record();
+        ++now;
+        const int years = (now - 1 - static_cast<int>(first.number)) / LoanCalc::kMonthsPerYear;
+        const double dearer = std::pow(1.0 + costGrowth, years);
+        double income = budget * std::pow(1.0 + budgetGrowth, years);
+        double paid = held.isEmpty() ? other * dearer : 0;
+        double once = 0;
+        for (const Held& entry : std::as_const(held)) {
+            paid += entry.running * dearer;
+            for (const LoanCalc::Loan& loan : entry.loans) {
+                paid += now - entry.since <= loan.months ? loan.payment : 0;
             }
-            const double gain = std::max(0.0, cash) * (growth - 1);
-            earned += gain;
-            saved += budget - paid;
-            cash += gain + budget - paid;
-            look();
         }
+        for (Planned& entry : planned) {
+            const double share = shareOf(*entry.period, entry.window, now);
+            if (share <= 0) {
+                continue;
+            }
+            if (!entry.amount) {
+                const Value amount = amountOf(*entry.period);
+                if (!amount.ok()) {
+                    return amount.error;
+                }
+                entry.amount = amount.number;
+            }
+            const double value = *entry.amount * share;
+            if (entry.period->flow == Flow::Budget) {
+                income += value * std::pow(1.0 + budgetGrowth, years);
+                continue;
+            }
+            // The user writes the amount of a cost that comes once for its date.
+            const double cost = (entry.period->flow == Flow::Income ? -value : value) * (entry.period->repeat == Repeat::Once ? 1 : dearer);
+            paid += cost;
+            if (entry.period->repeat == Repeat::Once || entry.period->repeat == Repeat::Every) {
+                once += cost;
+            }
+        }
+        const double gain = std::max(0.0, cash) * (growth - 1);
+        sum.gains += gain;
+        sum.saved += income - paid;
+        sum.once += once;
+        sum.monthly += paid - once;
+        sum.paid += paid;
+        given += income;
+        cash += gain + income - paid;
+        if (firstBudget == 0) {
+            firstBudget = income;
+        }
+        // The gifts of this month come before its purchases.
+        const Value gifts = extraAt(now);
+        if (!gifts.ok()) {
+            return gifts.error;
+        }
+        cash += gifts.number - extra;
+        given += gifts.number - extra;
+        extra = gifts.number;
+        look();
+        return {};
+    };
+    const auto runTo = [&](int month) -> QString {
+        while (now < month) {
+            if (const QString error = step(); !error.isEmpty()) {
+                return error;
+            }
+        }
+        return {};
     };
 
-    for (const int step : order()) {
-        const Value when = month(step);
+    const QVector<int> events = purchases ? order() : QVector<int>{};
+    for (const int event : events) {
+        const Value when = month(event);
         if (static_cast<int>(when.number) > end) {
             break;
         }
-        runTo(static_cast<int>(when.number));
-        if (step == stop) {
+        if (const QString error = runTo(static_cast<int>(when.number)); !error.isEmpty()) {
+            return failure(error);
+        }
+        if (event == stop) {
             return {cash, {}};
         }
-        const bool sale = m_project.events.at(step - 1).sale;
-        const Value change = sale ? saleMoney(step) : ownMoney(step);
+        const bool sale = m_project.events.at(event - 1).sale;
+        const Value change = sale ? saleMoney(event) : ownMoney(event);
         if (!change.ok()) {
             return change;
         }
-        cash += sale ? change.number : -change.number;
+        const double money = sale ? change.number : -change.number;
+        cash += money;
+        sum.paid -= money;
         look();
         if (sale) {
-            const int bought = otherSide(step);
+            const int bought = otherSide(event);
             held.removeIf([bought](const Held& entry) { return entry.step == bought; });
             continue;
         }
-        const Value cost = running(step);
-        if (!cost.ok()) {
-            return cost;
+        const Value funding = total(Data::ProjectSection::Funding, event);
+        given += funding.number; // ownMoney() has its error
+        const Value cost = running(event);
+        double yearly = priceGrowth;
+        const Value value = valueOf(event, yearly);
+        if (!cost.ok() || !value.ok()) {
+            return cost.ok() ? value : cost;
         }
-        Held entry{step, now, 0, cost.number, {}};
-        QString error;
-        entry.price = firstCost(step, error);
+        if (yearly <= -1) {
+            return failure(text(QT_TRANSLATE_NOOP("ProjectSheet", "A change of a year must be above -100 %.")));
+        }
+        Held entry{event, now, value.number, monthly(yearly), cost.number, {}};
         for (const Data::ProjectLoan& loan : m_project.loans) {
-            if (loan.step == step) {
+            if (loan.step == event) {
                 entry.loans.append(solved(loan.id).loan);
             }
         }
         held.append(entry);
     }
-    runTo(end);
+    if (const QString error = runTo(end); !error.isEmpty()) {
+        return failure(error);
+    }
     record();
-    if (result != nullptr && !result->months.isEmpty()) {
-        const int months = std::max(1, end - static_cast<int>(first.number));
+    if (result != nullptr) {
         result->start = static_cast<int>(first.number);
-        result->budget = budget;
-        result->saved = saved / months;
-        result->cost = (start.number + earned + (budget * (end - result->start)) - result->months.last().net()) / months;
+        result->budget = firstBudget;
         result->lowest = lowest;
         result->lowestMonth = lowestMonth;
+        const auto mark = [result, end](double month) {
+            if (month > result->start && month < end && !result->marks.contains(static_cast<int>(month))) {
+                result->marks.append(static_cast<int>(month));
+            }
+        };
+        for (const int event : events) {
+            mark(month(event).number);
+        }
+        for (const Planned& entry : std::as_const(planned)) {
+            if (entry.period->repeat == Repeat::Monthly || entry.period->repeat == Repeat::Yearly) {
+                mark(entry.window.start);
+                mark(entry.window.end);
+            }
+        }
+        std::sort(result->marks.begin(), result->marks.end());
     }
     return {cash, {}};
+}
+
+ProjectSheet::Outlook ProjectSheet::savingsOnly(int months) const
+{
+    Outlook result;
+    result.error = follow(months, 0, &result, false).error;
+    if (!result.error.isEmpty()) {
+        result.months.clear();
+    }
+    return result;
+}
+
+const ProjectSheet& ProjectSheet::situation(int index) const
+{
+    if (m_situations.empty()) {
+        for (const Data::ProjectSituation& entry : m_project.situations) {
+            m_situations.emplace_back(ProjectScript::inSituation(m_project, entry), m_outside);
+            m_situations.back().m_nested = true;
+        }
+        // The months are the ones of the script, with no change of a situation.
+        Data::Project script = m_project;
+        ProjectScript::parse(script);
+        const ProjectSheet whole(script, m_outside);
+        const int end = static_cast<int>(whole.outlookEnd().number);
+        double start = whole.firstEvent().number;
+        for (const ProjectSheet& sheet : m_situations) {
+            if (const Value first = sheet.firstEvent(); first.ok()) {
+                start = std::min(start, first.number);
+            }
+        }
+        for (ProjectSheet& sheet : m_situations) {
+            sheet.m_start = static_cast<int>(start);
+            sheet.m_end = end;
+        }
+    }
+    return m_situations.at(static_cast<std::size_t>(index));
+}
+
+QString ProjectSheet::atKey() const { return m_at < 0 ? QString() : QStringLiteral("@%1").arg(m_at); }
+
+ProjectSheet::Value ProjectSheet::lineAt(int id, int month) const
+{
+    const int before = std::exchange(m_at, month);
+    const Value value = line(id);
+    m_at = before;
+    return value;
+}
+
+// "outlook.savings" or "Rent.savings". The error is null when it is something else.
+ProjectSheet::Value ProjectSheet::outlookReference(const QString& typed) const
+{
+    const qsizetype dot = typed.lastIndexOf(QLatin1Char('.'));
+    const QString owner = normalized(QStringView(typed).first(dot));
+    const auto wanted = keyOf(kOutlookFields, normalized(QStringView(typed).sliced(dot + 1)));
+    const Value nothing{0, QString()};
+    if (!wanted) {
+        return nothing;
+    }
+    const auto found = std::find_if(m_project.situations.cbegin(), m_project.situations.cend(),
+                                    [&owner](const Data::ProjectSituation& entry) { return normalized(entry.name) == owner; });
+    const bool own = owner == u"outlook" || owner == u"bilan";
+    if (!own && found == m_project.situations.cend()) {
+        return nothing;
+    }
+    const auto known = [](Value value) {
+        value.error = value.error.isNull() ? QStringLiteral("") : value.error;
+        return value;
+    };
+    if (!m_project.outlook.exists()) {
+        return failure(text(QT_TRANSLATE_NOOP("ProjectSheet", "\"%1\" needs an outlook in the script.")).arg(typed));
+    }
+    if (!own && m_nested) {
+        return failure(text(QT_TRANSLATE_NOOP("ProjectSheet", "A cost cannot use the result of a situation.")));
+    }
+    // once() finds a cost that uses its own outlook.
+    return known(once(QStringLiteral("outlook/%1").arg(typed) + atKey(), typed, [&]() -> Value {
+        if (own && m_running.contains(kRunning)) {
+            return failure(text(QT_TRANSLATE_NOOP("ProjectSheet", "The formula uses itself, through \"%1\".")).arg(typed));
+        }
+        const Outlook outlook = own ? this->outlook() : situation(static_cast<int>(found - m_project.situations.cbegin())).outlook();
+        if (!outlook.error.isEmpty() || outlook.months.isEmpty()) {
+            return failure(outlook.error.isEmpty() ? unknownName(typed) : outlook.error);
+        }
+        const qsizetype last = outlook.months.size() - 1;
+        const Wealth& at = outlook.months.at(m_at < 0 ? last : std::clamp<qsizetype>(m_at - outlook.start, 0, last));
+        switch (*wanted) {
+        case OutlookField::Savings: return {at.savings, {}};
+        case OutlookField::Goods: return {at.goods, {}};
+        case OutlookField::Debt: return {at.debt, {}};
+        case OutlookField::NetWorth: return {at.net(), {}};
+        case OutlookField::Paid: return {at.paid, {}};
+        case OutlookField::Cost: return {at.cost, {}};
+        case OutlookField::PutAside: return {at.saved, {}};
+        case OutlookField::Gains: break;
+        }
+        return {at.gains, {}};
+    }));
 }
 
 ProjectSheet::Outlook ProjectSheet::outlook() const
@@ -1219,6 +1661,28 @@ ProjectSheet::Outlook ProjectSheet::outlook() const
     if (!m_project.outlook.exists()) {
         return result;
     }
+    if (m_outlook) {
+        return *m_outlook;
+    }
+    // With the months of the other situations.
+    if (!m_nested && m_project.situation != 0) {
+        for (int index = 0; index < m_project.situations.size(); ++index) {
+            if (m_project.situations.at(index).id == m_project.situation) {
+                return situation(index).outlook();
+            }
+        }
+    }
+    const int at = std::exchange(m_at, -1);
+    m_running.insert(kRunning);
+    m_outlook = computeOutlook();
+    m_running.remove(kRunning);
+    m_at = at;
+    return *m_outlook;
+}
+
+ProjectSheet::Outlook ProjectSheet::computeOutlook() const
+{
+    Outlook result;
     // order() is empty when a date has an error.
     for (int step = 1; step <= m_project.events.size(); ++step) {
         if (const Value value = month(step); !value.ok()) {
@@ -1289,12 +1753,24 @@ ProjectSheet::Value ProjectSheet::reference(const Node& node) const
         return found == m_outside.accounts.cend() ? failure(unknownName(node.text)) : Value{*found, {}};
     }
     // A line of the same event, then of no event, then the only one with this name.
+    // A name can be there again in each period: the lines with no period first.
     const QList<int> lines = m_lineNames.values(name);
     for (const int step : {m_step, 0}) {
+        QVector<int> same;
         for (const int index : lines) {
-            if (m_project.lines.at(index).step == step) {
-                return line(m_project.lines.at(index).id);
+            const Data::ProjectLine& entry = m_project.lines.at(index);
+            if (entry.step == step && entry.part == 0) {
+                return line(entry.id);
             }
+            if (entry.step == step) {
+                same.append(entry.id);
+            }
+        }
+        if (same.size() == 1) {
+            return line(same.first());
+        }
+        if (!same.isEmpty()) {
+            return failure(text(QT_TRANSLATE_NOOP("ProjectSheet", "Several lines have the name \"%1\". Give them other names to use them.")).arg(node.text));
         }
     }
     if (lines.size() == 1) {
@@ -1315,6 +1791,9 @@ ProjectSheet::Value ProjectSheet::reference(const Node& node) const
         if (found != m_loanNames.cend() && wanted) {
             const Data::ProjectLoan& entry = m_project.loans.at(*found);
             return field(*wanted == LoanField::Cost || *wanted == LoanField::Fees ? loan(entry.id) : solved(entry.id), *wanted, entry);
+        }
+        if (const Value value = outlookReference(node.text); !value.error.isNull()) {
+            return value;
         }
         if (const Value value = eventReference(node.text); !value.error.isNull()) {
             return value;
@@ -1398,6 +1877,20 @@ ProjectSheet::Value ProjectSheet::runFunction(const Node& node) const
         case Function::Insurance: return {value.loan.insuranceAfter(month), {}};
         default: return {value.loan.balanceAfter(month), {}};
         }
+    }
+
+    if (node.function == Function::At) {
+        if (const QString error = needs(2); !error.isEmpty()) {
+            return failure(error);
+        }
+        const Value month = run(*node.parts.at(1));
+        if (!month.ok() || !std::isfinite(month.number)) {
+            return month;
+        }
+        const int before = std::exchange(m_at, static_cast<int>(std::lround(std::clamp(month.number, 0.0, static_cast<double>(LoanCalc::kMaxMonths)))));
+        const Value value = run(*node.parts.at(0));
+        m_at = before;
+        return value;
     }
 
     QVector<double> values;

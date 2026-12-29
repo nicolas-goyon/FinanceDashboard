@@ -21,6 +21,7 @@ ColumnLayout {
     readonly property bool wide: width >= 760
 
     spacing: 18
+    opacity: root.event.skipped ? 0.6 : 1
 
     SectionCard {
         Layout.fillWidth: true
@@ -117,12 +118,15 @@ ColumnLayout {
                 model: root.group.sections
                 delegate: GhostButton {
                     required property var modelData
-                    objectName: "projectAddLine_" + root.step + "_" + modelData.section
+                    objectName: "projectAddLine_" + root.step + "_" + (modelData.part || modelData.section)
                     text: "＋  " + (root.group.sale ? qsTr("Cost") : modelData.title)
                     textColor: Theme.blue
                     onClicked: {
                         root.forceActiveFocus()
-                        root.project.addLine(modelData.section, modelData.step)
+                        if (modelData.part > 0)
+                            root.project.addLineTo(modelData.part)
+                        else
+                            root.project.addLine(modelData.section, modelData.step)
                     }
                 }
             }

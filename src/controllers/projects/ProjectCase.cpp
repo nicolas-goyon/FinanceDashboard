@@ -2,6 +2,7 @@
 
 #include "calc/CashFlowCalc.h"
 #include "calc/NetWorthCalc.h"
+#include "calc/ProjectScript.h"
 #include "calc/SavingsCalc.h"
 #include "calc/SavingsForecast.h"
 #include "controllers/common/NetWorthScope.h"
@@ -78,6 +79,12 @@ const ProjectContext::Account* ProjectContext::account(int id) const
     return found == accounts.cend() ? nullptr : &*found;
 }
 
+Data::Project ProjectCase::inSituation(const Data::Project& project, int index)
+{
+    return project.situations.isEmpty()
+        ? project : ProjectScript::inSituation(project, project.situations.at(std::clamp<qsizetype>(index, 0, project.situations.size() - 1)));
+}
+
 ProjectCase::ProjectCase(const Data::Project& project, const ProjectContext& context, bool returns)
     : m_project(project)
     , m_context(context)
@@ -99,7 +106,7 @@ ProjectCase::ProjectCase(const Data::Project& project, const ProjectContext& con
         m_series.append({used.accountId, plan.percent, ProjectSavings::project(plan, kMaxMonths)});
     }
     for (qsizetype i = 0; i < m_project.events.size() && m_first == 0; ++i) {
-        m_first = m_project.events.at(i).sale ? 0 : static_cast<int>(i) + 1;
+        m_first = m_project.events.at(i).sale || m_project.events.at(i).skipped ? 0 : static_cast<int>(i) + 1;
     }
     // The date of the first purchase, then the average return at this date.
     m_sheet.setOutside(outside());
@@ -111,6 +118,7 @@ void ProjectCase::setMonths(int months)
 {
     m_months = std::clamp(months, 0, kMaxMonths);
     m_sheet.setMonth(m_first, m_months);
+    m_planned.reset();
     m_sheet.setOutside(outside());
 }
 
@@ -133,12 +141,30 @@ double ProjectCase::outsideAt(int accountId, int month) const
     return series == nullptr ? 0 : series->points.at(std::clamp(month, 0, kMaxMonths)).outside;
 }
 
-double ProjectCase::extraSavings() const
+double ProjectCase::extraAt(int month) const { return m_sheet.savingsAt(month).number - accountsAt(month); }
+
+const ProjectSheet::Wealth* ProjectCase::plannedAt(int month) const
 {
-    return m_sheet.total(Data::ProjectSection::ExtraSavings, 0).number;
+    if (!m_sheet.fromToday()) {
+        return nullptr;
+    }
+    if (!m_planned) {
+        m_planned = m_sheet.savingsOnly(kMaxMonths);
+    }
+    return m_planned->months.isEmpty() ? nullptr : &m_planned->months.at(std::clamp<qsizetype>(month, 0, m_planned->months.size() - 1));
 }
 
-double ProjectCase::savingsAt(int month) const { return accountsAt(month) + extraSavings(); }
+double ProjectCase::savingsAt(int month) const
+{
+    const ProjectSheet::Wealth* planned = plannedAt(month);
+    return planned == nullptr ? m_sheet.savingsAt(month).number : planned->savings;
+}
+
+double ProjectCase::gainsAt(int month) const
+{
+    const ProjectSheet::Wealth* planned = plannedAt(month);
+    return planned == nullptr ? 0 : planned->gains;
+}
 
 double ProjectCase::accountsAt(int month) const
 {
@@ -151,6 +177,9 @@ double ProjectCase::accountsAt(int month) const
 
 double ProjectCase::monthlyPayments() const
 {
+    if (const ProjectSheet::Wealth* planned = plannedAt(1)) {
+        return planned->saved;
+    }
     double sum = 0;
     for (const Data::ProjectAccount& account : m_project.accounts) {
         if (seriesOf(account.accountId) != nullptr) {
@@ -162,7 +191,7 @@ double ProjectCase::monthlyPayments() const
 
 std::optional<int> ProjectCase::readyMonth() const
 {
-    const ProjectSheet::Value needed = m_sheet.ownMoney(m_first);
+    const ProjectSheet::Value needed = m_first == 0 ? ProjectSheet::Value{} : m_sheet.ownMoney(m_first);
     if (m_first == 0 || !needed.ok()) {
         return std::nullopt;
     }
@@ -217,7 +246,13 @@ QVector<Data::ProjectProblem> ProjectCase::problems() const
         add(loan.id, m_sheet.loan(loan.id).error);
         add(loan.id, m_sheet.cell(loan.id, loan.maxPayment).error);
     }
+    for (const Data::ProjectPeriod& period : m_project.periods) {
+        add(period.id, m_sheet.periodError(period));
+    }
     add(m_project.outlook.id, m_sheet.outlook().error);
+    for (qsizetype i = 0; i < m_project.situations.size() && m_project.outlook.exists(); ++i) {
+        add(m_project.situations.at(i).id, m_sheet.situation(static_cast<int>(i)).outlook().error);
+    }
     if (m_project.problems.isEmpty()) {
         for (qsizetype i = 0; i < m_project.events.size(); ++i) {
             add(m_project.events.at(i).id, m_sheet.month(static_cast<int>(i) + 1).error);
@@ -245,9 +280,15 @@ double ProjectCase::highestPayment() const
 {
     double most = 0;
     for (const Data::ProjectLoan& start : m_project.loans) {
+        if (m_sheet.isSkipped(start.step)) {
+            continue;
+        }
         const int month = paidMonths(start).first;
         double sum = 0;
         for (const Data::ProjectLoan& loan : m_project.loans) {
+            if (m_sheet.isSkipped(loan.step)) {
+                continue;
+            }
             const Span span = paidMonths(loan);
             sum += span.first <= month && month <= span.last ? m_sheet.loan(loan.id).loan.payment : 0;
         }

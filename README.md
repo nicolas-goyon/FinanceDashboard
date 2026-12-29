@@ -85,8 +85,9 @@ almost empty one) or from a script that you paste or open. The Script tab change
 lines to correct, explains the words and copies the script. The script has none of your accounts. The
 pages follow it: one part for each purchase, at its own date. When your savings pay for a purchase, the
 app says that no loan is needed and how much is left. A script can also compare several situations, such
-as buy now, buy later or stay a tenant. The app gives the cost a month of each one, and your net worth
-after some years. The monthly income at the top is your average, and you can change it for the project. Its Home tab chooses the accounts that pay for it, and what to keep on each one. Its
+as buy now, buy later or stay a tenant. A timeline gives what you pay, receive and put aside before and
+after each purchase. The app gives what you pay in all in each situation, the value of the purchases, and
+your net worth at a date. The script can also add its own graphs, and its comments explain the lines. The monthly income at the top is your average, and you can change it for the project. Its Home tab chooses the accounts that pay for it, and what to keep on each one. Its
 Calculations tab is a small sheet: each line is an amount or a formula (`8 % * [Price]`), with the
 savings of each account (its return, its payment a month), the loans (the app finds the payment, the
 duration, the rate or the amount, and checks your maximum) and the same purchase at other prices and

@@ -11,6 +11,7 @@ ColumnLayout {
 
     required property ProjectController project
     readonly property var shown: page.project.presentation
+    readonly property var phases: page.project.phases
     readonly property bool ready: page.shown.headline !== undefined
     readonly property bool hasLoan: (page.shown.credits || []).length > 0
 
@@ -39,6 +40,32 @@ ColumnLayout {
         Layout.fillWidth: true
         project: page.project
     }
+    SectionCard {
+        visible: (page.phases.rows || []).length > 1
+        Layout.fillWidth: true
+        title: page.phases.title || ""
+        ProjectTable {
+            firstShare: page.width >= 700 ? 1.6 : 2
+            header: page.phases.header || []
+            rows: page.phases.rows || []
+        }
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: page.phases.note || ""
+            font.pixelSize: 13
+            color: Theme.overlay0
+        }
+    }
+    Repeater {
+        model: page.project.graphs
+        delegate: ProjectGraph {
+            required property var modelData
+            Layout.fillWidth: true
+            project: page.project
+            graph: modelData
+        }
+    }
     ProjectRentComparison {
         visible: page.project.comparison.verdict !== undefined || page.project.comparison.error !== undefined
         Layout.fillWidth: true
@@ -52,6 +79,7 @@ ColumnLayout {
         rowSpacing: 18
 
         SectionCard {
+            visible: (page.shown.uses || []).length > 0
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.alignment: Qt.AlignTop
@@ -59,6 +87,7 @@ ColumnLayout {
             PartsBar { parts: page.shown.uses || [] }
         }
         SectionCard {
+            visible: (page.shown.sources || []).length > 0
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.alignment: Qt.AlignTop

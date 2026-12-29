@@ -239,6 +239,7 @@ private slots:
     void projectsAreSavedAndEdited();
     void projectTemplatesHaveNoError();
     void projectScriptDefinesTheProject();
+    void projectShowsOneSituation();
     void projectResourcesAreSafeLinks();
     void savingsRateAndCeilingDriveTheForecast();
     void transferIsLinkedToATrade();
@@ -2977,10 +2978,74 @@ void DbWriteTest::projectTemplatesHaveNoError()
     const QVariantList series = page.situationsChart().value(QStringLiteral("series")).toList();
     QCOMPARE(series.size(), 3);
     for (const QVariant& entry : series) {
-        QCOMPARE(entry.toMap().value(QStringLiteral("points")).toList().size(), 41);
+        QCOMPARE(entry.toMap().value(QStringLiteral("points")).toList().size(), 121);
     }
     QVERIFY(!page.comparisonChart().isEmpty() && !page.debtChart().isEmpty() && page.savingsChart().isEmpty());
     QVERIFY(!page.presentation().isEmpty());
+}
+
+void DbWriteTest::projectShowsOneSituation()
+{
+    ProjectsController list;
+    const int id = list.createFrom(QStringLiteral(
+        "project \"P\"\npurchase \"Flat\" in 12 months\n price = 50 000\nfunding\n family = 45 000\nevery month\n charges = 100 # of the building\n"
+        "timeline\nevery month before \"Flat\"\n rent = 600\noutlook\n until = December 2045\n budget a month = 1 500\n return = 0 %\n"
+        "situation \"Buy\"\n purchases = all\nsituation \"Rent\"\n purchases = none\nextra savings\n gift = 1 000\n"
+        "once after 24 months\n moving = 500\n"
+        "graph \"Both\"\n buy = [Buy.net worth]\n rent only = [Rent.net worth]\nbars \"End\"\n goods = [Buy.goods]\nresults\n mine = [outlook.savings]\n"));
+    QVERIFY(id >= 0);
+    ProjectController page;
+    page.setProjectId(id);
+    QVERIFY2(!page.presentation().isEmpty(), qPrintable(page.alerts().value(0).toMap().value(QStringLiteral("text")).toString()));
+    QCOMPARE(page.situationNames(), (QStringList{QStringLiteral("Buy"), QStringLiteral("Rent")}));
+    QCOMPARE(page.shownSituation(), 0);
+    // Before the purchase, and after it.
+    const QVariantList phases = page.phases().value(QStringLiteral("rows")).toList();
+    QCOMPARE(phases.size(), 2);
+    const auto cell = [](const QVariant& row, int index) {
+        return row.toMap().value(QStringLiteral("cells")).toStringList().value(index).remove(QRegularExpression(QStringLiteral("[^0-9-]")));
+    };
+    QCOMPARE(cell(phases.at(0), 1), QStringLiteral("600"));
+    QCOMPARE(cell(phases.at(0), 2), QStringLiteral("900"));
+    QCOMPARE(cell(phases.at(1), 1), QStringLiteral("100"));
+    QCOMPARE(cell(phases.at(1), 2), QStringLiteral("1400"));
+    // The gift of the family is not a gain: 7 200 of rent, then 100 a month.
+    const int months = ((2045 - QDate::currentDate().year()) * 12) + 12 - QDate::currentDate().month();
+    const QVariantList rows = page.situations().value(QStringLiteral("rows")).toList();
+    QCOMPARE(cell(rows.at(0), 2).toInt(), 7200 + ((months - 12) * 100));
+    QCOMPARE(cell(rows.at(1), 2).toInt(), (months * 600) + 500);
+    QCOMPARE(cell(rows.at(1), 4).toInt(), 1000 + (months * 900) - 500);
+
+    // The graphs of the script, and the comments.
+    const QVariantList graphs = page.graphs();
+    QCOMPARE(graphs.size(), 2);
+    QCOMPARE(page.graphChart(graphs.at(0).toMap().value(QStringLiteral("id")).toInt()).value(QStringLiteral("series")).toList().size(), 2);
+    QCOMPARE(graphs.at(1).toMap().value(QStringLiteral("bars")).toList().size(), 1);
+    const QVariantMap lines = page.lines();
+    QVERIFY(std::any_of(lines.cbegin(), lines.cend(), [](const QVariant& line) {
+        return line.toMap().value(QStringLiteral("note")).toString() == QStringLiteral("of the building");
+    }));
+
+    // The other situation: nothing to buy, and the same table.
+    page.setShownSituation(1);
+    QCOMPARE(page.shownSituation(), 1);
+    QVERIFY(page.events().value(QStringLiteral("1")).toMap().value(QStringLiteral("skipped")).toBool());
+    QCOMPARE(page.eventOrder().size(), 1);
+    QCOMPARE(page.situations().value(QStringLiteral("rows")).toList(), rows);
+    QVERIFY(!page.presentation().isEmpty() && page.debtChart().isEmpty());
+    page.setShownSituation(2);
+    QCOMPARE(page.shownSituation(), 1);
+
+    // A new line goes under its period.
+    const QVariantList groups = page.otherGroups();
+    const auto period = std::find_if(groups.cbegin(), groups.cend(), [](const QVariant& group) {
+        return group.toMap().value(QStringLiteral("title")).toString().startsWith(QStringLiteral("Every month before"));
+    });
+    QVERIFY(period != groups.cend());
+    const int line = page.addLineTo(period->toMap().value(QStringLiteral("part")).toInt());
+    QVERIFY(line > 0);
+    QVERIFY(page.setLineFormula(line, QStringLiteral("50")));
+    QCOMPARE(cell(page.situations().value(QStringLiteral("rows")).toList().at(1), 2).toInt(), (months * 650) + 500);
 }
 
 void DbWriteTest::projectScriptDefinesTheProject()

@@ -15,6 +15,8 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
+#include <vector>
 
 // ── ProjectSheet ─────────────────────────────────────────────────────────────
 //
@@ -31,6 +33,8 @@
 //   [Loan 1.payment]    a field of a loan. [Loan 1] is its amount
 //   [#Total costs]      a figure of the project or of the app (Figure)
 //   [@Livret A]         the balance of an account
+//   [outlook.savings]   what the outlook gives at its end (OutlookField)
+//   [Rent.savings]      the same in the situation "Rent"
 //   + - * / ( )         and < > <= >= = <>, which give 1 or 0
 //   MIN(1; 2)           a function (Function). ";" is between its values
 //
@@ -53,10 +57,12 @@ public:
         SavingsAtDate,
         AverageReturn, // a fraction
     };
-    enum class EventField : std::uint8_t { Total, MonthsKept, Sale, Left };
+    enum class EventField : std::uint8_t { Total, MonthsKept, Sale, Left, Month };
     enum class Function : std::uint8_t {
-        Min, Max, Sum, If, Round, Growth, Payment, Interest, Insurance, Remaining,
+        Min, Max, Sum, If, Round, Growth, Payment, Interest, Insurance, Remaining, At,
     };
+    // Of an outlook. Each one is a sum since its start, or an amount at its end.
+    enum class OutlookField : std::uint8_t { Savings, Goods, Debt, NetWorth, Paid, Cost, PutAside, Gains };
     enum class LoanField : std::uint8_t { Amount, Rate, Months, Payment, Interest, Insurance, Fees, Cost, LeftToPay };
 
     // The name in a formula, in the language of the app: "Total costs", "MIN".
@@ -64,6 +70,7 @@ public:
     [[nodiscard]] static QString nameOf(Function function);
     [[nodiscard]] static QString nameOf(LoanField field);
     [[nodiscard]] static QString nameOf(EventField field);
+    [[nodiscard]] static QString nameOf(OutlookField field);
 
     static constexpr qsizetype kMaxFormula = 500; // characters
 
@@ -118,17 +125,23 @@ public:
         double savings = 0;
         double goods = 0; // the value of what is bought and not sold
         double debt = 0;  // of the loans
+        // Since the start.
+        double paid = 0;  // all of it, less the income and the money of the sales
+        // What is lost: the rent, the interest, the fees, the loss on the prices… It is
+        // what the net worth does not have.
+        double cost = 0;
+        double saved = 0; // put aside: the budget less the costs of each month
+        double once = 0;  // the costs that do not come each month
+        double monthly = 0; // the costs of each month, less the income
+        double gains = 0;   // the return of the savings
         [[nodiscard]] double net() const { return savings + goods - debt; }
     };
     struct Outlook {
         int start = 0;          // months from today, of months.first()
         QVector<Wealth> months; // empty: no outlook, or an error
         double rate = 0;
-        double budget = 0;      // of each month
-        double saved = 0;       // put aside a month, on average
-        // What is lost a month, on average: the rent, the interest, the fees, the loss
-        // on the prices… It is what the net worth does not have at the end.
-        double cost = 0;
+        double budget = 0;      // of the first month
+        QVector<int> marks;     // the months from today where the costs of a month change
         double lowest = 0; // of the savings, at any time
         int lowestMonth = 0;
         QString error;
@@ -140,9 +153,6 @@ public:
     void setMonth(int step, int month);
     // The months of the comparison.
     void setHolding(int months);
-    // The outlook starts at this month at the latest, to compare two situations.
-    void setStart(int month);
-    void setOutlookEnd(int month);
     void clearOverrides();
 
     [[nodiscard]] Value line(int id) const;
@@ -160,6 +170,8 @@ public:
     // The savings when the event comes: less what the purchases before it took, and
     // with the money of the sales.
     [[nodiscard]] Value available(int step) const;
+    // The accounts and the extra savings that came until then, with no purchase.
+    [[nodiscard]] Value savingsAt(int month) const;
     // The savings that a purchase needs: costs + loan fees − funding − loans.
     [[nodiscard]] Value ownMoney(int step) const;
     // The savings after the event.
@@ -180,6 +192,17 @@ public:
     [[nodiscard]] Outlook outlook() const;
     // The month of the end of the outlook, from today.
     [[nodiscard]] Value outlookEnd() const;
+    // The outlook starts today, and its budget replaces the payments of the accounts.
+    [[nodiscard]] bool fromToday() const;
+    // As the outlook, with the savings only: no purchase is paid.
+    [[nodiscard]] Outlook savingsOnly(int months) const;
+    // The project in one of its situations, with the same first and last months as the
+    // other ones.
+    [[nodiscard]] const ProjectSheet& situation(int index) const;
+    // A line, with the outlooks as they are at this month from today.
+    [[nodiscard]] Value lineAt(int id, int month) const;
+    // Why the time of a period has no value, or an empty text.
+    [[nodiscard]] QString periodError(const Data::ProjectPeriod& period) const;
     // The line that has the time before the sale of the comparison, or -1: the time
     // is in the sale itself.
     [[nodiscard]] int holdingLine() const;
@@ -211,13 +234,34 @@ private:
     [[nodiscard]] Value loanFees(const Data::ProjectLoan& loan, double amount) const;
     [[nodiscard]] int stepOf(const QString& normalizedName, bool sale) const;
     [[nodiscard]] int purchase(int number) const; // the first one is 1. Its step, or 0
+    // From `start` (not in it) to `end`, in months from today. Infinite: it never comes.
+    struct Window {
+        double start = 0;
+        double end = 0;
+        int every = 0; // of Repeat::Every
+        QString error;
+    };
+    [[nodiscard]] Window windowOf(const Data::ProjectPeriod& period) const;
+    [[nodiscard]] Value monthOf(const Data::ProjectPoint& point, int step) const;
+    [[nodiscard]] bool counts(const Data::ProjectPeriod& period) const; // in this situation
+    // The part of its amount that a period costs in this month.
+    [[nodiscard]] static double shareOf(const Data::ProjectPeriod& period, const Window& window, int month);
+    [[nodiscard]] Value amountOf(const Data::ProjectPeriod& period) const;
+    [[nodiscard]] Value extraAt(int month) const; // the extra savings that came until then
+    [[nodiscard]] Value outlookReference(const QString& typed) const;
+    [[nodiscard]] QString atKey() const;
     [[nodiscard]] double accountsAt(int month) const;
-    [[nodiscard]] Value savingsAt(int month) const; // with the extra savings
     // The month of the first event, also a skipped one.
+    [[nodiscard]] Value firstEvent() const;
+    // Of the outlook: this one, or today.
     [[nodiscard]] Value firstMonth() const;
+    [[nodiscard]] int monthsTo(const QDate& date) const; // from today, 0 for a past date
+    [[nodiscard]] Outlook computeOutlook() const;
+    // The value of a purchase in the outlook, and its change a year if it has its own.
+    [[nodiscard]] Value valueOf(int step, double& growth) const;
     // Runs the outlook up to `end`, or up to just before the event `stop`. The value
     // is the savings.
-    [[nodiscard]] Value follow(int end, int stop, Outlook* result) const;
+    [[nodiscard]] Value follow(int end, int stop, Outlook* result, bool purchases = true) const;
     [[nodiscard]] Value outlookRate() const;
     [[nodiscard]] double firstCost(int step, QString& error) const; // the price
     [[nodiscard]] int comparedSale() const;
@@ -237,6 +281,10 @@ private:
     QHash<int, int> m_delays;
     int m_start = LoanCalc::kMaxMonths;
     int m_end = -1; // of the outlook. -1: the one of the script
+    bool m_nested = false; // a sheet of situation()
+    mutable int m_at = -1; // the month of the outlooks in a formula. -1: their end
+    mutable std::optional<Outlook> m_outlook;
+    mutable std::vector<ProjectSheet> m_situations;
     mutable int m_step = 0; // of the formula that runs
     mutable QHash<QString, NodePtr> m_nodes; // by formula
     mutable QHash<QString, Value> m_values;

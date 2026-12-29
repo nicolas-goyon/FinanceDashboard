@@ -108,6 +108,8 @@ private slots:
     void projectWithSeveralPurchases();
     void projectWithNothingToBorrow();
     void outlookComparesTheSituations();
+    void timelineFollowsThePurchases();
+    void timelineChangesWithTheYears();
     void outlookNamesTheErrors();
     void oldProjectBecomesAScript();
     void allocationGroupsAndConcentration();
@@ -661,8 +663,9 @@ void CalcTest::outlookComparesTheSituations()
     QCOMPARE(rent.start, 6);
     QCOMPARE(rent.months.size(), qsizetype(25));
     QCOMPARE(rent.months.last().net(), 112000.0);
-    QCOMPARE(rent.cost, 1000.0);
-    QCOMPARE(rent.saved, 500.0);
+    QCOMPARE(rent.months.last().cost, 24000.0);
+    QCOMPARE(rent.months.last().saved, 12000.0);
+    QCOMPARE(rent.months.last().paid, 24000.0);
 
     // Buy, sell, and buy again. One year with no rent: 1 500 - 100 a month put aside.
     const ProjectSheet all = run(0);
@@ -675,7 +678,7 @@ void CalcTest::outlookComparesTheSituations()
     QCOMPARE(bought.months.last().goods, 200000.0);
     QCOMPARE(bought.months.last().debt, loan.balanceAfter(12));
     // Lost: the fees, the agency, the charges and the interest.
-    QVERIFY(std::abs(bought.cost - ((5000 + 2000 + 1200 + loan.interestAfter(12)) / 24)) < 0.01);
+    QVERIFY(std::abs(bought.months.last().cost - (5000 + 2000 + 1200 + loan.interestAfter(12))) < 0.01);
 
     // Only the second purchase, at the same date. The rent before it.
     const ProjectSheet later = run(1);
@@ -709,6 +712,134 @@ void CalcTest::outlookComparesTheSituations()
     QVERIFY(changed.problems.isEmpty());
     QVERIFY(ProjectScript::removeEvent(changed, changed.events.last().id));
     QVERIFY(!changed.situations.at(1).all && changed.situations.at(1).purchases.isEmpty());
+}
+
+void CalcTest::timelineFollowsThePurchases()
+{
+    const Data::Project project = ProjectScript::make(QStringLiteral(
+        "projet \"P\"\n"
+        "hypothèses\n    # ce que je mets par mois\n    mise = 1 500\n    loyer = 660 # sans les charges\n"
+        "épargne en plus dès achat\n    cadeau = 95 000\n"
+        "achat \"T3\" dans 12 mois\n    prix = 100 000\n    frais = 5 000\n"
+        "valeur\n    neuf = 120 000\n    hausse = 0 %\n"
+        "chaque mois\n    charges = 50\n"
+        "chaque année dès janvier 2029\n    taxe = 1 200\n"
+        "recettes chaque mois après \"T3\" 2 mois pendant 12 mois\n    loyer reçu = 700\n"
+        "tous les 6 mois\n    entretien = 100\n"
+        "achat \"Autre\" dans 12 mois\n    prix = 90 000\n"
+        "chronologie\n"
+        "chaque mois avant \"T3\" 14 mois\n    loyer payé = [loyer]\n"
+        "budget chaque mois dès décembre 2029\n    prime = 100\n"
+        "bilan\n    jusqu'à = janvier 2030\n    budget par mois = [mise]\n    rendement = 0 %\n    évolution des prix = 0 %\n"
+        "situation \"Acheter\"\n    achats = \"T3\"\n"
+        "situation \"Rester\"\n    achats = aucun\n"
+        "une fois en janvier 2029\n    déménagement = 900\n"
+        "recettes une fois en janvier 2029\n    caution = 400\n"
+        "graphique \"Épargne\"\n    Acheter = [Acheter.épargne]\n    Rester = [Rester.épargne]\n"
+        "barres \"Fin\"\n    biens = [Acheter.biens]\n"
+        "résultats\n    mis de côté = [Acheter.mis de côté]\n    à l'achat = A_LA_DATE([Acheter.épargne]; [T3.mois])\n"
+        "    loin = A_LA_DATE([Rester.patrimoine]; 24)\n    prix du T3 = [T3.total]\n    ici = [bilan.patrimoine]\n"));
+    QVERIFY2(project.problems.isEmpty(), qPrintable(project.problems.isEmpty() ? QString() : QString::number(project.problems.first().line) + project.problems.first().text));
+    QCOMPARE(project.lines.first().note, QStringLiteral("ce que je mets par mois"));
+    QCOMPARE(project.lines.at(1).note, QStringLiteral("sans les charges"));
+    QCOMPARE(project.graphs.size(), qsizetype(2));
+    ProjectSheet::Outside outside;
+    outside.today = QDate(2027, 1, 15);
+    outside.savings = {10000};
+    const ProjectSheet sheet(project, outside);
+    QVERIFY(sheet.fromToday());
+
+    // No purchase: the rent goes on. The gift never comes. January 2029 is the month 24.
+    const ProjectSheet::Outlook stay = sheet.situation(1).outlook();
+    QVERIFY2(stay.error.isEmpty(), qPrintable(stay.error));
+    QCOMPARE(stay.start, 0);
+    QCOMPARE(stay.months.size(), qsizetype(37));
+    // What is paid in January is there one month later.
+    QCOMPARE(stay.months.at(24).savings, 10000.0 + (24 * 840));
+    QCOMPARE(stay.months.at(25).savings, 10000.0 + (25 * 840) - 500);
+    QCOMPARE(stay.months.last().net(), 10000.0 + (36 * 840) - 500 + 100);
+    QCOMPARE(stay.months.last().once, 500.0);
+    QCOMPARE(stay.months.last().paid, (36 * 660.0) + 500);
+
+    // The purchase at the month 12. The rent is paid up to the month 26.
+    const ProjectSheet& bought = sheet.situation(0);
+    QCOMPARE(bought.available(1).number, 10000.0 + (12 * 840) + 95000);
+    const ProjectSheet::Outlook buy = bought.outlook();
+    QVERIFY2(buy.error.isEmpty(), qPrintable(buy.error));
+    QCOMPARE(buy.months.last().goods, 120000.0);
+    const double running = 24 * 50;
+    const double tax = 12 * 100;
+    const double upkeep = 4 * 100;
+    const double paid = (26 * 660) + running + tax + upkeep - (12 * 700);
+    QVERIFY2(std::abs(buy.months.last().savings - (10000 + 95000 - 105000 + (36 * 1500) + 100 - paid)) < 0.01,
+             qPrintable(QString::number(buy.months.last().savings)));
+    QVERIFY(std::abs(buy.months.last().paid - (paid + 105000)) < 0.01);
+    QVERIFY(std::abs(buy.months.last().cost - (paid + 105000 - 120000)) < 0.01);
+
+    // The figures of the outlook in the formulas, also at another month.
+    const auto value = [&](const QString& name) {
+        for (const Data::ProjectLine& line : project.lines) {
+            if (line.name == name && line.section == Data::ProjectSection::Result) {
+                return sheet.line(line.id);
+            }
+        }
+        return ProjectSheet::Value{0, QStringLiteral("no line")};
+    };
+    QCOMPARE(value(QStringLiteral("mis de côté")).number, buy.months.last().saved);
+    QCOMPARE(value(QStringLiteral("à l'achat")).number, buy.months.at(12).savings);
+    QCOMPARE(value(QStringLiteral("loin")).number, stay.months.at(24).net());
+    QVERIFY2(value(QStringLiteral("ici")).ok(), qPrintable(value(QStringLiteral("ici")).error));
+    QCOMPARE(bought.line(project.lines.last().id).number, buy.months.last().net());
+    QVERIFY(std::abs(sheet.situation(1).line(project.lines.at(project.lines.size() - 2).id).number - 105000) < 0.01);
+    for (const Data::ProjectLine& line : project.lines) {
+        if (line.section == Data::ProjectSection::Graph && line.name == QStringLiteral("Rester")) {
+            QCOMPARE(sheet.lineAt(line.id, 24).number, stay.months.at(24).savings);
+            QCOMPARE(sheet.lineAt(line.id, 36).number, stay.months.at(36).savings);
+        }
+    }
+
+    // The app writes the same project again.
+    const QString written = ProjectScript::write(project);
+    const Data::Project same = ProjectScript::make(written);
+    QVERIFY2(same.problems.isEmpty(), qPrintable(same.problems.isEmpty() ? QString() : same.problems.first().text + written));
+    QCOMPARE(same.periods.size(), project.periods.size());
+    QCOMPARE(ProjectSheet(same, outside).situation(0).outlook().months.last().net(), buy.months.last().net());
+    QCOMPARE(ProjectSheet(same, outside).situation(1).outlook().months.last().net(), stay.months.last().net());
+
+    // A period follows the name of its purchase.
+    Data::Project changed = project;
+    QVERIFY(ProjectScript::setEventName(changed, changed.events.first().id, QStringLiteral("Flat")));
+    QVERIFY2(changed.problems.isEmpty(), qPrintable(changed.problems.isEmpty() ? QString() : changed.problems.first().text));
+    QCOMPARE(ProjectSheet(changed, outside).situation(0).outlook().months.last().net(), buy.months.last().net());
+}
+
+void CalcTest::timelineChangesWithTheYears()
+{
+    // The costs and the budget go up at the start of each year of the outlook.
+    const Data::Project project = ProjectScript::make(QStringLiteral(
+        "timeline\nevery month\n rent = 1 000\noutlook\n duration = 24 months\n budget a month = 2 000\n return = 0 %\n"
+        " change of the costs = 10 %\n change of the budget = 5 %\n"));
+    QVERIFY2(project.problems.isEmpty(), qPrintable(project.problems.isEmpty() ? QString() : project.problems.first().text));
+    ProjectSheet::Outside outside;
+    outside.today = QDate(2027, 1, 15);
+    outside.savings = {0, 700}; // the payments of the accounts do not count
+    const ProjectSheet::Outlook outlook = ProjectSheet(project, outside).outlook();
+    QVERIFY2(outlook.error.isEmpty(), qPrintable(outlook.error));
+    QVERIFY(std::abs(outlook.months.last().paid - (12000 + 13200)) < 0.01);
+    QVERIFY(std::abs(outlook.months.last().savings - (24000 + 25200 - 25200)) < 0.01);
+
+    // A cost that uses its own outlook is an error, not a crash.
+    const Data::Project circle = ProjectScript::make(QStringLiteral(
+        "timeline\nevery month\n rent = [outlook.savings]\noutlook\n budget a month = 1\n"));
+    QVERIFY(!ProjectSheet(circle, outside).outlook().error.isEmpty());
+    const Data::Project nested = ProjectScript::make(QStringLiteral(
+        "timeline\nevery month\n rent = [S.savings]\noutlook\n budget a month = 1\nsituation \"S\"\n purchases = none\n"));
+    QVERIFY(!ProjectSheet(nested, outside).outlook().error.isEmpty());
+    // Two lines with the same name in two periods.
+    const Data::Project twice = ProjectScript::make(QStringLiteral(
+        "timeline\nevery month before June 2027\n rent = 1\nevery month after June 2027\n rent = 2\nresults\n all = [rent]\n"));
+    QVERIFY2(twice.problems.isEmpty(), qPrintable(twice.problems.isEmpty() ? QString() : twice.problems.first().text));
+    QVERIFY(!ProjectSheet(twice, outside).line(twice.lines.last().id).ok());
 }
 
 void CalcTest::outlookNamesTheErrors()
