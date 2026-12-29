@@ -322,16 +322,19 @@ builds, source archives). Then CI opens a pull request that merges the release b
   dates. Presentation shows the result: where the money goes and comes from, the price of the
   loan, what costs the most, and when buying becomes cheaper than renting. Script has the text
   of the project, in English or in French, with the lines to correct, a guide and a copy
-  button. It holds none of your accounts. Resources lists pages of trusted sources (Service
-  Public, ANIL, DGFiP, Banque de France…) about real estate, cars and other projects: notary
-  fees and their rate by department, taxes, prices, loans, running costs. A click opens the
-  page in the browser. Escape leaves a field and keeps its text. Undo takes back the last
-  changes. A right click on a project duplicates, renames or removes it. The example projects
-  are gone (ProjectScript, ProjectSheet, ProjectSavings, LoanCalc, ProjectController,
-  ProjectScriptEditor, ProjectTimeChart, ProjectGraph, ProjectUpgrade, ProjectResources, schema
-  step 22: tables projects, project_lines, project_loans, project_accounts, schema step 23:
-  column projects.income_cents, schema step 24: the lines and the loans become a script,
-  component ActionMenu, calc_test, db_write_test, db_migration_test, tst_projectfield).
+  button. A panel beside the text lists the parts, the functions and the figures by category,
+  with their type and an explanation, and the names of the project with their results. A click
+  inserts one, and Ctrl+/ puts lines in comments. It holds none of your accounts. Resources
+  lists pages of trusted sources (Service Public, ANIL, DGFiP, Banque de France…) about real
+  estate, cars and other projects: notary fees and their rate by department, taxes, prices,
+  loans, running costs. A click opens the page in the browser. Escape leaves a field and keeps
+  its text. Undo takes back the last changes. A right click on a project duplicates, renames or
+  removes it. The example projects are gone (ProjectScript, ProjectSheet, ProjectSavings,
+  LoanCalc, ProjectController, ProjectScriptEditor, ProjectLibrary, ProjectScriptPanel,
+  ProjectTimeChart, ProjectGraph, ProjectUpgrade, ProjectResources, schema step 22: tables
+  projects, project_lines, project_loans, project_accounts, schema step 23: column
+  projects.income_cents, schema step 24: the lines and the loans become a script, component
+  ActionMenu, calc_test, db_write_test, db_migration_test, tst_projectfield).
 - Investments → Overview: the chart of the value has a second view, "Gain / loss". It shows the
   value minus the money invested, day by day, for the accounts and the period chosen: green
   above 0, red below. Money that you add or take out does not move the line

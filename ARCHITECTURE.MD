@@ -632,6 +632,10 @@ file on another computer. The user carries the file. The app sends nothing.
     stay the same. The step changes rows, so it adds the new digest to the sync history.
   - `ProjectScriptEditor.qml` is the editor. `ProjectScriptChecker` gives its problems and its
     preview, and `ProjectScriptColors` its colours. The copy button copies the text only.
+  - `ProjectScriptPanel.qml` is the panel beside the editor (asked by the maintainer on 2026-12-29).
+    `ProjectLibrary` has its entries, by category, in English and in French. Each one has a type, an
+    explanation and the text to insert. The part between `{` and `}` is selected after a click. Add an
+    entry there for each new word of the script: `db_write_test` tries all of them in a script.
   - `ProjectSheet` (`calc/`) evaluates the formulas, and keeps each result until something changes.
     `[Line]` is a line, `[Loan 1.payment]` a field of a loan, `[#Total costs]` a figure of the app and
     `[@Account]` a balance. The English and the French names of the figures, the fields and the

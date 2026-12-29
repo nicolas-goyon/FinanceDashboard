@@ -63,20 +63,6 @@ QString key(int id)
     return QString::number(id);
 }
 
-QString valueText(double value, ProjectUnit unit)
-{
-    constexpr double kSmall = 1000.0; // under it, the cents count
-    const QLocale french(QLocale::French);
-    switch (unit) {
-    case ProjectUnit::Money:
-        return std::abs(value) < kSmall && std::abs(value - std::round(value)) > kHalfCent ? Fmt::money(value) : money(value);
-    case ProjectUnit::Percent: return percent(value);
-    case ProjectUnit::Months: return ProjectController::tr("%1 months").arg(french.toString(value, 'g', 4));
-    case ProjectUnit::Number: break;
-    }
-    return french.toString(std::round(value * kPercent) / kPercent, 'g', QLocale::FloatingPointShortest);
-}
-
 // A number typed by the user, with its unit or not. Nothing for another text.
 std::optional<double> typedNumber(const QString& text)
 {
@@ -908,7 +894,7 @@ QVariantMap ProjectController::lines() const
             {"formula", entry.formula},
             {"plain", ProjectSheet::isPlainNumber(entry.formula)},
             {"unit", static_cast<int>(entry.unit)},
-            {"value", value.ok() ? valueText(value.number, entry.unit) : tr("error")},
+            {"value", value.ok() ? ProjectText::value(value.number, entry.unit) : tr("error")},
             {"share", share},
             {"note", entry.note},
             {"error", value.ok() ? errors.value(entry.part) : value.error},
@@ -1037,7 +1023,7 @@ QVariantMap ProjectController::loanMap(const ProjectLoan& loan) const
     for (const LoanFieldEntry& field : loanFields()) {
         const QString name = QLatin1String(field.key);
         if (field.unknown == loan.unknown) {
-            row.insert(name, value.ok() ? valueText(solvedField(value.loan, loan.unknown), field.unit) : QStringLiteral("—"));
+            row.insert(name, value.ok() ? ProjectText::value(solvedField(value.loan, loan.unknown), field.unit) : QStringLiteral("—"));
             QString hint = loan.unknown == LoanUnknown::Payment ? tr("calculated, with the insurance") : tr("calculated");
             if (value.ok() && loan.unknown == LoanUnknown::Duration) {
                 hint = duration(value.loan.months); // the colour of the field says that it is calculated
@@ -1063,7 +1049,7 @@ QVariantMap ProjectController::loanMap(const ProjectLoan& loan) const
         } else if (field.unit == ProjectUnit::Months) {
             hints.insert(name, duration(static_cast<int>(std::lround(std::clamp(cell.number, 0.0, static_cast<double>(LoanCalc::kMaxMonths))))));
         } else if (!ProjectSheet::isPlainNumber(text)) {
-            hints.insert(name, QStringLiteral("= %1").arg(valueText(cell.number, field.unit)));
+            hints.insert(name, QStringLiteral("= %1").arg(ProjectText::value(cell.number, field.unit)));
         }
     }
     row.insert(QStringLiteral("hints"), hints);
@@ -1117,7 +1103,7 @@ QVariantList ProjectController::references() const
             name = (of->sale ? tr("sale %1.%2") : QStringLiteral("%1.%2")).arg(of->name, entry.name);
         }
         const ProjectSheet::Value value = sheet().line(entry.id);
-        add(QStringLiteral("%1 · %2").arg(name, value.ok() ? valueText(value.number, entry.unit) : tr("error")), QStringLiteral("[%1]").arg(name));
+        add(QStringLiteral("%1 · %2").arg(name, value.ok() ? ProjectText::value(value.number, entry.unit) : tr("error")), QStringLiteral("[%1]").arg(name));
     }
     using EventField = ProjectSheet::EventField;
     for (const int step : purchases()) {
@@ -1520,7 +1506,7 @@ QVariantMap ProjectController::presentation() const
     QVariantList results;
     for (const ProjectLine& entry : m_project.lines) {
         if (entry.section == ProjectSection::Result) {
-            results.append(QVariantMap{{"label", entry.name}, {"value", valueText(sheet().line(entry.id).number, entry.unit)}, {"note", entry.note}});
+            results.append(QVariantMap{{"label", entry.name}, {"value", ProjectText::value(sheet().line(entry.id).number, entry.unit)}, {"note", entry.note}});
         }
     }
     for (const int step : sheet().order()) {
@@ -1729,7 +1715,7 @@ QVariantList ProjectController::graphs() const
                 errors.append(QStringLiteral("%1: %2").arg(entry->name, value.error));
             } else if (graph.bars) {
                 bars.append(QVariantMap{{"label", entry->name}, {"share", std::abs(value.number) / most}, {"negative", value.number < 0},
-                                        {"text", valueText(value.number, entry->unit)}, {"note", entry->note}});
+                                        {"text", ProjectText::value(value.number, entry->unit)}, {"note", entry->note}});
             }
         }
         if (!graph.bars && values.size() > kCurves) {

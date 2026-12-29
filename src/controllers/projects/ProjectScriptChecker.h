@@ -34,6 +34,9 @@ class ProjectScriptChecker : public QObject
     Q_PROPERTY(QString summary READ summary NOTIFY checked)
     // The explanation of the language.
     Q_PROPERTY(QString guide READ guide CONSTANT)
+    // What a script can use, and the names of this one (ProjectLibrary.h).
+    Q_PROPERTY(QVariantList library READ library CONSTANT)
+    Q_PROPERTY(QVariantList names READ names NOTIFY checked)
 
 public:
     explicit ProjectScriptChecker(QObject* parent = nullptr);
@@ -46,6 +49,8 @@ public:
     [[nodiscard]] QVariantList events() const { return m_events; }
     [[nodiscard]] QString summary() const { return m_summary; }
     [[nodiscard]] QString guide() const;
+    [[nodiscard]] QVariantList library() const;
+    [[nodiscard]] QVariantList names() const { return m_names; }
 
     // Now, not after the delay.
     Q_INVOKABLE void check();
@@ -63,6 +68,7 @@ private:
     std::optional<ProjectContext> m_context;
     QVariantList m_problems;
     QVariantList m_events;
+    QVariantList m_names;
     QString m_summary;
     QTimer m_timer;
 };

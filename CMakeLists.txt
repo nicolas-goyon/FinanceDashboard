@@ -396,6 +396,8 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/projects/ProjectResources.cpp
         src/controllers/projects/ProjectText.h
         # The Script tab: the errors while the user types, and the colours.
+        src/controllers/projects/ProjectLibrary.h
+        src/controllers/projects/ProjectLibrary.cpp
         src/controllers/projects/ProjectScriptChecker.h
         src/controllers/projects/ProjectScriptChecker.cpp
         src/controllers/projects/ProjectScriptColors.h
@@ -468,6 +470,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ProjectEventCard.qml
         qml/components/ProjectEventSheet.qml
         qml/components/ProjectScriptEditor.qml
+        qml/components/ProjectScriptPanel.qml
         qml/components/ProjectSavingsChart.qml
         qml/components/ProjectLoansChart.qml
         qml/components/ProjectSituations.qml
