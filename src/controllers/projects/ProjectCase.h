@@ -43,6 +43,9 @@ class ProjectCase
 public:
     static constexpr int kMaxMonths = 600;
 
+    // The project in the situation number `index` of its script, or as it is when it has none.
+    [[nodiscard]] static Data::Project inSituation(const Data::Project& project, int index);
+
     // `returns` false: as if every account earned nothing.
     ProjectCase(const Data::Project& project, const ProjectContext& context, bool returns = true);
 
@@ -50,7 +53,7 @@ public:
     [[nodiscard]] ProjectSheet& sheet() { return m_sheet; }
     [[nodiscard]] const ProjectSheet& sheet() const { return m_sheet; }
 
-    // The step of the first purchase of the script, or 0.
+    // The step of the first purchase of the script that is in the situation, or 0.
     [[nodiscard]] int firstPurchase() const { return m_first; }
     // From today to the first purchase, 0 for a date that is past.
     [[nodiscard]] int months() const { return m_months; }
@@ -60,9 +63,12 @@ public:
     [[nodiscard]] double accountAt(int accountId, int month) const;
     // What does not fit under the ceiling of the account.
     [[nodiscard]] double outsideAt(int accountId, int month) const;
-    // The accounts and the extra savings of the script.
+    // The accounts and the extra savings of the script, with no purchase. When the outlook
+    // starts today, its budget replaces the monthly payments of the accounts.
     [[nodiscard]] double savingsAt(int month) const;
-    [[nodiscard]] double extraSavings() const;
+    [[nodiscard]] double extraAt(int month) const; // the extra savings that came until then
+    // The return of the savings until this month. 0 when the outlook does not start today.
+    [[nodiscard]] double gainsAt(int month) const;
     // The income that the user typed for this project, or the one of the app.
     [[nodiscard]] double monthlyIncome() const;
     [[nodiscard]] double monthlyPayments() const;
@@ -84,6 +90,8 @@ public:
 
 private:
     [[nodiscard]] double accountsAt(int month) const;
+    // Only when the outlook starts today.
+    [[nodiscard]] const ProjectSheet::Wealth* plannedAt(int month) const;
     struct Series {
         int accountId = -1;
         double percent = 0;
@@ -98,6 +106,7 @@ private:
     int m_first = 0;
     int m_months = 0;
     ProjectSheet m_sheet;
+    mutable std::optional<ProjectSheet::Outlook> m_planned;
 };
 
 #endif // FINANCEDASHBOARD_CONTROLLERS_PROJECTS_PROJECTCASE_H

@@ -309,26 +309,29 @@ builds, source archives). Then CI opens a pull request that merges the release b
   from a script that you paste or open. The pages follow the number of purchases, their dates
   and the sales. A loan can be 0 when the savings pay for all of it, and the app then shows how
   much is left. The script can compare several situations (buy, sell and buy again, buy later,
-  stay a tenant) with the same budget each month: the cost a month, and the net worth after
-  some years. The monthly income at the top is the average of the last months, and it can be
-  changed for each project. Each one has five tabs. Home chooses the accounts that pay for it,
-  and what to keep on each one. Calculations has the costs, as amounts or formulas that use the
-  other lines (8 % * [Price]), the savings of each account with its own return and payment, the
-  loans (the app finds the payment, the duration, the rate or the amount, shows a duration in
-  years too, and checks a maximum payment and a latest end), and the same project at other
-  prices and dates. Presentation shows the result: where the money goes and comes from, the
-  price of the loan, what costs the most, and when buying becomes cheaper than renting. Script
-  has the text of the project, in English or in French, with the lines to correct, a guide and
-  a copy button. It holds none of your accounts. Resources lists pages of trusted sources
-  (Service Public, ANIL, DGFiP, Banque de France…) about real estate, cars and other projects:
-  notary fees and their rate by department, taxes, prices, loans, running costs. A click opens
-  the page in the browser. Escape leaves a field and keeps its text. Undo takes back the last
+  stay a tenant) with the same budget each month: what is paid in all, what is lost, the value
+  of the purchases, and the net worth at a date. A timeline has what a month costs, brings or
+  puts aside before, during and after each purchase, and the costs that come once or every few
+  years. The script can add its own graphs, and its comments explain the lines on the pages.
+  The monthly income at the top is the average of the last months, and it can be changed for
+  each project. Each one has five tabs. Home chooses the accounts that pay for it, and what to
+  keep on each one. Calculations has the costs, as amounts or formulas that use the other lines
+  (8 % * [Price]), the savings of each account with its own return and payment, the loans (the
+  app finds the payment, the duration, the rate or the amount, shows a duration in years too,
+  and checks a maximum payment and a latest end), and the same project at other prices and
+  dates. Presentation shows the result: where the money goes and comes from, the price of the
+  loan, what costs the most, and when buying becomes cheaper than renting. Script has the text
+  of the project, in English or in French, with the lines to correct, a guide and a copy
+  button. It holds none of your accounts. Resources lists pages of trusted sources (Service
+  Public, ANIL, DGFiP, Banque de France…) about real estate, cars and other projects: notary
+  fees and their rate by department, taxes, prices, loans, running costs. A click opens the
+  page in the browser. Escape leaves a field and keeps its text. Undo takes back the last
   changes. A right click on a project duplicates, renames or removes it. The example projects
   are gone (ProjectScript, ProjectSheet, ProjectSavings, LoanCalc, ProjectController,
-  ProjectScriptEditor, ProjectUpgrade, ProjectResources, schema step 22: tables projects,
-  project_lines, project_loans, project_accounts, schema step 23: column projects.income_cents,
-  schema step 24: the lines and the loans become a script, component ActionMenu, calc_test,
-  db_write_test, db_migration_test, tst_projectfield).
+  ProjectScriptEditor, ProjectTimeChart, ProjectGraph, ProjectUpgrade, ProjectResources, schema
+  step 22: tables projects, project_lines, project_loans, project_accounts, schema step 23:
+  column projects.income_cents, schema step 24: the lines and the loans become a script,
+  component ActionMenu, calc_test, db_write_test, db_migration_test, tst_projectfield).
 - Investments → Overview: the chart of the value has a second view, "Gain / loss". It shows the
   value minus the money invested, day by day, for the accounts and the period chosen: green
   above 0, red below. Money that you add or take out does not move the line

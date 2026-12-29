@@ -7,6 +7,7 @@
 #include <QDate>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QTimer>
 #include <QVariantList>
 #include <QVariantMap>
@@ -47,21 +48,26 @@ class ProjectController : public QObject
     // [{ label, value, sub }]
     Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
 
+    // The situations of the script. The one that shows gives all of the figures.
+    Q_PROPERTY(QStringList situationNames READ situationNames NOTIFY changed)
+    Q_PROPERTY(int shownSituation READ shownSituation WRITE setShownSituation NOTIFY changed)
+
     // ── Calculations ──────────────────────────────────────────────────────────
     // The purchases and the sales, in the order of the script:
-    // [{ step, sale, loanIds, sections: [{ section, step, title, ids }] }]
+    // [{ step, sale, loanIds, sections: [{ section, step, part, title, ids }] }]. `part`: the
+    // id of a period of the timeline, or 0
     Q_PROPERTY(QVariantList eventGroups READ eventGroups NOTIFY layoutChanged)
     // The steps of the events, in the order of their dates.
     Q_PROPERTY(QVariantList eventOrder READ eventOrder NOTIFY changed)
-    // The lines of no event: [{ section, step (0), title, hint, ids }]
+    // The lines of no event: [{ section, step (0), part (also a graph), title, hint, ids }]
     Q_PROPERTY(QVariantList otherGroups READ otherGroups NOTIFY layoutChanged)
     Q_PROPERTY(QVariantList loanIds READ loanIds NOTIFY layoutChanged)
     Q_PROPERTY(QVariantList accountIds READ accountIds NOTIFY layoutChanged)
     Q_PROPERTY(QVariantList usedAccounts READ usedAccounts NOTIFY layoutChanged)
     // id → { name, formula, plain (a number typed by the user), unit, value, share,
-    // error }
+    // note (the comment of the script), error }
     Q_PROPERTY(QVariantMap lines READ lines NOTIFY changed)
-    // step → { name, sale, month (text), year, monthNumber, after (a text, or empty:
+    // step → { name, sale, skipped (not in the situation), month (text), year, monthNumber, after (a text, or empty:
     // the date is fixed), delay (formula), total, canSell, figures: [{ label, value }],
     // notes: [{ tone, text }] }
     Q_PROPERTY(QVariantMap events READ events NOTIFY changed)
@@ -100,6 +106,12 @@ class ProjectController : public QObject
     // The outlook, or empty: { title, error, verdict, notes: [{ tone, text }],
     // header: [text], rows: [{ current (the best), cells: [text] }] }
     Q_PROPERTY(QVariantMap situations READ situations NOTIFY changed)
+    // The money of a month between the purchases, in the situation that shows, or empty:
+    // { title, header: [text], rows: [{ current, cells: [text] }], note }
+    Q_PROPERTY(QVariantMap phases READ phases NOTIFY changed)
+    // The graphs of the script: [{ id, name, isBars, error, bars: [{ label, share (0 to 1),
+    // negative, text, note }] }]. graphChart() has the curves.
+    Q_PROPERTY(QVariantList graphs READ graphs NOTIFY changed)
 
     // ── Resources (ProjectResources.h) ────────────────────────────────────────
     // [{ id, title, topics: [{ title, links: [{ title, source, host, text, url }] }] }]
@@ -111,6 +123,7 @@ class ProjectController : public QObject
 public:
     // The colours of a list of parts. The last one is for the rest.
     static constexpr int kColors = 5;
+    static constexpr int kCurves = 6; // of a chart of the outlook
     static constexpr int kMinHolding = 6;
     static constexpr int kMaxHolding = 120;
 
@@ -153,6 +166,11 @@ public:
     [[nodiscard]] QVariantMap presentation() const;
     [[nodiscard]] QVariantMap comparison() const;
     [[nodiscard]] QVariantMap situations() const;
+    [[nodiscard]] QVariantMap phases() const;
+    [[nodiscard]] QVariantList graphs() const;
+    [[nodiscard]] QStringList situationNames() const;
+    [[nodiscard]] int shownSituation() const { return m_situation; }
+    void setShownSituation(int index);
     [[nodiscard]] QVariantList resources() const;
     [[nodiscard]] QString resourceSubject() const;
     [[nodiscard]] QString resourcesCheckedOn() const;
@@ -182,6 +200,7 @@ public:
 
     // `section` as in eventGroups and otherGroups. The id of the new line.
     Q_INVOKABLE int addLine(int section, int step);
+    Q_INVOKABLE int addLineTo(int part);
     Q_INVOKABLE bool removeLine(int id);
     Q_INVOKABLE bool setLineName(int id, const QString& name); // also in the formulas
     Q_INVOKABLE bool setLineFormula(int id, const QString& formula);
@@ -211,9 +230,11 @@ public:
     Q_INVOKABLE [[nodiscard]] QVariantMap debtChart() const;
     // Buying and renting for each duration: { buy: [{ x (years), y }], rent, max }
     Q_INVOKABLE [[nodiscard]] QVariantMap comparisonChart() const;
-    // The net worth in the first kColors situations: { series: [{ name, points: [{ x (time),
+    // The net worth in the first kCurves situations: { series: [{ name, points: [{ x (time),
     // y }] }], min, maxX (times), minY, max }
     Q_INVOKABLE [[nodiscard]] QVariantMap situationsChart() const;
+    // The same for the lines of a graph of the script.
+    Q_INVOKABLE [[nodiscard]] QVariantMap graphChart(int id) const;
 
 signals:
     void changed();
@@ -225,7 +246,6 @@ private:
     // A line of the outlook. All of them have the same first and last months.
     struct Situation {
         QString name;
-        double borrowed = 0;
         ProjectSheet::Outlook outlook;
     };
     [[nodiscard]] QVector<Situation> outlooks() const;
@@ -239,10 +259,13 @@ private:
     [[nodiscard]] const Data::ProjectLine* line(int id) const;
     [[nodiscard]] const Data::ProjectLoan* loan(int id) const;
     [[nodiscard]] const Data::ProjectEvent* event(int step) const;
+    // Of the situation that shows.
     [[nodiscard]] QVector<int> purchases() const; // their steps
+    [[nodiscard]] QVector<Data::ProjectLoan> shownLoans() const;
     [[nodiscard]] double sumOf(Data::ProjectSection section) const; // of all of the purchases
     [[nodiscard]] QDate dateOfStep(int step) const;
     [[nodiscard]] QDate dateOf(int monthsFromToday) const;
+    [[nodiscard]] QVariantMap partMap(int part, Data::ProjectSection section, int step, const QString& title, const QString& hint) const;
     [[nodiscard]] QVariantMap loanMap(const Data::ProjectLoan& loan) const;
     [[nodiscard]] QVariantMap eventMap(int step) const;
     [[nodiscard]] QVariantList loanNotes(const Data::ProjectLoan& loan, const ProjectSheet::LoanValue& value) const;
@@ -256,6 +279,7 @@ private:
     QVariantList m_layout; // the lists of ids of the last layoutChanged
     QString m_error;
     bool m_writing = false;
+    int m_situation = 0; // its place in m_project.situations
     // The slider of the duration: one step of undo, and one save at its end.
     QTimer m_sliderTimer;
 };

@@ -263,7 +263,10 @@ ColumnLayout {
                         textColor: Theme.blue
                         onClicked: {
                             page.forceActiveFocus()
-                            page.project.addLine(other.modelData.section, other.modelData.step)
+                            if (other.modelData.part > 0)
+                                page.project.addLineTo(other.modelData.part)
+                            else
+                                page.project.addLine(other.modelData.section, other.modelData.step)
                         }
                     }
                 }

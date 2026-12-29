@@ -340,6 +340,26 @@ Item {
                 currentViewId: page.tab
                 onViewSelected: (viewId) => page.openTab(viewId)
             }
+            // ── The situation that shows ──────────────────────────────────────
+            RowLayout {
+                visible: current.situationNames.length > 1 && (page.editing || page.tab === "presentation")
+                Layout.fillWidth: true
+                spacing: 10
+                Text { text: qsTr("Situation shown"); font.pixelSize: 14; font.bold: true; color: Theme.text }
+                SelectBox {
+                    objectName: "projectSituation"
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: 420
+                    model: current.situationNames
+                    currentIndex: current.shownSituation
+                    onActivated: (index) => {
+                        page.commit()
+                        current.shownSituation = index
+                        currentIndex = Qt.binding(() => current.shownSituation)
+                    }
+                }
+                Item { Layout.fillWidth: true; Layout.preferredWidth: 0 }
+            }
             // ── The income of the project ─────────────────────────────────────
             ColumnLayout {
                 visible: page.editing

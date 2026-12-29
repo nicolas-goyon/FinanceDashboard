@@ -434,7 +434,13 @@ private:
             m_project.alternative = header.name;
             openAlone(ProjectSection::Alternative);
             return;
-        case Word::ExtraSavings: openAlone(ProjectSection::ExtraSavings); return;
+        case Word::ExtraSavings:
+            if (m_situation > 0) {
+                readPeriod(header); // for this situation only
+            } else {
+                openAlone(ProjectSection::ExtraSavings);
+            }
+            return;
         case Word::Outlook:
             openAlone(ProjectSection::Assumption);
             m_place = Place::Outlook;
@@ -506,7 +512,9 @@ private:
         const bool gift = !match.hasMatch();
         const bool purchase = m_step > 0 && !m_project.events.at(m_step - 1).sale;
         if (gift) {
+            const int situation = m_situation;
             openAlone(ProjectSection::ExtraSavings);
+            m_situation = period.situation = situation;
             period.flow = Period::Flow::Savings;
             period.repeat = Period::Repeat::Once;
         } else {
@@ -1028,6 +1036,9 @@ Project make(const QString& script)
 Project inSituation(const Project& project, const Data::ProjectSituation& situation)
 {
     Project result = project;
+    if (project.situation != 0) {
+        parse(result); // without the changes of the other situation
+    }
     result.situation = situation.id;
     for (ProjectEvent& event : result.events) {
         const QString name = ProjectSheet::normalized(event.name);
@@ -1137,6 +1148,7 @@ QString write(const Project& project)
         for (const Data::ProjectSituation::Change& change : situation.changes) {
             rows.append(entry(change.name, change.formula));
         }
+        addPeriods(0, situation.id, true);
         addPeriods(0, situation.id, false);
     }
     for (const Data::ProjectGraph& graph : project.graphs) {
@@ -1581,10 +1593,11 @@ budget chaque mois dès janvier 2030
   nom = montant                    une ligne ou plus sous chacun
   X peut être : un mois, "Achat", vente "Achat", achat (le premier), avec un
   délai ou non : après "Maison" 2 ans. Un achat hors de la situation n'arrive
-  jamais : « avant » dure, « après » ne commence pas.
+  jamais : « avant » dure, « après » ne commence pas. Un mois arrive toujours.
 
 épargne en plus dès achat          de l'argent reçu, qui n'est sur aucun compte
-  apport familial = 20 000         sans « dès » : il est là aujourd'hui
+  apport familial = 20 000         sans « dès » : il est là aujourd'hui. Sous une
+                                   situation : pour elle seulement
 
 bilan                              ce qu'il vous reste après des années
   durée = 10 ans                   après le premier achat
@@ -1594,7 +1607,7 @@ bilan                              ce qu'il vous reste après des années
                                    Le loyer est alors dans la chronologie
   rendement = 3 %                  par an, de toute l'épargne
   évolution des prix = 1 %         par an, de ce que vous gardez
-  évolution des charges = 2 %      par an
+  évolution des charges = 2 %      par an, sauf ce qui vient une seule fois
   évolution du budget = 1 %        par an
 situation "Attendre"               une ligne du bilan, autant que voulu
   achats = Appartement 2           ou plusieurs : A; B, ou tous, ou aucun
@@ -1662,10 +1675,12 @@ budget every month from January 2030
   name = amount                    one line or more under each one
   X can be: a month, "Purchase", sale "Purchase", purchase (the first one),
   with a delay or not: after "House" 2 years. A purchase that is not in the
-  situation never comes: "before" goes on, and "after" does not start.
+  situation never comes: "before" goes on, and "after" does not start. A month
+  always comes.
 
 extra savings from purchase        money that you get, on none of your accounts
-  family gift = 20 000             with no "from": you have it today
+  family gift = 20 000             with no "from": you have it today. Under a
+                                   situation: for this one only
 
 outlook                            what you have after some years
   duration = 10 years              after the first purchase
@@ -1675,7 +1690,7 @@ outlook                            what you have after some years
                                    The rent is then in the timeline
   return = 3 %                     a year, of all the savings
   change of the prices = 1 %       a year, of what you keep
-  change of the costs = 2 %        a year
+  change of the costs = 2 %        a year, but not what comes only once
   change of the budget = 1 %       a year
 situation "Wait"                   a line of the outlook, as many as you want
   purchases = Flat 2               or several: A; B, or all, or none

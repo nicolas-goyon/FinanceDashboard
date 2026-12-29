@@ -7587,6 +7587,10 @@ Les données d'avant l'import sont dans :
             <source>New project</source>
             <translation>Nouveau projet</translation>
         </message>
+        <message>
+            <source>Net worth in %1, with no purchase</source>
+            <translation>Patrimoine en %1, sans achat</translation>
+        </message>
     </context>
     <context>
         <name>ProjectsPage</name>
@@ -7685,6 +7689,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Script</source>
             <translation>Script</translation>
+        </message>
+        <message>
+            <source>Situation shown</source>
+            <translation>Situation affichée</translation>
         </message>
     </context>
     <context>
@@ -12158,10 +12166,6 @@ Les données d'avant l'import sont dans :
             <translation>%1 : l'épargne descend à %2 en %3. Il faut un prêt, ou plus d'épargne.</translation>
         </message>
         <message>
-            <source>Each situation has the same budget: %1 a month for the home and the savings. What the home does not cost is put aside, at %2 a year. The cost is what is lost: rent, interest, fees, charges, and the loss on the prices.</source>
-            <translation>Chaque situation a le même budget : %1 par mois pour le logement et l'épargne. Ce que le logement ne coûte pas est mis de côté, à %2 par an. Le coût est ce qui est perdu : loyer, intérêts, frais, charges et perte sur les prix.</translation>
-        </message>
-        <message>
             <source>In %1, "%2" and "%3" leave the same: %4.</source>
             <translation>En %1, « %2 » et « %3 » laissent autant : %4.</translation>
         </message>
@@ -12170,16 +12174,8 @@ Les données d'avant l'import sont dans :
             <translation>En %1, « %2 » laisse le plus : %3, soit %4 de plus que « %5 ».</translation>
         </message>
         <message>
-            <source>What do you have after %1?</source>
-            <translation>Que vous reste-t-il après %1 ?</translation>
-        </message>
-        <message>
             <source>Situation</source>
             <translation>Situation</translation>
-        </message>
-        <message>
-            <source>Cost a month</source>
-            <translation>Coût par mois</translation>
         </message>
         <message>
             <source>Put aside a month</source>
@@ -12204,6 +12200,102 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Difference</source>
             <translation>Écart</translation>
+        </message>
+        <message>
+            <source>Value in the outlook</source>
+            <translation>Valeur dans le bilan</translation>
+        </message>
+        <message>
+            <source>only in "%1"</source>
+            <translation>seulement dans « %1 »</translation>
+        </message>
+        <message>
+            <source>in each situation</source>
+            <translation>dans toutes les situations</translation>
+        </message>
+        <message>
+            <source>Graph: %1</source>
+            <translation>Graphique : %1</translation>
+        </message>
+        <message>
+            <source>a bar for each line, in the presentation</source>
+            <translation>une barre par ligne, dans la présentation</translation>
+        </message>
+        <message>
+            <source>a curve for each line, in the presentation</source>
+            <translation>une courbe par ligne, dans la présentation</translation>
+        </message>
+        <message>
+            <source>Not in the situation "%1".</source>
+            <translation>Pas dans la situation « %1 ».</translation>
+        </message>
+        <message>
+            <source>outlook</source>
+            <translation>bilan</translation>
+        </message>
+        <message>
+            <source>The budget of the outlook replaces the monthly payments of the accounts. With no return, you would have %1.</source>
+            <translation>Le budget du bilan remplace les versements mensuels des comptes. Sans rendement, vous auriez %1.</translation>
+        </message>
+        <message>
+            <source>in %1, with %2 of savings</source>
+            <translation>en %1, dont %2 d'épargne</translation>
+        </message>
+        <message>
+            <source>%1: no purchase in this situation.</source>
+            <translation>%1 : aucun achat dans cette situation.</translation>
+        </message>
+        <message>
+            <source>%1 – %2</source>
+            <translation>%1 – %2</translation>
+        </message>
+        <message>
+            <source>Before and after each purchase</source>
+            <translation>Avant et après chaque achat</translation>
+        </message>
+        <message>
+            <source>Before and after each purchase: %1</source>
+            <translation>Avant et après chaque achat : %1</translation>
+        </message>
+        <message>
+            <source>Period</source>
+            <translation>Période</translation>
+        </message>
+        <message>
+            <source>Costs a month</source>
+            <translation>Dépenses par mois</translation>
+        </message>
+        <message>
+            <source>The amounts of a month are averages. The costs of a month have the loan payments, less the income. The other costs do not come each month. The purchases are not in this table.</source>
+            <translation>Les montants par mois sont des moyennes. Les dépenses par mois comprennent les mensualités des prêts, moins les recettes. Les autres dépenses ne reviennent pas chaque mois. Les achats ne sont pas dans ce tableau.</translation>
+        </message>
+        <message>
+            <source>A graph shows %1 curves at most. The other lines are not there.</source>
+            <translation>Un graphique montre %1 courbes au plus. Les autres lignes n'y sont pas.</translation>
+        </message>
+        <message>
+            <source>The budget is %1 a month for the home and the savings. What the home does not cost is put aside, at %2 a year.</source>
+            <translation>Le budget est de %1 par mois pour le logement et l'épargne. Ce que le logement ne coûte pas est mis de côté, à %2 par an.</translation>
+        </message>
+        <message>
+            <source>Paid in all: the own money of the purchases, the loan payments and the costs, less the income and the money of the sales. Lost for good: the rent, the interest, the fees, the charges, and the loss on the prices.</source>
+            <translation>Déboursé au total : l'apport des achats, les mensualités et les dépenses, moins les recettes et l'argent des reventes. Perdu pour de bon : le loyer, les intérêts, les frais, les charges et la perte sur les prix.</translation>
+        </message>
+        <message>
+            <source>What do you have in %1?</source>
+            <translation>Qu'avez-vous en %1 ?</translation>
+        </message>
+        <message>
+            <source>Paid in all</source>
+            <translation>Déboursé au total</translation>
+        </message>
+        <message>
+            <source>Lost for good</source>
+            <translation>Perdu pour de bon</translation>
+        </message>
+        <message>
+            <source>Put aside</source>
+            <translation>Mis de côté</translation>
         </message>
     </context>
     <context>
@@ -12872,6 +12964,22 @@ Les données d'avant l'import sont dans :
             <source>A change of a year must be above -100 %.</source>
             <translation>Une évolution par an doit être au-dessus de -100 %.</translation>
         </message>
+        <message>
+            <source>The time between two costs must be 1 month or more.</source>
+            <translation>Le temps entre deux dépenses doit être d'au moins 1 mois.</translation>
+        </message>
+        <message>
+            <source>"%1" needs an outlook in the script.</source>
+            <translation>« %1 » demande un bilan dans le script.</translation>
+        </message>
+        <message>
+            <source>A cost cannot use the result of a situation.</source>
+            <translation>Une dépense ne peut pas utiliser le résultat d'une situation.</translation>
+        </message>
+        <message>
+            <source>Several lines have the name "%1". Give them other names to use them.</source>
+            <translation>Plusieurs lignes ont le nom « %1 ». Donnez-leur des noms différents pour les utiliser.</translation>
+        </message>
     </context>
     <context>
         <name>ProjectTemplates</name>
@@ -13153,6 +13261,26 @@ Les données d'avant l'import sont dans :
         <message>
             <source>"%1" is not in the assumptions.</source>
             <translation>« %1 » n'est pas dans les hypothèses.</translation>
+        </message>
+        <message>
+            <source>This part goes under a purchase, a situation or "%1".</source>
+            <translation>Cette partie va sous un achat, une situation ou « %1 ».</translation>
+        </message>
+        <message>
+            <source>Write when: "after "Flat" 12 months", "before June 2030", "for 2 years".</source>
+            <translation>Écrivez quand : « après "T2" 12 mois », « avant juin 2030 », « pendant 2 ans ».</translation>
+        </message>
+        <message>
+            <source>There is no sale "%1".</source>
+            <translation>Il n'y a pas de vente « %1 ».</translation>
+        </message>
+        <message>
+            <source>Write first when: "%1", for example.</source>
+            <translation>Écrivez d'abord quand, par exemple « %1 ».</translation>
+        </message>
+        <message>
+            <source>Write only one of "%1" and "%2".</source>
+            <translation>Écrivez seulement l'un des deux : « %1 » ou « %2 ».</translation>
         </message>
     </context>
     <context>

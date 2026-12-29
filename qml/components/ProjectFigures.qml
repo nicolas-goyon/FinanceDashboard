@@ -5,7 +5,7 @@ import QtQuick.Layouts
 
 // ── ProjectFigures ───────────────────────────────────────────────────────────
 // Results with their names, as many on a line as there is room for.
-//   figures: [{ label, value }]
+//   figures: [{ label, value, note (or not there) }]
 Flow {
     id: root
 
@@ -36,6 +36,15 @@ Flow {
                 font.bold: true
                 font.family: Theme.displayFamily
                 color: Theme.text
+            }
+            Text {
+                visible: text.length > 0
+                width: Math.min(implicitWidth, root.width, 260)
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                text: figure.modelData.note || ""
+                font.pixelSize: 13
+                color: Theme.overlay0
             }
         }
     }

@@ -456,18 +456,6 @@ void ProjectSheet::setHolding(int months)
     reset();
 }
 
-void ProjectSheet::setStart(int month)
-{
-    m_start = month;
-    reset();
-}
-
-void ProjectSheet::setOutlookEnd(int month)
-{
-    m_end = month;
-    reset();
-}
-
 void ProjectSheet::clearOverrides()
 {
     m_end = -1;
@@ -743,6 +731,14 @@ ProjectSheet::Value ProjectSheet::available(int step) const
         if (!when.ok()) {
             return when;
         }
+        // The purchase of another situation: as in the first one that has it.
+        if (isSkipped(step)) {
+            for (int index = 0; index < m_project.situations.size(); ++index) {
+                if (const ProjectSheet& other = situation(index); !other.isSkipped(step)) {
+                    return other.available(step);
+                }
+            }
+        }
         const QVector<int> steps = order();
         if (!steps.contains(step)) {
             // Another date has an error.
@@ -954,7 +950,7 @@ ProjectSheet::Value ProjectSheet::automaticAmount(const Data::ProjectLoan& loan)
 int ProjectSheet::comparedSale() const
 {
     for (int step = 1; step <= m_project.events.size(); ++step) {
-        if (m_project.events.at(step - 1).sale && otherSide(step) > 0) {
+        if (m_project.events.at(step - 1).sale && !isSkipped(step) && otherSide(step) > 0) {
             return step;
         }
     }
@@ -1256,6 +1252,9 @@ ProjectSheet::Value ProjectSheet::extraAt(int month) const
         if (entry.part > 0) {
             const auto period = std::find_if(m_project.periods.cbegin(), m_project.periods.cend(),
                                              [&entry](const Data::ProjectPeriod& other) { return other.id == entry.part; });
+            if (!counts(*period)) {
+                continue;
+            }
             const Window window = windowOf(*period);
             if (!window.error.isEmpty()) {
                 return failure(window.error);
@@ -1390,7 +1389,7 @@ ProjectSheet::Value ProjectSheet::follow(int end, int stop, Outlook* result, boo
 
     QVector<Held> held;
     Wealth sum;             // what is summed since the start
-    double given = cash;    // the savings of the start, the gifts and the budgets
+    double given = cash;    // the savings of the start, the gifts, the funding and the budgets
     double extra = cash - accountsAt(now);
     double lowest = cash;
     int lowestMonth = now;
@@ -1448,7 +1447,8 @@ ProjectSheet::Value ProjectSheet::follow(int end, int stop, Outlook* result, boo
                 income += value * std::pow(1.0 + budgetGrowth, years);
                 continue;
             }
-            const double cost = (entry.period->flow == Flow::Income ? -value : value) * dearer;
+            // The user writes the amount of a cost that comes once for its date.
+            const double cost = (entry.period->flow == Flow::Income ? -value : value) * (entry.period->repeat == Repeat::Once ? 1 : dearer);
             paid += cost;
             if (entry.period->repeat == Repeat::Once || entry.period->repeat == Repeat::Every) {
                 once += cost;
@@ -1458,6 +1458,7 @@ ProjectSheet::Value ProjectSheet::follow(int end, int stop, Outlook* result, boo
         sum.gains += gain;
         sum.saved += income - paid;
         sum.once += once;
+        sum.monthly += paid - once;
         sum.paid += paid;
         given += income;
         cash += gain + income - paid;
@@ -1510,6 +1511,8 @@ ProjectSheet::Value ProjectSheet::follow(int end, int stop, Outlook* result, boo
             held.removeIf([bought](const Held& entry) { return entry.step == bought; });
             continue;
         }
+        const Value funding = total(Data::ProjectSection::Funding, event);
+        given += funding.number; // ownMoney() has its error
         const Value cost = running(event);
         double yearly = priceGrowth;
         const Value value = valueOf(event, yearly);
@@ -1572,16 +1575,20 @@ const ProjectSheet& ProjectSheet::situation(int index) const
             m_situations.emplace_back(ProjectScript::inSituation(m_project, entry), m_outside);
             m_situations.back().m_nested = true;
         }
-        const int end = static_cast<int>(outlookEnd().number);
-        double start = firstEvent().number;
+        // The months are the ones of the script, with no change of a situation.
+        Data::Project script = m_project;
+        ProjectScript::parse(script);
+        const ProjectSheet whole(script, m_outside);
+        const int end = static_cast<int>(whole.outlookEnd().number);
+        double start = whole.firstEvent().number;
         for (const ProjectSheet& sheet : m_situations) {
             if (const Value first = sheet.firstEvent(); first.ok()) {
                 start = std::min(start, first.number);
             }
         }
         for (ProjectSheet& sheet : m_situations) {
-            sheet.setStart(static_cast<int>(start));
-            sheet.setOutlookEnd(end);
+            sheet.m_start = static_cast<int>(start);
+            sheet.m_end = end;
         }
     }
     return m_situations.at(static_cast<std::size_t>(index));
@@ -1656,6 +1663,14 @@ ProjectSheet::Outlook ProjectSheet::outlook() const
     }
     if (m_outlook) {
         return *m_outlook;
+    }
+    // With the months of the other situations.
+    if (!m_nested && m_project.situation != 0) {
+        for (int index = 0; index < m_project.situations.size(); ++index) {
+            if (m_project.situations.at(index).id == m_project.situation) {
+                return situation(index).outlook();
+            }
+        }
     }
     const int at = std::exchange(m_at, -1);
     m_running.insert(kRunning);

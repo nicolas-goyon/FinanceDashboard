@@ -6,7 +6,7 @@ import QtQuick.Layouts
 // ── ProjectLineRow ───────────────────────────────────────────────────────────
 // One line of the sheet of a project: its name, its formula and its result. In a
 // narrow place the formula goes under the name.
-//   line: { name, formula, plain, unit, value, share, error }
+//   line: { name, formula, plain, unit, value, share, note, error }
 //   unitVisible: the unit can be changed. If not, the share of the total shows
 Item {
     id: root
@@ -101,6 +101,19 @@ Item {
                 horizontalPadding: 0
                 onClicked: root.project.removeLine(root.lineId)
             }
+        }
+        // The comment of the script.
+        Text {
+            objectName: "projectLineNote"
+            visible: text.length > 0
+            Layout.fillWidth: true
+            Layout.leftMargin: 6
+            Layout.bottomMargin: 4
+            wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
+            text: root.line.note || ""
+            font.pixelSize: 13
+            color: Theme.overlay0
         }
         Text {
             visible: root.error.length > 0

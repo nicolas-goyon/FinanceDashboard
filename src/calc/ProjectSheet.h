@@ -132,7 +132,8 @@ public:
         double cost = 0;
         double saved = 0; // put aside: the budget less the costs of each month
         double once = 0;  // the costs that do not come each month
-        double gains = 0; // the return of the savings
+        double monthly = 0; // the costs of each month, less the income
+        double gains = 0;   // the return of the savings
         [[nodiscard]] double net() const { return savings + goods - debt; }
     };
     struct Outlook {
@@ -152,9 +153,6 @@ public:
     void setMonth(int step, int month);
     // The months of the comparison.
     void setHolding(int months);
-    // The outlook starts at this month at the latest, to compare two situations.
-    void setStart(int month);
-    void setOutlookEnd(int month);
     void clearOverrides();
 
     [[nodiscard]] Value line(int id) const;
@@ -172,6 +170,8 @@ public:
     // The savings when the event comes: less what the purchases before it took, and
     // with the money of the sales.
     [[nodiscard]] Value available(int step) const;
+    // The accounts and the extra savings that came until then, with no purchase.
+    [[nodiscard]] Value savingsAt(int month) const;
     // The savings that a purchase needs: costs + loan fees − funding − loans.
     [[nodiscard]] Value ownMoney(int step) const;
     // The savings after the event.
@@ -251,7 +251,6 @@ private:
     [[nodiscard]] Value outlookReference(const QString& typed) const;
     [[nodiscard]] QString atKey() const;
     [[nodiscard]] double accountsAt(int month) const;
-    [[nodiscard]] Value savingsAt(int month) const; // with the extra savings
     // The month of the first event, also a skipped one.
     [[nodiscard]] Value firstEvent() const;
     // Of the outlook: this one, or today.
