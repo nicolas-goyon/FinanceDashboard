@@ -156,7 +156,7 @@ Item {
                 visible: detail.prices.length === 0
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: qsTr("No price yet: link the line, or type a price on the Update tab.")
+                text: qsTr("No price yet: link the line, or type a price on the Update page.")
                 font.pixelSize: 13
                 color: Theme.overlay0
             }

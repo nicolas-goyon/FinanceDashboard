@@ -104,6 +104,7 @@ Item {
             spacing: 16
 
             PageHeader {
+                group: qsTr("Portfolio")
                 title: qsTr("History of the operations")
 
                 SelectBox {
@@ -251,7 +252,7 @@ Item {
                         Layout.topMargin: 8
                         wrapMode: Text.WordWrap
                         text: controller.hasAssets ? qsTr("No operation matches the filters.")
-                                                   : qsTr("No operation yet: add a line on the My positions tab, or import the history.")
+                                                   : qsTr("No operation yet: add a line on the My positions page, or import the history.")
                         font.pixelSize: 14
                         color: Theme.overlay0
                     }

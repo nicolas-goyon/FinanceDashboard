@@ -100,7 +100,7 @@ Item {
             spacing: 14
 
             PageHeader {
-                // No back arrow: the tabs under the top bar lead to the other pages of the section.
+                // No back arrow: the menu of the dock leads to the other pages of the section.
                 title: qsTr("Explore the markets")
                 onBackClicked: page.closeRequested()
 
