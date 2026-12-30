@@ -78,6 +78,7 @@ Item {
 
     FormDialog {
         id: colorDialog
+        focus: true // Escape closes it
         dialogTitle: root.account ? qsTr("Color of “%1”").arg(root.account.type) : ""
         preferredWidth: 420
 
@@ -103,6 +104,7 @@ Item {
 
     FormDialog {
         id: renameDialog
+        focus: true // Escape closes it
         dialogTitle: qsTr("Rename the account")
         saveEnabled: nameRow.text.trim().length > 0
 
@@ -137,11 +139,13 @@ Item {
 
     AccountOrderDialog {
         id: orderDialog
+        focus: true // Escape closes it
         onOrderChosen: (ids) => AccountController.reorderAccounts(ids)
     }
 
     ConfirmDialog {
         id: deleteDialog
+        focus: true // Escape closes it
         dialogTitle: qsTr("Delete account?")
         message: root.account ? qsTr("This will remove “%1”, all of its stored hash links, "
             + "and all of its saved transactions. This cannot be undone.").arg(root.account.name) : ""
