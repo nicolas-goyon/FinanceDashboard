@@ -20,11 +20,7 @@
 #include "db/tables/TransferRefusalsTable.h"
 #include "db/tables/ProjectsTable.h"
 #include "db/tables/SavingsRatesTable.h"
-#include "models/Category.h"
 #include "models/DefaultAccounts.h"
-#include "models/CategoryUpgrade.h"
-#include "models/DefaultCategories.h"
-#include "models/CategoryRule.h"
 #include "models/Account.h"
 #include "models/Transaction.h"
 #include "models/Investment.h"
@@ -67,9 +63,8 @@ public:
     void    close();
     [[nodiscard]] bool    isOpen() const;
     // A message for the last failure, when the method sets one. The write
-    // methods refuse an empty name, currency, account hash or hash source, and
-    // an invalid checkpoint date, before any write, with a message here (#34,
-    // #125).
+    // methods refuse an empty name or currency, and an invalid checkpoint date,
+    // before any write, with a message here (#34, #125).
     [[nodiscard]] QString lastError() const;
 
     // Why the last open() failed, for the hint of the fatal start-up step
@@ -104,32 +99,10 @@ public:
 
     // ── High-level operations ─────────────────────────────────────────────────
 
-    // ── Categories ─────────────────
-
-    // Every category, insertion order, with its subcategories populated.
-    [[nodiscard]] QVector<Data::Category> loadCategories() const;
-
-    // Returns the new category's row id, or -1 on failure (DB not open, or a
-    // UNIQUE(name) violation — callers check for duplicate names first).
-    int  addCategory(const QString& name, const QString& color);
-    bool renameCategory(int categoryId, const QString& newName);
-    bool setCategoryColor(int categoryId, const QString& color);
-    // Deletes the category and all of its subcategories (one transaction).
-    bool removeCategory(int categoryId);
-
-    // Returns the new subcategory's row id, or -1 on failure.
-    int  addSubcategory(int categoryId, const QString& name, const QString& color, bool internalTransfer = false);
-    bool renameSubcategory(int subcategoryId, const QString& newName);
-    bool setSubcategoryColor(int subcategoryId, const QString& color);
-    bool removeSubcategory(int subcategoryId);
-    // Links the subcategory to the internal transfers, or not. The next
-    // operations that get it follow. The saved operations do not change.
-    bool setSubcategoryTransfer(int subcategoryId, bool on);
-
     // ── Accounts ─────────────────────
 
-    // Every account, in the order of the user (setAccountOrder()), then by
-    // insertion order, with its hashes populated.
+    // Every account, in the order of the user (setAccountOrder()), then in
+    // insertion order, the current accounts too (Data::isShown()).
     [[nodiscard]] QVector<Data::Account> loadAccounts() const;
 
     // Returns the new account's row id, or -1 on failure (DB not open, or a
@@ -138,7 +111,7 @@ public:
     // `kind` is the fixed kind of the account (Data::AccountKind).
     int  addAccount(const QString& name, const QString& type, const QString& category,
                      const QString& currency, const QString& notes,
-                     Data::AccountKind kind = Data::AccountKind::Current);
+                     Data::AccountKind kind = Data::AccountKind::Savings);
     // A change of kind is refused (false, lastError()) when the account has
     // data of its old kind that the new kind does not show: assets for a
     // move out of Investment, transactions for a move to Investment. See
@@ -171,26 +144,7 @@ public:
     bool updateSavingsRate(const Data::SavingsRate& rate);
     bool removeSavingsRate(int rateId);
 
-    // An account tag (#203): 2 hexadecimal characters, in lower case
-    // (AccountHashing::storedForm()); these methods take it in any case. A
-    // tag can be on two accounts, once on each.
-    // addAccountHash() returns the new row's id, or -1 with a message in
-    // lastError() (also when this account already has the tag).
-    int  addAccountHash(int accountId, const QString& hash, const QString& source);
-    // Links the tag of a statement to `accountId` (nothing changes when the
-    // account has it). The other accounts keep it. `legacyHash`: a value to
-    // remove first (none since v0.3.0). False with a message in lastError()
-    // on failure.
-    bool linkAccountHash(int accountId, const QString& hash, const QString& source,
-                         const QString& legacyHash = QString());
-    bool removeAccountHash(int hashId);
-    [[nodiscard]] bool accountHasHash(int accountId, const QString& hash) const;
-    // The id of the first account that has `hash`, or -1.
-    [[nodiscard]] int accountOfHash(const QString& hash) const;
-    // The name of an account, for the log (its id when it has none).
-    [[nodiscard]] QString accountName(int accountId) const;
-
-    // ── Account categories (usage buckets: Day-to-day, Savings, …) ──────────────
+    // ── Account categories (usage buckets: Savings, Investments, …) ──────────────
 
     [[nodiscard]] QVector<Data::AccountCategory> loadAccountCategories() const;
     int  addAccountCategory(const QString& name, const QString& color);
@@ -198,7 +152,7 @@ public:
     bool setAccountCategoryColor(int accountCategoryId, const QString& color);
     bool removeAccountCategory(int accountCategoryId);
 
-    // ── Account types (banking products: CCP, Livret A, …) ──────────────────────
+    // ── Account types (banking products: Livret A, LDDS, …) ──────────────────────
 
     [[nodiscard]] QVector<Data::AccountType> loadAccountTypes() const;
     int  addAccountType(const QString& name);
@@ -207,38 +161,13 @@ public:
     bool setAccountTypeColor(int typeId, const QString& color);
     bool removeAccountType(int typeId);
 
-    // ── Transactions (persisted, categorized) ───────────────────────────────────
+    // ── Transactions ───────────────────────────────────
 
     // Appends every transaction in the batch to `accountId` (does not clear
     // existing rows — see TransactionsTable::insertBatch()).
     bool insertTransactions(int accountId, const QVector<Data::Transaction>& txs);
-    // Saves an imported statement in one SQL transaction: the rows, the
-    // account tag (when `accountHash` is not empty, see linkAccountHash())
-    // and the balance
-    // checkpoints. If one write
-    // fails, nothing is written and lastError() tells which write failed.
-    // A row that the account already has (same fingerprint, see
-    // TransactionsTable) is skipped; `inserted`, when not null, receives the
-    // number of rows written.
-    // `legacyHash`: the fingerprint of the same statement from before #50
-    // (AccountHashing::legacyCompute()); `accountHash` replaces it (#50).
-    // Refused for an investment account (Data::AccountKind::Investment): it
-    // has no transactions.
-    bool saveImport(int accountId, const QVector<Data::Transaction>& txs, const QString& accountHash,
-                    const QVector<Data::AccountBalanceCheckpoint>& checkpoints, int* inserted = nullptr,
-                    const QString& legacyHash = QString());
-    // The fingerprints of the rows that `accountId` already has, each with
-    // the operation date of its row (see TransactionsTable).
-    [[nodiscard]] QHash<QString, QDate> transactionFingerprints(int accountId) const;
     [[nodiscard]] QVector<Data::Transaction> transactionsForAccount(int accountId) const;
     [[nodiscard]] int  transactionCountForAccount(int accountId) const;
-    // Edits an already-persisted row in place (by Data::Transaction::id) —
-    // see TransactionsTable::updateById() for exactly which fields this
-    // touches. When the amount or the booking date changes, the balances of the
-    // row and of the later ones follow, up to the next balance checkpoint
-    // (NetWorthCalc::balancesAfterChange(), #256). One SQL transaction.
-    // Returns false if the DB isn't open, the row does not exist or a write failed.
-    bool updateTransaction(const Data::Transaction& tx);
     // One transaction typed by hand (the page of a savings account): add,
     // change, remove. Each is one SQL transaction, and refuses, with a
     // message in lastError(): no valid booking date, an amount that is not
@@ -258,70 +187,13 @@ public:
     // Database Management,
     // distinct from removeAccount()'s full cascade below.
     bool clearTransactionsForAccount(int accountId);
-    // Last transaction of `accountId` booked on or before `date` — see
-    // TransactionsTable::latestOnOrBefore(). Used by
-    // SnapshotImportController::checkReconciliation() as the fallback
-    // "previously recorded balance" reference when there's no closer
-    // balance checkpoint.
-    [[nodiscard]] std::optional<Data::Transaction> latestTransactionOnOrBefore(int accountId, const QDate& date) const;
-    // Every categorized transaction across every account, oldest first — the
-    // category predictor's training set (see TransactionsTable::
-    // allCategorized() for why it ignores account boundaries, and
-    // src/predict/CategoryPredictor.h for what it does with them).
-    [[nodiscard]] QVector<Data::Transaction> allCategorizedTransactions() const;
-
-    // ── Internal transfers (#207, see Data::Transaction::transferId) ────────────
 
     // Every transaction of every account, oldest first.
     [[nodiscard]] QVector<Data::Transaction> allTransactions() const;
-    // The buys and the sells of every investment account, oldest first.
-    [[nodiscard]] QVector<Data::AssetTrade> allAssetTrades() const;
-    // The two sides become one transfer: the id of the debit row, or of the
-    // only transaction when the other side is a buy or a sell. One SQL
-    // transaction. Refused for two asset operations.
-    bool confirmTransfer(const Data::TransferSide& from, const Data::TransferSide& to);
-    // The round-ups of payments (Data::Transaction::roundUp). linkRoundUps():
-    // each pair (debit id, credit id) becomes one transfer, a round-up on both
-    // sides. markRoundUps(): rows with no other side yet. One SQL transaction
-    // each.
-    bool linkRoundUps(const QVector<std::pair<int, int>>& pairs);
-    bool markRoundUps(const QVector<int>& transactionIds);
-    // The app does not suggest this pair again. Each side stays not decided,
-    // so that it can still go with another operation.
-    bool refuseTransfer(const Data::TransferSide& from, const Data::TransferSide& to);
-    [[nodiscard]] QVector<Data::TransferRefusal> loadTransferRefusals() const;
-    // Marks one row by hand. On: the row becomes a transfer, alone when it
-    // is not one yet. Off: the row, and the other side of its transfer, are
-    // not a transfer any more.
-    bool setInternalTransfer(int transactionId, bool on);
     // Marks a credit as the starting balance of its account
     // (Data::kStartingBalance), or as not decided again. The other side of its
     // transfer, if any, becomes not decided.
     bool setStartingBalance(int transactionId, bool on);
-
-    // ── Regular operations (schema step 19, calc/RegularCalc.h) ────────────────
-    // The answers of the user: the confirmed operations, and the refused ones.
-    // The write methods refuse an operation that is not valid
-    // (Data::isValidRegularOperation()), with a message in lastError().
-    [[nodiscard]] QVector<Data::RegularOperation> loadRegularOperations() const;
-    int addRegularOperation(const Data::RegularOperation& operation); // the new id, or -1
-    bool updateRegularOperation(const Data::RegularOperation& operation);
-    bool removeRegularOperation(int operationId);
-
-    // ── Category rules (top rung of category prediction) ─────────────────────────────────────────
-
-    [[nodiscard]] QVector<Data::CategoryRule> loadCategoryRules() const;
-    // "Teach or re-teach": if a rule already exists for this (already
-    // normalized — see Data::CategoryRule::pattern) merchant key, it is
-    // repointed at the new category/subcategory and its id returned;
-    // otherwise a new rule is inserted. Never creates a second rule for the
-    // same pattern, so correcting yourself replaces the old instruction
-    // instead of leaving two contradictory ones for the predictor to pick
-    // between. Returns -1 on failure or if pattern/category is empty.
-    int  addCategoryRule(const QString& pattern, const QString& category, const QString& subcategory);
-    // No page calls it yet: it is for the page that will list and remove the
-    // rules (#249).
-    bool removeCategoryRule(int ruleId);
 
     // ── Balance checkpoints (the "magic number" anchor points) ──────────────────────────────
 
@@ -330,10 +202,6 @@ public:
     int  addBalanceCheckpoint(int accountId, const QDate& date, double balance, const QString& note);
     bool updateBalanceCheckpoint(int checkpointId, const QDate& date, double balance, const QString& note);
     bool removeBalanceCheckpoint(int checkpointId);
-    // Most recent checkpoint for `accountId` on or before `date`, or
-    // nullopt if the account has none (or none dated early enough) — see
-    // AccountBalanceCheckpointsTable::latestOnOrBefore().
-    [[nodiscard]] std::optional<Data::AccountBalanceCheckpoint> latestCheckpointOnOrBefore(int accountId, const QDate& date) const;
 
     // ── Assets of the investment accounts (schema step 11) ──────────────────────
     // An asset has a name, and its operations: buys, sells and price updates
@@ -424,7 +292,7 @@ public:
     // is used, and the settings table records it, so that an empty table is
     // not taken for a first run: after "Reset Database", the lists stay empty,
     // across restarts too.
-    enum class Defaults : std::uint8_t { Categories, Accounts, AssetCategories };
+    enum class Defaults : std::uint8_t { Accounts, AssetCategories };
     [[nodiscard]] bool defaultsWritten(Defaults set) const;
     // Runs `write` (the add*() calls of the defaults of `set`; false when one
     // fails) and records the defaults as written, in one SQL transaction. If a
@@ -441,43 +309,6 @@ public:
     // table stays, and records that the defaults were written: the
     // controllers do not write them again (#37).
     bool resetAll();
-
-    // ── Category resets (Database management) ──────────────────────────────────
-    // Replaces every category and subcategory with `categories` (empty: no
-    // category at all), in one SQL transaction. A transaction keeps its
-    // category when a category of that name is in the new list (and its
-    // subcategory when that category has it); else it has none. A category
-    // rule whose category is not in the new list is removed. Counts in
-    // `stats` for the status message.
-    struct CategoryResetStats {
-        int uncategorizedTransactions = 0;
-        int removedRules = 0;
-    };
-    bool replaceCategories(const QVector<Data::DefaultCategory>& categories, CategoryResetStats& stats);
-
-    // ── Upgrade to the shorter default categories (Categories page) ───────────
-    // See models/CategoryUpgrade.h. The preview changes nothing.
-    struct CategoryUpgradeMove {
-        Data::CategoryPair from;
-        Data::CategoryPair to;
-        int transactions = 0;
-    };
-    struct CategoryUpgradePlan {
-        // The pairs of the list, the transactions and the rules that change,
-        // the ones with the most transactions first.
-        QVector<CategoryUpgradeMove> moves;
-        // The transactions that are not decided yet and whose subcategory is
-        // an internal transfer after the upgrade.
-        int undecidedTransfers = 0;
-        // False when the database has no old default (Data::isOldDefault()):
-        // there is nothing to upgrade.
-        bool available = false;
-    };
-    [[nodiscard]] CategoryUpgradePlan categoryUpgradePlan() const;
-    // Replaces the list, and moves the transactions and the category rules, in
-    // one SQL transaction. `markTransfers`: the undecidedTransfers of the plan
-    // become internal transfers. The user's "not a transfer" stays.
-    bool upgradeCategories(bool markTransfers);
 
     // ── Account type and account category resets (Database management, #239) ──
     // Replace every account type (or account category) with `types` (or
@@ -605,15 +436,6 @@ private:
     // Runs removeBankIdentifiers() on the copy that backUp() made, on its own
     // connection, then compacts it: the copy keeps no identifier either.
     bool removeBankIdentifiersInCopy(const QString& backupPath);
-    // Removes the fingerprint from before #50 (logged when it was on
-    // another account than `accountId`). Inside the caller's transaction.
-    bool removeLegacyHash(int accountId, const QString& legacyHash);
-    // linkAccountHash() without its checks of the connection: also used by
-    // saveImport(), inside its SQL transaction.
-    // The two strings are a hash and a literal source, as in
-    // AccountHashesTable::insert().
-    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    bool linkHashTo(int accountId, const QString& hash, const QString& source);
     // Records in the settings table that the defaults of `set` are written.
     // In the SQL transaction of writeDefaults() or resetAll().
     bool recordDefaults(Defaults set);
@@ -631,9 +453,6 @@ private:
     // COMMIT that fails makes it fail too (#49): inside an open transaction,
     // BEGIN fails, as SQLite has no nested transactions.
     bool inTransaction(const QString& what, const std::function<bool()>& steps);
-    // Deletes every category and subcategory, then writes `categories`. The
-    // caller has a transaction open.
-    bool writeCategoryList(const QVector<Data::DefaultCategory>& categories);
 
     QSqlDatabase            m_db;
     QString                 m_lastError;

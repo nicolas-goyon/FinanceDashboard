@@ -32,13 +32,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
 ## v0.3.3 (current)
 
 ### Added
-- A fixed kind for each account (Manage accounts → account form): current account (imported
-  transactions with categories), investment (assets and valuations, no statement import) or
-  savings (for now like a current account, shown on the Savings page). The kind decides how the
-  app handles the account; the type (CCP, PEA…) and the category are now labels only. A change
-  of kind is refused while the account has data that the new kind does not show (assets, or
-  transactions for an investment account). The upgrade gives each account the kind that the app
-  guessed from its names before, so nothing changes (schema step 12, column accounts.kind).
+- A fixed kind for each account (Manage accounts → account form): savings (operations and
+  valuations) or investment (assets and valuations). The kind decides how the app handles the
+  account; the type (Livret A, PEA…) and the category are now labels only. A change of kind is
+  refused while the account has data that the new kind does not show (assets, or transactions
+  for an investment account). The upgrade gives each account the kind that the app guessed from
+  its names before, so nothing changes (schema step 12, column accounts.kind).
 - Categories for the investment assets (Investments page): each asset has a category, chosen
   when you add it or with "Edit" (the name and the category). The list starts with ETF, Stocks,
   Crypto and Metals; add, rename or remove categories on the "Account types & categories" page,
@@ -50,10 +49,6 @@ builds, source archives). Then CI opens a pull request that merges the release b
   click on a day writes it, "Today" writes the date of today. The date can still be typed
   (yyyy-MM-dd). The calendar stays inside the window, also in a small window (new component
   DateField).
-- A subcategory can be linked to the internal transfers (Categories page → Edit). An operation
-  that gets it, in an import or in a form, is an internal transfer: not income, not spending.
-  Savings and Investments are linked by default (schema step 20, column
-  subcategories.is_transfer).
 - tools/ui-snapshots: screenshots of every page at 8 window sizes, landscape and portrait, in
   English or French, dark or light, on a virtual screen (Linux), to find the text and the
   controls that a small window cuts
@@ -172,23 +167,16 @@ builds, source archives). Then CI opens a pull request that merges the release b
   already counts it (SavingsAccountPage, SavingsAccountController, SavingsOperationDialog,
   SavingsValuationDialog, Database::addTransaction(), changeTransaction(), removeTransaction()
   and updateBalanceCheckpoint(), calc_test, db_write_test).
-- Cash Flow has sub-tabs: an overview, one tab for each current account, then all operations,
-  the categories, the internal transfers and the import of a statement. The overview gets the
-  list of the current accounts (income and expenses of the month, balance). The tab of an
-  account shows its balance, its income, expenses and internal transfers of the month, its
-  spending by category and its operations. The operations have filters (month, income,
-  expenses, no category) and a search by name or amount, and "All operations" shows every
-  account at once, savings too.
 - The forms of a buy, a sell, a price and a new line (Investments): a button next to the unit
   price and the fees sets them in dollars (in euros for an account in dollars). The app reads
   the exchange rate of the date of the operation, shows it under the fields, and saves the
   amounts in the currency of the account. With no rate (no connection), the form does not save.
   The total of the operation (units × price + fees, or − fees for a sell) shows next to the
   title as you type (TradeAmountFields, TradeAmountController, FormDialog.headerText).
-- A small "i" next to the figures of the Overview, Cash Flow, Savings, Projects, Account
-  details, the Investments pages (overview, my positions, page of a line, analysis) and the
-  page of a market asset: under the cursor or after a click, it says what the figure means and
-  how the app computes it (the formula for a ratio). New components InfoTip and InfoLabel.
+- A small "i" next to the figures of the Overview, Savings, Projects, Account details, the
+  Investments pages (overview, my positions, page of a line, analysis) and the page of a market
+  asset: under the cursor or after a click, it says what the figure means and how the app
+  computes it (the formula for a ratio). New components InfoTip and InfoLabel.
 - Investments → Portfolio vs Deposits: a bar chart of the money invested each month (and of the
   sells, when there are any), with the average of new money a month (buys minus sells, so money
   that you invest again does not count twice), the number of buys, the typical buy and the
@@ -248,22 +236,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   XChaCha20-Poly1305 (Monocypher 4.0.3, in src/third_party/monocypher); the password is never
   stored. New src/sync/SyncFile, DatabaseSyncController, DatabaseSyncCard.qml, test sync_test.
 - Charts for the tables that show a history. Investments → History shows the buys and the sells
-  of each month, and Cash Flow → All operations the income and the expenses of each month: both
-  follow the filters of the table, and show years over 36 months. "Year by year" has bars on
-  the Overview (savings, and gains and losses) and on Look back (you against the regular
-  investor). The tables stay. On the Overview, "Year by year" now takes the width of the page,
-  with the bars next to the table (HistoryBarChart, HistoryTotals, qml_test).
-- Regular operations (Cash Flow → **Regular Operations**): the app finds the payments that come
-  back on the current accounts (subscriptions, bills and rent, income, automatic transfers):
-  every month, every 2, 3 or 6 months, or every year, with a similar amount and the same name.
-  A payment moved by a weekend or a public holiday, and a price that goes up a little, stay in
-  the series. The user confirms or refuses each suggestion, and the tab shows how many wait for
-  an answer. The page shows what the subscriptions and all the regular expenses cost a month (a
-  yearly payment is spread over 12 months), their share of the usual income, the next payment
-  of each operation, and the operations that have probably stopped. In the tables of
-  operations, "↻" marks a regular operation, a chip shows only these, and "✎ Edit" sets the
-  rhythm by hand, for a yearly payment seen only once (`RegularCalc`,
-  `RegularOperationsController`, schema step 19: table regular_operations).
+  of each month: the chart follows the filters of the table, and shows years over 36 months.
+  "Year by year" has bars on the Overview (money added, and gains and losses) and on Look back
+  (you against the regular investor). The tables stay. On the Overview, "Year by year" now
+  takes the width of the page, with the bars next to the table (HistoryBarChart, HistoryTotals,
+  qml_test).
 - The performance of the savings, as for the investments: the money paid in (deposits −
   withdrawals) is apart from the value, and the difference is the gains, in the currency and in
   %, with the return per year to compare with the rate of the bank. The gains hold the interest
@@ -271,24 +248,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   operations counted as money added. The page of an account and the overview show them, the
   chart of an account has a line for the money paid in, and "Gains per year" replaces "Interest
   earned per year" (SavingsCalc::paidIn(), gainCents(), calc_test, db_write_test).
-- A click on the card of an account on the Overview opens the account: its tab in Cash Flow or
-  Savings, or My positions filtered on this account for an investment account. Under the
-  cursor, the border of the card takes the accent colour (AccountCard,
-  OverviewPage.accountRequested, Main.qml openAccount, tst_accountcard, db_write_test).
-- Internal transfers: when you add an operation to a savings or investment account, or import a
-  statement or a history, the app proposes to link it to the same money on another account, in
-  both directions. A buy or a sell can be the other side of a transaction. The amounts can
-  differ a little (1 %, or 5 % with a buy or a sell), 2 days apart or less (3 before). "Not a
-  transfer" now refuses the pair only: each operation can still go with another one (schema
-  step 18).
+- A click on the card of an account on the Overview opens the account: its tab in Savings, or
+  My positions filtered on this account for an investment account. Under the cursor, the border
+  of the card takes the accent colour (AccountCard, OverviewPage.accountRequested, Main.qml
+  openAccount, tst_accountcard, db_write_test).
 - Starting balance of a savings account: a kind of operation for the money that was already
-  there when you started to use the app. It has no other side to find, it is not income, and it
-  counts as money paid in but not as added this year. On the Internal Transfers page, a credit
-  alone on a savings account can become one.
-- Round-ups of payments: at the import of a statement, an option finds the debits that round
-  each payment up to the next euro and saves them as internal transfers, with their own badge
-  and filter. The app remembers it for the account. The Internal Transfers page keeps them
-  apart, marks the ones that are already saved, and links them all at once.
+  there when you started to use the app. It counts as money paid in but not as added this year.
 - Rate and ceiling of each savings account (Savings → the account → Rate and ceiling): the rate
   from a day on, with the history of the rates, and the ceiling (the legal one of the type,
   another amount, or none), so an account such as a Livret Jeune needs no type of its own. The
@@ -315,37 +280,32 @@ builds, source archives). Then CI opens a pull request that merges the release b
   of the purchases, and the net worth at a date. A timeline has what a month costs, brings or
   puts aside before, during and after each purchase, and the costs that come once or every few
   years. The script can add its own graphs, and its comments explain the lines on the pages.
-  The monthly income at the top is the average of the last months, and it can be changed for
-  each project. Each one has five tabs. Home chooses the accounts that pay for it, and what to
-  keep on each one. Calculations has the costs, as amounts or formulas that use the other lines
-  (8 % * [Price]), the savings of each account with its own return and payment, the loans (the
-  app finds the payment, the duration, the rate or the amount, shows a duration in years too,
-  and checks a maximum payment and a latest end), and the same project at other prices and
-  dates. Presentation shows the result: where the money goes and comes from, the price of the
-  loan, what costs the most, and when buying becomes cheaper than renting. Script has the text
-  of the project, in English or in French, with the lines to correct, a guide and a copy
-  button. A panel beside the text lists the parts, the functions and the figures by category,
-  with their type and an explanation, and the names of the project with their results. A click
-  inserts one, and Ctrl+/ puts lines in comments. It holds none of your accounts. Resources
-  lists pages of trusted sources (Service Public, ANIL, DGFiP, Banque de France…) about real
-  estate, cars and other projects: notary fees and their rate by department, taxes, prices,
-  loans, running costs. A click opens the page in the browser. Escape leaves a field and keeps
-  its text. Undo takes back the last changes. A right click on a project duplicates, renames or
-  removes it. The example projects are gone (ProjectScript, ProjectSheet, ProjectSavings,
-  LoanCalc, ProjectController, ProjectScriptEditor, ProjectLibrary, ProjectScriptPanel,
-  ProjectTimeChart, ProjectGraph, ProjectUpgrade, ProjectResources, schema step 22: tables
-  projects, project_lines, project_loans, project_accounts, schema step 23: column
-  projects.income_cents, schema step 24: the lines and the loans become a script, component
-  ActionMenu, calc_test, db_write_test, db_migration_test, tst_projectfield).
+  The monthly income of each project is typed at the top, and counts 0 with a yellow note until
+  then. Each one has five tabs. Home chooses the accounts that pay for it, and what to keep on
+  each one. Calculations has the costs, as amounts or formulas that use the other lines (8 % *
+  [Price]), the savings of each account with its own return and payment, the loans (the app
+  finds the payment, the duration, the rate or the amount, shows a duration in years too, and
+  checks a maximum payment and a latest end), and the same project at other prices and dates.
+  Presentation shows the result: where the money goes and comes from, the price of the loan,
+  what costs the most, and when buying becomes cheaper than renting. Script has the text of the
+  project, in English or in French, with the lines to correct, a guide and a copy button. A
+  panel beside the text lists the parts, the functions and the figures by category, with their
+  type and an explanation, and the names of the project with their results. A click inserts
+  one, and Ctrl+/ puts lines in comments. It holds none of your accounts. Resources lists pages
+  of trusted sources (Service Public, ANIL, DGFiP, Banque de France…) about real estate, cars
+  and other projects: notary fees and their rate by department, taxes, prices, loans, running
+  costs. A click opens the page in the browser. Escape leaves a field and keeps its text. Undo
+  takes back the last changes. A right click on a project duplicates, renames or removes it.
+  The example projects are gone (ProjectScript, ProjectSheet, ProjectSavings, LoanCalc,
+  ProjectController, ProjectScriptEditor, ProjectLibrary, ProjectScriptPanel, ProjectTimeChart,
+  ProjectGraph, ProjectUpgrade, ProjectResources, schema step 22: tables projects,
+  project_lines, project_loans, project_accounts, schema step 23: column projects.income_cents,
+  schema step 24: the lines and the loans become a script, component ActionMenu, calc_test,
+  db_write_test, db_migration_test, tst_projectfield).
 - Investments → Overview: the chart of the value has a second view, "Gain / loss". It shows the
   value minus the money invested, day by day, for the accounts and the period chosen: green
   above 0, red below. Money that you add or take out does not move the line
   (`InvestmentOverviewController::gainValues()`).
-- Category rules (Cash Flow → Category rules): the list of the rules "always put this merchant
-  in this category" made in an import, to change their category or remove them. A rule whose
-  category is gone is marked (#249).
-- The review of an import can show only the rows to check: the rows with no category, and the
-  suggestions that are not sure (#250).
 - The tab of each savings account has an outline in the color of the type of the account. A
   right click on the tab opens a menu: change the color of the type, rename the account,
   rearrange the savings accounts, delete the account. The color of a type can also be changed
@@ -353,6 +313,16 @@ builds, source archives). Then CI opens a pull request that merges the release b
   of accounts (schema step 25: columns account_types.color and accounts.position).
 
 ### Changed
+- The app is now a wealth management tool: savings, investments, projects and net worth. The
+  current accounts and everything about regular spending are gone: the Cash Flow section, the
+  import of bank statements, the operations of every account, the categories and their rules,
+  the internal transfers. The net worth is the savings plus the investments, and its change is
+  the money added plus the gains. The Overview shows the gains of the year and the money added
+  in place of the savings rate, the income and the spending. The current accounts that a
+  database already has stay in it with their data, and no page shows them (Data::isShown()). In
+  a project, the monthly income is typed by hand, and the figure [#Monthly spending] has no
+  value any more: a script that uses it asks for an amount in its place. The branch
+  archive/avant-gestion-de-patrimoine keeps the app as it was before (no schema step).
 - A new look for the dark and the light theme: the sidebar, the window and the cards are
   clearly apart (three planes), the borders and the secondary text have enough contrast (4.5:1
   for every text, 3:1 for the borders of inputs and buttons, checked by tst_theme.qml), and the
@@ -375,35 +345,22 @@ builds, source archives). Then CI opens a pull request that merges the release b
   a slice or a legend row shows its name, value and share in the centre. The 2-level pies of
   Account details get the gaps too. A long chart title is cut with an ellipsis instead of going
   past its card.
-- Fewer default categories: 13 broad categories and 41 subcategories, in place of 15 and 65
-  (doctor, pharmacy and dentist are now Care; Groceries is a subcategory of Shopping). An
-  existing database keeps its categories until you choose "Use the new categories…" on the
-  Categories page. A preview shows each change and the number of operations. The operations and
-  the learned rules follow, your own categories stay, and the past operations of Savings and
-  Investments can become internal transfers.
 - A new look and a new navigation ("Orbite", first part of the redesign): a dock at the bottom
-  of the window opens the sections (Home, Cash Flow, Savings, Investments, Projects,
-  Transactions, Admin), and its "+" button imports a statement; the tabs under the top bar open
-  the other pages of the section, and those that do not fit in the window are in the menu of a
-  round "⋯" button at the right; **Ctrl+K** (or the search field of the top bar) opens any page
-  by its name; a button of the top bar switches between dark and light. The sidebar, its
-  actions that opened no page and the two landing pages (Transactions, Account Management) are
-  gone. New palettes: dark "Orbite" (night blue-black, lavender accent, rounded panels) and
-  light "Carnet" (paper, black ink buttons, serif numbers and titles in Caladea, a font that
-  the app now carries (SIL Open Font License 1.1, assets/fonts/caladea), a thin ink rule above
-  each section instead of a card). New components Dock, SectionTabs, TopBar, CommandPalette,
-  Icon; Fonts.serif.
+  of the window opens the sections (Home, Savings, Investments, Projects, Accounts, Settings);
+  the tabs under the top bar open the other pages of the section, and those that do not fit in
+  the window are in the menu of a round "⋯" button at the right; **Ctrl+K** (or the search
+  field of the top bar) opens any page by its name; a button of the top bar switches between
+  dark and light. The sidebar, its actions that opened no page and the two landing pages
+  (Transactions, Account Management) are gone. New palettes: dark "Orbite" (night blue-black,
+  lavender accent, rounded panels) and light "Carnet" (paper, black ink buttons, serif numbers
+  and titles in Caladea, a font that the app now carries (SIL Open Font License 1.1,
+  assets/fonts/caladea), a thin ink rule above each section instead of a card). New components
+  Dock, SectionTabs, TopBar, CommandPalette, Icon; Fonts.serif.
 - The Overview in the Orbite layout: the net worth in big with its change this month and over
-  12 months, the savings rate, the net worth chart by group of accounts (each group in its own
-  colour), a card for each account of the net worth (balance, change this month and a small
+  12 months, the gains of the year, the net worth chart by group of accounts (each group in its
+  own colour), a card for each account of the net worth (balance, change this month and a small
   line of its last 12 months right after the balance: NetWorthController.accountCards), then
   the allocation, the change of each month and the years side by side.
-- The Cash Flow page in the Orbite layout: a month chooser (‹ month ›); the KPIs of the month
-  (balance, income, spending, 3-month average, savings rate); income and spending bars with the
-  rolling 3-month average on the same chart; the spending of the month by category as bars with
-  their share; each category month by month as a heat map (red above its 12-month average, blue
-  below) instead of stacked bars; the biggest expenses with their date; the money flow of the
-  month stays at the end.
 - The drop-down lists (new component SelectBox), the text fields, the check boxes, the scroll
   bars and the menus take the colours of the theme: before, the lists stayed dark grey in the
   light theme too (Investments account list, asset dialogs…). The dialogs put a veil on the
@@ -415,40 +372,23 @@ builds, source archives). Then CI opens a pull request that merges the release b
   Categories page does the same, so that you see which category or subcategory a button
   changes.
 - The dock splits Admin in two: Accounts (the accounts, the account types and asset categories)
-  and Settings (the language, the updates, the database). Cash Flow, Savings and the
-  Investments Overview get a button that adds an account of their kind, and the Investments
-  Overview gets a button to its categories. The form of a new account starts with the kind of
-  the page, and with the type and the category that the accounts of this kind use most (else
-  PEA, Livret A, CCP and the default categories); you can change them, and a change of the kind
-  picks them again. After a save, the page shows the new account at once.
-- The month picker of Cash Flow is one pill with round arrows, without the square boxes around
-  them. A faint arrow cannot move (new PeriodStepper component, tst_periodstepper).
-- The "Transactions" section leaves the dock: its pages are tabs of Cash Flow, with the
-  categories (before in Accounts). With no operation yet, Cash Flow shows an "Import a
-  statement" button in place of a text that sends to another section.
+  and Settings (the language, the updates, the database). Savings and the Investments Overview
+  get a button that adds an account of their kind, and the Investments Overview gets a button
+  to its categories. The form of a new account starts with the kind of the page, and with the
+  type and the category that the accounts of this kind use most (else PEA, Livret A and the
+  default categories); you can change them, and a change of the kind picks them again. After a
+  save, the page shows the new account at once.
 - The performance of each month (Investments → Monthly Performance) and the change of the net
   worth of each month (Overview) are waterfall charts: each bar starts at the level of the
   month before, green up and red down, and the last bar ends at the performance or the change
   of the period. Before, every bar started at the bottom of the chart, so a loss looked like a
   gain. On a long period only some month labels show, so they do not overlap. New component
   WaterfallChart.
-- Home → Account Details: one dashboard for each kind of account. Current account: the balance,
-  the income, the expenses, what is left, the internal transfers (not counted as income or
-  expenses), the balance over time, the income and expenses of each month, and the categories
-  (a click on one shows its subcategories). Savings account: the value against the money paid
-  in, the gains, the return per year, what each year added and gained, the valuations and the
-  operations. Investment account: the value, the money invested, the gains, the return, the
-  lines held, the performance of each month and the last buys and sells. The preset of 7 days
-  is now a choice of two dates (CurrentAccountController, PaidInChart, CategoryDonutCard,
-  db_write_test).
-- The edit of an operation: a calendar for the two dates, and a message when a date or an
-  amount can't be read. Before, such a date was erased and such an amount became 0 ("1 234,56"
-  became 1).
-- The table of the import review: the name of an operation uses the free width and shows its
-  beginning, and a category to choose is a plain field "Choose…" and not a dark block.
-- Import of statements from the newest to the oldest: the report compares the end balance of a
-  statement with the next one that the account has, and tells when a statement between the two
-  is missing. A payment of each month is also recognized when the known ones are later.
+- Home → Account Details: one dashboard for each kind of account. Savings account: the value
+  against the money paid in, the gains, the return per year, what each year added and gained,
+  the valuations and the operations. Investment account: the value, the money invested, the
+  gains, the return, the lines held, the performance of each month and the last buys and sells.
+  The preset of 7 days is now a choice of two dates (PaidInChart, db_write_test).
 - The pages of Investments are in a menu of the dock, in place of ten tabs under the top bar:
   its entry opens them in three columns (Direct access: Overview, Explore the markets;
   Portfolio: My positions, Update, History, Portfolio vs Deposits, Asset Allocation;
@@ -490,24 +430,17 @@ builds, source archives). Then CI opens a pull request that merges the release b
   bank (statement or valuation), with the same rules as the net worth. They used only the first
   one, so a later valuation did not count. The value of an account also counts the operations
   of the first day of a statement (AccountController, NetWorthCalc, calc_test, db_write_test).
-- Overview: the spending by category compares 1 January to today with the same days of last
-  year. It compared this year to date with the whole of last year (NetWorthController,
-  db_write_test).
-- Overview, Cash Flow and Savings: an account in dollars is converted to euros in the totals,
-  with the last euro rate that the Investments page read, and the page shows this rate. Its
-  amount was added as if it was in euros. With no rate yet, the totals leave the account out
-  and a message names it. The card of an account shows its own currency. No new network call
-  (NetWorthScope, SavedRates, RateNote, db_write_test, asset_link_test).
+- Overview and Savings: an account in dollars is converted to euros in the totals, with the
+  last euro rate that the Investments page read, and the page shows this rate. Its amount was
+  added as if it was in euros. With no rate yet, the totals leave the account out and a message
+  names it. The card of an account shows its own currency. No new network call (NetWorthScope,
+  SavedRates, RateNote, db_write_test, asset_link_test).
 - Home → Account Details: an investment account showed 0 everywhere, because the page read only
   the transactions and an investment account has none. The value now comes from its assets, or
   from its valuations when it has no asset.
 - A change of the amount or the date of a saved operation now moves its balance and the
   balances of the next operations, up to the next balance checkpoint. The balance before the
   first operation of the account does not change any more (#256).
-- A statement that lists the newest operation first is put in the order of the dates. Before,
-  the starting balance of the account could be wrong.
-- The import refuses a file larger than 20 MB before it reads it (part of #175), and the import
-  pages and the table of operations show the texts of a statement as plain text (part of #173).
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.
@@ -522,7 +455,8 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - ARCHITECTURE.MD: SelectBox for every drop-down list (§ Drop-down lists), the sizes of the
   controls, the window palette, the veil of the dialogs and RowActionsMenu (§ Theme rule),
   MoneyAxisLabel and the fill under a value line (§ Chart style).
-- README: how to import the statements of a current account, step by step.
+- README.md, PROJECT.md and ARCHITECTURE.MD describe a wealth management tool, with a new §
+  Data of the current accounts.
 
 ---
 

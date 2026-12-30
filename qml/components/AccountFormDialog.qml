@@ -9,8 +9,7 @@ import FinanceDashboard
 // The form of an account: name, kind, type, category, currency, notes, net
 // worth (#206). The kind is a fixed list (Data::AccountKind): it decides how
 // the app handles the account. The type and the category are labels. openForNew() adds an account (accountAdded(index) then), and
-// openForEdit(index) changes one. Used by the accounts page and by the import
-// review ("＋ New account" when no account fits the statement).
+// openForEdit(index) changes one.
 FormDialog {
     id: accountDialog
     dialogTitle: accountDialog.editIndex < 0 ? qsTr("New account") : qsTr("Edit account")
@@ -19,8 +18,7 @@ FormDialog {
 
     property int editIndex: -1
 
-    // A new account was added: its index in AccountController.accounts (the
-    // import review selects it).
+    // A new account was added: its index in AccountController.accounts.
     signal accountAdded(int index)
     // The stored values of the edited account. A value that is not in its
     // list (a removed type or category, an unknown currency) gives the
@@ -35,16 +33,14 @@ FormDialog {
 
     // The fixed kinds of account (Data::AccountKind in models/Account.h).
     readonly property var kindOptions: [
-        { kind: "current", label: qsTr("Current account"),
-          help: qsTr("Imported transactions, with categories.") },
-        { kind: "investment", label: qsTr("Investment"),
-          help: qsTr("Assets, buys and sells, valuations. No statement import.") },
         { kind: "savings", label: qsTr("Savings"),
           help: qsTr("A savings account (Livret A, LDDS…): shown on the Savings page.") },
+        { kind: "investment", label: qsTr("Investment"),
+          help: qsTr("Assets, buys and sells, valuations.") },
     ]
     readonly property string selectedKind:
         accKindBox.currentIndex >= 0 && accKindBox.currentIndex < kindOptions.length
-            ? kindOptions[accKindBox.currentIndex].kind : "current"
+            ? kindOptions[accKindBox.currentIndex].kind : "savings"
     // Why the edited account cannot take the selected kind (it has assets,
     // or transactions); empty when it can. Save is off while it is set.
     readonly property string kindBlocker:
@@ -87,12 +83,10 @@ FormDialog {
     // The names that fit a kind when no account of this kind exists yet (the
     // default lists, in English and in French).
     readonly property var defaultTypes: ({
-        current: ["CCP"],
         savings: ["Livret A", "LDDS", "LEP"],
         investment: ["PEA", "CTO", "Assurance Vie"]
     })
     readonly property var defaultCategories: ({
-        current: ["Day-to-day", "Courant", "Quotidien"],
         savings: ["Savings", "Épargne"],
         investment: ["Investments", "Investissements"]
     })
@@ -137,8 +131,8 @@ FormDialog {
     }
 
     // `name`: a name to start from (optional).
-    // `kind`: the kind to show first ("current", "savings", "investment"), for
-    // the "New account" buttons of Cash Flow, Savings and Investments.
+    // `kind`: the kind to show first ("savings", "investment"), for the
+    // "New account" buttons of Savings and Investments.
     function openForNew(name, kind) {
         editIndex = -1
         keptType = ""
@@ -255,8 +249,6 @@ FormDialog {
         }
     }
     FormRow { id: accNotesRow; label: qsTr("Notes"); labelWidth: 70; placeholderText: qsTr("optional") }
-    // #206: a move between two accounts of the net worth is neither
-    // income nor spending.
     CheckBox {
         id: inNetWorthBox
         checked: true
@@ -266,8 +258,8 @@ FormDialog {
     Text {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
-        text: qsTr("Turn it off for an account that you only follow (a joint account, the account of a "
-            + "child): the money that goes to it then counts as spending.")
+        text: qsTr("Turn it off for an account that you only follow (the account of a child): the totals "
+            + "then do not count it.")
         font.pixelSize: 12
         color: Theme.overlay0
     }

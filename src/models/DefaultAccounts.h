@@ -12,7 +12,7 @@
 // The account types and the account categories that a new database gets
 // (AccountController::seedDefaults()), that "Reset … to the defaults" writes
 // back (Database Management, #239), and that the mock data uses. One list for
-// the three, as models/DefaultCategories.h for the transaction categories.
+// the three.
 //
 // The account category names are translated with the language of the app at
 // the time they are written (context "DefaultAccountCategories", see

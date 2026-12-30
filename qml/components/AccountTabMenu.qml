@@ -147,8 +147,8 @@ Item {
         id: deleteDialog
         focus: true // Escape closes it
         dialogTitle: qsTr("Delete account?")
-        message: root.account ? qsTr("This will remove “%1”, all of its stored hash links, "
-            + "and all of its saved transactions. This cannot be undone.").arg(root.account.name) : ""
+        message: root.account ? qsTr("This will remove “%1” and "
+            + "all of its saved operations. This cannot be undone.").arg(root.account.name) : ""
         confirmText: qsTr("Delete")
         onConfirmed: {
             const accountId = root.account.id

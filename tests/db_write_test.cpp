@@ -2,16 +2,15 @@
 //
 //   #125  a null QString in an optional text column (DEFAULT '') is written
 //         as '' instead of failing with "NOT NULL constraint failed"; the
-//         Database refuses an empty required value (a name, a currency, an
-//         account hash or its source, a checkpoint date) before any write,
+//         Database refuses an empty required value (a name, a currency, a
+//         checkpoint date) before any write,
 //         with a message in lastError()
-//   #34   a rename of a category, a subcategory, an account type or an account
-//         category reaches every row that uses the name, all or nothing; the
+//   #34   a rename of an account type or an account category reaches every row that uses the name, all or nothing; the
 //         controllers refuse a rename to a name that exists (any case)
 //   #37   the controllers write their defaults once per database: not again
 //         after "Reset Database", across restarts too; all or nothing, and a
 //         write that fails is tried again at the next start
-//   #38   "Reset to Mock Data" writes the sample transactions
+//   #38   "Reset to Mock Data" writes the sample operations
 //   #36   the balance history replays the rows in booking order (the
 //         confirmation date), the order of the bank's own balance
 //   #48   the amounts of a USD account are shown in $
@@ -19,23 +18,14 @@
 //         that cannot start its own SQL transaction fails and writes nothing
 //   #33   each amount is rounded to the cent before it is written; an amount
 //         that is not a number or is too large is refused before any write
-//   #47   an account hash is stored in lower case and found in any case; it
-//         belongs to one account: a typed hash of another account is
-//         refused (the status names it), a link moves it
 
 #include "AccountController.h"
-#include "CategoryController.h"
-#include "CategoryRulesController.h"
 #include "DatabaseManagementController.h"
-#include "TransfersController.h"
-#include "controllers/cashflow/RegularOperationsController.h"
 #include "controllers/common/NetWorthScope.h"
 #include "controllers/overview/NetWorthController.h"
 #include "import/AssetHistoryImport.h"
 #include "controllers/investments/InvestmentsController.h"
 #include "controllers/investments/AssetDetailController.h"
-#include "controllers/cashflow/CashFlowController.h"
-#include "controllers/cashflow/CurrentAccountController.h"
 #include "controllers/investments/PositionsController.h"
 #include "controllers/investments/PriceUpdateController.h"
 #include "controllers/investments/InvestmentOverviewController.h"
@@ -54,11 +44,7 @@
 #include "db/Database.h"
 #include "market/SavedRates.h"
 #include "models/DefaultAccounts.h"
-#include "models/CategoryUpgrade.h"
-#include "models/DefaultCategories.h"
 #include "models/Account.h"
-#include "models/Category.h"
-#include "models/CategoryRule.h"
 #include "models/Transaction.h"
 #include "utils/Formatter.h"
 
@@ -114,7 +100,6 @@ Data::Transaction transaction(const QString& name, const QString& category, cons
     return tx;
 }
 
-// category/subcategory of each saved transaction, by name.
 // A row with its amounts, booked on `date`. The name makes each one different.
 Data::Transaction booked(const QDate& date, double credit, double debit, double balanceAfter)
 {
@@ -127,40 +112,6 @@ Data::Transaction booked(const QDate& date, double credit, double debit, double 
     return row;
 }
 
-QHash<QString, QPair<QString, QString>> categoriesByName(int accountId)
-{
-    QHash<QString, QPair<QString, QString>> result;
-    for (const Data::Transaction& tx : Database::instance().transactionsForAccount(accountId)) {
-        result.insert(tx.name, {tx.category, tx.subcategory});
-    }
-    return result;
-}
-
-int categoryId(const QString& name)
-{
-    for (const Data::Category& category : Database::instance().loadCategories()) {
-        if (category.name == name) {
-            return category.id;
-        }
-    }
-    return -1;
-}
-
-int subcategoryId(const QString& category, const QString& name)
-{
-    for (const Data::Category& c : Database::instance().loadCategories()) {
-        if (c.name != category) {
-            continue;
-        }
-        for (const Data::Subcategory& s : c.subcategories) {
-            if (s.name == name) {
-                return s.id;
-            }
-        }
-    }
-    return -1;
-}
-
 int indexOfName(const QVariantList& list, const QString& name)
 {
     for (int i = 0; i < list.size(); ++i) {
@@ -169,12 +120,6 @@ int indexOfName(const QVariantList& list, const QString& name)
         }
     }
     return -1;
-}
-
-// The side of an internal transfer that is a row of `transactions`.
-Data::TransferSide transactionSide(int id)
-{
-    return {Data::TransferSource::Transaction, id};
 }
 
 } // namespace
@@ -190,37 +135,24 @@ private slots:
 
     void optionalTextCanBeNull();
     void emptyRequiredValuesAreRefused();
-    void categoryRenameReachesTransactionsAndRules();
-    void subcategoryRenameStaysInItsCategory();
     void accountTypeAndCategoryRenamesReachAccounts();
     void renameIsAllOrNothing();
-    void categoryControllerRefusesADuplicateName();
     void accountControllerRefusesADuplicateName();
     void accountTabsColorNameAndOrder();
     void defaultsAreWrittenOncePerDatabase();
     void defaultsAreAllOrNothing();
-    void defaultCategoriesAreAFullSet();
-    void categoryResetsKeepWhatStillExists();
-    void categoryUpgradeMovesTheOldDefaults();
-    void categoryUpgradeKnowsTheNamesOfTheLanguage();
     void accountTypeAndCategoryResetsClearTheOthers();
-    void mockDataHasTheSampleTransactions();
+    void mockDataHasTheSampleOperations();
     void balanceHistoryFollowsTheBookingOrder();
     void usdAccountShowsItsCurrency();
     void currentBalanceFollowsTheValuations();
     void netWorthConvertsTheAccountsInDollars();
-    void spendingIsComparedWithTheSamePeriod();
     void openingBalanceIsNotAChange();
     void prepareErrorIsLogged();
     void writeWithoutItsTransactionFails();
     void amountsAreWrittenToTheCent();
     void invalidAmountsAreRefused();
-    void editMovesTheLaterBalances();
-    void editReadsTheTypedValues();
-    void categoryRulesAreListedChangedAndRemoved();
-    void tagCanBeOnTwoAccounts();
     void netWorthFlagIsSaved();
-    void transferIsConfirmedRefusedAndMarked();
     void investmentAssetsAreSavedAndChecked();
     void investmentsPageWorksOnTheAssets();
     void assetPageShowsOneLine();
@@ -233,9 +165,6 @@ private slots:
     void accountKindIsSavedAndChecked();
     void assetCategoriesAreSeededRenamedAndRemoved();
     void savingsOperationsMoveTheBalance();
-    void cashFlowOfOneAccount();
-    void regularOperationsOfTheCurrentAccounts();
-    void currentAccountDetails();
     void investmentAccountDetails();
     void savingsValuationsAreChecked();
     void projectsAreSavedAndEdited();
@@ -245,10 +174,9 @@ private slots:
     void projectLibraryIsTrue();
     void projectResourcesAreSafeLinks();
     void savingsRateAndCeilingDriveTheForecast();
-    void transferIsLinkedToATrade();
-    void roundUpsAreApartFromTheTransfers();
     void startingBalanceOfASavingsAccount();
     void removedTransferReopensItsOtherSide();
+    void currentAccountsAreKeptAndNotShown();
 
 private:
     QTemporaryDir m_dir;
@@ -307,24 +235,14 @@ void DbWriteTest::emptyRequiredValuesAreRefused()
     Database& db = Database::instance();
     const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
                                       QStringLiteral("EUR"), QStringLiteral(""));
-    const int category = db.addCategory(QStringLiteral("Groceries"), QStringLiteral("#a6e3a1"));
-    const int subcategory = db.addSubcategory(category, QStringLiteral("Supermarket"), QStringLiteral("#a6e3a1"));
     const int accountCategory = db.addAccountCategory(QStringLiteral("Savings"), QStringLiteral("#89b4fa"));
     const int accountType = db.addAccountType(QStringLiteral("PEA"));
-    QVERIFY(account >= 0 && category >= 0 && subcategory >= 0 && accountCategory >= 0 && accountType >= 0);
+    QVERIFY(account >= 0 && accountCategory >= 0 && accountType >= 0);
 
     const QString emptyName = QStringLiteral("The name is empty.");
     const QString empty = QStringLiteral("");
     // A null name, an empty name and a name of spaces only.
     for (const QString& name : {QString(), empty, QStringLiteral("  ")}) {
-        QCOMPARE(db.addCategory(name, QStringLiteral("#a6e3a1")), -1);
-        QCOMPARE(db.lastError(), emptyName);
-        QVERIFY(!db.renameCategory(category, name));
-        QCOMPARE(db.lastError(), emptyName);
-        QCOMPARE(db.addSubcategory(category, name, QStringLiteral("#a6e3a1")), -1);
-        QCOMPARE(db.lastError(), emptyName);
-        QVERIFY(!db.renameSubcategory(subcategory, name));
-        QCOMPARE(db.lastError(), emptyName);
         QCOMPARE(db.addAccount(name, QStringLiteral("CCP"), empty, QStringLiteral("EUR"), empty), -1);
         QCOMPARE(db.lastError(), emptyName);
         QVERIFY(!db.updateAccount(account, name, QStringLiteral("CCP"), empty, QStringLiteral("EUR"), empty,
@@ -338,10 +256,6 @@ void DbWriteTest::emptyRequiredValuesAreRefused()
         QCOMPARE(db.lastError(), emptyName);
         QVERIFY(!db.renameAccountType(accountType, name));
         QCOMPARE(db.lastError(), emptyName);
-        QCOMPARE(db.addAccountHash(account, name, QStringLiteral("manual")), -1);
-        QCOMPARE(db.lastError(), QStringLiteral("The account hash is empty."));
-        QCOMPARE(db.addAccountHash(account, QStringLiteral("hash"), name), -1);
-        QCOMPARE(db.lastError(), QStringLiteral("The source of the account hash is empty."));
         QCOMPARE(db.addAccount(QStringLiteral("Savings"), QStringLiteral("CCP"), empty, name, empty), -1);
         QCOMPARE(db.lastError(), QStringLiteral("The currency is empty."));
         QVERIFY(!db.updateAccount(account, QStringLiteral("Checking"), QStringLiteral("CCP"), empty, name, empty,
@@ -352,15 +266,9 @@ void DbWriteTest::emptyRequiredValuesAreRefused()
     QCOMPARE(db.lastError(), QStringLiteral("The date of the checkpoint is not valid."));
 
     // Nothing was written, and no name changed.
-    const QVector<Data::Category> categories = db.loadCategories();
-    QCOMPARE(categories.size(), qsizetype(1));
-    QCOMPARE(categories.at(0).name, QStringLiteral("Groceries"));
-    QCOMPARE(categories.at(0).subcategories.size(), qsizetype(1));
-    QCOMPARE(categories.at(0).subcategories.at(0).name, QStringLiteral("Supermarket"));
     const QVector<Data::Account> accounts = db.loadAccounts();
     QCOMPARE(accounts.size(), qsizetype(1));
     QCOMPARE(accounts.at(0).name, QStringLiteral("Checking"));
-    QVERIFY(accounts.at(0).hashes.isEmpty());
     const QVector<Data::AccountCategory> accountCategories = db.loadAccountCategories();
     QCOMPARE(accountCategories.size(), qsizetype(1));
     QCOMPARE(accountCategories.at(0).name, QStringLiteral("Savings"));
@@ -368,60 +276,6 @@ void DbWriteTest::emptyRequiredValuesAreRefused()
     QCOMPARE(accountTypes.size(), qsizetype(1));
     QCOMPARE(accountTypes.at(0).name, QStringLiteral("PEA"));
     QVERIFY(db.loadBalanceCheckpoints(account).isEmpty());
-}
-
-void DbWriteTest::categoryRenameReachesTransactionsAndRules()
-{
-    Database& db = Database::instance();
-    const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
-                                      QStringLiteral("EUR"), QStringLiteral(""));
-    const int groceries = db.addCategory(QStringLiteral("Groceries"), QStringLiteral("#a6e3a1"));
-    QVERIFY(db.addSubcategory(groceries, QStringLiteral("Supermarket"), QStringLiteral("#a6e3a1")) >= 0);
-    QVERIFY(db.addCategory(QStringLiteral("Leisure"), QStringLiteral("#89b4fa")) >= 0);
-    QVERIFY(db.insertTransactions(account, {
-        transaction(QStringLiteral("CARREFOUR"), QStringLiteral("Groceries"), QStringLiteral("Supermarket")),
-        transaction(QStringLiteral("CINEMA"), QStringLiteral("Leisure"), QStringLiteral("")),
-    }));
-    QVERIFY(db.addCategoryRule(QStringLiteral("CARREFOUR"), QStringLiteral("Groceries"), QStringLiteral("Supermarket")) >= 0);
-
-    QVERIFY2(db.renameCategory(groceries, QStringLiteral("Food")), qPrintable(db.lastError()));
-
-    const auto rows = categoriesByName(account);
-    QCOMPARE(rows.value(QStringLiteral("CARREFOUR")).first, QStringLiteral("Food"));
-    QCOMPARE(rows.value(QStringLiteral("CARREFOUR")).second, QStringLiteral("Supermarket"));
-    QCOMPARE(rows.value(QStringLiteral("CINEMA")).first, QStringLiteral("Leisure"));
-    const QVector<Data::CategoryRule> rules = db.loadCategoryRules();
-    QCOMPARE(rules.size(), qsizetype(1));
-    QCOMPARE(rules.at(0).category, QStringLiteral("Food"));
-    QCOMPARE(categoryId(QStringLiteral("Food")), groceries);
-}
-
-void DbWriteTest::subcategoryRenameStaysInItsCategory()
-{
-    Database& db = Database::instance();
-    const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
-                                      QStringLiteral("EUR"), QStringLiteral(""));
-    const int groceries = db.addCategory(QStringLiteral("Groceries"), QStringLiteral("#a6e3a1"));
-    const int leisure = db.addCategory(QStringLiteral("Leisure"), QStringLiteral("#89b4fa"));
-    const int sub = db.addSubcategory(groceries, QStringLiteral("Other"), QStringLiteral("#a6e3a1"));
-    QVERIFY(db.addSubcategory(leisure, QStringLiteral("Other"), QStringLiteral("#89b4fa")) >= 0);
-    QVERIFY(db.insertTransactions(account, {
-        transaction(QStringLiteral("MARKET"), QStringLiteral("Groceries"), QStringLiteral("Other")),
-        transaction(QStringLiteral("BOWLING"), QStringLiteral("Leisure"), QStringLiteral("Other")),
-    }));
-    QVERIFY(db.addCategoryRule(QStringLiteral("MARKET"), QStringLiteral("Groceries"), QStringLiteral("Other")) >= 0);
-    QVERIFY(db.addCategoryRule(QStringLiteral("BOWLING"), QStringLiteral("Leisure"), QStringLiteral("Other")) >= 0);
-
-    QVERIFY2(db.renameSubcategory(sub, QStringLiteral("Market")), qPrintable(db.lastError()));
-
-    const auto rows = categoriesByName(account);
-    QCOMPARE(rows.value(QStringLiteral("MARKET")).second, QStringLiteral("Market"));
-    QCOMPARE(rows.value(QStringLiteral("BOWLING")).second, QStringLiteral("Other"));
-    for (const Data::CategoryRule& rule : db.loadCategoryRules()) {
-        QCOMPARE(rule.subcategory, rule.category == QStringLiteral("Groceries") ? QStringLiteral("Market")
-                                                                                : QStringLiteral("Other"));
-    }
-    QCOMPARE(subcategoryId(QStringLiteral("Groceries"), QStringLiteral("Market")), sub);
 }
 
 void DbWriteTest::accountTypeAndCategoryRenamesReachAccounts()
@@ -453,43 +307,19 @@ void DbWriteTest::accountTypeAndCategoryRenamesReachAccounts()
 void DbWriteTest::renameIsAllOrNothing()
 {
     Database& db = Database::instance();
-    const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
-                                      QStringLiteral("EUR"), QStringLiteral(""));
-    const int groceries = db.addCategory(QStringLiteral("Groceries"), QStringLiteral("#a6e3a1"));
-    QVERIFY(db.insertTransactions(account, {
-        transaction(QStringLiteral("CARREFOUR"), QStringLiteral("Groceries"), QStringLiteral("")),
-    }));
-    // The update of the transactions fails, as a locked file would make it.
+    const int type = db.addAccountType(QStringLiteral("PEA"));
+    QVERIFY(db.addAccount(QStringLiteral("Shares"), QStringLiteral("PEA"), QStringLiteral(""), QStringLiteral("EUR"),
+                          QStringLiteral("")) >= 0);
+    // The update of the accounts fails, as a locked file would make it.
     // resetAll() in init() drops the table, and its triggers.
     QSqlQuery query(db.sqlDatabase());
-    QVERIFY2(query.exec(QStringLiteral("CREATE TRIGGER fd_test_fail BEFORE UPDATE ON transactions"
+    QVERIFY2(query.exec(QStringLiteral("CREATE TRIGGER fd_test_fail BEFORE UPDATE ON accounts"
                                        " BEGIN SELECT RAISE(ABORT, 'forced by the test'); END;")),
              qPrintable(query.lastError().text()));
 
-    QVERIFY(!db.renameCategory(groceries, QStringLiteral("Food")));
-    QCOMPARE(categoryId(QStringLiteral("Groceries")), groceries);   // the category keeps its name
-    QCOMPARE(categoryId(QStringLiteral("Food")), -1);
-    QCOMPARE(categoriesByName(account).value(QStringLiteral("CARREFOUR")).first, QStringLiteral("Groceries"));
-}
-
-void DbWriteTest::categoryControllerRefusesADuplicateName()
-{
-    Database& db = Database::instance();
-    QVERIFY(db.addCategory(QStringLiteral("Groceries"), QStringLiteral("#a6e3a1")) >= 0);
-    QVERIFY(db.addCategory(QStringLiteral("Leisure"), QStringLiteral("#89b4fa")) >= 0);
-    CategoryController controller;   // not empty: no seed
-    const int leisure = indexOfName(controller.categories(), QStringLiteral("Leisure"));
-    QVERIFY(leisure >= 0);
-
-    controller.renameCategory(leisure, QStringLiteral("groceries"));
-    QCOMPARE(controller.statusLevel(), QStringLiteral("warning"));
-    QCOMPARE(categoryId(QStringLiteral("groceries")), -1);
-    QVERIFY(categoryId(QStringLiteral("Leisure")) >= 0);
-
-    // A change of case only is a rename.
-    controller.renameCategory(leisure, QStringLiteral("LEISURE"));
-    QCOMPARE(controller.statusLevel(), QStringLiteral("success"));
-    QVERIFY(categoryId(QStringLiteral("LEISURE")) >= 0);
+    QVERIFY(!db.renameAccountType(type, QStringLiteral("Stocks")));
+    QCOMPARE(db.loadAccountTypes().first().name, QStringLiteral("PEA")); // the type keeps its name
+    QCOMPARE(db.loadAccounts().first().type, QStringLiteral("PEA"));
 }
 
 // The right click on the tab of a savings account: the colour of its type, its
@@ -504,6 +334,7 @@ void DbWriteTest::accountTabsColorNameAndOrder()
     const int mine = add("Mine", "Livret A", Data::AccountKind::Savings);
     const int shares = add("Shares", "PEA", Data::AccountKind::Investment);
     const int kids = add("Kids", "Livret A", Data::AccountKind::Savings);
+    const int hidden = add("Old current", "CCP", Data::AccountKind::Current);   // not shown any more
     const int none = add("No type", "", Data::AccountKind::Savings);
     AccountController controller;    // not empty: no seed
     const auto valueOf = [&controller](int accountId, const char* key) {
@@ -536,15 +367,16 @@ void DbWriteTest::accountTabsColorNameAndOrder()
 
     // The savings accounts share their places: the investment one does not move.
     QVERIFY(controller.reorderAccounts({none, kids, mine}));
-    const QVector<int> expected = {none, shares, kids, mine};
+    const QVector<int> expected = {none, shares, kids, hidden, mine};
     QCOMPARE(order(db.loadAccounts()), expected);
     QCOMPARE(controller.indexOfAccount(mine), 3);
+    QCOMPARE(controller.indexOfAccount(hidden), -1);
     // A new account goes to the end.
     const int added = add("New", "", Data::AccountKind::Savings);
     QCOMPARE(db.loadAccounts().last().id, added);
     // An unknown account, an account twice, a missing one: refused.
     QVERIFY(!controller.reorderAccounts({mine, 9999}));
-    QVERIFY(!db.setAccountOrder({mine, mine, kids, none, added}));
+    QVERIFY(!db.setAccountOrder({mine, mine, kids, none, hidden, added}));
     QVERIFY(!db.setAccountOrder({mine}));
 }
 
@@ -591,9 +423,7 @@ void DbWriteTest::defaultsAreWrittenOncePerDatabase()
 
     {
         // First run: the defaults are written.
-        CategoryController categories;
         AccountController accounts;
-        QCOMPARE(categories.categories().size(), Data::defaultCategories().size());
         QVERIFY(!accounts.accounts().isEmpty());
         QVERIFY(!accounts.accountTypes().isEmpty());
     }
@@ -602,9 +432,7 @@ void DbWriteTest::defaultsAreWrittenOncePerDatabase()
     {
         // The same session after "Reset Database": a controller made now
         // (a page opened after the reset) does not write them again.
-        CategoryController categories;
         AccountController accounts;
-        QVERIFY(categories.categories().isEmpty());
         QVERIFY(accounts.accounts().isEmpty());
         QVERIFY(accounts.accountTypes().isEmpty());
     }
@@ -613,9 +441,7 @@ void DbWriteTest::defaultsAreWrittenOncePerDatabase()
     db.close();
     QVERIFY2(db.open(path), qPrintable(db.lastError()));
     {
-        CategoryController categories;
         AccountController accounts;
-        QVERIFY(categories.categories().isEmpty());
         QVERIFY(accounts.accounts().isEmpty());
     }
 }
@@ -646,21 +472,23 @@ void DbWriteTest::defaultsAreAllOrNothing()
 
     // The next start tries again, and writes all of them.
     AccountController accounts;
-    QCOMPARE(accounts.accountTypes().size(), qsizetype(8));
-    QCOMPARE(accounts.accountCategories().size(), qsizetype(4));
-    QCOMPARE(accounts.accounts().size(), qsizetype(6));
+    QCOMPARE(accounts.accountTypes().size(), Data::defaultAccountTypes().size());
+    QCOMPARE(accounts.accountCategories().size(), Data::defaultAccountCategories().size());
+    QCOMPARE(accounts.accounts().size(), qsizetype(4));
     QVERIFY(db.defaultsWritten(Database::Defaults::Accounts));
 }
 
-void DbWriteTest::mockDataHasTheSampleTransactions()
+void DbWriteTest::mockDataHasTheSampleOperations()
 {
     DatabaseManagementController controller;
     controller.resetToMock();
     QCOMPARE(controller.statusLevel(), QStringLiteral("success"));
     const QVector<Data::Account> accounts = Database::instance().loadAccounts();
-    QCOMPARE(accounts.size(), qsizetype(6));
-    QCOMPARE(accounts.at(0).name, QStringLiteral("Checking — Bank A"));
-    QCOMPARE(Database::instance().transactionCountForAccount(accounts.at(0).id), 6);
+    QCOMPARE(accounts.size(), qsizetype(4));
+    for (const Data::Account& account : accounts) {
+        QVERIFY(Data::isShown(account));
+        QCOMPARE(Database::instance().transactionCountForAccount(account.id), account.name == QStringLiteral("Livret A") ? 4 : 0);
+    }
 }
 
 void DbWriteTest::balanceHistoryFollowsTheBookingOrder()
@@ -690,17 +518,11 @@ void DbWriteTest::balanceHistoryFollowsTheBookingOrder()
     QVERIFY(db.insertTransactions(withoutStart, {transfer, card}));
 
     for (const int account : {withStart, withoutStart}) {
-        CurrentAccountController page;
-        page.setMonths(0);
-        page.setAccountId(account);
-        // The balance at the end of each day, from 1 to 2 March (then today).
-        const QVariantList balances = page.balances();
-        QVERIFY(balances.size() >= 2);
-        QCOMPARE(page.fromIso(), QStringLiteral("2026-03-01"));
-        QCOMPARE(balances.at(0).toDouble(), 900.0);
-        QCOMPARE(balances.at(1).toDouble(), 850.0);
-        QCOMPARE(balances.last().toDouble(), 850.0);
-        QCOMPARE(page.operations().first().toMap().value(QStringLiteral("balanceText")).toString(), Fmt::money(850.0));
+        NetWorthCalc::AccountHistory history;
+        history.rows = db.transactionsForAccount(account);
+        history.checkpoints = db.loadBalanceCheckpoints(account);
+        QCOMPARE(NetWorthCalc::valueCentsAt(history, QDate(2026, 3, 1)), qint64(90000));
+        QCOMPARE(NetWorthCalc::valueCentsAt(history, QDate(2026, 3, 2)), qint64(85000));
     }
 }
 
@@ -715,16 +537,10 @@ void DbWriteTest::usdAccountShowsItsCurrency()
     dividend.credit = 12.5;
     dividend.balanceAfter = 112.5;
     QVERIFY(db.insertTransactions(account, {dividend}));
-    AccountController controller;
-    const int index = indexOfName(controller.accounts(), QStringLiteral("Brokerage"));
-    QVERIFY(index >= 0);
-
-    const QVariantMap row = controller.transactionsForAccount(index).first().toMap();
-    QCOMPARE(row.value(QStringLiteral("creditText")).toString(), Fmt::money(12.5, Fmt::Currency::USD, true));
-    QCOMPARE(row.value(QStringLiteral("balanceText")).toString(), Fmt::money(112.5, Fmt::Currency::USD));
-    CurrentAccountController page;
+    SavingsAccountController page;
     page.setAccountId(account);
-    QCOMPARE(page.currencySymbol(), QStringLiteral("$"));
+    const QVariantMap row = page.operations().first().toMap();
+    QCOMPARE(row.value(QStringLiteral("amountText")).toString(), Fmt::money(12.5, Fmt::Currency::USD, true));
     const QString balance = page.kpis().first().toMap().value(QStringLiteral("value")).toString();
     QVERIFY2(balance.endsWith(QLatin1Char('$')), qPrintable(balance));
 }
@@ -738,12 +554,10 @@ void DbWriteTest::currentBalanceFollowsTheValuations()
     QVERIFY(db.insertTransactions(account, {booked(QDate(2026, 1, 5), 100, 0, 1100), booked(QDate(2026, 3, 5), 50, 0, 1150)}));
     // The bank said 1 120 on 1 February: 20 that no row explains.
     QVERIFY(db.addBalanceCheckpoint(account, QDate(2026, 2, 1), 1120.0, QString()) >= 0);
-    CurrentAccountController page;
-    page.setMonths(0);
+    SavingsAccountController page;
     page.setAccountId(account);
     QCOMPARE(page.kpis().first().toMap().value(QStringLiteral("value")).toString(), Fmt::money(1170.0));
-    QVERIFY(page.balances().contains(QVariant(1120.0)));
-    QCOMPARE(page.balances().last().toDouble(), 1170.0);
+    QCOMPARE(page.values().last().toDouble(), 1170.0);
 }
 
 void DbWriteTest::netWorthConvertsTheAccountsInDollars()
@@ -779,41 +593,7 @@ void DbWriteTest::netWorthConvertsTheAccountsInDollars()
     QVERIFY(!controller.rateNote().value(QStringLiteral("warning")).toBool());
     QVERIFY(!controller.rateNote().value(QStringLiteral("text")).toString().isEmpty());
 
-    // Cash Flow: the total in euros, the tab of the account in dollars.
-    QVERIFY(db.insertTransactions(dollars, {booked(today, 0, 50, 450)}));
-    CashFlowController flow;
-    QCOMPARE(flow.expenseValues().last().toDouble(), 40.0);
-    flow.setAccountId(dollars);
-    QCOMPARE(flow.expenseValues().last().toDouble(), 50.0);
-    QCOMPARE(flow.balance(), 450.0);
-    QCOMPARE(flow.biggestRows().first().toMap().value(QStringLiteral("amount")).toString(),
-             Fmt::money(50.0, Fmt::Currency::USD));
     QSettings().clear();
-}
-
-void DbWriteTest::spendingIsComparedWithTheSamePeriod()
-{
-    Database& db = Database::instance();
-    const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QString(), QStringLiteral("EUR"), QString());
-    QVERIFY(account >= 0);
-    const QDate today = QDate::currentDate();
-    const QDate sameDay = today.addYears(-1);
-    QVector<Data::Transaction> rows = {booked(sameDay, 0, 30, 970), booked(today, 0, 50, 920)};
-    // The day after, last year: not in the period (on 31 December it is this year).
-    if (sameDay.addDays(1).year() == sameDay.year()) {
-        rows.append(booked(sameDay.addDays(1), 0, 400, 0));
-    }
-    QVERIFY(db.insertTransactions(account, rows));
-    NetWorthController controller;
-    QCOMPARE(controller.categoryComparison().size(), qsizetype(1));
-    const QVariantMap row = controller.categoryComparison().first().toMap();
-    QCOMPARE(row.value(QStringLiteral("lastYearText")).toString(), Fmt::money(30.0));
-    QCOMPARE(row.value(QStringLiteral("thisYearText")).toString(), Fmt::money(50.0));
-    QVERIFY(controller.lastYearLabel().contains(QString::number(sameDay.year())));
-    // The bars of the years: one for each column of the table, the last one to date.
-    QCOMPARE(controller.yearSavings().size(), controller.yearLabels().size());
-    QCOMPARE(controller.yearGains().size(), controller.yearLabels().size());
-    QCOMPARE(controller.yearSavings().last().toDouble(), -50.0);
 }
 
 void DbWriteTest::openingBalanceIsNotAChange()
@@ -895,10 +675,9 @@ void DbWriteTest::amountsAreWrittenToTheCent()
     QVERIFY(saved.balanceAfter == 0.3);
     QVERIFY(db.loadBalanceCheckpoints(account).first().balance == 1250.01);
 
-    // The edit dialog of the Transactions page.
     saved.debit = 7.006;
     saved.credit = 0.004;
-    QVERIFY2(db.updateTransaction(saved), qPrintable(db.lastError()));
+    QVERIFY2(db.changeTransaction(saved), qPrintable(db.lastError()));
     const Data::Transaction updated = db.transactionsForAccount(account).first();
     QVERIFY(updated.debit == 7.01);
     QVERIFY(updated.credit == 0.0);
@@ -920,16 +699,6 @@ void DbWriteTest::invalidAmountsAreRefused()
         row.balanceAfter = amount;
         QVERIFY(!db.insertTransactions(account, {row}));
         QCOMPARE(db.lastError(), refused);
-        QVERIFY(!db.saveImport(account, {row}, QString(), {}));
-        QCOMPARE(db.lastError(), refused);
-
-        Data::AccountBalanceCheckpoint checkpoint;
-        checkpoint.accountId = account;
-        checkpoint.date = QDate(2026, 3, 31);
-        checkpoint.balance = amount;
-        QVERIFY(!db.saveImport(account, {transaction(QStringLiteral("GOOD"), QStringLiteral(""), QStringLiteral(""))},
-                               QString(), {checkpoint}));
-        QCOMPARE(db.lastError(), refused);
         QVERIFY(db.addBalanceCheckpoint(account, QDate(2026, 3, 1), amount, QStringLiteral("")) < 0);
         QCOMPARE(db.lastError(), refused);
     }
@@ -940,7 +709,7 @@ void DbWriteTest::invalidAmountsAreRefused()
     QVERIFY(db.insertTransactions(account, {transaction(QStringLiteral("GOOD"), QStringLiteral(""), QStringLiteral(""))}));
     Data::Transaction saved = db.transactionsForAccount(account).first();
     saved.credit = 2e13;
-    QVERIFY(!db.updateTransaction(saved));
+    QVERIFY(!db.changeTransaction(saved));
     QCOMPARE(db.lastError(), refused);
     QVERIFY(db.transactionsForAccount(account).first().credit == 0.0);
 
@@ -951,173 +720,7 @@ void DbWriteTest::invalidAmountsAreRefused()
     QVERIFY(!controller.addBalanceCheckpoint(index, QStringLiteral("2026-03-01"), 2e13, QStringLiteral("")));
     QVERIFY2(controller.statusText().contains(QStringLiteral("not a number, or it is too large")),
              qPrintable(controller.statusText()));
-    QVERIFY(!controller.updateTransaction(saved.id, QStringLiteral("2026-03-02"), QStringLiteral("2026-03-02"),
-                                          saved.name, saved.description,
-                                          QStringLiteral("20000000000000"), QString(), QString(), QString()));
-    QVERIFY2(controller.statusText().contains(QStringLiteral("not a number, or it is too large")),
-             qPrintable(controller.statusText()));
     QVERIFY(db.loadBalanceCheckpoints(account).isEmpty());
-}
-
-void DbWriteTest::editMovesTheLaterBalances()
-{
-    Database& db = Database::instance();
-    const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
-                                      QStringLiteral("EUR"), QStringLiteral(""));
-    // 500.00 before the first row. The row of the 9th was not kept: a jump of -5.00.
-    QVERIFY(db.insertTransactions(account, {booked(QDate(2026, 3, 2), 0.0, 20.0, 480.0),
-                                            booked(QDate(2026, 3, 5), 0.0, 30.0, 450.0),
-                                            booked(QDate(2026, 3, 10), 100.0, 0.0, 545.0),
-                                            booked(QDate(2026, 4, 3), 0.0, 45.0, 500.0)}));
-    // The start (before the rows of its day) and the end of the March statement.
-    QVERIFY(db.addBalanceCheckpoint(account, QDate(2026, 3, 2), 500.0, QString()) >= 0);
-    QVERIFY(db.addBalanceCheckpoint(account, QDate(2026, 3, 31), 545.0, QString()) >= 0);
-    const auto balances = [&db, account]() {
-        QMap<QString, double> result;
-        for (const Data::Transaction& row : db.transactionsForAccount(account)) {
-            result.insert(row.name.right(5), row.balanceAfter);
-        }
-        return result;
-    };
-    const auto rowOf = [&db, account](const QString& day) {
-        for (const Data::Transaction& row : db.transactionsForAccount(account)) {
-            if (row.name.endsWith(day)) {
-                return row;
-            }
-        }
-        return Data::Transaction{};
-    };
-
-    // An amount: the row and the later ones move, up to the checkpoint.
-    Data::Transaction edited = rowOf(QStringLiteral("03-05"));
-    edited.debit = 35.0;
-    QVERIFY2(db.updateTransaction(edited), qPrintable(db.lastError()));
-    QCOMPARE(balances(), (QMap<QString, double>{{"03-02", 480.0}, {"03-05", 445.0}, {"03-10", 540.0}, {"04-03", 500.0}}));
-
-    // The first row: the balance before it stays 500.00.
-    edited = rowOf(QStringLiteral("03-02"));
-    edited.debit = 10.0;
-    QVERIFY(db.updateTransaction(edited));
-    QCOMPARE(balances(), (QMap<QString, double>{{"03-02", 490.0}, {"03-05", 455.0}, {"03-10", 550.0}, {"04-03", 500.0}}));
-
-    // A date: the first row goes after the second one.
-    edited.confirmationDate = QDate(2026, 3, 6);
-    QVERIFY(db.updateTransaction(edited));
-    QCOMPARE(balances(), (QMap<QString, double>{{"03-02", 455.0}, {"03-05", 465.0}, {"03-10", 550.0}, {"04-03", 500.0}}));
-
-    // Only the text: no balance moves.
-    edited.category = QStringLiteral("Food");
-    const auto before = balances();
-    QVERIFY(db.updateTransaction(edited));
-    QCOMPARE(balances(), before);
-
-    edited.id = 9999;
-    QVERIFY(!db.updateTransaction(edited));
-}
-
-void DbWriteTest::editReadsTheTypedValues()
-{
-    Database& db = Database::instance();
-    const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
-                                      QStringLiteral("EUR"), QStringLiteral(""));
-    QVERIFY(db.insertTransactions(account, {booked(QDate(2026, 3, 2), 0.0, 20.0, 480.0)}));
-    const int id = db.transactionsForAccount(account).first().id;
-    AccountController controller;
-    const auto save = [&controller, id](const char* booking, const char* operation, const char* debit, const char* credit) {
-        return controller.updateTransaction(id, QString::fromLatin1(booking), QString::fromLatin1(operation),
-                                            QStringLiteral("ROW"), QString(), QString::fromLatin1(debit),
-                                            QString::fromLatin1(credit), QString(), QString());
-    };
-    QVERIFY(save("2026-03-02", "", "1 234,56", ""));
-    QCOMPARE(db.transactionsForAccount(account).first().debit, 1234.56);
-    // Refused, and the row stays as it was.
-    QVERIFY(!save("2026-03-02", "", "12 euros", ""));
-    QVERIFY(!save("2026-03-02", "", "-12", ""));
-    QVERIFY(!save("02/03/2026", "2026-03-02", "12", ""));
-    QVERIFY(!save("", "", "12", ""));
-    QCOMPARE(db.transactionsForAccount(account).first().debit, 1234.56);
-    QCOMPARE(db.transactionsForAccount(account).first().confirmationDate, QDate(2026, 3, 2));
-}
-
-void DbWriteTest::categoryRulesAreListedChangedAndRemoved()
-{
-    Database& db = Database::instance();
-    const int food = db.addCategory(QStringLiteral("Food"), QStringLiteral("#f9e2af"));
-    QVERIFY(db.addSubcategory(food, QStringLiteral("Bakery"), QStringLiteral("#f9e2af")) >= 0);
-    QVERIFY(db.addCategoryRule(QStringLiteral("SNCF"), QStringLiteral("Gone"), QString()) >= 0);
-    QVERIFY(db.addCategoryRule(QStringLiteral("BOULANGERIE"), QStringLiteral("Food"), QString()) >= 0);
-
-    CategoryRulesController controller;
-    QCOMPARE(controller.rules().size(), qsizetype(2));
-    const QVariantMap bakery = controller.rules().at(0).toMap(); // by pattern
-    const QVariantMap train = controller.rules().at(1).toMap();
-    QCOMPARE(bakery.value(QStringLiteral("pattern")).toString(), QStringLiteral("BOULANGERIE"));
-    QVERIFY(!bakery.value(QStringLiteral("missing")).toBool());
-    QVERIFY(train.value(QStringLiteral("missing")).toBool());
-
-    const int id = bakery.value(QStringLiteral("id")).toInt();
-    QVERIFY(!controller.changeTarget(id, QString(), QString()));
-    QVERIFY(!controller.changeTarget(9999, QStringLiteral("Food"), QString()));
-    QVERIFY(controller.changeTarget(id, QStringLiteral("Food"), QStringLiteral("Bakery")));
-    QCOMPARE(controller.rules().at(0).toMap().value(QStringLiteral("id")).toInt(), id); // the same rule
-    QCOMPARE(controller.rules().at(0).toMap().value(QStringLiteral("subcategory")).toString(), QStringLiteral("Bakery"));
-
-    QVERIFY(controller.removeRule(id));
-    QCOMPARE(controller.rules().size(), qsizetype(1));
-    QCOMPARE(db.loadCategoryRules().size(), qsizetype(1));
-}
-
-void DbWriteTest::tagCanBeOnTwoAccounts()
-{
-    Database& db = Database::instance();
-    const int checking = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
-                                       QStringLiteral("EUR"), QStringLiteral(""));
-    const int savings = db.addAccount(QStringLiteral("Savings"), QStringLiteral("CCP"), QStringLiteral(""),
-                                      QStringLiteral("EUR"), QStringLiteral(""));
-    QVERIFY(checking >= 0 && savings >= 0);
-
-    // Typed in upper case: stored in lower case, found in any case.
-    QVERIFY2(db.addAccountHash(checking, QStringLiteral(" 0C "), QStringLiteral("manual")) >= 0,
-             qPrintable(db.lastError()));
-    QCOMPARE(db.loadAccounts().first().hashes.first().hash, QStringLiteral("0c"));
-    QVERIFY(db.accountHasHash(checking, QStringLiteral("0C")));
-    QCOMPARE(db.accountOfHash(QStringLiteral("0C")), checking);
-
-    // Not a tag: a 64-character fingerprint of before v0.3.0, 3 characters,
-    // not hexadecimal.
-    for (const QString& wrong : {QStringLiteral("ABCDEF0123456789").repeated(4), QStringLiteral("0c0"),
-                                 QStringLiteral("zz")}) {
-        QCOMPARE(db.addAccountHash(savings, wrong, QStringLiteral("manual")), -1);
-        QCOMPARE(db.lastError(), QStringLiteral("An account tag has 2 hexadecimal characters (0-9, a-f)."));
-        QVERIFY(!db.linkAccountHash(savings, wrong, QStringLiteral("auto")));
-    }
-    QCOMPARE(db.addAccountHash(checking, QStringLiteral("0c"), QStringLiteral("manual")), -1);
-    QCOMPARE(db.lastError(), QStringLiteral("The account already has this tag."));
-
-    // Many bank accounts have the same tag: a link adds it, the other
-    // account keeps it, and a second link changes nothing.
-    QVERIFY2(db.linkAccountHash(savings, QStringLiteral("0C"), QStringLiteral("auto")), qPrintable(db.lastError()));
-    QVERIFY(db.linkAccountHash(savings, QStringLiteral("0c"), QStringLiteral("auto")));
-    QVERIFY(db.accountHasHash(checking, QStringLiteral("0c")));
-    QVERIFY(db.accountHasHash(savings, QStringLiteral("0c")));
-    QSqlQuery query(db.sqlDatabase());
-    QVERIFY(query.exec(QStringLiteral("SELECT COUNT(*) FROM account_hashes;")) && query.next());
-    QCOMPARE(query.value(0).toInt(), 2);
-    query.finish();
-
-    // The controller: "Link this account" once, then "Forget link".
-    AccountController controller;
-    const int checkingIndex = indexOfName(controller.accounts(), QStringLiteral("Checking"));
-    QVERIFY(checkingIndex >= 0);
-    QVERIFY(!controller.linkAccountHash(checkingIndex, QStringLiteral("0c"))); // already linked
-    QVERIFY(controller.linkAccountHash(checkingIndex, QStringLiteral("a7")));
-    QVERIFY(controller.accountHasHash(checkingIndex, QStringLiteral("a7")));
-    controller.forgetImportLink(checkingIndex);
-    QVERIFY2(controller.statusText().startsWith(QStringLiteral("✓")), qPrintable(controller.statusText()));
-    QVERIFY(!db.accountHasHash(checking, QStringLiteral("0c")));
-    QVERIFY(!db.accountHasHash(checking, QStringLiteral("a7")));
-    QVERIFY(db.accountHasHash(savings, QStringLiteral("0c")));
-    QVERIFY(!controller.accounts().at(checkingIndex).toMap().value(QStringLiteral("linked")).toBool());
 }
 
 void DbWriteTest::netWorthFlagIsSaved()
@@ -1141,177 +744,6 @@ void DbWriteTest::netWorthFlagIsSaved()
     QVERIFY(db.loadAccounts().constLast().inNetWorth);
 }
 
-void DbWriteTest::transferIsConfirmedRefusedAndMarked()
-{
-    // #207: the transfer_id of the rows.
-    Database& db = Database::instance();
-    const int checking = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
-                                       QStringLiteral("EUR"), QStringLiteral(""));
-    const int livret = db.addAccount(QStringLiteral("Livret A"), QStringLiteral("Livret A"), QStringLiteral(""),
-                                     QStringLiteral("EUR"), QStringLiteral(""), Data::AccountKind::Savings);
-    QVERIFY(checking >= 0 && livret >= 0);
-    const auto make = [](const QDate& date, double debit, double credit) {
-        Data::Transaction transaction;
-        transaction.operationDate = date;
-        transaction.confirmationDate = date;
-        transaction.name = QStringLiteral("TRANSFER");
-        transaction.debit = debit;
-        transaction.credit = credit;
-        return transaction;
-    };
-    const QDate day(2026, 3, 10);
-    QVERIFY(db.insertTransactions(checking, {make(day, 500.0, 0.0), make(day, 20.0, 0.0)}));
-    QVERIFY(db.insertTransactions(livret, {make(day.addDays(2), 0.0, 500.0), make(day, 0.0, 20.0)}));
-    const auto idOf = [&](int account, double amount) {
-        for (const Data::Transaction& transaction : db.transactionsForAccount(account)) {
-            if (transaction.debit == amount || transaction.credit == amount) {
-                return transaction.id;
-            }
-        }
-        return -1;
-    };
-    const int debit = idOf(checking, 500.0);
-    const int credit = idOf(livret, 500.0);
-    const auto transferIdOf = [&](int id) {
-        for (const Data::Transaction& transaction : db.allTransactions()) {
-            if (transaction.id == id) {
-                return transaction.transferId;
-            }
-        }
-        return -99;
-    };
-    QCOMPARE(transferIdOf(debit), 0);
-
-    QVERIFY2(db.confirmTransfer(transactionSide(debit), transactionSide(credit)), qPrintable(db.lastError()));
-    QCOMPARE(transferIdOf(debit), debit);
-    QCOMPARE(transferIdOf(credit), debit);
-
-    // A refused pair is not suggested again, and each side stays not decided.
-    QVERIFY(db.refuseTransfer(transactionSide(idOf(checking, 20.0)), transactionSide(idOf(livret, 20.0))));
-    QCOMPARE(transferIdOf(idOf(checking, 20.0)), 0);
-    QCOMPARE(db.loadTransferRefusals().size(), qsizetype(1));
-
-    // Off on one side: both sides are not a transfer any more.
-    QVERIFY(db.setInternalTransfer(credit, false));
-    QCOMPARE(transferIdOf(debit), Data::kNotATransfer);
-    QCOMPARE(transferIdOf(credit), Data::kNotATransfer);
-    // On alone: the row is its own transfer.
-    QVERIFY(db.setInternalTransfer(credit, true));
-    QCOMPARE(transferIdOf(credit), credit);
-    QVERIFY(!db.setInternalTransfer(999999, true));
-
-    // The controller of the page: no suggestion is left (all decided).
-    TransfersController controller;
-    controller.refresh();
-    QCOMPARE(controller.suggestions().size(), qsizetype(0));
-    QCOMPARE(controller.transfers().size(), qsizetype(1));
-    QVERIFY(!controller.transfers().first().toMap().value(QStringLiteral("complete")).toBool());
-    QVERIFY(controller.cancelTransfer(credit));
-    QCOMPARE(controller.transfers().size(), qsizetype(0));
-}
-
-void DbWriteTest::defaultCategoriesAreAFullSet()
-{
-    // The defaults have the kinds of money that a user needs from the start:
-    // income, investments, subscriptions… Names are unique, colours are
-    // valid, and the subcategories of a category have different shades.
-    const QVector<Data::DefaultCategory> defaults = Data::defaultCategories();
-    QStringList names;
-    for (const Data::DefaultCategory& category : defaults) {
-        names << category.name;
-        QVERIFY2(QRegularExpression(QStringLiteral("^#[0-9a-f]{6}$")).match(category.color).hasMatch(),
-                 qPrintable(category.color));
-        QSet<QString> subNames;
-        QSet<QString> shades;
-        for (const Data::DefaultSubcategory& sub : category.subcategories) {
-            QVERIFY2(QRegularExpression(QStringLiteral("^#[0-9a-f]{6}$")).match(sub.color).hasMatch(),
-                     qPrintable(sub.name + QLatin1Char(' ') + sub.color));
-            subNames.insert(sub.name);
-            shades.insert(sub.color);
-        }
-        QCOMPARE(subNames.size(), category.subcategories.size());
-        QCOMPARE(shades.size(), category.subcategories.size());
-        if (!category.subcategories.isEmpty()) {
-            QCOMPARE(category.subcategories.first().color, category.color);
-        }
-    }
-    QCOMPARE(QSet<QString>(names.cbegin(), names.cend()).size(), names.size());
-    for (const char* expected : {"Income", "Housing", "Subscriptions", "Savings and investments", "Health", "Other"}) {
-        QVERIFY2(names.contains(QLatin1String(expected)), expected);
-    }
-    // The Savings page finds the interest by the word "Interest" (#211).
-    const auto income = std::find_if(defaults.cbegin(), defaults.cend(), [](const Data::DefaultCategory& c) {
-        return c.name == QLatin1String("Income");
-    });
-    QVERIFY(std::any_of(income->subcategories.cbegin(), income->subcategories.cend(),
-                        [](const Data::DefaultSubcategory& sub) { return sub.name == QLatin1String("Interest and dividends"); }));
-    // Only the subcategories of the savings and the investments are transfers.
-    for (const Data::DefaultCategory& category : defaults) {
-        for (const Data::DefaultSubcategory& sub : category.subcategories) {
-            QCOMPARE(sub.internalTransfer, category.name == QLatin1String("Savings and investments"));
-        }
-    }
-}
-
-void DbWriteTest::categoryResetsKeepWhatStillExists()
-{
-    // The two category resets of Database management: the accounts and the
-    // transactions stay; a transaction keeps a category that still exists.
-    Database& db = Database::instance();
-    const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
-                                      QStringLiteral("EUR"), QStringLiteral(""));
-    const int shopping = db.addCategory(QStringLiteral("Shopping"), QStringLiteral("#a6e3a1"));
-    QVERIFY(db.addSubcategory(shopping, QStringLiteral("Supermarket"), QStringLiteral("#a6e3a1")) >= 0);
-    QVERIFY(db.addSubcategory(shopping, QStringLiteral("Organic shop"), QStringLiteral("#a6e3a1")) >= 0);
-    QVERIFY(db.addCategory(QStringLiteral("My own"), QStringLiteral("#89b4fa")) >= 0);
-    QVERIFY(db.insertTransactions(account, {
-        transaction(QStringLiteral("CARREFOUR"), QStringLiteral("Shopping"), QStringLiteral("Supermarket")),
-        transaction(QStringLiteral("BIOCOOP"), QStringLiteral("Shopping"), QStringLiteral("Organic shop")),
-        transaction(QStringLiteral("CLUB"), QStringLiteral("My own"), QStringLiteral("")),
-    }));
-    QVERIFY(db.addCategoryRule(QStringLiteral("CARREFOUR"), QStringLiteral("Shopping"), QStringLiteral("Supermarket")) >= 0);
-    QVERIFY(db.addCategoryRule(QStringLiteral("BIOCOOP"), QStringLiteral("Shopping"), QStringLiteral("Organic shop")) >= 0);
-    QVERIFY(db.addCategoryRule(QStringLiteral("CLUB"), QStringLiteral("My own"), QStringLiteral("")) >= 0);
-
-    // Reset to the defaults (the test runs in English): Shopping and
-    // Shopping/Supermarket exist there, "Organic shop" and "My own" do not.
-    Database::CategoryResetStats stats;
-    QVERIFY2(db.replaceCategories(Data::defaultCategories(), stats), qPrintable(db.lastError()));
-    QCOMPARE(db.loadCategories().size(), Data::defaultCategories().size());
-    auto rows = categoriesByName(account);
-    QCOMPARE(rows.value(QStringLiteral("CARREFOUR")), qMakePair(QStringLiteral("Shopping"), QStringLiteral("Supermarket")));
-    QCOMPARE(rows.value(QStringLiteral("BIOCOOP")), qMakePair(QStringLiteral("Shopping"), QString()));
-    QCOMPARE(rows.value(QStringLiteral("CLUB")), qMakePair(QString(), QString()));
-    QCOMPARE(stats.uncategorizedTransactions, 1);
-    QCOMPARE(stats.removedRules, 1);
-    QVector<Data::CategoryRule> rules = db.loadCategoryRules();
-    QCOMPARE(rules.size(), qsizetype(2));
-    for (const Data::CategoryRule& rule : rules) {
-        QCOMPARE(rule.category, QStringLiteral("Shopping"));
-        QCOMPARE(rule.subcategory, rule.pattern == QLatin1String("CARREFOUR") ? QStringLiteral("Supermarket") : QString());
-    }
-
-    // Remove all: no category, no rule, every transaction uncategorized; the
-    // account and its 3 transactions stay.
-    DatabaseManagementController controller;
-    QSignalSpy reset(&controller, &DatabaseManagementController::databaseReset);
-    controller.resetCategories();
-    QCOMPARE(reset.count(), 1);
-    QVERIFY2(controller.statusText().startsWith(QStringLiteral("✓")), qPrintable(controller.statusText()));
-    QVERIFY(db.loadCategories().isEmpty());
-    QVERIFY(db.loadCategoryRules().isEmpty());
-    rows = categoriesByName(account);
-    QCOMPARE(rows.size(), qsizetype(3));
-    for (const auto& pair : std::as_const(rows)) {
-        QCOMPARE(pair, qMakePair(QString(), QString()));
-    }
-
-    // And back to the defaults from the controller.
-    controller.resetCategoriesToDefaults();
-    QCOMPARE(reset.count(), 2);
-    QCOMPARE(db.loadCategories().size(), Data::defaultCategories().size());
-}
-
 // French-like names for the default categories: "Rent" becomes "fr:Rent".
 class FakeFrench : public QTranslator
 {
@@ -1323,152 +755,17 @@ public:
     }
 };
 
-void DbWriteTest::categoryUpgradeMovesTheOldDefaults()
-{
-    Database& db = Database::instance();
-    const int account = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral(""),
-                                      QStringLiteral("EUR"), QStringLiteral(""));
-    const auto add = [&db](const char* category, const char* color, const QStringList& subcategories) {
-        const int id = db.addCategory(QLatin1String(category), QLatin1String(color));
-        for (const QString& sub : subcategories) {
-            QVERIFY(db.addSubcategory(id, sub, QStringLiteral("#123456")) >= 0);
-        }
-    };
-    // Old defaults, a subcategory of the user in one of them, a colour of the
-    // user, and a category of the user. "Shopping" was removed by the user.
-    add("Groceries", "#94e2d5", {QStringLiteral("Supermarket"), QStringLiteral("Bakery"), QStringLiteral("Organic shop")});
-    add("Health", "#010203", {QStringLiteral("Doctor"), QStringLiteral("Health insurance")});
-    add("Transfers", "#89b4fa", {QStringLiteral("To my savings"), QStringLiteral("Cash withdrawal")});
-    add("Pets", "#89b4fa", {QStringLiteral("Vet")});
-    QVERIFY(!QTest::currentTestFailed());
-    const auto row = [](const char* name, const char* category, const char* subcategory) {
-        return transaction(QLatin1String(name), QLatin1String(category), QLatin1String(subcategory));
-    };
-    QVERIFY(db.insertTransactions(account, {
-        row("PAUL", "Groceries", "Bakery"), row("LIDL", "Groceries", ""), row("BIOCOOP", "Groceries", "Organic shop"),
-        row("ZARA", "Shopping", "Clothes"), row("DR HOUSE", "Health", "Doctor"), row("MGEN", "Health", "Health insurance"),
-        row("LIVRET", "Transfers", "To my savings"), row("LDDS", "Transfers", "To my savings"),
-        row("REFUSED", "Investments", "Crypto"), row("VET", "Pets", "Vet"), row("NONE", "", ""),
-    }));
-    QVERIFY(db.addCategoryRule(QStringLiteral("PAUL"), QStringLiteral("Groceries"), QStringLiteral("Bakery")) >= 0);
-    QVERIFY(db.addCategoryRule(QStringLiteral("VET"), QStringLiteral("Pets"), QStringLiteral("Vet")) >= 0);
-    int refused = -1;
-    for (const Data::Transaction& t : db.transactionsForAccount(account)) {
-        if (t.name == QLatin1String("REFUSED")) { refused = t.id; }
-    }
-    QVERIFY(db.setInternalTransfer(refused, false));
-
-    // The preview changes nothing.
-    const Database::CategoryUpgradePlan plan = db.categoryUpgradePlan();
-    QVERIFY(plan.available);
-    QCOMPARE(plan.undecidedTransfers, 2); // not the one that the user refused
-    QCOMPARE(plan.moves.first().transactions, 2);
-    QCOMPARE(plan.moves.first().to, (Data::CategoryPair{QStringLiteral("Savings and investments"), QStringLiteral("Savings")}));
-    QCOMPARE(db.loadCategories().size(), qsizetype(4));
-
-    CategoryController controller;
-    const QVariantMap preview = controller.upgradePreview();
-    QCOMPARE(preview.value(QStringLiteral("transactions")).toInt(), 8); // all but MGEN, VET and NONE
-    QCOMPARE(preview.value(QStringLiteral("ownCategories")).toStringList(), QStringList{QStringLiteral("Pets")});
-    QVERIFY(controller.upgradeToNewDefaults(true));
-
-    const auto rows = categoriesByName(account);
-    const auto pair = [](const char* category, const char* subcategory) {
-        return qMakePair(QString::fromLatin1(category), QString::fromLatin1(subcategory));
-    };
-    QCOMPARE(rows.value(QStringLiteral("PAUL")), pair("Shopping", "Supermarket"));
-    QCOMPARE(rows.value(QStringLiteral("LIDL")), pair("Shopping", "Supermarket"));
-    QCOMPARE(rows.value(QStringLiteral("BIOCOOP")), pair("Shopping", "Organic shop"));
-    QCOMPARE(rows.value(QStringLiteral("ZARA")), pair("Shopping", "Clothes and beauty"));
-    QCOMPARE(rows.value(QStringLiteral("DR HOUSE")), pair("Health", "Care"));
-    QCOMPARE(rows.value(QStringLiteral("MGEN")), pair("Health", "Health insurance"));
-    QCOMPARE(rows.value(QStringLiteral("LIVRET")), pair("Savings and investments", "Savings"));
-    QCOMPARE(rows.value(QStringLiteral("REFUSED")), pair("Savings and investments", "Investments"));
-    QCOMPARE(rows.value(QStringLiteral("VET")), pair("Pets", "Vet"));
-    QCOMPARE(rows.value(QStringLiteral("NONE")), pair("", ""));
-    for (const Data::Transaction& t : db.transactionsForAccount(account)) {
-        const bool savings = t.subcategory == QLatin1String("Savings");
-        QCOMPARE(t.transferId, savings ? t.id : (t.id == refused ? Data::kNotATransfer : 0));
-    }
-    for (const Data::CategoryRule& rule : db.loadCategoryRules()) {
-        QCOMPARE(qMakePair(rule.category, rule.subcategory),
-                 rule.pattern == QLatin1String("PAUL") ? pair("Shopping", "Supermarket") : pair("Pets", "Vet"));
-    }
-
-    // The list: the new defaults, then the category of the user. Every pair
-    // that a transaction uses is in it.
-    const QVector<Data::Category> categories = db.loadCategories();
-    QCOMPARE(categories.size(), Data::defaultCategories().size() + 1);
-    QCOMPARE(categories.last().name, QStringLiteral("Pets"));
-    for (const auto& used : rows) {
-        const auto category = std::find_if(categories.cbegin(), categories.cend(),
-                                           [&used](const Data::Category& c) { return c.name == used.first; });
-        QVERIFY2(used.first.isEmpty() || (category != categories.cend()
-                 && std::any_of(category->subcategories.cbegin(), category->subcategories.cend(),
-                                [&used](const Data::Subcategory& s) { return s.name == used.second; })),
-                 qPrintable(used.first + used.second));
-        if (used.first == QLatin1String("Health")) {
-            QCOMPARE(category->color, QStringLiteral("#010203")); // the colour of the user
-        }
-    }
-    // Once is enough.
-    QVERIFY(!db.categoryUpgradePlan().available);
-    QVERIFY(db.categoryUpgradePlan().moves.isEmpty());
-
-    // An operation saved by an import with a linked subcategory is a transfer.
-    QVERIFY(db.saveImport(account, {row("VIR PEA", "Savings and investments", "Investments"), row("LIDL 2", "Shopping", "Supermarket")},
-                          QString(), {}));
-    for (const Data::Transaction& t : db.transactionsForAccount(account)) {
-        if (t.name == QLatin1String("VIR PEA")) { QCOMPARE(t.transferId, t.id); }
-        if (t.name == QLatin1String("LIDL 2")) { QCOMPARE(t.transferId, 0); }
-    }
-    // The link of a subcategory can go.
-    const int index = static_cast<int>(controller.categories().size()) - 5; // Savings and investments
-    QCOMPARE(controller.categories().at(index).toMap().value(QStringLiteral("name")).toString(),
-             QStringLiteral("Savings and investments"));
-    QVERIFY(controller.isTransferSubcategory(QStringLiteral("Savings and investments"), QStringLiteral("Savings")));
-    controller.setSubcategoryTransfer(index, 0, false);
-    controller.reload();
-    QVERIFY(!controller.isTransferSubcategory(QStringLiteral("Savings and investments"), QStringLiteral("Savings")));
-}
-
-void DbWriteTest::categoryUpgradeKnowsTheNamesOfTheLanguage()
-{
-    using Data::CategoryPair;
-    using Data::upgradedCategory;
-    const auto pair = [](const char* category, const char* subcategory) {
-        return CategoryPair{QString::fromLatin1(category), QString::fromLatin1(subcategory)};
-    };
-    FakeFrench french;
-    QVERIFY(QCoreApplication::installTranslator(&french));
-    const auto cleanup = qScopeGuard([&french]() { QCoreApplication::removeTranslator(&french); });
-    // A database made in French, and one made in English and used in French.
-    QCOMPARE(upgradedCategory(pair("fr:Groceries", "fr:Bakery")), pair("fr:Shopping", "fr:Supermarket"));
-    QCOMPARE(upgradedCategory(pair("Groceries", "Bakery")), pair("fr:Shopping", "fr:Supermarket"));
-    QCOMPARE(upgradedCategory(pair("Housing", "Rent")), pair("fr:Housing", "fr:Rent"));
-    QCOMPARE(upgradedCategory(pair("Pets", "Vet")), pair("Pets", "Vet"));
-    // A new default is never an old one: the upgrade changes nothing twice.
-    for (const Data::DefaultCategory& category : Data::defaultCategories()) {
-        QCOMPARE(upgradedCategory({category.name, QString()}), (CategoryPair{category.name, QString()}));
-        QVERIFY(!Data::isOldDefault({category.name, QString()}));
-        for (const Data::DefaultSubcategory& sub : category.subcategories) {
-            QCOMPARE(upgradedCategory({category.name, sub.name}), (CategoryPair{category.name, sub.name}));
-            QVERIFY2(!Data::isOldDefault({category.name, sub.name}), qPrintable(sub.name));
-        }
-    }
-}
-
 void DbWriteTest::accountTypeAndCategoryResetsClearTheOthers()
 {
     // The account type and account category resets of Database management
     // (#239): an account keeps a type (or category) that is in the new list,
     // the others get none; the accounts and the transactions stay.
     Database& db = Database::instance();
-    QVERIFY(db.addAccountType(QStringLiteral("CCP")) >= 0);
+    QVERIFY(db.addAccountType(QStringLiteral("PEA")) >= 0);
     QVERIFY(db.addAccountType(QStringLiteral("Bank X")) >= 0);
     QVERIFY(db.addAccountCategory(QStringLiteral("Savings"), QStringLiteral("#a6e3a1")) >= 0);
     QVERIFY(db.addAccountCategory(QStringLiteral("My own"), QStringLiteral("#89b4fa")) >= 0);
-    const int checking = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QStringLiteral("My own"),
+    const int checking = db.addAccount(QStringLiteral("Checking"), QStringLiteral("PEA"), QStringLiteral("My own"),
                                        QStringLiteral("EUR"), QStringLiteral(""));
     QVERIFY(db.addAccount(QStringLiteral("Joint"), QStringLiteral("Bank X"), QStringLiteral("Savings"),
                           QStringLiteral("EUR"), QStringLiteral("")) >= 0);
@@ -1485,7 +782,7 @@ void DbWriteTest::accountTypeAndCategoryResetsClearTheOthers()
         return out;
     };
 
-    // The types to the defaults (the test runs in English): CCP is there,
+    // The types to the defaults (the test runs in English): PEA is there,
     // "Bank X" is not; its two accounts lose their type.
     int cleared = -1;
     QVERIFY2(db.replaceAccountTypes(Data::defaultAccountTypes(), cleared), qPrintable(db.lastError()));
@@ -1493,7 +790,7 @@ void DbWriteTest::accountTypeAndCategoryResetsClearTheOthers()
     QCOMPARE(db.loadAccountTypes().size(), Data::defaultAccountTypes().size());
     auto accounts = byName();
     QCOMPARE(accounts.size(), qsizetype(3));
-    QCOMPARE(accounts.value(QStringLiteral("Checking")).first, QStringLiteral("CCP"));
+    QCOMPARE(accounts.value(QStringLiteral("Checking")).first, QStringLiteral("PEA"));
     QCOMPARE(accounts.value(QStringLiteral("Joint")).first, QString());
     QCOMPARE(accounts.value(QStringLiteral("Other bank")).first, QString());
 
@@ -2022,18 +1319,17 @@ void DbWriteTest::assetHistoryIsImported()
 void DbWriteTest::accountKindIsSavedAndChecked()
 {
     // The kind of an account (Data::AccountKind) is saved; a change that
-    // would hide data of the old kind is refused; an investment account
-    // gets no statement import.
+    // would hide data of the old kind is refused.
     Database& db = Database::instance();
     const int checking = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QString(),
-                                       QStringLiteral("EUR"), QString());
+                                       QStringLiteral("EUR"), QString(), Data::AccountKind::Current);
     const int pea = db.addAccount(QStringLiteral("Shares"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"),
                                   QString(), Data::AccountKind::Investment);
     QVERIFY(checking >= 0 && pea >= 0);
     QCOMPARE(db.accountKindOf(checking), Data::AccountKind::Current);
     QCOMPARE(db.accountKindOf(pea), Data::AccountKind::Investment);
 
-    // Current → Savings → Current: no data stops it.
+    // Current → Savings: no data stops it.
     QVERIFY(db.kindChangeBlocker(checking, Data::AccountKind::Savings).isEmpty());
     QVERIFY2(db.updateAccount(checking, QStringLiteral("Checking"), QStringLiteral("CCP"), QString(),
                               QStringLiteral("EUR"), QString(), Data::AccountKind::Savings),
@@ -2057,10 +1353,6 @@ void DbWriteTest::accountKindIsSavedAndChecked()
     QVERIFY(!db.kindChangeBlocker(pea, Data::AccountKind::Current).isEmpty());
     QVERIFY(db.kindChangeBlocker(pea, Data::AccountKind::Investment).isEmpty());
 
-    // No statement import to an investment account.
-    QVERIFY(!db.saveImport(pea, {transaction(QStringLiteral("GOOD"), QString(), QString())}, QString(), {}));
-    QCOMPARE(db.transactionCountForAccount(pea), 0);
-
     // The controller: the kind in the list, an unknown kind refused, the
     // blocker for the form.
     AccountController controller;
@@ -2068,14 +1360,17 @@ void DbWriteTest::accountKindIsSavedAndChecked()
     QCOMPARE(controller.accounts().at(shares).toMap().value(QStringLiteral("kind")).toString(),
              QStringLiteral("investment"));
     QVERIFY(controller.accounts().at(shares).toMap().value(QStringLiteral("isInvestment")).toBool());
-    QVERIFY(!controller.kindChangeBlocker(shares, QStringLiteral("current")).isEmpty());
+    QVERIFY(!controller.kindChangeBlocker(shares, QStringLiteral("savings")).isEmpty());
     controller.updateAccount(shares, QStringLiteral("Shares"), QStringLiteral("PEA"), QString(), QStringLiteral("EUR"),
-                             QString(), QStringLiteral("current"));
+                             QString(), QStringLiteral("savings"));
     QCOMPARE(controller.statusLevel(), QStringLiteral("warning"));
     QCOMPARE(db.accountKindOf(pea), Data::AccountKind::Investment);
     const qsizetype before = controller.accounts().size();
     controller.addAccount(QStringLiteral("Loan"), QString(), QString(), QStringLiteral("EUR"), QString(),
                           QStringLiteral("loan"));
+    QCOMPARE(controller.accounts().size(), before);
+    controller.addAccount(QStringLiteral("Daily"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                          QStringLiteral("current"));
     QCOMPARE(controller.accounts().size(), before);
     controller.addAccount(QStringLiteral("Livret"), QString(), QString(), QStringLiteral("EUR"), QString(),
                           QStringLiteral("savings"));
@@ -2374,46 +1669,43 @@ void DbWriteTest::savingsOperationsMoveTheBalance()
 
     // Before the first row, then two identical ones.
     QVERIFY2(page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("2026-01-05"), QStringLiteral("50,00"),
-                                QString(), QString(), QString(), false), qPrintable(page.error()));
+                                QString()), qPrintable(page.error()));
     QCOMPARE(balance(), qint64(115000));
     for (int i = 0; i < 2; ++i) {
         QVERIFY(page.saveOperation(-1, QStringLiteral("withdrawal"), QStringLiteral("2026-04-01"), QStringLiteral("20"),
-                                   QStringLiteral("Trip"), QString(), QString(), false));
+                                   QStringLiteral("Trip")));
     }
     QCOMPARE(balance(), qint64(111000));
     QCOMPARE(page.operations().size(), 4);
     QCOMPARE(rowAt(0).value(QStringLiteral("kind")).toString(), QStringLiteral("withdrawal"));
-    QVERIFY(!rowAt(0).value(QStringLiteral("imported")).toBool());
-    QVERIFY(rowAt(2).value(QStringLiteral("imported")).toBool());
 
     // The first row: its amount, its day (after the statement row), removed.
     const int added = rowAt(3).value(QStringLiteral("id")).toInt();
     QVERIFY(page.saveOperation(added, QStringLiteral("deposit"), QStringLiteral("2026-01-05"), QStringLiteral("80"),
-                               QStringLiteral("Gift"), QString(), QString(), false));
+                               QStringLiteral("Gift")));
     QCOMPARE(balance(), qint64(114000));
     QVERIFY(page.saveOperation(added, QStringLiteral("deposit"), QStringLiteral("2026-05-01"), QStringLiteral("80"),
-                               QStringLiteral("Gift"), QString(), QString(), false));
+                               QStringLiteral("Gift")));
     QCOMPARE(balance(), qint64(114000));
     const int imported = rowAt(3).value(QStringLiteral("id")).toInt();
-    QVERIFY(rowAt(3).value(QStringLiteral("imported")).toBool());
     QVERIFY(page.removeOperation(imported));
     QCOMPARE(balance(), qint64(104000));
 
     // Interest: found by its name; a deposit cannot say "interest".
     QVERIFY(page.saveOperation(-1, QStringLiteral("interest"), QStringLiteral("2026-06-30"), QStringLiteral("12.5"),
-                               QString(), QString(), QString(), false));
+                               QString()));
     QCOMPARE(rowAt(0).value(QStringLiteral("kind")).toString(), QStringLiteral("interest"));
     QVERIFY(!page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("2026-06-30"), QStringLiteral("5"),
-                                QStringLiteral("Interest"), QString(), QString(), false));
+                                QStringLiteral("Interest")));
     QVERIFY(!page.error().isEmpty());
 
     // Refused: an amount of 0, a text, a date that is not one.
     QVERIFY(!page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("2026-06-30"), QStringLiteral("0"),
-                                QString(), QString(), QString(), false));
+                                QString()));
     QVERIFY(!page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("2026-06-30"), QStringLiteral("abc"),
-                                QString(), QString(), QString(), false));
+                                QString()));
     QVERIFY(!page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("30/06/2026"), QStringLiteral("5"),
-                                QString(), QString(), QString(), false));
+                                QString()));
     QCOMPARE(balance(), qint64(105250));
 
     // An investment account has no rows. With no asset, its valuations have the
@@ -2431,230 +1723,6 @@ void DbWriteTest::savingsOperationsMoveTheBalance()
     SavingsController overview;
     QCOMPARE(overview.accountRows().size(), 1);
     QCOMPARE(overview.accountRows().first().toMap().value(QStringLiteral("accountId")).toInt(), livret);
-}
-
-void DbWriteTest::regularOperationsOfTheCurrentAccounts()
-{
-    Database& db = Database::instance();
-    const int main = db.addAccount(QStringLiteral("Main"), QString(), QString(), QStringLiteral("EUR"), QString());
-    const int livret = db.addAccount(QStringLiteral("Livret A"), QString(), QString(), QStringLiteral("EUR"), QString(),
-                                     Data::AccountKind::Savings);
-    const QDate last = QDate::currentDate().addDays(-2);
-    const auto row = [](const char* name, const char* category, const QDate& date, double debit, double credit) {
-        Data::Transaction tx = transaction(QString::fromUtf8(name), QString::fromUtf8(category), QString());
-        tx.operationDate = date;
-        tx.confirmationDate = date;
-        tx.debit = debit;
-        tx.credit = credit;
-        return tx;
-    };
-    QVector<Data::Transaction> rows;
-    QVector<Data::Transaction> saved;
-    for (int month = 3; month >= 0; --month) {
-        const QDate date = last.addMonths(-month);
-        rows.append(row("NETFLIX.COM", "Subscriptions", date, 15.0, 0));
-        rows.append(row("LOYER SCI", "Housing", date, 800.0, 0));
-        rows.append(row("SALAIRE ACME", "Income", date, 0, 2000.0));
-        rows.append(row("VERS LIVRET", "", date, 100.0, 0));
-        saved.append(row("DEPUIS COMPTE", "", date, 0, 100.0));
-    }
-    rows.append(row("ICLOUD ANNUEL", "Subscriptions", last.addDays(-1), 120.0, 0));
-    QVERIFY(db.insertTransactions(main, rows));
-    QVERIFY(db.insertTransactions(livret, saved));
-
-    RegularOperationsController page;
-    page.reload();
-    // The rows of the Livret A are not searched. The largest first.
-    QCOMPARE(page.suggestionCount(), 4);
-    QStringList kinds;
-    for (const QVariant& suggestion : page.suggestions()) {
-        kinds.append(suggestion.toMap().value(QStringLiteral("kind")).toString());
-    }
-    QCOMPARE(kinds, QStringList({QStringLiteral("income"), QStringLiteral("bill"), QStringLiteral("transfer"),
-                                 QStringLiteral("subscription")}));
-
-    QVERIFY(page.refuse(2));
-    QCOMPARE(page.suggestionCount(), 3);
-    QVERIFY(!page.confirm(0, QStringLiteral("subscription"))); // money received is not a cost
-    QCOMPARE(page.confirmAll(), 3);
-    QCOMPARE(page.suggestionCount(), 0);
-    QCOMPARE(page.groups().size(), 3);
-
-    // The yearly payment, seen once: marked on its row.
-    int yearly = -1;
-    for (const Data::Transaction& tx : db.transactionsForAccount(main)) {
-        if (tx.name == QStringLiteral("ICLOUD ANNUEL")) {
-            yearly = tx.id;
-        }
-    }
-    QVERIFY(page.setRhythmOfRow(yearly, 12));
-    QCOMPARE(page.periodsByRow().value(QString::number(yearly)).toInt(), 12);
-    QCOMPARE(page.periodsByRow().size(), 13);
-    // 15 + 120 ÷ 12 a month. The rent is not a subscription.
-    const auto kpi = [&page](int index) { return page.kpis().at(index).toMap(); };
-    QCOMPARE(kpi(0).value(QStringLiteral("value")).toString(), Fmt::money(25.0));
-    QCOMPARE(kpi(1).value(QStringLiteral("value")).toString(), Fmt::money(300.0));
-    QCOMPARE(kpi(2).value(QStringLiteral("value")).toString(), Fmt::money(825.0));
-    QCOMPARE(kpi(3).value(QStringLiteral("value")).toString(), Fmt::money(1175.0));
-
-    // A change, then "not regular": the app does not suggest it again.
-    const auto idOf = [&page](const char* name) {
-        for (const QVariant& group : page.groups()) {
-            for (const QVariant& line : group.toMap().value(QStringLiteral("rows")).toList()) {
-                if (line.toMap().value(QStringLiteral("name")).toString() == QString::fromUtf8(name)) {
-                    return line.toMap().value(QStringLiteral("id")).toInt();
-                }
-            }
-        }
-        return -1;
-    };
-    QVERIFY(page.change(idOf("NETFLIX.COM"), QStringLiteral(" Netflix "), QStringLiteral("bill"), 1));
-    QVERIFY(idOf("Netflix") >= 0);
-    QCOMPARE(kpi(0).value(QStringLiteral("value")).toString(), Fmt::money(10.0));
-    QVERIFY(!page.change(idOf("Netflix"), QStringLiteral(" "), QStringLiteral("bill"), 1));
-    QVERIFY(page.stop(idOf("Netflix")));
-    QCOMPARE(page.suggestionCount(), 0);
-    QVERIFY(page.setRhythmOfRow(yearly, 0));
-    QVERIFY(!page.periodsByRow().contains(QString::number(yearly)));
-
-    // Marked again: the refusal of before is gone.
-    const qsizetype answers = db.loadRegularOperations().size();
-    QVERIFY(page.setRhythmOfRow(yearly, 12));
-    QCOMPARE(db.loadRegularOperations().size(), answers);
-
-    // An account outside the net worth stays in the list, not in the totals.
-    QVERIFY(db.setAccountInNetWorth(main, false));
-    page.reload();
-    QVERIFY(idOf("ICLOUD ANNUEL") >= 0);
-    QCOMPARE(kpi(0).value(QStringLiteral("value")).toString(), Fmt::money(0.0));
-}
-
-void DbWriteTest::cashFlowOfOneAccount()
-{
-    Database& db = Database::instance();
-    const int main = db.addAccount(QStringLiteral("Main"), QStringLiteral("CCP"), QStringLiteral("Day-to-day"),
-                                   QStringLiteral("EUR"), QString());
-    const int joint = db.addAccount(QStringLiteral("Joint"), QString(), QString(), QStringLiteral("USD"), QString());
-    db.addAccount(QStringLiteral("Livret A"), QString(), QString(), QStringLiteral("EUR"), QString(),
-                  Data::AccountKind::Savings);
-    QVERIFY(db.setAccountInNetWorth(joint, false));
-
-    const QDate today = QDate::currentDate();
-    const auto row = [&today](const QString& name, double debit, double credit) {
-        Data::Transaction tx = transaction(name, QStringLiteral("Groceries"), QString());
-        tx.operationDate = today;
-        tx.confirmationDate = today;
-        tx.debit = debit;
-        tx.credit = credit;
-        return tx;
-    };
-    QVERIFY(db.insertTransactions(main, {row(QStringLiteral("Salary"), 0, 2000), row(QStringLiteral("Shop"), 150, 0),
-                                         row(QStringLiteral("To savings"), 300, 0)}));
-    QVERIFY(db.insertTransactions(joint, {row(QStringLiteral("Market"), 40, 0)}));
-    for (const Data::Transaction& tx : db.transactionsForAccount(main)) {
-        if (tx.name == QStringLiteral("To savings")) {
-            QVERIFY(db.setInternalTransfer(tx.id, true));
-        }
-    }
-
-    // The overview: the net worth only, but every current account in the list.
-    CashFlowController page;
-    QVERIFY(!page.exists());
-    QCOMPARE(page.incomeValues().last().toDouble(), 2000.0);
-    QCOMPARE(page.expenseValues().last().toDouble(), 150.0);
-    QCOMPARE(page.accountRows().size(), 2);
-    QCOMPARE(page.accountRows().first().toMap().value(QStringLiteral("accountId")).toInt(), main);
-    QVERIFY(!page.accountRows().last().toMap().value(QStringLiteral("inNetWorth")).toBool());
-    QCOMPARE(page.selectedMonthIso(), today.toString(QStringLiteral("yyyy-MM")));
-
-    // One account: its transfers are apart, and the balance has all its rows.
-    QSignalSpy changed(&page, &CashFlowController::changed);
-    page.setAccountId(main);
-    QCOMPARE(changed.count(), 1);
-    QVERIFY(page.exists());
-    QCOMPARE(page.accountDetails(), QStringLiteral("CCP · Day-to-day"));
-    QCOMPARE(page.expenseValues().last().toDouble(), 150.0);
-    QCOMPARE(page.monthTransfers(), -300.0);
-    QVERIFY(page.accountRows().isEmpty());
-
-    // Outside the net worth, in dollars.
-    page.setAccountId(joint);
-    QCOMPARE(page.incomeValues().last().toDouble(), 0.0);
-    QCOMPARE(page.expenseValues().last().toDouble(), 40.0);
-    QCOMPARE(page.monthTransfers(), 0.0);
-    QCOMPARE(page.currencySymbol(), QStringLiteral("$"));
-    QVERIFY(!page.inNetWorth());
-
-    // An account that is gone.
-    page.setAccountId(joint + 100);
-    QVERIFY(!page.exists());
-    QVERIFY(!page.hasData());
-}
-
-void DbWriteTest::currentAccountDetails()
-{
-    Database& db = Database::instance();
-    const int account = db.addAccount(QStringLiteral("Main"), QStringLiteral("CCP"), QString(), QStringLiteral("EUR"), QString());
-    const QDate today = QDate::currentDate();
-    const QDate thisMonth(today.year(), today.month(), 1);
-    const auto row = [](const QDate& date, const QString& category, double credit, double debit) {
-        Data::Transaction tx = transaction(QStringLiteral("Row"), category, QString());
-        tx.operationDate = date;
-        tx.confirmationDate = date;
-        tx.credit = credit;
-        tx.debit = debit;
-        return tx;
-    };
-    QVERIFY(db.addBalanceCheckpoint(account, thisMonth.addMonths(-14), 1000.0, QString()) >= 0);
-    // Two full months in the period, and an old row before it.
-    QVERIFY(db.insertTransactions(account, {
-        row(thisMonth.addMonths(-13), QStringLiteral("Old"), 0, 100),
-        row(thisMonth.addMonths(-2), QStringLiteral("Salary"), 2000, 0),
-        row(thisMonth.addMonths(-2), QStringLiteral("Groceries"), 0, 300),
-        row(thisMonth.addMonths(-1), QStringLiteral("Salary"), 2000, 0),
-        row(thisMonth.addMonths(-1), QStringLiteral("Groceries"), 0, 500),
-        row(thisMonth.addMonths(-1), QStringLiteral("Transfer"), 0, 900),
-    }));
-    for (const Data::Transaction& tx : db.transactionsForAccount(account)) {
-        if (tx.category == QStringLiteral("Transfer")) {
-            QVERIFY(db.setInternalTransfer(tx.id, true));
-        }
-    }
-
-    CurrentAccountController page;
-    page.setAccountId(account);
-    page.setMonths(2);
-    const auto value = [&page](int kpi, const char* key) {
-        return page.kpis().at(kpi).toMap().value(QString::fromLatin1(key)).toString();
-    };
-    QCOMPARE(value(0, "value"), Fmt::money(3200.0));       // 1000 - 100 + 4000 - 800 - 900
-    QCOMPARE(value(1, "value"), Fmt::money(2300.0, true)); // from 900
-    QCOMPARE(value(2, "value"), Fmt::money(4000.0));
-    QVERIFY2(value(2, "sub").contains(Fmt::money(2000.0)), qPrintable(value(2, "sub")));
-    QCOMPARE(value(3, "value"), Fmt::money(800.0)); // the transfer is not spending
-    QVERIFY2(value(3, "sub").contains(Fmt::money(400.0)), qPrintable(value(3, "sub")));
-    QCOMPARE(value(4, "value"), Fmt::money(3200.0, true));
-    QCOMPARE(value(5, "value"), Fmt::money(-900.0));
-    QCOMPARE(page.barLabels().size(), 3);
-    QCOMPARE(page.barSpending(), QVariantList({300.0, 500.0, 0.0}));
-    QCOMPARE(page.spendingCategories().size(), 1);
-    QCOMPARE(page.spendingCategories().first().toMap().value(QStringLiteral("value")).toDouble(), 800.0);
-    QCOMPARE(page.operations().size(), 5);
-
-    // Dates of the user: the month before last only. A wrong period changes nothing.
-    QVERIFY(page.setCustomPeriod(thisMonth.addMonths(-2).toString(Qt::ISODate),
-                                 thisMonth.addMonths(-1).addDays(-1).toString(Qt::ISODate)));
-    QCOMPARE(value(2, "value"), Fmt::money(2000.0));
-    QCOMPARE(value(1, "value"), Fmt::money(1700.0, true));
-    QVERIFY(!page.setCustomPeriod(QStringLiteral("2026-13-01"), today.toString(Qt::ISODate)));
-    QVERIFY(!page.setCustomPeriod(today.toString(Qt::ISODate), today.addDays(-1).toString(Qt::ISODate)));
-    QCOMPARE(page.months(), CurrentAccountController::kCustom);
-    QCOMPARE(value(2, "value"), Fmt::money(2000.0));
-
-    // An account that is gone.
-    page.setAccountId(account + 100);
-    QVERIFY(!page.exists());
-    QVERIFY(page.kpis().isEmpty());
 }
 
 void DbWriteTest::investmentAccountDetails()
@@ -2894,14 +1962,14 @@ void DbWriteTest::projectsAreSavedAndEdited()
             .value(QStringLiteral("maxPayment")).toString();
     };
     const QString before = maximum();
-    QVERIFY(!page.income().value(QStringLiteral("custom")).toBool());
+    QVERIFY(page.income().value(QStringLiteral("text")).toString().isEmpty());
     QVERIFY(!page.setIncome(QStringLiteral("abc")));
     QVERIFY(!page.setIncome(QStringLiteral("-1")));
     QVERIFY(page.setIncome(QStringLiteral("4 000 \u20ac")));
     QCOMPARE(page.income().value(QStringLiteral("text")).toString(), ProjectText::money(4000.0));
     QCOMPARE(maximum(), QStringLiteral("= ") + ProjectText::money(1400.0));
     QVERIFY(page.setIncome(QString()));
-    QVERIFY(!page.income().value(QStringLiteral("custom")).toBool());
+    QVERIFY(page.income().value(QStringLiteral("text")).toString().isEmpty());
     QCOMPARE(maximum(), before);
     QVERIFY(page.setIncome(QStringLiteral("4000")));
 
@@ -3265,6 +2333,43 @@ void DbWriteTest::projectScriptDefinesTheProject()
     QVERIFY(checker.readFile(QUrl::fromLocalFile(QStringLiteral("/no/such/file"))).isEmpty());
 }
 
+void DbWriteTest::currentAccountsAreKeptAndNotShown()
+{
+    // A database of before v0.3.3 has current accounts, with their operations.
+    Database& db = Database::instance();
+    const QDate today = QDate::currentDate();
+    const int checking = db.addAccount(QStringLiteral("Checking"), QStringLiteral("CCP"), QString(), QStringLiteral("EUR"),
+                                       QString(), Data::AccountKind::Current);
+    const int livret = db.addAccount(QStringLiteral("Livret A"), QStringLiteral("Livret A"), QString(), QStringLiteral("EUR"),
+                                     QString(), Data::AccountKind::Savings);
+    QVERIFY(checking >= 0 && livret >= 0);
+    QVERIFY(db.insertTransactions(checking, {booked(today.addDays(-3), 0, 200, 1800)}));
+    QVERIFY(db.insertTransactions(livret, {booked(today.addDays(-3), 200, 0, 700)}));
+
+    // No page lists the account, and no total counts it.
+    AccountController accounts;
+    QCOMPARE(accounts.accounts().size(), qsizetype(1));
+    QCOMPARE(accounts.accounts().first().toMap().value(QStringLiteral("id")).toInt(), livret);
+    NetWorthController overview;
+    QCOMPARE(overview.kpis().first().toMap().value(QStringLiteral("value")).toString(), Fmt::money(700.0));
+    QCOMPARE(overview.accountCards().size(), qsizetype(1));
+    // The deposit counts as money added, wherever it came from.
+    QCOMPARE(overview.yearGains().last().toDouble(), 0.0);
+
+    // Its name is taken: the app says so, in place of an error of the database.
+    accounts.addAccount(QStringLiteral("checking"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                        QStringLiteral("savings"));
+    QCOMPARE(accounts.statusLevel(), QStringLiteral("warning"));
+    accounts.updateAccount(0, QStringLiteral("Checking"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                           QStringLiteral("savings"));
+    QCOMPARE(accounts.statusLevel(), QStringLiteral("warning"));
+    QCOMPARE(accounts.accounts().size(), qsizetype(1));
+
+    // Its data is still in the database.
+    QCOMPARE(db.loadAccounts().size(), qsizetype(2));
+    QCOMPARE(db.transactionCountForAccount(checking), 1);
+}
+
 void DbWriteTest::savingsValuationsAreChecked()
 {
     Database& db = Database::instance();
@@ -3275,7 +2380,7 @@ void DbWriteTest::savingsValuationsAreChecked()
     QVERIFY2(page.saveValuation(-1, QStringLiteral("2026-01-01"), QStringLiteral("8 000"), QStringLiteral("statement")),
              qPrintable(page.error()));
     QVERIFY(page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("2026-02-01"), QStringLiteral("300"),
-                               QString(), QString(), QString(), false));
+                               QString()));
     QVERIFY(page.saveValuation(-1, QStringLiteral("2026-03-01"), QStringLiteral("8 320"), QString()));
     QCOMPARE(page.valuations().size(), 2);
     QCOMPARE(page.lastValuationIso(), QStringLiteral("2026-03-01"));
@@ -3309,152 +2414,38 @@ void DbWriteTest::savingsValuationsAreChecked()
     QVERIFY(!db.updateBalanceCheckpoint(id, QDate(2026, 3, 1), 1.0, QString())); // gone
 }
 
-void DbWriteTest::transferIsLinkedToATrade()
-{
-    // A debit of the checking account, then the buy that it paid.
-    Database& db = Database::instance();
-    const int checking = db.addAccount(QStringLiteral("Checking"), QString(), QString(), QStringLiteral("EUR"), QString());
-    const int pea = db.addAccount(QStringLiteral("PEA"), QString(), QString(), QStringLiteral("EUR"), QString(),
-                                  Data::AccountKind::Investment);
-    Data::Transaction out;
-    out.operationDate = QDate(2026, 6, 1);
-    out.name = QStringLiteral("To the PEA");
-    out.debit = 500.0;
-    const int outId = db.addTransaction(checking, out);
-
-    TransfersController dialog;
-    dialog.begin();
-    QVERIFY(!dialog.propose()); // nothing new
-    Data::AssetOperation buy;
-    buy.kind = Data::AssetOperationKind::Buy;
-    buy.date = QDate(2026, 6, 2);
-    buy.quantity = 3;
-    buy.unitPrice = 162.0;
-    const int asset = db.addInvestmentAsset(pea, QStringLiteral("ETF"), buy);
-    QVERIFY(asset >= 0);
-    QVERIFY(dialog.propose());
-    QVariantMap pair = dialog.suggestions().first().toMap();
-    QCOMPARE(pair.value(QStringLiteral("fromAccount")).toString(), QStringLiteral("Checking"));
-    QCOMPARE(pair.value(QStringLiteral("toAccount")).toString(), QStringLiteral("PEA · ETF"));
-    QVERIFY(!pair.value(QStringLiteral("exact")).toBool());
-    QCOMPARE(dialog.confirmAll(), 0); // the amounts are not equal: one by one
-    QVERIFY(dialog.confirm(0));
-    QVERIFY(dialog.suggestions().isEmpty());
-    QVERIFY(dialog.transfers().first().toMap().value(QStringLiteral("complete")).toBool());
-    QCOMPARE(db.transactionsForAccount(checking).first().transferId, outId);
-    const int buyId = db.allAssetTrades().first().operation.id;
-    QCOMPARE(db.allAssetTrades().first().operation.transferId, outId);
-
-    // An edit keeps the link. The cancel removes it on both sides.
-    buy.id = buyId;
-    buy.fees = 2.0;
-    QVERIFY(db.updateAssetOperation(buy));
-    QCOMPARE(db.allAssetTrades().first().operation.transferId, outId);
-    QVERIFY(dialog.cancelTransfer(outId));
-    QCOMPARE(db.allAssetTrades().first().operation.transferId, 0);
-    QCOMPARE(db.transactionsForAccount(checking).first().transferId, Data::kNotATransfer);
-
-    // The buy is removed: the transaction is to decide again.
-    QVERIFY(db.confirmTransfer(transactionSide(outId), {Data::TransferSource::AssetOperation, buyId}));
-    QVERIFY(db.removeAssetOperation(buyId));
-    QCOMPARE(db.transactionsForAccount(checking).first().transferId, 0);
-    // The transaction is removed: the buy has no link any more.
-    const int again = db.addAssetTrade({-1, asset, QDate(2026, 6, 2), Data::AssetOperationKind::Buy, 3, 162.0, 0});
-    QVERIFY(db.confirmTransfer(transactionSide(outId), {Data::TransferSource::AssetOperation, again}));
-    QVERIFY(db.removeTransaction(outId));
-    QCOMPARE(db.allAssetTrades().first().operation.transferId, 0);
-    // The other order: the buy is there, the debit comes after it.
-    dialog.begin();
-    QVERIFY(db.insertTransactions(checking, {out}));
-    QVERIFY(dialog.propose());
-    QVERIFY(dialog.refuse(0));
-    QVERIFY(!dialog.propose());
-    QVERIFY(!db.confirmTransfer({Data::TransferSource::AssetOperation, again}, {Data::TransferSource::AssetOperation, again}));
-}
-
-void DbWriteTest::roundUpsAreApartFromTheTransfers()
-{
-    // Six payments of 9.60 with their round-ups, saved before the app knew them,
-    // and the credits of the other account.
-    Database& db = Database::instance();
-    const int checking = db.addAccount(QStringLiteral("Checking"), QString(), QString(), QStringLiteral("EUR"), QString());
-    const int livret = db.addAccount(QStringLiteral("Livret A"), QString(), QString(), QStringLiteral("EUR"), QString(),
-                                     Data::AccountKind::Savings);
-    for (int i = 0; i < 6; ++i) {
-        Data::Transaction row;
-        row.operationDate = QDate(2026, 3, 1).addDays(i * 5);
-        row.debit = 9.6;
-        QVERIFY(db.addTransaction(checking, row) >= 0);
-        row.debit = 0.4;
-        QVERIFY(db.addTransaction(checking, row) >= 0);
-        row.debit = 0.0;
-        row.credit = 0.4;
-        QVERIFY(db.addTransaction(livret, row) >= 0);
-    }
-    TransfersController page;
-    page.refresh();
-    QCOMPARE(page.suggestions().size(), qsizetype(6)); // not marked yet: ordinary pairs
-    QCOMPARE(page.roundUps().size(), qsizetype(1));
-    QCOMPARE(page.roundUps().first().toMap().value(QStringLiteral("foundCount")).toInt(), 6);
-    QVERIFY(page.markRoundUps(checking));
-    QVERIFY(page.suggestions().isEmpty());
-    QVERIFY(page.transfers().isEmpty());
-    QCOMPARE(page.roundUpPairCount(), 6);
-    QVERIFY(page.linkRoundUps());
-    QCOMPARE(page.roundUpPairCount(), 0);
-    QVERIFY(page.transfers().isEmpty());
-    const QVariantMap card = page.roundUps().first().toMap();
-    QCOMPARE(page.roundUps().size(), qsizetype(1));
-    QCOMPARE(card.value(QStringLiteral("savedCount")).toInt(), 6);
-    QCOMPARE(card.value(QStringLiteral("foundCount")).toInt(), 0);
-}
-
 void DbWriteTest::startingBalanceOfASavingsAccount()
 {
     Database& db = Database::instance();
-    const int checking = db.addAccount(QStringLiteral("Checking"), QString(), QString(), QStringLiteral("EUR"), QString());
     const int livret = db.addAccount(QStringLiteral("Livret A"), QString(), QString(), QStringLiteral("EUR"), QString(),
                                      Data::AccountKind::Savings);
     SavingsAccountController page;
     page.setAccountId(livret);
     const auto first = [&page]() { return page.operations().first().toMap(); };
-    const auto save = [&](int id, const QString& kind, bool transfer) {
-        return page.saveOperation(id, kind, QStringLiteral("2026-01-02"), QStringLiteral("9000"), QString(), QString(),
-                                  QString(), transfer);
+    const auto save = [&](int id, const QString& kind) {
+        return page.saveOperation(id, kind, QStringLiteral("2026-01-02"), QStringLiteral("9000"), QString());
     };
-    // Typed as a transfer with no other side, as before this kind.
-    QVERIFY(save(-1, QStringLiteral("deposit"), true));
+    QVERIFY(save(-1, QStringLiteral("deposit")));
     const int id = first().value(QStringLiteral("id")).toInt();
-    TransfersController transfers;
-    transfers.refresh();
-    QVERIFY(transfers.transfers().first().toMap().value(QStringLiteral("canStart")).toBool());
-    QVERIFY(transfers.markStartingBalance(id));
-    QVERIFY(transfers.transfers().isEmpty());
-    page.reload();
-    QCOMPARE(first().value(QStringLiteral("kind")).toString(), QStringLiteral("starting"));
-    QVERIFY(!first().value(QStringLiteral("internalTransfer")).toBool());
-
-    // A debit of the same amount on another account is not its other side.
-    Data::Transaction out;
-    out.operationDate = QDate(2026, 1, 2);
-    out.debit = 9000.0;
-    const int outId = db.addTransaction(checking, out);
-    QVERIFY(!transfers.propose());
-    QVERIFY(!db.setStartingBalance(outId, true)); // a debit
-
-    // Back to a deposit in the form: not decided, so the pair shows.
-    QVERIFY(save(id, QStringLiteral("deposit"), false));
     QCOMPARE(db.transactionsForAccount(livret).first().transferId, 0);
-    QVERIFY(transfers.propose());
-    QVERIFY(transfers.confirm(0));
-    // A linked row becomes a starting balance: its other side is to decide.
-    QVERIFY(save(id, QStringLiteral("starting"), false));
-    QCOMPARE(db.transactionsForAccount(checking).first().transferId, 0);
+    QVERIFY(save(id, QStringLiteral("starting")));
+    QCOMPARE(first().value(QStringLiteral("kind")).toString(), QStringLiteral("starting"));
     QCOMPARE(db.transactionsForAccount(livret).first().transferId, Data::kStartingBalance);
-    // Added directly.
+    // Back to a deposit.
+    QVERIFY(save(id, QStringLiteral("deposit")));
+    QCOMPARE(db.transactionsForAccount(livret).first().transferId, 0);
     QVERIFY(page.removeOperation(id));
-    QVERIFY(save(-1, QStringLiteral("starting"), false));
+    // Added directly.
+    QVERIFY(save(-1, QStringLiteral("starting")));
     QCOMPARE(db.transactionsForAccount(livret).first().transferId, Data::kStartingBalance);
+
+    // Money that leaves is not a starting balance.
+    Data::Transaction out;
+    out.operationDate = QDate(2026, 1, 3);
+    out.debit = 10.0;
+    const int outId = db.addTransaction(livret, out);
+    QVERIFY(outId >= 0);
+    QVERIFY(!db.setStartingBalance(outId, true));
 }
 
 void DbWriteTest::removedTransferReopensItsOtherSide()
@@ -3473,16 +2464,12 @@ void DbWriteTest::removedTransferReopensItsOtherSide()
     const int outId = db.addTransaction(checking, out);
     const int inId = db.addTransaction(livret, in);
     QVERIFY(outId >= 0 && inId >= 0);
-    QVERIFY(db.confirmTransfer(transactionSide(outId), transactionSide(inId)));
+    // A pair that an older version of the app linked.
+    QVERIFY(QSqlQuery(db.sqlDatabase()).exec(QStringLiteral("UPDATE transactions SET transfer_id = %1;").arg(outId)));
     QVERIFY(db.removeTransaction(inId));
     QCOMPARE(db.transactionCountForAccount(livret), 0);
-    QCOMPARE(db.transactionsForAccount(checking).first().transferId, 0); // to decide again
+    QCOMPARE(db.transactionsForAccount(checking).first().transferId, 0); // no link any more
     QVERIFY(!db.removeTransaction(inId));
-
-    // Marked as a transfer on its own when it is added.
-    in.transferId = 1;
-    const int alone = db.addTransaction(livret, in);
-    QCOMPARE(db.transactionsForAccount(livret).first().transferId, alone);
 }
 
 QTEST_GUILESS_MAIN(DbWriteTest)

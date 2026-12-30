@@ -9,8 +9,8 @@ import QtQuick.Controls
 // kept the grey look of the Basic style in both themes.
 //
 // Use it as a ComboBox (same properties, signals and models: a list of
-// strings, or a list of objects with `textRole`). AddOptionComboBox and
-// ColorComboBox are SelectBoxes too.
+// strings, or a list of objects with `textRole`). AddOptionComboBox
+// is a SelectBox too.
 //
 // Follows "Customizing ComboBox" of the Qt Quick Controls docs
 // (https://doc.qt.io/qt-6/qtquickcontrols-customize.html#customizing-combobox):
@@ -70,8 +70,8 @@ ComboBox {
         border.color: control.visualFocus || control.popup.visible ? Theme.blue : Theme.surface1
     }
 
-    // The themed popup, with no last row "＋ New…". AddOptionComboBox and
-    // ColorComboBox give it an `addText`.
+    // The themed popup, with no last row "＋ New…". AddOptionComboBox
+    // gives it an `addText`.
     popup: AddOptionPopup {
         comboBox: control
     }

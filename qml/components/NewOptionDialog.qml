@@ -3,14 +3,13 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // ── NewOptionDialog ──────────────────────────────────────────────────────────
-// The small dialog of a "＋ New…" row of a list (#237, AddOptionComboBox,
-// ColorComboBox): a name, and a colour when `withColor` is true. Save emits
+// The small dialog of a "＋ New…" row of a list (#237,
+// AddOptionComboBox): a name, and a colour when `withColor` is true. Save emits
 // `optionAccepted(name, color)` with the trimmed name, then closes. The caller
 // adds the option with its controller and selects it.
 //
 // The parent is the overlay of the window: the dialog is at the centre of the
-// window, also when it opens from another dialog (the account form, the edit
-// dialog of a transaction).
+// window, also when it opens from another dialog (the account form).
 FormDialog {
     id: root
     parent: Overlay.overlay

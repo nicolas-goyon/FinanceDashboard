@@ -5,36 +5,31 @@
 #include <QString>
 #include <QStringView>
 #include <QDate>
-#include <QVector>
 #include <QtTypes>
 
 #include <optional>
 
-// ── Data::AccountHash / Data::Account / Data::AccountCategory / Data::AccountType /
+// ── Data::Account / Data::AccountCategory / Data::AccountType /
 //    Data::AccountBalanceCheckpoint ──────────────────────────────────────────
 //
-// Plain data holders mirroring the row shape of the `accounts` / `account_hashes`
+// Plain data holders mirroring the row shape of the `accounts`
 // / `account_categories` / `account_types` / `account_balance_checkpoints` DB
-// tables (see db/tables/AccountsTable.h, db/tables/AccountHashesTable.h,
-// db/tables/AccountCategoriesTable.h, db/tables/AccountTypesTable.h,
-// db/tables/AccountBalanceCheckpointsTable.h) — same convention as
-// models/Category.h. `id` is the SQLite row id (-1 for a not-yet-persisted
+// tables (see db/tables/AccountsTable.h, db/tables/AccountCategoriesTable.h, db/tables/AccountTypesTable.h,
+// db/tables/AccountBalanceCheckpointsTable.h). `id` is the SQLite row id (-1 for a not-yet-persisted
 // instance).
 //
 // The kind of an account (`kind`, 2026-12-16) is a fixed list in the code: it
 // decides how the app handles the account (see AccountKind below). The type
 // and the category are two labels on top of it, both DB-managed lists edited
 // on the "Account types & categories" page. They change no behaviour:
-//   - `type`     — the actual banking/financial product (CCP, Livret A, LDDS,
+//   - `type`     — the actual banking/financial product (Livret A, LDDS,
 //                  PEL, Assurance Vie, PEA, CTO, …) — `account_types` table.
-//   - `category` — the usage bucket (Day-to-day, Savings, Investments, Urgent
+//   - `category` — the usage bucket (Savings, Investments, Urgent
 //                  savings, …) — `account_categories` table (its `color` is
 //                  for the badges; the one of a type is for the account tabs).
 //
 // No iban/bic/account-number fields — deliberately removed (see Account
-// struct below): the app does not keep them. Accounts are matched to a
-// statement import purely via the account_hashes table now (a fingerprint,
-// not a security feature: see utils/AccountHashing.h).
+// struct below): the app does not keep them.
 
 namespace Data {
 
@@ -43,12 +38,14 @@ namespace Data {
 // The kind of an account: a fixed list (maintainer decision of 2026-12-16).
 // The user cannot rename it or add to it. It decides how the app handles the
 // account:
-//   - Current    — imported transactions with categories, category rules,
-//                  balance checkpoints. The default.
 //   - Investment — assets, buys and sells, price updates, valuations
-//                  (#208, #246). No statement import, no transactions.
-//   - Savings    — a savings account (Livret A, LDDS, …, #209). For now it
-//                  works as a current account; the Savings page shows it.
+//                  (#208, #246).
+//   - Savings    — a savings account (Livret A, LDDS, …, #209): deposits,
+//                  withdrawals, interest and valuations, typed by hand.
+//   - Current    — a current account of a database of before v0.3.3. The app
+//                  manages wealth, not the daily money (maintainer decision of
+//                  2026-12-30): it keeps the data of these accounts, and shows
+//                  them on no page (isShown()). No page can create one.
 // Stored as text in accounts.kind ("current", "investment", "savings",
 // schema step 12).
 enum class AccountKind { Current, Investment, Savings };
@@ -81,35 +78,22 @@ enum class AccountKind { Current, Investment, Savings };
     return text == u"current" || text == u"investment" || text == u"savings";
 }
 
-struct AccountHash {
-    int     id = -1;
-    QString hash;
-    QString source; // "auto" (derived from IBAN+BIC) or "manual"
-};
-
 struct Account {
     int     id = -1;
     QString name;
-    QString type;       // e.g. "CCP", "Livret A", "Assurance Vie" — DB-managed list (account_types)
-    QString category;   // e.g. "Day-to-day", "Savings" — DB-managed list (account_categories)
+    QString type;       // e.g. "Livret A", "Assurance Vie" — DB-managed list (account_types)
+    QString category;   // e.g. "Savings", "Investments" — DB-managed list (account_categories)
     QString currency;   // "EUR" or "USD" — see AccountsManagePage.qml's currency selector
     QString notes;
-    AccountKind kind = AccountKind::Current;
-    // Part of the net worth (#206): the accounts of the user (checking,
-    // savings, investments). A move between two of them is neither income
-    // nor spending. Off for an account that the user only follows (a joint
-    // account, the account of a child): money that goes to it is spending.
+    AccountKind kind = AccountKind::Savings;
+    // Part of the net worth (#206). Off for an account that the user only
+    // follows (the account of a child): the totals do not count it.
     bool    inNetWorth = true;
     // The ceiling of a savings account, in cents, when the user set one. 0: no
     // ceiling. No value: the legal ceiling of its type
     // (SavingsCalc::ceilingCents()).
     std::optional<qint64> ceilingCents;
-    QVector<AccountHash> hashes;
-    // No iban/bic/number: deliberately NOT stored, the app does not keep them — removed after having been MOCK
-    // fields used only to demo hash derivation. Statement import still
-    // computes a hash from the *parsed file's* iban/bic (transient, never
-    // written to the accounts table) — see AccountHashing.h /
-    // SnapshotImportController.
+    // No iban/bic/number: deliberately not stored.
 };
 
 // A default account category, in the language of the app (context
@@ -138,6 +122,13 @@ struct Account {
 [[nodiscard]] inline bool isInvestment(const Account& account)
 {
     return account.kind == AccountKind::Investment;
+}
+
+// False for a current account: its data stays in the database, but no page and
+// no total counts it (see AccountKind).
+[[nodiscard]] inline bool isShown(const Account& account)
+{
+    return account.kind != AccountKind::Current;
 }
 
 // A savings account (#209, #211).
@@ -187,11 +178,7 @@ struct AccountType {
 };
 
 // A user-entered "the balance of this account was X on this date" anchor
-// point (the "magic number" from the product request) — lets reconciliation
-// (see SnapshotImportController::checkReconciliation()) validate an
-// imported statement's declared opening balance against something real even
-// when full transaction history since account opening hasn't been imported.
-// Mirrors the `account_balance_checkpoints` table (see
+// point (a valuation). Mirrors the `account_balance_checkpoints` table (see
 // db/tables/AccountBalanceCheckpointsTable.h). An account can carry several
 // checkpoints over time (e.g. one per year that can't be fully imported).
 struct AccountBalanceCheckpoint {

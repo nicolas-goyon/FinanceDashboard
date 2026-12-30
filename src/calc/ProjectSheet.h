@@ -51,7 +51,7 @@ public:
         TotalFunding,
         TotalFunding2,
         MonthlyIncome,
-        MonthlySpending,
+        MonthlySpending, // not known any more: an old formula with it gets an error
         NetWorth,
         SavingsToday,
         SavingsAtDate,
@@ -78,8 +78,7 @@ public:
     struct Outside {
         QDate today;
         QVector<double> savings; // of the accounts, after 0, 1, 2… months. The last one stays
-        double monthlyIncome = 0;
-        double monthlySpending = 0;
+        double monthlyIncome = 0; // typed by the user
         double netWorth = 0;
         double averageReturn = 0;
         QHash<QString, double> accounts; // balance, by normalized(name)

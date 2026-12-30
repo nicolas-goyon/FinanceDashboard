@@ -2,10 +2,8 @@
 
 #include "db/Database.h"
 #include "models/DefaultAccounts.h"
-#include "models/DefaultCategories.h"
 #include "models/Transaction.h"
 
-#include <QCoreApplication>
 #include <QDate>
 #include <QDateTime>
 #include <QDebug>
@@ -54,36 +52,6 @@ void DatabaseManagementController::resetToMock()
         return;
     }
     setStatus(StatusMessage::Level::Success, tr("✓  Database reset to mock data"));
-    emit databaseReset();
-}
-
-void DatabaseManagementController::resetCategories()
-{
-    replaceCategories({}, tr("✓  Categories removed"));
-}
-
-void DatabaseManagementController::resetCategoriesToDefaults()
-{
-    replaceCategories(Data::defaultCategories(), tr("✓  Categories reset to the defaults"));
-}
-
-void DatabaseManagementController::replaceCategories(const QVector<Data::DefaultCategory>& categories,
-                                                     const QString& doneText)
-{
-    Database::CategoryResetStats stats;
-    if (!Database::instance().replaceCategories(categories, stats)) {
-        qWarning().noquote() << "[DatabaseManagementController] category reset failed:"
-                             << Database::instance().lastError();
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not reset the categories. See the application log."));
-        return;
-    }
-    QString text = doneText;
-    if (stats.uncategorizedTransactions > 0 || stats.removedRules > 0) {
-        text = tr("%1 — %2 transaction(s) uncategorized, %3 rule(s) removed")
-                   .arg(doneText, QString::number(stats.uncategorizedTransactions),
-                        QString::number(stats.removedRules));
-    }
-    setStatus(StatusMessage::Level::Success, text);
     emit databaseReset();
 }
 
@@ -236,17 +204,6 @@ bool DatabaseManagementController::seedMockData() // static, see header
         return ok;
     };
 
-    // The default categories (models/DefaultCategories.h).
-    for (const Data::DefaultCategory& seedCat : Data::defaultCategories()) {
-        const int catId = database.addCategory(seedCat.name, seedCat.color);
-        if (!check(catId >= 0, "a category")) {
-            continue;
-        }
-        for (const Data::DefaultSubcategory& seedSub : seedCat.subcategories) {
-            check(database.addSubcategory(catId, seedSub.name, seedSub.color, seedSub.internalTransfer) >= 0, "a subcategory");
-        }
-    }
-
     // The default account categories and account types (models/DefaultAccounts.h).
     for (const Data::DefaultAccountCategory& seedAccCat : Data::defaultAccountCategories()) {
         check(database.addAccountCategory(seedAccCat.name, seedAccCat.color) >= 0, "an account category");
@@ -260,71 +217,45 @@ bool DatabaseManagementController::seedMockData() // static, see header
 
     struct SeedAcc { QString name, type, category, currency, notes; Data::AccountKind kind; };
     static const QVector<SeedAcc> kAccountSeed = {
-        { "Checking — Bank A", "CCP",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Day-to-day")),  "EUR", "", Data::AccountKind::Current },
-        { "Checking — Bank B", "CCP",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Day-to-day")),  "EUR", "", Data::AccountKind::Current },
         { "Livret A",          "Livret A",      Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Savings")),     "EUR", "", Data::AccountKind::Savings },
         { "LDDS",              "LDDS",          Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Savings")),     "EUR", "", Data::AccountKind::Savings },
         { "Assurance Vie",     "Assurance Vie", Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Investments")), "EUR", "", Data::AccountKind::Investment },
         { "Trading account",  "CTO",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Investments")), "EUR", "", Data::AccountKind::Investment },
     };
-    // The sample transactions go to the first demo account. Found by its
-    // place, not by its name: QLatin1String("Checking — Bank A") read the
-    // UTF-8 bytes of the em dash as three Latin-1 characters, so the name
-    // never matched and no transaction was written (#38).
-    int checkingBankAId = -1;
+    // The sample operations go to the Livret A, the first demo account. Their
+    // dates are relative to today, so they do not look stale months from now.
+    int savingsId = -1;
     for (qsizetype i = 0; i < kAccountSeed.size(); ++i) {
         const SeedAcc& seedAcc = kAccountSeed.at(i);
         const int accountId = database.addAccount(seedAcc.name, seedAcc.type, seedAcc.category, seedAcc.currency, seedAcc.notes, seedAcc.kind);
         check(accountId >= 0, "an account");
         if (i == 0) {
-            checkingBankAId = accountId;
+            savingsId = accountId;
         }
     }
-
-    // A handful of fabricated sample transactions against the first demo
-    // checking account, so the transactions view (Manage Accounts →
-    // Transactions) has something real to show right after a mock reset —
-    // per product request. Dates are relative to today rather than
-    // hardcoded, so they don't look stale months from now.
-    if (checkingBankAId >= 0) {
+    if (savingsId >= 0) {
+        struct SeedRow { int daysAgo; QString name; double debit; double credit; double balanceAfter; };
+        const QVector<SeedRow> kRowSeed = {
+            {150, tr("Deposit"), 0.0, 300.00, 5300.00},
+            {120, tr("Deposit"), 0.0, 300.00, 5600.00},
+            {75, tr("Withdrawal"), 450.00, 0.0, 5150.00},
+            {30, tr("Deposit"), 0.0, 300.00, 5450.00},
+        };
         const QDate today = QDate::currentDate();
-        struct SeedTx {
-            int daysAgo; QString description; double debit; double credit;
-            double balanceAfter; QString category; QString subcategory;
-        };
-        // The categories of the defaults, in the language of the app.
-        const auto cat = [](const char* name) { return QCoreApplication::translate("DefaultCategories", name); };
-        const QVector<SeedTx> kTxSeed = {
-            { 28, "Salary",          0.0,    2800.00, 3120.50, cat("Income"),    cat("Salary and bonuses") },
-            { 25, "Monthly rent",    950.00,    0.0,  2170.50, cat("Housing"),   cat("Rent")           },
-            { 20, "Carrefour",        86.40,    0.0,  2084.10, cat("Shopping"),  cat("Supermarket")    },
-            { 14, "SNCF ticket",      42.00,    0.0,  2042.10, cat("Transport"), cat("Public transit") },
-            { 9,  "EDF electricity", 118.50,    0.0,  1923.60, cat("Utilities"), cat("Electricity")    },
-            { 3,  "Cinema + dinner",  64.90,    0.0,  1858.70, cat("Leisure"),   cat("Restaurants and bars") },
-        };
-        QVector<Data::Transaction> txs;
-        txs.reserve(kTxSeed.size());
-        for (const SeedTx& seedTx : kTxSeed) {
-            Data::Transaction transaction;
-            transaction.accountId        = checkingBankAId;
-            transaction.operationDate     = today.addDays(-seedTx.daysAgo);
-            transaction.confirmationDate  = transaction.operationDate;
-            // These seed rows are already a short label, not a multi-line
-            // "Card payment ...: X / External ref. / Internal ref." style
-            // description — name mirrors description here rather than
-            // running the real extraction logic (that lives in
-            // SumeriaCcpCsvExtractionTemplate, not here).
-            transaction.name               = seedTx.description;
-            transaction.description       = seedTx.description;
-            transaction.debit             = seedTx.debit;
-            transaction.credit            = seedTx.credit;
-            transaction.balanceAfter      = seedTx.balanceAfter;
-            transaction.category          = seedTx.category;
-            transaction.subcategory       = seedTx.subcategory;
-            transaction.sourceTemplate    = QStringLiteral("mock-seed");
-            txs.append(transaction);
+        QVector<Data::Transaction> rows;
+        rows.reserve(kRowSeed.size());
+        for (const SeedRow& seed : kRowSeed) {
+            Data::Transaction row;
+            row.accountId = savingsId;
+            row.operationDate = today.addDays(-seed.daysAgo);
+            row.confirmationDate = row.operationDate;
+            row.name = seed.name;
+            row.debit = seed.debit;
+            row.credit = seed.credit;
+            row.balanceAfter = seed.balanceAfter;
+            rows.append(row);
         }
-        check(database.insertTransactions(checkingBankAId, txs), "the sample transactions");
+        check(database.insertTransactions(savingsId, rows), "the sample operations");
     }
     return written;
 }

@@ -44,10 +44,7 @@ NetWorthCalc::AccountHistory ScopeAccount::ownHistory() const
 
 Group groupOf(const Data::Account& account)
 {
-    if (Data::isInvestment(account)) {
-        return Group::Investments;
-    }
-    return Data::isSavings(account) ? Group::Savings : Group::DayToDay;
+    return Data::isInvestment(account) ? Group::Investments : Group::Savings;
 }
 
 QVector<ScopeAccount> load(bool all)
@@ -57,7 +54,7 @@ QVector<ScopeAccount> load(bool all)
     QHash<int, qsizetype> indexOf;
     QHash<int, double> rates; // by Fmt::Currency
     for (const Data::Account& account : db.loadAccounts()) {
-        if (!all && !account.inNetWorth) {
+        if (!Data::isShown(account) || (!all && !account.inNetWorth)) {
             continue;
         }
         ScopeAccount scoped;
@@ -91,18 +88,6 @@ QVector<ScopeAccount> counted(const QVector<ScopeAccount>& accounts)
     std::copy_if(accounts.cbegin(), accounts.cend(), std::back_inserter(result),
                  [](const ScopeAccount& account) { return account.hasRate; });
     return result;
-}
-
-QVector<Data::Transaction> convertedRows(const ScopeAccount& account)
-{
-    QVector<Data::Transaction> rows = account.history.rows;
-    if (account.history.rate != 1.0) {
-        for (Data::Transaction& row : rows) {
-            row.credit = Money::roundToCents(row.credit * account.history.rate);
-            row.debit = Money::roundToCents(row.debit * account.history.rate);
-        }
-    }
-    return rows;
 }
 
 QVariantMap note(const QVector<ScopeAccount>& accounts)

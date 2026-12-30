@@ -16,8 +16,8 @@ import QtQml.Models
 //   A view can also have `outline`, the colour of the outline of its tab (a
 //   savings account: the colour of its type), and `hasMenu: true`: a right
 //   click on its tab then sends viewMenuRequested(id).
-//   badges: { <view id>: number }: a number after the label (0: none), the
-//   operations to confirm on the Regular Operations tab. In the menu, the number is
+//   badges: { <view id>: number }: a number after the label (0: none), for
+//   what waits for the user on the page. In the menu, the number is
 //   in parentheses, and the "⋯" button has a dot.
 Item {
     id: root

@@ -16,8 +16,7 @@ Rectangle {
     // (TextSelectionLayer).
     property bool selectableText: true
     signal clicked()
-    readonly property color groupColor: [Theme.groupDayToDay, Theme.groupSavings,
-                                         Theme.groupInvestments][account.group || 0]
+    readonly property color groupColor: [Theme.groupSavings, Theme.groupInvestments][account.group || 0]
 
     implicitHeight: 118
     color: Theme.flatCards ? "transparent" : (cardHover.hovered ? Theme.surfaceHover : Theme.base)

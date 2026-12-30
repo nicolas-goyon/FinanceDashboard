@@ -2,11 +2,11 @@ import QtQuick
 import QtTest
 import FinanceDashboard
 
-// AddOptionComboBox and ColorComboBox (#237): the list has a last row
+// AddOptionComboBox (#237): the list has a last row
 // "＋ New…" when `addText` is set. A click on it closes the list and emits
 // `addRequested()`, with no change to the selection and no `activated`. The
 // row is not an item of the model, and the list also opens when the model is
-// empty (the target account of the import review when there is no account).
+// empty.
 Item {
     id: root
     width: 600
@@ -27,17 +27,10 @@ Item {
             model: []
             addText: "＋ New account…"
         }
-        ColorComboBox {
-            id: colorBox
+        SelectBox {
+            id: plainBox
             width: 220
-            items: [{ name: "Food", color: "#a6e3a1" }, { name: "Rent", color: "#f38ba8" }]
-            currentName: "Rent"
-            addText: "＋ New category…"
-        }
-        ColorComboBox {
-            id: plainColorBox
-            width: 220
-            items: [{ name: "Food", color: "#a6e3a1" }]
+            model: root.names
         }
     }
 
@@ -54,7 +47,7 @@ Item {
         }
 
         function cleanup() {
-            for (const b of [box, emptyBox, colorBox, plainColorBox])
+            for (const b of [box, emptyBox, plainBox])
                 b.popup.close()
             wait(50)
         }
@@ -96,19 +89,8 @@ Item {
             compare(addSpy.count, 1)
         }
 
-        function test_colorComboBoxHasTheLastRow() {
-            addSpy.target = colorBox
-            activatedSpy.target = colorBox
-            const list = openList(colorBox)
-            compare(list.footerItem.text, "＋ New category…")
-            clickLastRow(colorBox)
-            compare(addSpy.count, 1)
-            compare(activatedSpy.count, 0)
-            compare(colorBox.currentIndex, 1)
-        }
-
         function test_noLastRowWithoutAddText() {
-            const list = openList(plainColorBox)
+            const list = openList(plainBox)
             compare(list.footerItem, null)
         }
 

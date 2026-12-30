@@ -186,7 +186,7 @@ public:
     // `writing`: the user still types. The dates stay as they are, and undo() takes
     // back all of the text typed.
     Q_INVOKABLE bool setScript(const QString& script, bool writing);
-    // The monthly income of this project. An empty text: the one of the app again.
+    // The monthly income of this project. An empty text: none.
     Q_INVOKABLE bool setIncome(const QString& text);
 
     // Each one gives the step, or -1. A sale starts at the price of its purchase.

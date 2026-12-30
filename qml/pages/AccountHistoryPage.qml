@@ -8,10 +8,9 @@ import FinanceDashboard
 // ── Home → Account Details ───────────────────────────────────────────────────
 // One account, chosen at the top, to look at and not to manage. The kind of the
 // account (Data::AccountKind) decides its dashboard:
-//   current      CurrentAccountDetails     income, spending, categories
 //   savings      SavingsAccountDetails     value, money paid in, gains
 //   investment   InvestmentAccountDetails  lines held, gains, performance
-// The figures of the sections (Cash Flow, Savings, Investments) and these ones
+// The figures of the sections (Savings, Investments) and these ones
 // come from the same rules (src/calc/).
 Item {
     id: page
@@ -85,18 +84,13 @@ Item {
                 Layout.fillWidth: true
                 active: page.account !== null
                 visible: active
-                sourceComponent: page.kind === "investment" ? investmentDetails
-                    : page.kind === "savings" ? savingsDetails : currentDetails
+                sourceComponent: page.kind === "investment" ? investmentDetails : savingsDetails
             }
 
             Item { Layout.preferredHeight: 8 }
         }
     }
 
-    Component {
-        id: currentDetails
-        CurrentAccountDetails { accountId: page.shownId }
-    }
     Component {
         id: savingsDetails
         SavingsAccountDetails { accountId: page.shownId }

@@ -15,50 +15,36 @@
 
 // ── AccountController ─────────────────────────────────────────────────────────
 //
-// Session-wide source of truth for the accounts list — backs
-// qml/pages/AccountsManagePage.qml (add/edit/remove accounts, manage
-// the import link of each account, open the transactions page) and
-// qml/pages/AccountTypesCategoriesPage.qml (manage the account-type and
-// account-category lists), and is read wherever an account gets picked or
-// matched: the snapshot table on TransactionsManagementPage.qml and the
-// target-account picker on ImportSnapshotPage.qml.
+// Session-wide source of truth for the accounts list. Backs
+// qml/pages/AccountsManagePage.qml (add, edit and remove accounts, and their
+// valuations) and qml/pages/AccountTypesCategoriesPage.qml (the lists of
+// account types and account categories).
 //
-// QML_SINGLETON, same reasoning as CategoryController: accounts are
-// cross-cutting (edited on one page, read on several others), so a per-page
-// instance would silently reset on navigation.
+// QML_SINGLETON: the accounts are edited on one page and read on several others.
 //
-// DB-backed (accounts/account_hashes/account_categories/account_types/
-// transactions tables).
+// DB-backed (accounts, account_categories and account_types tables).
 //
 // Classification/identity notes on Account (see models/Account.h for the
 // full rationale):
-//   - `kind` (current, investment, savings) is a fixed list in the code
+//   - `kind` (investment, savings) is a fixed list in the code
 //     (Data::AccountKind): it decides how the app handles the account. The
 //     QML shows its names (qsTr, so that a change of language shows them at
 //     once): AccountFormDialog.qml and AccountKindBadge.qml.
-//   - `type` (CCP, Livret A, Assurance Vie, …) and `category` (Day-to-day,
-//     Savings, Investments, Urgent savings, …) are BOTH DB-managed lists now
+//   - `type` (Livret A, Assurance Vie, …) and `category` (Savings,
+//     Investments, Urgent savings, …) are BOTH DB-managed lists now
 //     (account_types / account_categories). Each has a colour: the one of the
 //     category is for the badges, the one of the type for the outline of the
 //     account tabs. They are labels only: they change no behaviour.
 //   - No iban/bic/account-number fields are stored on an account — the app
-//     does not keep them (product decision). Matching a statement import
-//     to an account is purely via the account_hashes table (a tag of one
-//     byte, which many bank accounts share: see utils/AccountHashing.h).
-//
-// Import links: an account can carry tags (see AccountHashesTable). They
-// only get added via linkAccountHash() (the "Link this account" action of the
-// import review) or by a save of an import (source "auto").
-// `hashCount`/`linked` in accounts() let QML show a "not linked yet" badge
-// without walking the hashes array itself.
+//     does not keep them (product decision).
 //
 // Data shape (rebuilt into a QVariantList on every accounts()/
-// accountCategories()/accountTypes() read, same convention as
-// CategoryController — no separate QAbstractListModel):
+// accountCategories()/accountTypes() read,
+// no separate QAbstractListModel):
 //   accounts: [{ id, name, type, category, currency, notes,
-//                hashes: [{ id, hash, source }, ...], hashCount,
-//                linked, inNetWorth, kind, isInvestment, typeColor }, ...]
-//                (kind: "current", "investment" or "savings")
+//                inNetWorth, kind, isInvestment, typeColor }, ...]
+//                (kind: "investment" or "savings"). The current accounts of a
+//                database of before v0.3.3 are not in it (Data::isShown()).
 //   accountCategories: [{ name, color }, ...]
 //   accountTypes: [{ name, color }, ...] (color: its own, or the default one)
 //   assetCategories: [{ name }, ...]
@@ -95,7 +81,7 @@ public:
     // NOLINTBEGIN(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called
     // positionally from AccountsManagePage.qml in this exact order; wrapping
     // params in a struct would require rewriting the QML call sites too.
-    // `kind` is "current", "investment" or "savings"; an unknown value is refused. updateAccount() refuses a
+    // `kind` is "investment" or "savings"; another value is refused. updateAccount() refuses a
     // change of kind that kindChangeBlocker() refuses.
     Q_INVOKABLE void addAccount(const QString& name, const QString& type, const QString& category,
                                  const QString& currency, const QString& notes, const QString& kind);
@@ -144,48 +130,6 @@ public:
     Q_INVOKABLE void renameAssetCategory(int index, const QString& newName);
     Q_INVOKABLE void removeAssetCategory(int index);
 
-    // Import links (index into accounts()). A link is a tag of one byte
-    // (utils/AccountHashing.h, #203): many bank accounts have the same tag,
-    // so a tag can be on two accounts. linkAccountHash() is for the tag of
-    // the statement under review (ImportSnapshotPage.qml, "Link this
-    // account"); a save links it too. forgetImportLink() removes every tag of
-    // the account (AccountsManagePage.qml).
-    Q_INVOKABLE bool linkAccountHash(int accountIndex, const QString& hash);
-    Q_INVOKABLE void forgetImportLink(int accountIndex);
-    Q_INVOKABLE [[nodiscard]] bool accountHasHash(int accountIndex, const QString& hash) const;
-
-    // Formatted rows for the per-account transactions page
-    // (AccountTransactionsPage.qml) — see models/Transaction.h /
-    // db/tables/TransactionsTable.h. Includes the row's real `id` (needed by
-    // updateTransaction() below) and the raw ISO dates/amounts alongside the
-    // display-formatted text, so the "✎ Edit" dialog can pre-fill its fields
-    // without re-parsing Fmt-formatted strings.
-    // [{ id, confirmationDate, confirmationDateIso, operationDate, operationDateIso,
-    //    name, description, debitText, debit, creditText, credit, balanceText,
-    //    category, subcategory }]
-    Q_INVOKABLE [[nodiscard]] QVariantList transactionsForAccount(int accountIndex) const;
-    // Marks a saved row as an internal transfer, or not (#207, see
-    // Database::setInternalTransfer()). `transactionId` is the row id.
-    Q_INVOKABLE bool setInternalTransfer(int transactionId, bool on);
-
-    // Edits an already-persisted transaction (by its real row id, from
-    // transactionsForAccount()'s "id" field — NOT an index) — backs
-    // AccountTransactionsPage.qml's "✎ Edit" dialog. Dates are "yyyy-MM-dd" (Qt::ISODate); one of
-    // the two can be empty. The amounts are the typed texts ("1 234,56"; empty
-    // is 0). The balances of the later rows follow
-    // (Database::updateTransaction()). Returns false, with the reason in
-    // statusText, if the write failed or if a date or an amount can't be read;
-    // the caller is responsible for re-reading transactionsForAccount()
-    // afterward (this method doesn't touch any NOTIFYable property, so QML
-    // must re-invoke it explicitly — same reasoning as CategoryController's
-    // convenience lookups).
-    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called
-    // positionally from AccountTransactionsPage.qml's edit dialog.
-    Q_INVOKABLE bool updateTransaction(int transactionId, const QString& confirmationDateIso, const QString& operationDateIso,
-                                        const QString& name, const QString& description,
-                                        const QString& debitText, const QString& creditText,
-                                        const QString& category, const QString& subcategory);
-
     // ── Balance checkpoints (the "magic number" anchor points) ──────────────────────────────
     // [{ id, date (yyyy-MM-dd), dateText, balance, balanceText, note }],
     // oldest date first.
@@ -201,10 +145,7 @@ public:
     // refresh this singleton after wiping every table, and that action must
     // leave the lists genuinely empty, not silently repopulate them). "Reset to Mock" reseeds
     // explicitly through Database first, then calls this to pick the fresh
-    // rows up. Also called from QML after SnapshotImportController::save()
-    // writes to the accounts/hashes tables directly, so this singleton's
-    // cached list picks up the change without needing a C++-to-C++
-    // back-reference between the two controllers.
+    // rows up.
     Q_INVOKABLE void reload();
 
 signals:
@@ -220,18 +161,17 @@ private:
     // The currency of the account at `accountIndex` (its `currency` column),
     // or the app's currency for an index out of the list (#48).
     [[nodiscard]] Fmt::Currency currencyOf(int accountIndex) const;
-    // Writes the default account types (CCP, Livret A, LDDS, PEL, Assurance
-    // Vie, PEA, CTO, Other), the 4 default account categories (Day-to-day,
-    // Savings, Investments, Urgent savings) and 6 demo accounts to the DB, all
+    // Writes the default account types (Livret A, LDDS, PEL, Assurance
+    // Vie, PEA, CTO, Other), the 3 default account categories (Savings,
+    // Investments, Urgent savings) and 4 demo accounts to the DB, all
     // or nothing, with their record (Database::writeDefaults()). Called from
     // the constructor only: when the three tables are empty and the database
     // has no record of its defaults — not after a reset (#37). The
     // constructor then loads them.
     void seedDefaults();
-    // The name of the account `accountId`, for a status text.
-    [[nodiscard]] QString nameOfAccount(int accountId) const;
 
-    QVector<Data::Account>         m_accounts;
+    QVector<Data::Account>         m_accounts;    // those that the app shows
+    QStringList                    m_hiddenNames; // the other ones: their names are taken
     QVector<Data::AccountCategory> m_accountCategories;
     QVector<Data::AccountType>     m_accountTypes;
     QVector<Data::AssetCategory>   m_assetCategories;

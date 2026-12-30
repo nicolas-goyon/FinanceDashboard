@@ -25,10 +25,6 @@ struct ProjectContext {
     };
     QDate today;
     QVector<Account> accounts;
-    // The average of the full months of the last year, without the internal
-    // transfers.
-    double monthlyIncome = 0;
-    double monthlySpending = 0;
     double netWorth = 0;
 
     [[nodiscard]] static ProjectContext load();
@@ -69,7 +65,7 @@ public:
     [[nodiscard]] double extraAt(int month) const; // the extra savings that came until then
     // The return of the savings until this month. 0 when the outlook does not start today.
     [[nodiscard]] double gainsAt(int month) const;
-    // The income that the user typed for this project, or the one of the app.
+    // The income that the user typed for this project, 0 when there is none.
     [[nodiscard]] double monthlyIncome() const;
     [[nodiscard]] double monthlyPayments() const;
     // What the user must correct, in the order of the script: the lines that it cannot
