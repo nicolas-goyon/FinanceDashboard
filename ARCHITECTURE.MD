@@ -29,17 +29,14 @@ database").
 
 ```
 qml/Main.qml          The window (top bar, tabs, page, dock), the sections and their pages, and the
-                      navigation (currentViewId). The section Cash Flow holds the current accounts,
-                      the operations, the regular operations, their categories, the internal
-                      transfers and the import.
-                      The section Accounts holds the accounts and the
+                      navigation (currentViewId). The section Accounts holds the accounts and the
                       lists that classify them. The section Settings holds the app settings.
 qml/pages/            One file for each page. Display only.
 qml/components/       Shared QML components (ChartCard, ChartTheme, DonutChart, WaterfallChart, PillButton, FormDialog, HoverPoint, …).
 qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`), dark and light. See
                       § Theme rule.
 qml/components/Dock.qml  The navigation (Orbite, v0.3.3): a floating bar at the bottom, one entry
-                      for each section and "+" (import a statement). Icons only when the labels do
+                      for each section. Icons only when the labels do
                       not fit. An entry has a number (`badges`), or a dot when the dock shows icons only.
                       DockMenu.qml: the menu of a section that has `groups` in `Main.qml`
                       (Investments), in place of its tabs. It has one column for each group, or one
@@ -51,10 +48,9 @@ qml/components/Dock.qml  The navigation (Orbite, v0.3.3): a floating bar at the 
                       row (updateOverflow()). TopBar.qml: the name of the app, the search (Ctrl+K) and
                       dark ↔ light. CommandPalette.qml: Ctrl+K, open a page by its name (or id).
                       Icon.qml: the line icons, drawn from SVG paths (QtQuick.Shapes).
-qml/components/AccountFormDialog.qml  The form of an account (add, edit). The accounts page and the
-                      import review ("＋ New account…" in the target account list) use it.
+qml/components/AccountFormDialog.qml  The form of an account (add, edit), on the accounts page.
                       openForNew(name, kind) sets the kind first: Main.qml opens it so for the
-                      "+ … account" buttons of Cash Flow, Savings and the Investments Overview.
+                      "+ … account" buttons of Savings and the Investments Overview.
                       A new account gets the type and the category that the accounts of its kind
                       use most (suggestFor()). The user can change them. These pages read their
                       data again on AccountController.accountsChanged, so the new account shows.
@@ -68,7 +64,7 @@ qml/components/SectionCard.qml  A card with a title, as high as its content (Cha
                       month and a year. Project*.qml and PartsBar.qml: the parts of the Projects pages.
 qml/components/MoneyAxisLabel.qml  The label of a ValueAxis of amounts: "12 k", "1,2 M".
 qml/components/AddOptionComboBox.qml  A SelectBox with a last row "＋ New…" (see § Drop-down lists).
-                      AddOptionPopup.qml is its popup; ColorComboBox uses it too.
+                      AddOptionPopup.qml is its popup.
                       NewOptionDialog.qml is the dialog of the row (a name, and a colour).
 qml/components/DateField.qml  A form row for a date: a "yyyy-MM-dd" field that stays editable, and a
                       button that opens a month calendar (MonthGrid, DayOfWeekRow). The calendar
@@ -82,27 +78,19 @@ qml/components/DataTable.qml  A read-only table of rows (a list of maps) in a Ta
 qml/components/TableRow.qml  The background of a line of a table: odd lines on Theme.mantle
                       (`striped: false` for a table with rules), and under the cursor
                       Theme.rowHover with an accent bar on the left edge. Every table of the
-                      pages uses it for its lines, and the Categories page for its categories
-                      and subcategories.
-qml/components/PeriodStepper.qml  "‹ period ›" in one pill, with round arrows that have no box
-                      (the month of Cash Flow). An arrow that cannot move is faint and sends
-                      nothing.
+                      pages uses it for its lines.
 qml/components/ChipGroup.qml  A row of chips, one of them chosen (a period, a kind of asset, a
                       filter with a few values). KpiGrid.qml is a grid of KpiCard. InputField.qml
                       is the TextField of FormRow without its label.
 qml/components/DatabaseSyncCard.qml  The export and the import of a sync file (see § Sync between two
                       computers).
-qml/components/TransactionTable.qml  The saved operations of one or more accounts, with filters and
-                      the form that changes a row. "All operations" and the tab of a current
-                      account use it. `chartShown` puts the chart of the months above the table.
 qml/components/HistoryBarChart.qml, HistoryTotals.qml  The bars of the history of a table, and the
                       totals of each month of its rows (see § Chart style).
 qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms of an operation and of
                       a valuation of a savings account (SavingsAccountPage).
 qml/components/SavingsTermsDialog.qml  The rate (with its history) and the ceiling of a savings account.
 qml/components/PaidInChart.qml  The value of an account over time against the money paid in, with its
-                      valuations as diamonds and its periods. CategoryDonutCard.qml: a DonutChart of
-                      categories, where a click on one shows its subcategories.
+                      valuations as diamonds and its periods.
 qml/components/InfoTip.qml, InfoLabel.qml  The "i" that explains a figure, and the name of a figure
                       with its "i" (see § Explanations of the figures).
 qml/components/TextSelectionLayer.qml  Makes every text of the window selectable (see § Text selection
@@ -114,11 +102,12 @@ src/controllers/ui/   QML singletons with no page: Fonts (the fixed-pitch font),
                       (the language and the theme of the Settings page). TextPicker is a plain QML
                       type: it finds the text under the pointer for TextSelectionLayer.
 src/db/               Database (connection, transactions, upgrades) and tables/ (one class per table).
-src/models/           Plain data structs (Account, Transaction, Category, InvestmentAsset, …).
-src/import/           Statement templates (ImportTemplate, SumeriaCcpCsvExtractionTemplate).
-src/predict/          Category prediction (CategoryPredictor, LabelNormalizer).
-src/calc/             Calculations with no database and no Qt Quick (TransferMatcher, RoundUps, RegularCalc,
-                      NetWorthCalc, CashFlowCalc, SavingsCalc, InvestmentCalc, InvestorProfile,
+src/models/           Plain data structs (Account, Transaction, InvestmentAsset, …).
+src/import/           The import of the history of an investment account (AssetHistoryImport), and
+                      StatementSanitizer, which schema step 7 uses.
+src/predict/          LabelNormalizer: the merchant key of a label. Only schema step 6 uses it.
+src/calc/             Calculations with no database and no Qt Quick (NetWorthCalc, SavingsCalc,
+                      SavingsForecast, InvestmentCalc, InvestorProfile,
                       YearGains, Retrospective,
                       Allocation, Forecast, and for a project ProjectScript, ProjectSheet, ProjectSavings,
                       LoanCalc).
@@ -136,7 +125,7 @@ src/sync/             The encrypted file of "Sync two computers" (SyncFile), wit
 src/third_party/      Code of other projects, not changed, each with its licence and its source
                       (monocypher: the encryption of SyncFile).
 src/startup/          Start-up checks (StartupChecks) and the QML network block (LocalOnlyNetwork).
-src/utils/            Money, AccountHashing and other helpers.
+src/utils/            Money and other helpers.
 tests/                The CTest suites. tests/CMakeLists.txt has one comment for each test.
 tests/qml/            The QML tests (Qt Quick Test, run by qml_test). A test imports the components
                       with `import FinanceDashboard`: a copy of qml/components with Theme as a
@@ -164,20 +153,11 @@ Put the UI in QML. Put the algorithms, the analytics and the data access in C++.
 - The `.qml` file only shows the data that the controller gives to it.
 - Take every colour from `Theme` (`qml/components/Theme.qml`). Do not write a hex colour in a
   page or a component. Add a new colour to `Theme.qml` first.
-- Use `QML_SINGLETON` only for data that many pages share (example: `CategoryController`,
-  `AccountController`).
+- Use `QML_SINGLETON` only for data that many pages share (example: `AccountController`).
 
-Do long work in a worker thread, not in the GUI thread. The example is the category prediction
-of an import (`SnapshotImportController`, `QtConcurrent::run`, #52):
-
-1. The `Database` connection works only in the thread that made it (the GUI thread). So the
-   controller reads the database first and gives copies to the worker.
-2. The result comes back to the GUI thread through a `QFutureWatcher`.
-3. A new job cancels the older job (`QPromise::isCanceled()`). The worker checks it after the
-   training and between two rows. So quick clicks do not make a queue of jobs.
-4. Before the rows get the result, the controller emits `predictionsAboutToBeApplied()`. The
-   page then gives the text of a focused NAME field to `setRowName()`. This is necessary because
-   the new rows replace the field.
+Do long work in a worker thread, not in the GUI thread. No page does so today. The `Database`
+connection works only in the thread that made it (the GUI thread). So the controller must read the
+database first and give copies to the worker.
 
 ### Buttons and dialogs
 
@@ -222,7 +202,7 @@ a plain ComboBox of the Basic style kept its grey look in the dark and in the li
 of Theme. Its rows show `textAt(index)`, so every kind of model works.
 
 A list of things that are simple to make (a name, and sometimes a colour) has a last row
-"＋ New…" (#237): use `AddOptionComboBox`, or `ColorComboBox` with `addText`.
+"＋ New…" (#237): use `AddOptionComboBox`.
 
 - The row is the `footer` of the ListView of the popup (`AddOptionPopup.qml`), not an item of the
   model. So the model, `count` and `currentIndex` do not change, and a click on the row does not
@@ -231,13 +211,11 @@ A list of things that are simple to make (a name, and sometimes a colour) has a 
   account form for an account), calls the controller to add the item, then selects it. The
   controllers refuse a name that is already in the list (case-insensitive): the page then
   selects that item.
-- The asset category of the forms of an asset (Investments page) has the row too.
-- These lists have the row: the account type and the account category (account form); the
-  category and the subcategory (each row of the import review, and the edit dialog of a
-  transaction); the target account (import review, it opens the account form).
+- These lists have the row: the account type and the account category (account form), and the
+  asset category (forms of an asset, Investments page).
 - Keep a plain `SelectBox` for a fixed list (account kind, currency, language, update channel,
-  import template, month) and for a list that selects an existing item to show or change (the account selectors
-  of the Transactions, Account Details and Database Management pages).
+  month) and for a list that selects an existing item to show or change (the account selectors
+  of the Account Details and Database Management pages).
 
 ## Add a page
 
@@ -273,18 +251,9 @@ database, the files and the logs must see nothing more than the user sees in the
   bank reference, mandate id (RUM), creditor id (ICS), client code, holder name.
 - Do not store a bank identifier in an encrypted form either. Do not store a value that gives
   an identifier back (for example, a hash that a person can reverse by brute force).
-- An import template returns clean rows. It passes the name and the description of each row
-  through `StatementSanitizer` (`src/import/StatementSanitizer.h`) before it returns them.
-- A new template must call `StatementSanitizer`. Add a test with a fictitious statement that
-  holds every kind of identifier (example: `bankIdentifiersAreNeverStored` in
-  `tests/import_save_test.cpp`).
-- The bank reference of a row stays in memory (`bankReference`). The database stores only the
-  fingerprint (a SHA-256) that is made from it.
-- A row without a bank reference gets its fingerprint from the clean description, not the raw
-  one. A short value (4 card digits) in a hash can be found by brute force.
-- An automatic balance checkpoint has no file name in its note (the name of a statement file
-  can hold an IBAN).
-- Schema step 7 (#204) cleans a database of before v0.3.0, and its copy: the names and
+- The app does not import bank statements. The import of the history of an investment account
+  reads a CSV file with dates, assets, units and prices, and no identifier.
+- Schema step 7 (#204) cleans a database of before v0.3.0, and its copy, with `StatementSanitizer`: the names and
   descriptions, the fingerprints of rows without a reference, the notes, the category rules
   with an identifier, the account hashes. The connection has `secure_delete` on, and a
   `VACUUM` follows, so the old values are not in the free pages of the file.
@@ -292,16 +261,15 @@ database, the files and the logs must see nothing more than the user sees in the
 - The app must work the same with fictitious test data and with real data.
 - The application log (stderr) gives counts, ids and steps. It does not give a description, a
   name, a label, a rule pattern, an account name, a bank reference, an amount or a date of a
-  row (#205). `db_migration_test` and `bankIdentifiersAreNeverStored` capture the log and check
-  it.
+  row (#205). `db_migration_test` captures the log and checks it.
 
 ### Transactions and writes
 
 - Put writes that belong together in one SQL transaction, in one `Database` method.
-- Example: `Database::saveImport()` writes the rows of a statement, the account link and the
-  balance checkpoints. If one write fails, the method writes nothing.
+- Example: `Database::importAssetOperations()` writes the assets and the operations of a history.
+  If one write fails, the method writes nothing.
 - Start a new transaction with `Database::inTransaction()`. It checks `BEGIN` and `COMMIT`.
-- The upgrade, `saveImport()` and `resetAll()` check `BEGIN` and `COMMIT` in their own code.
+- The upgrade and `resetAll()` check `BEGIN` and `COMMIT` in their own code.
 - Check every result.
 - A table class that cannot prepare its statement logs the SQLite error
   (`Sql::logPrepareError()`, `src/db/tables/SqlPrepare.h`). Then it returns its failure value.
@@ -312,61 +280,40 @@ database, the files and the logs must see nothing more than the user sees in the
   explicit `NULL`.
 - Bind the text of an optional column (`TEXT NOT NULL DEFAULT ''`) through `Sql::text()`
   (`src/db/tables/SqlText.h`). It writes `''`.
-- Do not change a required value (a name, a currency, an account hash, a date) to make it valid.
+- Do not change a required value (a name, a currency, a date) to make it valid.
 - The `Database` method refuses an empty required value before any write. It puts a message in
   `lastError()` (`tests/db_write_test.cpp`).
 
 ### Names stored as text
 
-- Transactions and category rules keep the category and subcategory names as text, not as ids.
 - Accounts keep their type and category names as text, not as ids.
 - Investment assets keep the name of their asset category as text
   (`investment_assets.category`).
 - So a rename also changes those rows, in the same SQL transaction. The methods are
-  `Database::renameCategory()`, `renameSubcategory()`, `renameAccountType()`,
-  `renameAccountCategory()` and `renameAssetCategory()`. `removeAssetCategory()` leaves the
-  assets of the category with no category, in the same SQL transaction.
-- A subcategory rename changes only the rows of its own category.
+  `Database::renameAccountType()`, `renameAccountCategory()` and `renameAssetCategory()`.
+  `removeAssetCategory()` leaves the assets of the category with no category, in the same SQL
+  transaction.
 - The controllers refuse a rename to a name that exists, in any case, as `add` does.
 
 ### Default data
 
 - The controllers write their default data the first time that the app uses a database. The
-  default data is the categories, account types, account categories and demo accounts.
+  default data is the account types, the account categories, the asset categories and the demo
+  accounts.
 - `Database::writeDefaults()` writes the data and a record in the `settings` table, in one SQL
   transaction.
 - So an empty table does not mean a first run. If the write fails, nothing stays, and the next
   start tries again.
 - "Reset Database" keeps the records. So the default data does not come back, also after a
   restart.
-- `Data::defaultCategories()` (`src/models/DefaultCategories.h`) is the one list of the
-  default categories: 13 broad categories (income, housing, shopping, subscriptions, savings and
-  investments…) and their subcategories. The first run, the mock data and the category resets
-  use it.
-- The list of before v0.3.3 had 15 categories and more detail. `src/models/CategoryUpgrade.h` maps
-  each old default to its new one, in English and in the language of the app. The app never
-  applies it alone: the Categories page offers it while the database has an old default
-  (`Database::categoryUpgradePlan()`, then `CategoryUpgradeDialog`).
-- `Database::upgradeCategories()` replaces the list and moves the transactions and the category
-  rules, in one SQL transaction. The names and the colours of the user stay. A transaction of a
-  category that the user removed still has its name, so it moves too.
-- Keep an old default name in `CategoryUpgrade.cpp` when it leaves the default list. Do not
-  change the French translation of a default name: the saved names would not be known any more.
-- The names are translated at the time of the write (context `DefaultCategories`). After that
-  they are data: a change of language does not rename them.
-- The Database Management page has two category resets: "Reset to defaults" and "Remove all"
-  (`Database::replaceCategories()`, one SQL transaction). The accounts and the transactions
-  stay. A transaction keeps its category when a category of that name is in the new list, and
-  its subcategory when that category has it. Else it gets no category. A rule of a removed
-  category is deleted.
-- A subcategory gets a shade of the colour of its category: the same hue, another HSL
-  lightness, from 95 to 215, and no two shades the same.
 - `Data::defaultAccountTypes()` and `Data::defaultAccountCategories()`
-  (`src/models/DefaultAccounts.h`) are the one list of the default account types (CCP,
-  Livret A, LDDS, PEL, Assurance Vie, PEA, CTO, Other; not translated) and account categories
-  (Day-to-day, Savings, Investments, Urgent savings; context `DefaultAccountCategories`). The
-  first run, the mock data and the account resets use them.
-- The same page has the account type and account category resets (#239): "Reset to defaults"
+  (`src/models/DefaultAccounts.h`) are the one list of the default account types (Livret A,
+  LDDS, PEL, Assurance Vie, PEA, CTO, Other; not translated) and account categories (Savings,
+  Investments, Urgent savings; context `DefaultAccountCategories`). The first run, the mock data
+  and the account resets use them.
+- The names are translated at the time of the write. After that they are data: a change of
+  language does not rename them.
+- The Database Management page has the account type and account category resets (#239): "Reset to defaults"
   and "Remove all" for each list (`Database::replaceAccountTypes()` /
   `replaceAccountCategories()`, one SQL transaction each). The accounts store the names as
   text: an account keeps its type (or category) when that name is in the new list, else it gets
@@ -448,26 +395,23 @@ file on another computer. The user carries the file. The app sends nothing.
 - `Database` refuses an amount that is not a number or that is larger than
   `Money::kMaxAmount` (10^13).
 - A sum or a comparison that must be exact adds whole cents (`Money::toCents()`, a `qint64`).
-  Examples: the reconciliation of an import, a running balance, a total.
+  Examples: a running balance, a total.
 - Do not add doubles for these. In a double, 0.10 + 0.20 is not 0.30.
 
 ### Account kinds
 
+- The app is a wealth management tool (maintainer decision of 2026-12-30). It follows savings
+  accounts and investment accounts. It does not follow current accounts or regular spending.
 - Each account has a kind (`accounts.kind`, schema step 12, maintainer decision of
-  2026-12-16): `current`, `investment` or `savings` (`Data::AccountKind`,
+  2026-12-16): `savings`, `investment` or `current` (`Data::AccountKind`,
   `src/models/Account.h`). It is a fixed list in the code: the user cannot rename it or add
   to it.
 - The kind decides how the app handles the account:
-  - current: imported transactions with categories, category rules, balance checkpoints.
-    The user can import the statements in any order. The balances come from the dates of the rows
-    and the checkpoints, not from the order of the imports. `checkReconciliation()` compares a
-    statement with the record before it and with the record after it.
-  - investment: assets, buys and sells, price updates, valuations (§ Investment assets). No
-    statement import: `Database::saveImport()` and `SnapshotImportController::save()` refuse
-    it, and the import review turns Save off.
-  - savings: imports statements as a current account, and has its own page, a tab of Savings
-    (§ Net worth): the user adds, changes and removes its operations and valuations by hand.
-- The type (CCP, PEA…) and the category (Day-to-day, Savings…) of an account are labels only.
+  - savings: the user adds, changes and removes its operations and valuations by hand, on its own
+    page, a tab of Savings (§ Net worth).
+  - investment: assets, buys and sells, price updates, valuations (§ Investment assets).
+  - current: an account of an older version (§ Data of the current accounts).
+- The type (Livret A, PEA…) and the category (Savings, Investments…) of an account are labels only.
   No code reads their names to decide a behaviour. Use `Data::isInvestment()` and
   `Data::isSavings()`, which read the kind.
 - `Database::kindChangeBlocker()` refuses a change of kind when the account has data that the
@@ -480,50 +424,39 @@ file on another computer. The user carries the file. The app sends nothing.
 - The names of the kinds are in the QML (`qsTr`, `AccountFormDialog.qml`,
   `AccountKindBadge.qml`), so that a change of language shows them at once.
 
+### Data of the current accounts
+
+- A database of an older version can have current accounts, with their transactions, categories,
+  category rules, regular operations and account tags. The app keeps this data and does not show
+  it (maintainer decision of 2026-12-30).
+- `Data::isShown()` (`src/models/Account.h`) is false for a current account. A controller that
+  reads the accounts must leave these accounts out, as `AccountController` and `NetWorthScope` do.
+- `AccountController` refuses to add an account of this kind. It also refuses the name of a hidden
+  account, and the message says why.
+- No schema step removes this data. Do not add one without the approval of the maintainer. Only
+  "Reset Database" and "Reset to Mock Data" remove it.
+- The table classes `CategoriesTable`, `SubcategoriesTable`, `CategoryRulesTable`,
+  `RegularOperationsTable`, `TransferRefusalsTable` and `AccountHashesTable` make their table and
+  do not read it. The upgrade steps, the copy and the sync need these tables.
+- The branch `archive/avant-gestion-de-patrimoine` has the last version of the app with the
+  current accounts, the import of statements and the cash flow.
+
 ### Net worth
 
 - The net worth is a set of accounts: the accounts with `accounts.in_net_worth = 1` (#206). A
   new account is in it. Schema step 8 adds the column, on for every account.
-- A move of money between two accounts of the net worth is an internal transfer. It is not
-  income and not spending (#207).
-- `transactions.transfer_id` (schema step 9): 0 = not decided, -1 (`Data::kNotATransfer`) = the
-  user said no, -2 (`Data::kStartingBalance`) = a starting balance, > 0 = a transfer. The two rows
-  of a transfer have the id of the debit row. A row without its other side has its own id.
-- The other side can be a buy or a sell of an investment account: `asset_operations.transfer_id`
-  (schema step 18) then has the id of the transaction. A transfer has one transaction at least.
-- `TransferMatcher` (`src/calc/`) suggests the pairs: money that leaves an account of the net worth
-  and arrives on another one, 2 days apart or less. The amounts can differ by 1 % between two
-  transactions, and by 5 % with a buy or a sell (whole shares leave some cash). The same amount
-  wins, then the smaller gap in days. A transfer with one side only can still get its other side.
-- The user confirms or refuses each pair on the Internal Transfers page (`TransfersController`), or
-  marks one row on the transactions page. A refusal is for the pair only (table
-  `transfer_refusals`, `TransferRefusalsTable`): each side can still go with another operation.
-- `TransferLinkDialog.qml` proposes the pairs of what the user just added: an operation of a savings
-  account, a buy or a sell, the history of an investment account, a statement. The page calls
-  `begin()` before the write and `propose()` after it.
-- A subcategory can be an internal transfer: `subcategories.is_transfer` (schema step 20,
-  `Data::Subcategory::internalTransfer`). By default, Savings and Investments are. The import
-  (`Database::saveImport()`) marks the new rows of such a subcategory, each one as its own
-  transfer. The forms of an operation tick their box when the user picks it. The rows that are
-  already saved do not change when the user changes this setting.
+- `transactions.transfer_id` (schema step 9): -2 (`Data::kStartingBalance`) = a starting balance.
+  The other values come from the internal transfers of an older version. The app does not write
+  them any more. When the user changes or removes a row that has a link,
+  `reopenTransfer()` removes the link of the other side.
 - A starting balance is one credit that stands for the money already in the account when its data
-  starts (a savings account with no history). The matcher ignores it. It is not income. It counts
+  starts (a savings account with no history). It is not interest. It counts
   as money paid in (`SavingsCalc::paidIn()`), but not as added in the period, and
   `NetWorthCalc::startCents()` counts it in the start value.
-- A round-up is the rounding of a payment to the next euro, moved to another account
-  (`transactions.round_up`, schema step 18, `Data::isRoundUp()`). `RoundUps::find()` (`src/calc/`)
-  finds them by the amounts: a debit below 1 that completes a payment of the 3 days around it.
-  The review of an import has an option for them (`SnapshotImportController::roundUps`). It is on when
-  the account already contains round-ups. The Internal Transfers page keeps them apart, with one
-  button to mark them and one to link them all.
-- A page that adds income and spending must count only the rows with
-  `Data::isIncomeOrSpending()`.
-- Money that goes to an account outside the net worth (a joint account, the account of a
-  child) is spending.
 - `NetWorthCalc` (`src/calc/`) calculates in whole cents, with no database (#208):
   - The value of an account at the end of a day: the latest balance checkpoint on or before the
     day, plus the rows booked after it. With no checkpoint: the balance before the first row,
-    plus the rows. `CurrentAccountController` (Account Details) uses this rule too.
+    plus the rows.
   - An edit of the amount or the date of a saved row moves `balance_after` of this row and of the
     later rows, up to the next checkpoint (`balancesAfterChange()`, #256). The balance before the
     first row does not change.
@@ -532,55 +465,21 @@ file on another computer. The user carries the file. The app sends nothing.
   - The start value of a change (`startCents()`): the value before the period. When the data of
     the account starts in the period, it is the balance before its first row, or its first
     valuation: that money was already there. "Added this year", "This month" and "Over 12
-    months" use it. The yearly summary does not: its "other changes" show that opening balance.
+    months" use it.
   - On an investment account (`Data::isInvestment()`), a checkpoint is a valuation, from the
-    statement of the bank. The UI calls it "Valuation".
+    bank. The UI calls it "Valuation".
   - An account with investment assets is the exception: its value is the value of its assets
     (§ Investment assets). Its checkpoints and rows do not count in its value.
-  - The savings of a period: the income minus the spending of the accounts of the net worth,
-    without the internal transfers.
-  - The change of the net worth = the savings + the gains. The gains are the rest: valuations,
-    interest that is not in a row, corrections, a transfer with one side only.
+  - The gains of a period (`gainsCents()`): the interest and the valuations of a savings account,
+    and the gains of the assets of an investment account.
+  - The money added = the change of the net worth − the gains. So the two parts always give the
+    change (`calc_test`).
 - `NetWorthScope` (`src/controllers/common/`) reads the accounts of the net worth, with their
   rows and checkpoints, in one pass. It gives each account in another currency its `rate`, for all
   dates, from `SavedRates` (`src/market/`): the last euro rate that the Investments pages read,
   kept in the settings of the computer. With no saved rate, the totals leave the account out
   (`counted()`), and `RateNote.qml` names it on the page. It puts each account in a group from its kind
-  (§ Account kinds): day-to-day, savings (`Data::isSavings()`), investments
-  (`Data::isInvestment()`).
-- `CashFlowCalc` (`src/calc/`) gives the figures of the Cash Flow page (#210): income and
-  spending of the last 12 months, by category, without the internal transfers. The heat map of
-  the page ("Categories month by month") shows the 5 categories with the most spending and
-  "Other": each cell against the 12-month average of its category.
-- A regular operation is a payment that comes back: a subscription, a bill, a salary, an automatic
-  transfer (asked by the maintainer on 2026-12-26). `RegularCalc` (`src/calc/`) finds them in the
-  rows of the current accounts:
-  - The payments of a series have the same account, the same side, the same merchant key
-    (`LabelNormalizer`) and similar amounts (20 % or 1 apart, each against the one before it).
-  - The rhythm is 1, 2, 3, 6 or 12 months. A payment can be 6 days early or late each month, 10
-    days for 2 to 6 months, and 20 days each year (`slackDays()`): a bank moves the payments due
-    on a weekend or on a public holiday.
-  - A monthly series needs 3 payments, or 2 with the same amount. A yearly one needs 2, and the
-    others need 3.
-  - Other payments to the same merchant in the same period refuse the series: the weekly shopping
-    is not regular. With a fixed price, only the other payments of that amount count.
-  - The round-ups, the starting balances and the credit side of an internal transfer do not count.
-  - The app suggests only a series that still runs. It compares the expected date with the last
-    row of the account, not with today: the user can import a statement late.
-- The answers of the user are in the table `regular_operations` (`RegularOperationsTable`, schema
-  step 19), confirmed or `refused`. The table does not link the transactions.
-  `RegularCalc::follow()` finds the payments again at each reading, so a new import adds its rows
-  with no write. A missing payment does not stop it.
-- `RegularOperationsController` backs the page and marks the rows of `TransactionTable`. It guesses
-  the kind from the category and from the internal transfers. Its totals leave out the operations
-  that stopped and the accounts outside the net worth. A yearly payment counts for one
-  twelfth in a month. `Main.qml` shows the number of suggestions on the tab.
-- Each current account has a tab of Cash Flow, also when it is outside the net worth. `Main.qml`
-  makes the tabs from `AccountController.accounts` (`accountViews()`): the view id is
-  `currentAccount_<accounts.id>`. The tab is `CashFlowPage` with an `accountId`, which
-  `CashFlowController` uses to count the rows of this account only. It shows the net internal
-  transfers of the month apart (`CashFlowCalc::Result::transferCents`), and a `TransactionTable`
-  in place of the heat map, the biggest expenses and the money flow.
+  (§ Account kinds): savings (`Data::isSavings()`), investments (`Data::isInvestment()`).
 - The Savings page (#211) shows the accounts of the savings group. `SavingsCalc` gives the
   ceiling of an account (the one of the user, else the legal one of its type), and finds the rows of interest (a credit with
   "interest" or "intérêts" in its category, name or description). A chart has 4 fixed series:
@@ -650,10 +549,11 @@ file on another computer. The user carries the file. The app sends nothing.
     `[Flat 1.price]` is a line of another one. The result of a line is a number or a message (`Value::error`),
     for example for a formula that uses itself. Do not add a function in one language only.
   - `projects.income_cents` (schema step 23) is the monthly income that the user types at the top of a
-    project, because it can change before the purchase. NULL is the income of the app (the average of
-    the full months). `[#Monthly income]` uses it (`ProjectCase::monthlyIncome()`).
-  - `[#…]` figures come from `ProjectContext` (the accounts, the income and the spending of the full
-    months). `ProjectCase` puts a project and this context together.
+    project. NULL is no income: `[#Monthly income]` is then 0, and the pages show a yellow note
+    (`ProjectCase::monthlyIncome()`).
+  - `[#Monthly spending]` has no value: the app does not follow the spending. A script that uses it
+    gets an error that asks for an amount in its place.
+  - `[#…]` figures come from `ProjectContext` (the accounts). `ProjectCase` puts a project and this context together.
   - The purchases follow their dates. Each one uses the savings that the ones before it left, and the
     money of the sales. A sale pays back the rest of the loans of its purchase.
   - A loan with no amount is automatic: what the savings do not pay. It can be 0 when the savings pay
@@ -707,9 +607,6 @@ file on another computer. The user carries the file. The app sends nothing.
     sale. The time before the resale is the delay of the sale (`ProjectSheet::comparison()`).
 - Account Details (Home) has one dashboard for each kind of account (`accounts.kind`).
   `AccountHistoryPage.qml` has the choice of the account and loads the dashboard of its kind:
-  - Current account (`CurrentAccountDetails.qml`, `CurrentAccountController`): the balance, the
-    income, the expenses and their categories. The internal transfers are not income or expenses:
-    they have their own figure.
   - Savings account (`SavingsAccountDetails.qml`, `SavingsAccountController`): the value against
     the money paid in, the gains, the return per year, and what each year added and gained.
   - Investment account with assets (`InvestmentAccountDetails.qml`,
@@ -726,18 +623,15 @@ file on another computer. The user carries the file. The app sends nothing.
     typed by hand. With no checkpoint, the balance of an account starts from its first row, so
     these methods keep the balance before that row (`keepOpening()`, which can write
     `balance_after`): today's balance then moves by the amount that changed.
-    `updateTransaction()` (`TransactionTable`) does not do this.
   - An operation on or before the day of the last valuation does not change today's balance.
     The form tells it.
-  - A row typed by hand has an empty `source_template` and a fingerprint `manual-<uuid>`: an
-    import never matches it, so a later import of the same operation adds a second row.
+  - A row typed by hand has an empty `source_template` and a fingerprint `manual-<uuid>`.
 - A click on an account card of the Overview (`AccountCard.qml`, from `accountCards`, with
-  `accountId` and `group`) emits `accountRequested`. `openAccount()` in Main.qml opens the tab of the account in Cash Flow or
+  `accountId` and `group`) emits `accountRequested`. `openAccount()` in Main.qml opens the tab of the account in
   Savings. An investment account has no tab of its own: My positions opens with the filter on this
   account (`InvestmentsPage.showAccount()`), and its other filters are cleared.
 - The yearly summary of the Overview (#212) shows this year (to date) and the 2 years before:
-  income, spending, savings, savings rate, gains and other changes, change of the net worth,
-  and the spending by category, from 1 January to today, against the same days of last year
+  the money added, the gains, the change of the net worth and its value
   (`NetWorthController::buildYearSummary()`).
 - A page on real data reads the database again when it is shown (`onVisibleChanged` →
   `reload()`): the pages stay loaded in the StackLayout. It clears its series before it fills
@@ -1091,54 +985,15 @@ XETRA and the US markets, with no key. Its API is not official and can change wi
   weekly points and "Max" with monthly points (`YahooFinance::intervalOf()`), so a chart has at
   most about 260 points with a tool tip each.
 
-### Account tags
-
-- An account tag (`account_hashes`) links the statements of a bank account to an account of
-  the app. The import then suggests that account (#203).
-- `AccountHashing::compute()` calculates PBKDF2-HMAC-SHA256 of the IBAN (100 000 iterations,
-  a fixed salt of the app). The tag is the first byte of the result: 2 hexadecimal characters.
-- A tag has 256 values. Many bank accounts have the same tag, so the tag does not identify an
-  IBAN. This obeys the privacy rule. The BIC is not in the tag.
-- A tag can be on two accounts. A save adds the tag to the account and the other accounts keep
-  it (`Database::linkAccountHash()`).
-- The import suggests an account only when exactly one account has the tag. Else the user picks
-  the account.
-- "Forget link" (accounts page) removes the tags of an account.
-- Schema step 7 removes the 64-character hashes of before v0.3.0, and the UNIQUE index on the
-  hash. At the next import of each account, the user picks the account once.
-
-### Category rules
-
-- The pattern of a category rule (`category_rules`) is a merchant key of
-  `Predict::LabelNormalizer::normalize()`, not a raw label.
-- When the keys change (a new noise word, another rule for the tokens), add a schema step. The
-  step normalizes the stored patterns again, as step 6 does (#40, #55).
-- In that step, a rule with only generic words goes. Rules that get one key merge when they give
-  one category. They go when they give different categories, because one rule cannot give two.
-- The upgrade message gives the counts. The log gives the id of each rule.
-- Such a step calls the normalizer of the build that runs it. So `normalize()` of a key must give
-  the same key. `tools/predictor_selftest.cpp` checks it.
-- The import review makes a rule. The page **Category rules** (`CategoryRulesController`,
-  `qml/pages/CategoryRulesPage.qml`) lists the rules, changes their category and removes them
-  (#249). The pattern is not editable there: a text typed by hand is not a key of `normalize()`.
-- A key has no direction words ("TRANSFER TO", "RECEIVED FROM"). A rule does not look at the
-  sign of a row. A rule covers the debits and the credits of a name (decision of 2026-10-22).
-
 ### Transaction identity
 
-- The `fingerprint` of a transaction is its identity in the statement of the bank
-  (`TransactionsTable::fingerprints()`).
-- When the row has a bank reference (`bankReference()`), the fingerprint is the reference and the
-  amount. Else it is every field.
-- The app does not save again a row that the account already has.
-- The rows of a statement go in the table from the oldest to the newest. A template that reads a
-  file in the other order reverses its rows (`isNewestFirst()`, from the running balances). The
-  balance before the first row of an account depends on this order.
-- Calculate the fingerprints on all the rows of a statement, before you filter them. The second
-  identical row of a statement has occurrence 2 in its fingerprint.
-- The identity supposes one reference for each transaction. The import reports a skipped row
-  that has the reference and the amount of a saved row, but another operation date. The report
-  links to the issue in `TransactionsTable::kReusedReferenceIssueUrl`.
+- The `fingerprint` of a transaction is its identity in its account. The app does not save again a
+  row that the account already has.
+- A row typed by hand gets a fingerprint of its own (`manual-<uuid>`).
+- The fingerprint of an old imported row comes from the statement of the bank
+  (`TransactionsTable::fingerprints()`): the bank reference and the amount, or every field when
+  the row has no reference. The schema steps and `insertBatch()` still use this rule. Do not
+  change it.
 
 ## Text and language rule
 
@@ -1202,8 +1057,8 @@ few words. For a plain ratio, `method` is the formula.
   StartupErrorWindow.qml bind `Theme.dark` to `Appearance.dark` with a `Binding`. Theme.qml
   does not read `Appearance` itself: the QML tests load the components without the C++ types.
 - A change of theme repaints the app at once: every `Theme.<name>` is a binding. A `Canvas`
-  that paints with Theme colours must call `requestPaint()` on `Theme.darkChanged`
-  (MoneyFlow.qml does).
+  that paints with a Theme colour must call `requestPaint()` when this colour changes
+  (Chevron.qml does).
 - The colours that C++ gives (categories, accounts, KPI values) are Catppuccin Mocha colours.
   Show them through `Theme.adapt(color)`: each Mocha colour becomes its twin of the current
   palette (`darkOf`, `lightOf`). The main hues (blue, green, yellow, red, mauve, teal, pink)
@@ -1214,7 +1069,7 @@ few words. For a plain ratio, `method` is the formula.
   `Theme.dark`. A pie slice gets its colour in a `fill()` function, so the pie takes the new
   theme when the page reads its data again (at the next show). `DonutChart` builds its slices
   again itself when the theme changes.
-- A colour that must contrast with the theme (text on a swatch, ColorComboBox) picks it with
+- A colour that must contrast with the theme (text on a swatch) picks it with
   `Theme.dark`: `Theme.crust` is the dark colour in the dark theme only.
 
 - The controls have their own sizes in Theme.qml: `radiusControl` (buttons, fields, lists,
@@ -1322,7 +1177,7 @@ The market data (`YahooFinanceProvider`):
   Its dialog "Classify the lines" searches the codes of the linked assets that are not classified.
   "Look back" reads the prices of the chosen index, with its code and the date of the first buy.
   "Forecast" does the same for the MSCI World, and reads the prices of this index since 1985.
-- The Overview, Cash Flow and Savings pages send nothing. They convert an account in another
+- The Overview and Savings pages send nothing. They convert an account in another
   currency with the last rate that the Investments pages read (`SavedRates`).
 - The calls send no token, no cookie, no account, no unit and no amount. Yahoo sees the internet
   address of the computer, the texts that the user searches, the codes of the assets of the
@@ -1454,26 +1309,23 @@ reason.
   the handler of the page, not from the series.
 - Axis labels showed `?` for `€`. Put the unit in the `ChartCard` title. Tooltips are QML `Text`
   and show `€`.
-- A line on bars (the rolling average of the Cash Flow page) shares the `BarCategoryAxis` of the
+- A line on bars shares the `BarCategoryAxis` of the
   bars: bar `i` is at `x = i + 0.5` (QtGraphsExamples, barchart/mixedline).
 - A heat map is QML rectangles, not a series (QtGraphsExamples, heatmap/basic).
-- Qt Graphs has no Sankey series. `qml/components/MoneyFlow.qml` draws it with a QML `Canvas`.
 
 ## Where to look
 
 | Topic | Where |
 |---|---|
 | Navigation (`currentViewId`, dock, tabs, Ctrl+K, overlay pages) | `qml/Main.qml` (comments at the top), `qml/components/Dock.qml`, `DockMenu.qml`, `SectionTabs.qml`, `CommandPalette.qml` |
-| Statement import, review and report | `src/controllers/dataentry/SnapshotImportController.h`, `qml/pages/ImportSnapshotPage.qml`, `src/import/` |
-| Category prediction, category rules | `src/predict/CategoryPredictor.h`, `src/predict/LabelNormalizer.h`, `src/controllers/dataentry/CategoryRulesController.h`, `qml/pages/CategoryRulesPage.qml` |
-| Categories, accounts, account types | `src/controllers/dataentry/CategoryController.h`, `AccountController.h` |
-| Net worth, internal transfers, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`), `src/controllers/dataentry/TransfersController.h`, `src/calc/TransferMatcher.h`, `qml/pages/InternalTransfersPage.qml` |
-| Regular operations | `src/calc/RegularCalc.h`, `src/models/RegularOperation.h`, `src/controllers/cashflow/RegularOperationsController.h`, `qml/pages/RegularOperationsPage.qml` |
+| Accounts, account types and categories | `src/controllers/dataentry/AccountController.h`, `src/models/DefaultAccounts.h` |
+| Data of the current accounts of an older version | `src/models/Account.h` (`Data::isShown()`), § Data of the current accounts |
+| Net worth, Overview | `src/controllers/common/NetWorthScope.h`, `src/calc/NetWorthCalc.h`, `src/controllers/overview/NetWorthController.h`, `AccountController.h` (`setInNetWorth()`) |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
 | Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `AssetOnlinePricesTable.h`, `src/controllers/investments/InvestmentsController.h`, `OnlineHistoryController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
 | My positions, Update pages | `src/calc/YearGains.h`, `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
 | Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `AssetPriceController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
-| Account Details (one dashboard for each kind of account) | `qml/pages/AccountHistoryPage.qml`, `CurrentAccountDetails.qml`, `SavingsAccountDetails.qml`, `InvestmentAccountDetails.qml`, `src/controllers/cashflow/CurrentAccountController.h` |
+| Account Details (one dashboard for each kind of account) | `qml/pages/AccountHistoryPage.qml`, `SavingsAccountDetails.qml`, `InvestmentAccountDetails.qml` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Asset Allocation (groups, concentration, risk of the euro, classification of the lines) | `src/calc/Allocation.h`, `src/models/AssetProfile.h`, `src/controllers/investments/AllocationController.h`, `AssetProfileController.h`, `qml/pages/InvestmentAllocationPage.qml`, `qml/components/AllocationCard.qml`, `AssetProfileDialog.qml` |
 | Investments sub-pages (Portfolio vs Deposits, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
@@ -1481,7 +1333,7 @@ reason.
 | Forecast (scenarios for the next years) | `src/calc/Forecast.h`, `src/controllers/investments/ForecastController.h`, `qml/pages/InvestmentForecastPage.qml`, `qml/components/SliderField.qml`, goals: `src/models/InvestmentGoal.h`, `src/db/tables/InvestmentGoalsTable.h`, `qml/components/GoalDialog.qml` |
 | Projects (sheet, savings, loans) | `src/models/Project.h`, `src/calc/ProjectScript.h`, `ProjectSheet.h`, `ProjectSavings.h`, `LoanCalc.h`, `src/db/tables/ProjectsTable.h`, `src/controllers/projects/`, `qml/pages/ProjectsPage.qml`, `ProjectHomePage.qml`, `ProjectCalculationsPage.qml`, `ProjectPresentationPage.qml`, `ProjectScriptPage.qml`, `ProjectResourcesPage.qml` (links: `ProjectResources.h`), `qml/components/Project*.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |
-| Database management (reset, demo data, category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
+| Database management (reset, demo data, account type and category resets, clean-up) | `src/controllers/database/DatabaseManagementController.h` |
 | Sync between two computers | `src/controllers/sync/DatabaseSyncController.h`, `src/sync/SyncFile.h`, `qml/components/DatabaseSyncCard.qml`, § Sync between two computers |
 | Update check and installation | `src/controllers/updates/UpdateController.h`, `UpdateInstaller.h`, `src/update/`, `packaging/windows/update-restart.iss`, `README.md` § Updates |
 | Start-up checks and the launcher | `src/startup/StartupChecks.h`, `launcher/` |

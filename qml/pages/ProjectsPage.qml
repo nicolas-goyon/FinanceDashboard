@@ -376,16 +376,6 @@ Item {
                         value: current.income.text
                         onCommitted: (text) => current.setIncome(text)
                     }
-                    GhostButton {
-                        objectName: "projectIncomeReset"
-                        visible: current.income.custom
-                        text: qsTr("Use my average")
-                        textColor: Theme.blue
-                        onClicked: {
-                            page.commit()
-                            current.setIncome("")
-                        }
-                    }
                     Item { Layout.fillWidth: true }
                 }
                 Text {
@@ -394,7 +384,7 @@ Item {
                     wrapMode: Text.WordWrap
                     text: current.income.note
                     font.pixelSize: 13
-                    color: Theme.overlay0
+                    color: current.income.missing ? Theme.yellow : Theme.overlay0
                 }
             }
             KpiGrid {

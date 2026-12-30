@@ -4,7 +4,6 @@
 #include "utils/StatusMessage.h"
 
 #include "models/DefaultAccounts.h"
-#include "models/DefaultCategories.h"
 
 #include <QObject>
 #include <QString>
@@ -21,19 +20,14 @@
 // useful whenever the schema changes during development, per the product
 // request.
 //
-// Not a QML_SINGLETON (unlike CategoryController/AccountController) — this
-// controller has no state of its own to keep alive across navigation, it
-// just triggers an action and reports a status message.
+// Not a QML_SINGLETON (unlike AccountController) — this controller has no state
+// of its own to keep alive across navigation, it just triggers an action and
+// reports a status message.
 //
 // Both actions call Database::instance().resetAll() first (drops and
 // recreates every table this app owns, in one transaction — see
-// db/Database.h). Neither action reaches into the CategoryController/
-// AccountController singletons directly from C++ (same "no C++-to-C++
-// singleton coupling" reasoning as SnapshotImportController::save(), see its
-// class comment): QML is responsible for calling CategoryController.reload()
-// and AccountController.reload() when databaseReset() fires, so those
-// singletons' caches pick up the wipe (or the fresh mock data) without a
-// stale in-memory list still pointing at now-deleted row ids.
+// db/Database.h). QML calls AccountController.reload() when databaseReset()
+// fires, so that the cached lists of this singleton follow.
 //
 // The Test app (#130) also has "Copy my prod database": copyProdDatabase()
 // replaces the database of the Test app with a copy of the database of the
@@ -41,13 +35,9 @@
 // prodDatabasePath comes from main.cpp, through Main.qml and the page; it is
 // empty in the prod app, and the page then hides the action.
 //
-// resetToMock() seeds its own copy of the default categories/account-
-// categories/account-types/demo-accounts/sample-transactions rather than
-// calling into CategoryController::seedDefaults()/AccountController::
-// seedDefaults() (both private, and both run once per database, the first
-// time that it is used — #37) — some duplication of the seed *values*, but
-// it keeps this controller from needing a back-reference into two unrelated
-// singletons just to trigger their private seeding logic.
+// resetToMock() writes the default account categories and types, 4 demo accounts
+// and a few sample operations itself: AccountController::seedDefaults() is
+// private, and runs once per database (#37).
 
 class DatabaseManagementController : public QObject
 {
@@ -83,35 +73,18 @@ public:
     [[nodiscard]] QString copyReport() const { return m_copyReport; }
     [[nodiscard]] bool copyFailed() const { return m_copyFailed; }
 
-    // Wipes every table to empty. Leaves categories/account-categories/
-    // account-types/accounts/transactions all genuinely empty — does NOT
-    // reseed (see class comment).
+    // Wipes every table to empty, with no default data after it.
     Q_INVOKABLE void resetDatabase();
 
-    // Wipes every table, then reseeds the same default categories/account-
-    // categories/account-types/demo-accounts used on a fresh first launch,
-    // plus a handful of fabricated sample transactions on the first demo
-    // account ("Checking — Bank A") so the transactions views have something
-    // to show right away.
+    // Wipes every table, then writes the demo data (see the class comment).
     Q_INVOKABLE void resetToMock();
-
-    // ── Category resets ──────────────────────────────────────────────────────
-    // Remove every category and subcategory (resetCategories()), or replace
-    // them with the defaults of models/DefaultCategories.h, in the language
-    // of the app (resetCategoriesToDefaults()). The transactions keep a
-    // category that still exists; the others become uncategorized, and the
-    // rules of a removed category go (Database::replaceCategories()).
-    // Accounts and transactions stay. Emits databaseReset().
-    Q_INVOKABLE void resetCategories();
-    Q_INVOKABLE void resetCategoriesToDefaults();
 
     // ── Account type and account category resets (#239) ─────────────────────
     // Remove every account type (or account category), or replace them with
     // the defaults of models/DefaultAccounts.h, in the language of the app.
     // An account keeps its type (or category) when a default has that name;
     // the others get none (Database::replaceAccountTypes()/
-    // replaceAccountCategories()). Accounts, transactions and transaction
-    // categories stay. Emits databaseReset().
+    // replaceAccountCategories()). Accounts and transactions stay. Emits databaseReset().
     Q_INVOKABLE void resetAccountTypes();
     Q_INVOKABLE void resetAccountTypesToDefaults();
     Q_INVOKABLE void resetAccountCategories();
@@ -144,13 +117,11 @@ signals:
     // Emitted after the reset of either action, also when resetToMock()
     // could not write all the mock data (#38): the pages then show what was
     // written. Also emitted after a copy of the prod database (#130). QML
-    // listens for this to refresh CategoryController/
-    // AccountController (see class comment) — this controller does not call
+    // listens for this to refresh AccountController (see class comment) — this controller does not call
     // into them itself.
     void databaseReset();
 
 private:
-    void replaceCategories(const QVector<Data::DefaultCategory>& categories, const QString& doneText);
     void replaceAccountTypes(const QStringList& types, const QString& doneText);
     void replaceAccountCategories(const QVector<Data::DefaultAccountCategory>& categories, const QString& doneText);
     // The status after an account type or account category reset: `doneText`,

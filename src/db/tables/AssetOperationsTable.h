@@ -51,11 +51,6 @@ public:
     // One operation; id -1 when there is none.
     [[nodiscard]] Data::AssetOperation byId(int operationId) const;
 
-    // The buys and the sells of every account, oldest first, with their asset.
-    [[nodiscard]] QVector<Data::AssetTrade> allTrades() const;
-    // The internal transfer of a buy or a sell (AssetOperation::transferId).
-    // False when no operation changes. insert() and update() do not write it.
-    bool setTransferId(int operationId, int transferId);
     // The operations of transfer `transferId` have no link any more.
     bool reopenTransfer(int transferId);
 

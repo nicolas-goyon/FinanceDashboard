@@ -14,7 +14,6 @@
 #include <QDebug>
 #include <Qt>
 #include <QtLogging>
-#include <optional>
 #include <utility>
 
 namespace {
@@ -164,32 +163,4 @@ QVector<Data::AccountBalanceCheckpoint> AccountBalanceCheckpointsTable::allForAc
         result << checkpoint;
     }
     return result;
-}
-
-std::optional<Data::AccountBalanceCheckpoint>
-AccountBalanceCheckpointsTable::latestOnOrBefore(int accountId, const QDate& date) const
-{
-    QSqlQuery query(db());
-    if (!query.prepare(QStringLiteral(
-        "SELECT id, account_id, date, balance, note FROM account_balance_checkpoints"
-        " WHERE account_id = ? AND date <= ?"
-        " ORDER BY date DESC, id DESC LIMIT 1;"
-    ))) {
-        Sql::logPrepareError(query, "[AccountBalanceCheckpointsTable] latestOnOrBefore");
-        return std::nullopt;
-    }
-    query.addBindValue(accountId);
-    query.addBindValue(dateToDb(date));
-
-    if (!query.exec() || !query.next()) {
-        return std::nullopt;
-    }
-
-    Data::AccountBalanceCheckpoint checkpoint;
-    checkpoint.id        = query.value(0).toInt();
-    checkpoint.accountId = query.value(1).toInt();
-    checkpoint.date      = dateFromDb(query.value(2).toString());
-    checkpoint.balance   = query.value(3).toDouble();
-    checkpoint.note      = query.value(4).toString();
-    return checkpoint;
 }

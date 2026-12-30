@@ -14,18 +14,16 @@
 
 // ── TransactionsTable ─────────────────────────────────────────────────────────
 //
-// Owns all SQL that touches the `transactions` table — persisted, categorized
-// transactions linked to an account. First real write path is
-// SnapshotImportController::save();
-// first read path is the per-account transactions table on
-// AccountsManagePage.qml.
+// Owns the SQL of the `transactions` table: the operations of the savings
+// accounts. An older database also has the rows of the bank statements of the
+// current accounts (v0.3.3 removed them from the app).
 //
 //   CREATE TABLE transactions (
 //     id                INTEGER PRIMARY KEY AUTOINCREMENT,
 //     account_id        INTEGER NOT NULL,
 //     confirmation_date TEXT    NOT NULL DEFAULT '',  -- ISO-8601 or ''
 //     operation_date    TEXT    NOT NULL DEFAULT '',  -- ISO-8601 or ''
-//     name              TEXT    NOT NULL DEFAULT '',  -- short label, extracted/edited at import
+//     name              TEXT    NOT NULL DEFAULT '',  -- short label, typed by the user, or from a statement
 //     description       TEXT    NOT NULL DEFAULT '',
 //     debit             REAL    NOT NULL DEFAULT 0,
 //     credit            REAL    NOT NULL DEFAULT 0,
@@ -43,22 +41,12 @@
 // (see fingerprint()): of the bank's reference ("Internal ref." in the
 // description) and the debit and credit in cents when the row has one, else
 // of the dates, the debit, credit and balance_after in cents, and the
-// description. With the UNIQUE index, the same statement
-// row can be saved only once per account, so a re-import or an overlapping
-// statement adds only the new rows (insertBatch() skips a fingerprint that the
+// description. With the UNIQUE index, an account has the same statement
+// row only once (insertBatch() skips a fingerprint that the
 // account has: ON CONFLICT … DO NOTHING; any other failure stops the save).
-// Two identical rows in one statement are two transactions: the second one
-// has its occurrence number in its hash (fingerprints()), so it is saved too,
-// and a re-import still matches each one to one. updateById() keeps the
-// fingerprint: after an edit, a re-import of the original statement still
-// finds the row. The column and the index are added by schema migration 2
+// Two identical rows of one batch are two transactions: the second one
+// has its occurrence number in its hash (fingerprints()). The column and the index are added by schema migration 2
 // (Database::upgrade()), not by createTable(), which keeps the base schema.
-//
-// **No `confidence` column on purpose.** The (future) category-prediction
-// model's per-row confidence is a review-screen-only concept
-// (Data::ImportedTransaction::confidence) — once the user reviews/fixes a row and saves, only the resulting
-// category/subcategory get written here; confidence is discarded, not
-// persisted alongside them.
 //
 // `name` was added after the table already shipped, before schema
 // versioning — createTable() runs an `ALTER TABLE ... ADD COLUMN` (guarded by
@@ -69,16 +57,10 @@
 // new `ensureColumn()` call here. createTable() runs before the steps, so
 // SQL here that used a column added by a step would fail on every old file.
 //
-// **updateById()** — added for the per-account transactions page's "✎ Edit"
-// action (AccountTransactionsPage.qml). Only confirmation_date/operation_date/name/description/
-// debit/credit/category/subcategory are editable — `account_id`,
-// `balance_after`, and `source_template` are deliberately left alone: moving
-// a transaction to a different account or hand-editing the bank-declared
-// running balance isn't supported by this UI. Database::updateTransaction()
-// writes the balances that change with the amount or the date (setBalanceAfter()).
-//
-// **removeById()**, **setBalanceAfter()** — for the page of a savings account
-// (Database::addTransaction(), changeTransaction(), removeTransaction()).
+// **updateById()**, **removeById()**, **setBalanceAfter()** — for the page of a
+// savings account (Database::addTransaction(), changeTransaction(),
+// removeTransaction()). updateById() keeps `account_id`, `balance_after`,
+// `source_template` and the fingerprint.
 // A row typed by hand has an empty source_template and a fingerprint of its
 // own ("manual-…"), so no statement row ever matches it.
 
@@ -90,14 +72,12 @@ public:
     bool createTable();
 
     // Appends every row in `txs` (does not replace/clear existing rows for
-    // this account — this is not a "delete-then-insert", since multiple statement imports for the same
-    // account over time should accumulate, not overwrite). A row whose
+    // this account). A row whose
     // fingerprint the account already has is skipped (ON CONFLICT DO
     // NOTHING); any other constraint failure (a NULL amount, say) returns
     // false. A row keeps its `fingerprint` when it has one, else gets the one
-    // from fingerprints(txs). `inserted`, when not null, receives the number
-    // of rows written.
-    bool insertBatch(int accountId, const QVector<Data::Transaction>& txs, int* inserted = nullptr);
+    // from fingerprints(txs).
+    bool insertBatch(int accountId, const QVector<Data::Transaction>& txs);
 
     // The fingerprint of a row (see the schema comment above). Two rows with
     // the same dates, amounts in cents, balance after and description have
@@ -122,10 +102,6 @@ public:
     static constexpr const char* kReusedReferenceIssueUrl =
         "https://github.com/nicolas-goyon/FinanceDashboard/issues/126";
 
-    // The fingerprints that `accountId` already has, each with the operation
-    // date of its row (invalid when the row has none).
-    [[nodiscard]] QHash<QString, QDate> operationDatesByFingerprint(int accountId) const;
-
     // Cascade helper for Database::removeAccount().
     bool removeForAccount(int accountId);
 
@@ -140,34 +116,9 @@ public:
     // The transfer_id of one row (#207, see Data::Transaction::transferId).
     // False when no row changes.
     bool setTransferId(int transactionId, int transferId);
-    // The row becomes a round-up (Data::Transaction::roundUp), so an internal
-    // transfer too.
-    bool markRoundUp(int transactionId);
     // The rows of transfer `transferId` become not decided (0): the app can
     // suggest another pair for them.
     bool reopenTransfer(int transferId);
-    // The rows of transfer `transferId` become Data::kNotATransfer.
-    bool clearTransfer(int transferId);
-
-    // The rows with an id above `aboveId` that are not decided yet
-    // (transfer_id 0) and whose subcategory is an internal transfer
-    // (subcategories.is_transfer) become one: each row is its own transfer.
-    // `marked`: the number of rows, if not null.
-    bool markTransfersBySubcategory(int aboveId, int* marked = nullptr);
-    // The highest row id, 0 with no row.
-    [[nodiscard]] int lastId() const;
-
-    // Every *categorized* transaction across every account, oldest first.
-    // Rows with an empty category are excluded in SQL rather than filtered by
-    // the caller — they carry no signal and there can be a lot of them.
-    //
-    // This is the category predictor's entire training set (see
-    // src/predict/CategoryPredictor.h): it deliberately ignores account
-    // boundaries, because "CARREFOUR MARKET is Groceries" is a fact about the
-    // user, not about which of their two checking accounts paid. Ordered
-    // oldest-first so the predictor's recurrence detection sees a natural
-    // timeline without re-sorting.
-    [[nodiscard]] QVector<Data::Transaction> allCategorized() const;
 
     // Updates confirmation_date/operation_date/name/description/debit/
     // credit/category/subcategory for the row matching `tx.id` — see the
@@ -180,20 +131,6 @@ public:
     // fingerprint does not change.
     bool setBalanceAfter(int transactionId, double balanceAfter);
 
-    // Renames (#34). The rows store the category and subcategory names as
-    // text, not as ids: Database::renameCategory()/renameSubcategory() call
-    // these in the same SQL transaction as the rename itself. A subcategory
-    // rename changes only the rows of its own category.
-    bool renameCategory(const QString& oldName, const QString& newName);
-    bool renameSubcategory(const QString& category, const QString& oldName, const QString& newName);
-
-    // Last transaction of this account booked on or before `date`, in booking
-    // order: the confirmation date, else the operation date (#133). Rows with
-    // neither date are never returned. Or nullopt —
-    // used by SnapshotImportController::checkReconciliation() as a fallback
-    // "what did we last record for this account" reference when there's no
-    // closer AccountBalanceCheckpoint.
-    [[nodiscard]] std::optional<Data::Transaction> latestOnOrBefore(int accountId, const QDate& date) const;
     // The row with this id, or nothing.
     [[nodiscard]] std::optional<Data::Transaction> byId(int transactionId) const;
 

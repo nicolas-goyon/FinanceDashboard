@@ -24,7 +24,7 @@
 
 #include "DatabaseManagementController.h"
 #include "db/Database.h"
-#include "models/Category.h"
+#include "models/Account.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -134,7 +134,7 @@ QByteArray DbCopyTest::sha256(const QString& path)
 QStringList DbCopyTest::categories()
 {
     QStringList names;
-    for (const Data::Category& category : Database::instance().loadCategories()) {
+    for (const Data::AccountCategory& category : Database::instance().loadAccountCategories()) {
         names.append(category.name);
     }
     return names;
@@ -160,12 +160,12 @@ void DbCopyTest::init()
     // app leaves it.
     Database& db = Database::instance();
     QVERIFY2(db.open(m_prod), qPrintable(db.lastError()));
-    QVERIFY(db.addCategory(QStringLiteral("Prod category"), QStringLiteral("#a6e3a1")) >= 0);
+    QVERIFY(db.addAccountCategory(QStringLiteral("Prod category"), QStringLiteral("#a6e3a1")) >= 0);
     db.close();
 
     // The Test database, open, with its own data.
     QVERIFY2(db.open(m_test), qPrintable(db.lastError()));
-    QVERIFY(db.addCategory(QStringLiteral("Test category"), QStringLiteral("#89b4fa")) >= 0);
+    QVERIFY(db.addAccountCategory(QStringLiteral("Test category"), QStringLiteral("#89b4fa")) >= 0);
 }
 
 void DbCopyTest::cleanup()
@@ -204,12 +204,12 @@ void DbCopyTest::copyReplacesTheTestDatabase()
     QCOMPARE(categories(), QStringList{QStringLiteral("Prod category")});
     QVERIFY(db.upgradeReport().isEmpty()); // same schema version: no upgrade
     // The copy can be written to.
-    QVERIFY(db.addCategory(QStringLiteral("Written in the copy"), QStringLiteral("#f9e2af")) >= 0);
+    QVERIFY(db.addAccountCategory(QStringLiteral("Written in the copy"), QStringLiteral("#f9e2af")) >= 0);
 
     // The Test data from before is kept, next to the Test database.
     QCOMPARE(QFileInfo(kept).absolutePath(), QFileInfo(m_test).absolutePath());
     QVERIFY2(QFileInfo(kept).fileName().startsWith(QLatin1String("finance_dashboard.before-copy-")), qPrintable(kept));
-    QCOMPARE(intOn(kept, QStringLiteral("SELECT count(*) FROM categories WHERE name = 'Test category';")), 1);
+    QCOMPARE(intOn(kept, QStringLiteral("SELECT count(*) FROM account_categories WHERE name = 'Test category';")), 1);
     QVERIFY(filesOf(m_testDir, QStringLiteral("finance_dashboard.copy")).isEmpty());
 
     // The prod database does not change, and gets no other file than its own
@@ -218,7 +218,7 @@ void DbCopyTest::copyReplacesTheTestDatabase()
     for (const QString& file : filesOf(m_prodDir, QString())) {
         QVERIFY2(file.startsWith(QLatin1String("finance_dashboard.db")), qPrintable(file));
     }
-    QCOMPARE(intOn(m_prod, QStringLiteral("SELECT count(*) FROM categories WHERE name = 'Written in the copy';")), 0);
+    QCOMPARE(intOn(m_prod, QStringLiteral("SELECT count(*) FROM account_categories WHERE name = 'Written in the copy';")), 0);
 }
 
 void DbCopyTest::olderProdDatabaseIsUpgradedInTheCopy()
@@ -240,7 +240,7 @@ void DbCopyTest::olderProdDatabaseIsUpgradedInTheCopy()
              qPrintable(report));
     // Step 3 recorded the defaults of the copy as written: they do not come
     // on top of the prod data.
-    QVERIFY(db.defaultsWritten(Database::Defaults::Categories));
+    QVERIFY(db.defaultsWritten(Database::Defaults::Accounts));
     // The backup copy of the upgrade is in the Test folder.
     QCOMPARE(filesOf(m_testDir, QStringLiteral("finance_dashboard.backup-")).size(), 1);
     QVERIFY(QFileInfo::exists(kept));
@@ -261,7 +261,7 @@ void DbCopyTest::copyHasWhatTheRunningProdAppCommitted()
         QSqlQuery query(prodApp);
         QVERIFY(query.exec(QStringLiteral("PRAGMA wal_autocheckpoint = 0;")));
         query.finish();
-        QVERIFY2(query.exec(QStringLiteral("INSERT INTO categories (name, color) VALUES ('Committed while it runs', '#cba6f7');")),
+        QVERIFY2(query.exec(QStringLiteral("INSERT INTO account_categories (name, color) VALUES ('Committed while it runs', '#cba6f7');")),
                  qPrintable(query.lastError().text()));
     }
     QVERIFY(QFileInfo(m_prod + QStringLiteral("-wal")).size() > 0);
@@ -274,12 +274,12 @@ void DbCopyTest::copyHasWhatTheRunningProdAppCommitted()
     // The prod app continues to work.
     {
         QSqlQuery query(prodApp);
-        QVERIFY2(query.exec(QStringLiteral("INSERT INTO categories (name, color) VALUES ('After the copy', '#f5c2e7');")),
+        QVERIFY2(query.exec(QStringLiteral("INSERT INTO account_categories (name, color) VALUES ('After the copy', '#f5c2e7');")),
                  qPrintable(query.lastError().text()));
     }
     prodApp.close();
     prodApp = QSqlDatabase();
-    QCOMPARE(intOn(m_prod, QStringLiteral("SELECT count(*) FROM categories;")), 3);
+    QCOMPARE(intOn(m_prod, QStringLiteral("SELECT count(*) FROM account_categories;")), 3);
 }
 
 void DbCopyTest::prodFileWithACommittedWalDoesNotChange()
@@ -297,7 +297,7 @@ void DbCopyTest::prodFileWithACommittedWalDoesNotChange()
         QSqlQuery query(prodApp);
         QVERIFY(query.exec(QStringLiteral("PRAGMA wal_autocheckpoint = 0;")));
         query.finish();
-        QVERIFY2(query.exec(QStringLiteral("INSERT INTO categories (name, color) VALUES ('Only in the WAL', '#cba6f7');")),
+        QVERIFY2(query.exec(QStringLiteral("INSERT INTO account_categories (name, color) VALUES ('Only in the WAL', '#cba6f7');")),
                  qPrintable(query.lastError().text()));
         query.finish();
         QVERIFY(QFile::remove(m_prod));
@@ -412,7 +412,7 @@ void DbCopyTest::testDatabaseInUseIsNotReplaced()
     QVERIFY2(other.open(), qPrintable(other.lastError().text()));
     {
         QSqlQuery query(other);
-        QVERIFY(query.exec(QStringLiteral("SELECT count(*) FROM categories;")));
+        QVERIFY(query.exec(QStringLiteral("SELECT count(*) FROM account_categories;")));
         QVERIFY(query.next());
     }
 

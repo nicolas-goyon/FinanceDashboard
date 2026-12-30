@@ -1,6 +1,5 @@
 #include "ProjectCase.h"
 
-#include "calc/CashFlowCalc.h"
 #include "calc/NetWorthCalc.h"
 #include "calc/ProjectScript.h"
 #include "calc/SavingsCalc.h"
@@ -12,33 +11,12 @@
 
 #include <algorithm>
 #include <cmath>
-#include <tuple>
 #include <utility>
 
 namespace {
 
 constexpr double kHalfCent = 0.005;
 constexpr double kPercent = 100.0;
-
-// The average income and spending of the full months since the first row.
-std::pair<double, double> monthlyFlows(const QVector<Data::Transaction>& rows, const QDate& today)
-{
-    const CashFlowCalc::Result result = CashFlowCalc::compute(rows, today);
-    qint64 income = 0;
-    qint64 spending = 0;
-    int count = 0;
-    // The last month is the current one: it is not complete.
-    for (qsizetype month = 0; month + 1 < result.months.size(); ++month) {
-        if (count == 0 && result.incomeCents.at(month) == 0 && result.spendingCents.at(month) == 0) {
-            continue;
-        }
-        ++count;
-        income += result.incomeCents.at(month);
-        spending += result.spendingCents.at(month);
-    }
-    const double months = std::max(1, count);
-    return {Money::roundToCents(Money::fromCents(income) / months), Money::roundToCents(Money::fromCents(spending) / months)};
-}
 
 } // namespace
 
@@ -47,7 +25,6 @@ ProjectContext ProjectContext::load()
     ProjectContext context;
     context.today = QDate::currentDate();
     Database& db = Database::instance();
-    QVector<Data::Transaction> rows;
     for (const NetWorthScope::ScopeAccount& scoped : NetWorthScope::load(true)) {
         if (!scoped.hasRate) {
             continue;
@@ -66,10 +43,8 @@ ProjectContext ProjectContext::load()
         context.accounts.append(account);
         if (scoped.account.inNetWorth) {
             context.netWorth += account.balance;
-            rows += NetWorthScope::convertedRows(scoped);
         }
     }
-    std::tie(context.monthlyIncome, context.monthlySpending) = monthlyFlows(rows, context.today);
     return context;
 }
 
@@ -205,14 +180,13 @@ std::optional<int> ProjectCase::readyMonth() const
 
 double ProjectCase::monthlyIncome() const
 {
-    return m_project.incomeCents ? Money::fromCents(*m_project.incomeCents) : m_context.monthlyIncome;
+    return Money::fromCents(m_project.incomeCents.value_or(0));
 }
 
 ProjectSheet::Outside ProjectCase::outside() const
 {
     ProjectSheet::Outside outside;
     outside.monthlyIncome = monthlyIncome();
-    outside.monthlySpending = m_context.monthlySpending;
     outside.netWorth = m_context.netWorth;
     outside.today = m_context.today;
     outside.savings.reserve(kMaxMonths + 1);

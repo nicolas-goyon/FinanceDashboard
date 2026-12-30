@@ -9,7 +9,7 @@
 // ── SavedRates ────────────────────────────────────────────────────────────────
 //
 // The last euro rate that the app read of each currency, in the settings of the
-// computer (as Watchlist). The Overview, Cash Flow and Savings pages convert an
+// computer (as Watchlist). The Overview and Savings pages convert an
 // account in another currency with it, so they need no network of their own
 // (ARCHITECTURE.MD § Network rule): the controllers of the Investments pages
 // that read a rate save it here.

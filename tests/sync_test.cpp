@@ -5,7 +5,7 @@
 
 #include "DatabaseSyncController.h"
 #include "db/Database.h"
-#include "models/Category.h"
+#include "models/Account.h"
 #include "sync/SyncFile.h"
 #include "third_party/monocypher/monocypher.h"
 
@@ -106,13 +106,13 @@ void SyncTest::use(const QString& path)
 
 void SyncTest::add(const QString& category)
 {
-    QVERIFY(Database::instance().addCategory(category, QStringLiteral("#89b4fa")) >= 0);
+    QVERIFY(Database::instance().addAccountCategory(category, QStringLiteral("#89b4fa")) >= 0);
 }
 
 QStringList SyncTest::categories()
 {
     QStringList names;
-    for (const Data::Category& category : Database::instance().loadCategories()) {
+    for (const Data::AccountCategory& category : Database::instance().loadAccountCategories()) {
         names.append(category.name);
     }
     return names;

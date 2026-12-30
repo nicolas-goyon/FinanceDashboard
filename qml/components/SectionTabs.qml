@@ -13,8 +13,8 @@ import QtQml.Models
 // row: it takes the place of the last tabs that fit.
 //
 //   views: [{ id, label }]; currentViewId; viewSelected(id)
-//   badges: { <view id>: number }: a number after the label (0: none), the
-//   operations to confirm on the Regular Operations tab. In the menu, the number is
+//   badges: { <view id>: number }: a number after the label (0: none), for
+//   what waits for the user on the page. In the menu, the number is
 //   in parentheses, and the "⋯" button has a dot.
 Item {
     id: root
