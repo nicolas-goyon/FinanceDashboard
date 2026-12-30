@@ -63,17 +63,44 @@ A version number is never typed twice, so it can never disagree with itself.
 
 | Job | Runner | Blocking | What it does |
 |---|---|---|---|
-| **Changelog & version** | ubuntu-24.04 | yes | Runs the tests of `tools/version.py` and `tools/release_flow.py`, then `version.py check --base <main>` — version.md matches version.json, no duplicates, one version in progress (the current one) plus at most the version of a release branch, and no change to a version that is released on `main`. On a pull request, its base branch is a second base (no change to the version of a release branch on `develop`); into `main`, the version must be dated; into `develop`, the version must not be in a release branch. Prints the release notes it *would* publish into the run summary. ~30 s. |
+| **Changelog & version** | ubuntu-24.04 | yes | Runs the tests of `tools/` (`version.py`, `release_flow.py`, `changed_sources.py`), then `version.py check --base <main>` — version.md matches version.json, no duplicates, one version in progress (the current one) plus at most the version of a release branch, and no change to a version that is released on `main`. On a pull request, its base branch is a second base (no change to the version of a release branch on `develop`); into `main`, the version must be dated; into `develop`, the version must not be in a release branch. Prints the release notes it *would* publish into the run summary. ~30 s. |
 | **Tests (ctest)** | ubuntu-24.04 | yes | Configures with `-DFD_BUILD_TESTS=ON`, builds the `fd_tests` target (`predictor_selftest`, `db_migration_test`, `db_write_test`, `db_copy_test`, `sync_test`, `update_test`, `calc_test`, `market_test`, `asset_link_test`, `qml_test`), runs `ctest` (these tests and `translations_test`). |
 | **qmllint** | ubuntu-24.04 | no | Builds the `FinanceDashboard_qmllint` target that `qt_add_qml_module()` generates — the same check `tools/run-static-analysis.ps1` runs locally. |
-| **clang-tidy** | ubuntu-24.04 | no | Full build (so AUTOMOC and the QML type-registration sources exist), then `run-clang-tidy` over `src/*.cpp` only, using the repo's `.clang-tidy`. Counts land in the run summary; the log is an artifact. |
+| **clang-tidy** | ubuntu-24.04 | no | Full build (so AUTOMOC and the QML type-registration sources exist), then `run-clang-tidy` over `src/*.cpp` only, using the repo's `.clang-tidy`. A pull request checks only the `.cpp` files that it changes, and the `.cpp` files that include a header that it changes (`tools/changed_sources.py`). It checks all of them when `.clang-tidy` changes, and none when no C++ file of `src/` changes. A push checks all of them. Counts land in the run summary; the log is an artifact. |
 | **STE lint (documents)** | ubuntu-24.04 | no | Runs `tools/ste-lint/ste-lint.py` on the documents of the repository root (not `version.md`): semicolons, long sentences, phrasal verbs. Fails only above the `--baseline` number of hard findings. |
-| **Package — Windows** | windows-2025 | yes | MSVC build → install tree → smoke test → setup `.exe` + portable `.zip` → setup test (install, update in place, uninstall, in both install modes) → update from the app (the setup closes the running app, updates it and starts it again, #117). Then the Test app (same build directory, `-DFD_APP_IDENTITY=test`): its setup and ZIP, and a test that installs the prod and Test apps side by side and uninstalls the Test app without the prod app. |
+| **Package — Windows** | windows-2025 | yes | MSVC/Ninja build → install tree → smoke test → setup `.exe` + portable `.zip` → setup test (install, update in place, uninstall, in both install modes) → update from the app (the setup closes the running app, updates it and starts it again, #117). Then the Test app (same build directory, `-DFD_APP_IDENTITY=test`): its setup and ZIP, and a test that installs the prod and Test apps side by side and uninstalls the Test app without the prod app. |
 | **Package — Linux** | ubuntu-24.04 | yes | GCC/Ninja build → install tree → `.tar.gz` + `.AppImage` + `.deb` → smoke test + `.deb` test in a clean `ubuntu:24.04` container. Then the Test app's AppImage, and its smoke test, which checks that it keeps its data in its own folder. |
 | **Package — source** | ubuntu-24.04 | yes | `git archive` → source `.tar.gz` and `.zip`. |
 | **Open the next version on develop** | ubuntu-24.04 | — | `release/**` pushes only, after the Changelog job. Opens a pull request into `develop` that opens the next version (`release_flow.py open-next`), and starts CI on its branch. Does nothing when `develop` already opened it. |
 | **Release** | ubuntu-24.04 | — | `main` pushes only, after every blocking job above. Collects every `packages-*` artifact (the prod app; the Test app's artifacts are `test-packages-*`), writes `SHA256SUMS.txt`, publishes the release and its tag, deletes the release candidates of that version (`-rc` pre-releases and their tags), then opens the back-merge pull request into `develop` (`release_flow.py back-merge`) and starts CI on its branch. Releases wait in a queue, one at a time. A re-run finishes what an earlier run started. |
 | **Pre-release** | ubuntu-24.04 | — | Pushes to `develop` and `release/**`, and pull requests with the label `experimental`, after the Changelog, Tests and packaging jobs. Publishes the Test packages of the run (`test-packages-*`) as a GitHub pre-release, with its tag, and keeps the 10 newest experimental ones. See § Release channels. |
+
+---
+
+### The compiler cache
+
+The four jobs that compile C++ (Tests, clang-tidy, and the Windows and Linux
+packages) use [ccache](https://ccache.dev), through the composite action
+`.github/actions/setup-ccache`. Each job has its own cache, because the jobs do
+not have the same compiler flags.
+
+| Run | Starts from | Saves |
+|---|---|---|
+| Push to `develop` | an empty cache | its result |
+| Push to `main`, `release/**`, `hotfix/**` | an empty cache | nothing |
+| Pull request, or a run started by hand | the newest result of `develop` | nothing |
+
+So each merge into `develop` compiles all the code from zero, and the pull
+requests reuse that result. All that CI publishes from a push comes from an
+empty cache. An experimental pre-release of a pull request can reuse objects of
+`develop`.
+
+The cache also helps inside one run: the tests share most of their sources, and
+each source compiles one time for all of them. The step that compiles writes the
+statistics of the cache to the log.
+
+GitHub deletes a cache that no run used for 7 days, and the oldest ones above
+10 GB. A pull request then compiles from zero: slower, with the same result.
 
 ---
 
@@ -138,7 +165,7 @@ folder, Start menu folder, shortcuts, uninstall entry) and the Linux desktop
 entry and AppStream id. The executable is `FinanceDashboard` for both. CI
 reconfigures the build directory of the prod app with the Test identity after
 the prod packages are done, so only `main.cpp`, the icon resources and the QML
-caches build again. The Test app has a setup, a ZIP and an AppImage
+caches build again, and the compiler cache already has the QML caches. The Test app has a setup, a ZIP and an AppImage
 (`make-appimage.sh` reads the identity from the install tree); `make-deb.sh`
 refuses a Test install tree. Its artifacts are `test-packages-windows` and
 `test-packages-linux`, which the Release job does not collect: the pre-releases
@@ -554,6 +581,7 @@ Qt, build, package", and the local commands above reproduce them exactly.
 .github/
 ├── workflows/ci.yml                the whole pipeline
 ├── actions/setup-qt/action.yml     Linux packages + Qt, shared by every job
+├── actions/setup-ccache/action.yml the compiler cache, shared by the jobs that compile
 ├── release-notes-footer.md         the "how do I install this" half of a release
 ├── prerelease-notes-footer.md      the same for a pre-release of the Test app
 └── dependabot.yml                  monthly PRs bumping the actions
@@ -571,6 +599,8 @@ tools/version.py                    version.json ⇄ version.md, release notes
 tools/release_flow.py               the branches that CI makes: next version, back-merge;
                                     the channel of a run (pre-releases)
 tools/test_version.py               the tests of the two files above (unittest)
+tools/changed_sources.py            the files that clang-tidy checks in a pull request
+tools/test_changed_sources.py       its tests (unittest)
 version.json                        the version and the changelog
 LICENSE                             MIT — also becomes the setup's licence page
 ```

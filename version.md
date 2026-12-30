@@ -409,6 +409,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   page of a savings account. The other periods stay (1 month, 1 year, 5 years, all…), next to
   the same length of time just before. The Home and Savings pages now have a choice of period.
   The chip "2025, same dates" hides the comparison.
+- CI is faster: the Windows job compiles its files in parallel (Ninja instead of the Visual
+  Studio generator), the pull requests reuse the files that develop compiled (ccache; each push
+  to develop still compiles from zero), and clang-tidy checks only the C++ files that a pull
+  request changes.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
