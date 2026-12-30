@@ -389,6 +389,13 @@ builds, source archives). Then CI opens a pull request that merges the release b
   the valuations and the operations. Investment account: the value, the money invested, the
   gains, the return, the lines held, the performance of each month and the last buys and sells.
   The preset of 7 days is now a choice of two dates (PaidInChart, db_write_test).
+- The overview of Savings is a grid of tiles of different sizes, in place of wide charts: the
+  total with its line over 12 months, a donut with the share of each account, the money paid
+  in, the gains and the return, then one tile for each account (balance, rate, line, gains of
+  the year, and what is left before its ceiling), and the balances next to the gains per year.
+  An account has the same colour on its tile, on the donut and on its line. The charts of the
+  balances show six accounts, not four (SavingsPage, SavingsAccountTile, SavingsController,
+  qml_test, db_write_test).
 - The pages of Investments are in a menu of the dock, in place of ten tabs under the top bar:
   its entry opens them in three columns (Direct access: Overview, Explore the markets;
   Portfolio: My positions, Update, History, Portfolio vs Deposits, Asset Allocation;

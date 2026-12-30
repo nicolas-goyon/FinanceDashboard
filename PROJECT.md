@@ -48,6 +48,8 @@ Landing page — "how am I doing overall?"
 
 "Is my safety net growing?"
 
+- A grid of tiles: the total and its line over 12 months, a donut with the share of each account, the KPIs
+- One tile for each account: balance, rate, line, gains of the year, ceiling
 - Line per account: balance over time
 - Progress bars toward livret ceilings (Livret A 22 950 €, LDDS 12 000 €, or the ceiling of the user) and personal goals
 - For each account: its rate, with the history, and its ceiling

@@ -8,29 +8,62 @@
 #include "controllers/common/NetWorthScope.h"
 #include "controllers/savings/SavingsText.h"
 #include "db/Database.h"
+#include "models/DefaultAccounts.h"
 #include "utils/Formatter.h"
 #include "utils/Money.h"
 
 #include <QDate>
 #include <QDateTime>
+#include <QHash>
 #include <QLocale>
 #include <QString>
 #include <QVariantMap>
 #include <QtMinMax>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <iterator>
 #include <optional>
+#include <utility>
 
 using KpiHelp::explained;
 
 namespace {
 constexpr double kBalanceAxisHeadroom = 1.15; // 15% headroom above the max balance for the chart axis
 constexpr double kPercent = 100.0;
-// Theme.blue, green, yellow, peach: the colours of the slots.
-const std::array<const char*, SavingsController::kSlots> kSlotColors = {"#89b4fa", "#a6e3a1", "#f9e2af", "#fab387"};
+
+// The colour of each account of the list (the one of its type, as on its tab),
+// and its shade: 0 for the first account with this colour, 1 for the second…
+QHash<int, std::pair<QString, int>> accountColors(const QVector<NetWorthScope::ScopeAccount>& accounts)
+{
+    QHash<int, std::pair<QString, int>> colors;
+    QHash<QString, int> used;
+    const QVector<Data::AccountType> types = Database::instance().loadAccountTypes();
+    for (const NetWorthScope::ScopeAccount& account : accounts) {
+        const QString color = Data::accountTypeColor(types, account.account.type);
+        colors.insert(account.account.id, {color, used[color]++});
+    }
+    return colors;
+}
+
+// "14 050 €": the room left before a ceiling, with no cents (rounded down).
+// Empty under one unit: the ceiling is reached.
+QString roomText(qint64 cents, Fmt::Currency unit)
+{
+    const double whole = std::floor(Money::fromCents(cents));
+    return whole >= 1 ? Fmt::money(whole, unit).remove(QStringLiteral(",00")) : QString();
+}
+
+int toneOf(qint64 cents)
+{
+    return cents > 0 ? 1 : (cents < 0 ? -1 : 0);
+}
+
+// The end of each month of the charts; today for this month.
+QDate monthEnd(const QDate& firstMonth, int month, const QDate& today)
+{
+    return std::min(firstMonth.addMonths(month + 1).addDays(-1), today);
+}
 const QString kKpiText = QStringLiteral("#cdd6f4");
 const QString kGreen = QStringLiteral("#a6e3a1");
 const QString kRed = QStringLiteral("#f38ba8");
@@ -44,8 +77,8 @@ SavingsController::SavingsController(QObject* parent)
 
 void SavingsController::reload()
 {
-    // Every savings account, the highest balance first; the figures and the
-    // charts of the page take those of the net worth.
+    // Every savings account, in the order of the user; the figures and the
+    // charts of the page take those of the net worth, the highest balance first.
     QVector<NetWorthScope::ScopeAccount> all;
     for (const NetWorthScope::ScopeAccount& account : NetWorthScope::load(true)) {
         if (account.group == NetWorthScope::Group::Savings) {
@@ -53,16 +86,17 @@ void SavingsController::reload()
         }
     }
     const QDate today = QDate::currentDate();
-    std::sort(all.begin(), all.end(), [&today](const auto& a, const auto& b) {
-        return NetWorthCalc::valueCentsAt(a.history, today) > NetWorthCalc::valueCentsAt(b.history, today);
-    });
     buildAccountRows(all, today);
     QVector<NetWorthScope::ScopeAccount> savings;
     std::copy_if(all.cbegin(), all.cend(), std::back_inserter(savings),
                  [](const NetWorthScope::ScopeAccount& account) { return account.account.inNetWorth; });
+    std::stable_sort(savings.begin(), savings.end(), [&today](const auto& a, const auto& b) {
+        return NetWorthCalc::valueCentsAt(a.history, today) > NetWorthCalc::valueCentsAt(b.history, today);
+    });
     m_hasData = !savings.isEmpty();
     m_rateNote = NetWorthScope::note(savings);
     savings = NetWorthScope::counted(savings);
+    const QHash<int, std::pair<QString, int>> colors = accountColors(all);
 
     // ── KPIs ──────────────────────────────────────────────────────────────────
     qint64 totalCents = 0;
@@ -90,11 +124,15 @@ void SavingsController::reload()
     const double annualPct = InvestmentCalc::annualizedReturnPercent(flows, today, totalCents);
     const QString gainColor = gain > 0 ? kGreen : (gain < 0 ? kRed : kKpiText);
     const QString gainThisYearText = tr("%1 this year").arg(Fmt::money(Money::fromCents(gainThisYear), gainThisYear != 0));
+    const qint64 changeThisYear = addedThisYear + gainThisYear;
+    m_total = explained(
+        QVariantMap{{"valueText", Fmt::money(Money::fromCents(totalCents))},
+                    {"changeText", Fmt::money(Money::fromCents(changeThisYear), changeThisYear != 0)},
+                    {"changeTone", toneOf(changeThisYear)},
+                    {"sub", tr("this year, of which %1 of gains").arg(Fmt::money(Money::fromCents(gainThisYear), gainThisYear != 0))}},
+        tr("What the savings accounts of your net worth hold today, with what they earned."),
+        tr("the sum of the balances. A balance is the last valuation of the account, plus the operations after it."));
     m_kpis = {
-        explained(QVariantMap{{"label", tr("Total Savings")}, {"value", Fmt::money(Money::fromCents(totalCents))},
-                    {"sub", tr("%1 account(s)").arg(savings.size())}, {"color", kKpiText}},
-                  tr("What the savings accounts of your net worth hold today, with what they earned."),
-                  tr("the sum of the balances. A balance is the last valuation of the account, plus the operations after it.")),
         explained(QVariantMap{{"label", tr("Money Paid In")}, {"value", Fmt::money(Money::fromCents(paidCents))},
                     {"sub", tr("%1 this year").arg(Fmt::money(Money::fromCents(addedThisYear), true))},
                     {"color", kKpiText}},
@@ -114,50 +152,49 @@ void SavingsController::reload()
                   tr("the yearly rate at which each deposit, from its date to today, grows to the total savings (money-weighted return).")),
     };
 
-    // ── Ceilings ─────────────────────────────────────────────────────────────
-    m_goals.clear();
-    for (qsizetype i = 0; i < savings.size(); ++i) {
-        const qint64 ceiling = SavingsCalc::ceilingCents(savings.at(i).account);
-        if (ceiling <= 0) {
-            continue;
-        }
-        const qint64 value = NetWorthCalc::valueCentsAt(savings.at(i).history, today);
-        const double pct = qBound(0.0, static_cast<double>(value) / static_cast<double>(ceiling), 1.0);
-        m_goals.append(QVariantMap{
-            {"label", QStringLiteral("%1 (%2 %)").arg(savings.at(i).account.name).arg(QLocale().toString(std::floor(pct * kPercent), 'f', 0))},
-            {"currentText", Fmt::money(Money::fromCents(value))},
-            {"targetText", Fmt::money(Money::fromCents(ceiling))},
-            {"pct", pct},
-            {"color", QString::fromLatin1(kSlotColors.at(static_cast<std::size_t>(i % kSlots)))},
-        });
-    }
-
     // ── Slots: balance lines ─────────────────────────────────────────────────
     const QDate firstMonth = QDate(today.year(), today.month(), 1).addMonths(-(kMonths - 1));
     m_timestamps.clear();
+    // The third day of each month: the axis puts its labels at equal times, and
+    // from the first day a label of September can fall on August 31.
     for (int m = 0; m < kMonths; ++m) {
-        m_timestamps.append(static_cast<double>(firstMonth.addMonths(m).startOfDay().toMSecsSinceEpoch()));
+        m_timestamps.append(static_cast<double>(firstMonth.addMonths(m).addDays(2).startOfDay().toMSecsSinceEpoch()));
     }
     m_minTimeMs = m_timestamps.first().toDouble();
     m_maxTimeMs = m_timestamps.last().toDouble();
     m_slots.clear();
+    m_slices.clear();
     m_balances = QVector<QVariantList>(kSlots);
     m_balanceMax = 0;
-    for (int slot = 0; slot < kSlots; ++slot) {
-        if (slot >= savings.size()) {
-            m_slots.append(QVariantMap{{"name", QString()}, {"color", QString::fromLatin1(kSlotColors.at(slot))}});
-            continue;
+    QVector<qint64> totals(kMonths, 0);
+    for (qsizetype i = 0; i < savings.size(); ++i) {
+        const NetWorthScope::ScopeAccount& account = savings.at(i);
+        const auto [color, shade] = colors.value(account.account.id);
+        const qint64 now = NetWorthCalc::valueCentsAt(account.history, today);
+        if (now > 0) {
+            m_slices.append(QVariantMap{{"label", account.account.name}, {"value", Money::fromCents(now)},
+                                        {"color", color}, {"shade", shade}});
         }
-        const NetWorthScope::ScopeAccount& account = savings.at(slot);
-        m_slots.append(QVariantMap{{"name", account.account.name}, {"color", QString::fromLatin1(kSlotColors.at(slot))}});
+        if (i < kSlots) {
+            m_slots.append(QVariantMap{{"name", account.account.name}, {"color", color}, {"shade", shade}});
+        }
         for (int m = 0; m < kMonths; ++m) {
-            const QDate month = firstMonth.addMonths(m);
-            const QDate end = m == kMonths - 1 ? today : month.addMonths(1).addDays(-1);
-            const double value = Money::fromCents(NetWorthCalc::valueCentsAt(account.history, end));
-            m_balances[slot].append(value);
-            m_balanceMax = qMax(m_balanceMax, value);
+            const qint64 cents = NetWorthCalc::valueCentsAt(account.history, monthEnd(firstMonth, m, today));
+            totals[m] += cents;
+            if (i < kSlots) {
+                m_balances[i].append(Money::fromCents(cents));
+                m_balanceMax = qMax(m_balanceMax, Money::fromCents(cents));
+            }
         }
     }
+    while (m_slots.size() < kSlots) {
+        m_slots.append(QVariantMap{{"name", QString()}, {"color", QString()}, {"shade", 0}});
+    }
+    m_totalValues.clear();
+    for (const qint64 cents : std::as_const(totals)) {
+        m_totalValues.append(Money::fromCents(cents));
+    }
+    buildTotalAxis();
     m_balanceMax = m_balanceMax > 0 ? m_balanceMax * kBalanceAxisHeadroom : 1.0;
 
     // ── Gains of each year, all the accounts together ────────────────────────
@@ -183,9 +220,40 @@ void SavingsController::reload()
     emit changed();
 }
 
+void SavingsController::buildTotalAxis()
+{
+    // Three steps or so of 1, 2 or 5 × 10^n, not from 0: the total moves little
+    // in a year, and an axis from 0 would show a flat line.
+    double low = m_totalValues.first().toDouble();
+    double high = low;
+    for (const QVariant& value : std::as_const(m_totalValues)) {
+        low = std::min(low, value.toDouble());
+        high = std::max(high, value.toDouble());
+    }
+    constexpr double kSteps = 3.0;
+    constexpr double kFlatShare = 0.05; // a total that does not move: 5 % of it
+    const double range = std::max({high - low, std::abs(high) * kFlatShare, 1.0});
+    const double unit = std::pow(10.0, std::floor(std::log10(range / kSteps)));
+    m_totalStep = 10 * unit;
+    for (const double factor : {1.0, 2.0, 5.0}) {
+        if (range / (factor * unit) <= kSteps + 1) {
+            m_totalStep = factor * unit;
+            break;
+        }
+    }
+    m_totalMin = std::floor(low / m_totalStep) * m_totalStep;
+    m_totalMax = std::ceil(high / m_totalStep) * m_totalStep;
+    if (m_totalMax <= m_totalMin) {
+        m_totalMax = m_totalMin + m_totalStep;
+    }
+}
+
 void SavingsController::buildAccountRows(const QVector<NetWorthScope::ScopeAccount>& accounts, const QDate& today)
 {
     m_accountRows.clear();
+    const QHash<int, std::pair<QString, int>> colors = accountColors(accounts);
+    const QDate firstMonth = QDate(today.year(), today.month(), 1).addMonths(-(kMonths - 1));
+    const QDate yearStart(today.year(), 1, 1);
     for (const NetWorthScope::ScopeAccount& account : accounts) {
         const Fmt::Currency unit = Fmt::currencyFromCode(account.account.currency);
         const NetWorthCalc::AccountHistory history = account.ownHistory();
@@ -198,6 +266,12 @@ void SavingsController::buildAccountRows(const QVector<NetWorthScope::ScopeAccou
         const double pct = ceiling > 0 ? static_cast<double>(value) / static_cast<double>(ceiling) * kPercent : 0.0;
         const std::optional<double> rate =
             SavingsForecast::percentAt(Database::instance().loadSavingsRates(account.account.id), today);
+        const qint64 yearGain = SavingsCalc::gainCents(history, paid, yearStart, today);
+        const auto [color, shade] = colors.value(account.account.id);
+        QVariantList points;
+        for (int m = 0; m < kMonths; ++m) {
+            points.append(Money::fromCents(NetWorthCalc::valueCentsAt(history, monthEnd(firstMonth, m, today))));
+        }
         m_accountRows.append(QVariantMap{
             {"accountId", account.account.id},
             {"name", account.account.name},
@@ -206,9 +280,16 @@ void SavingsController::buildAccountRows(const QVector<NetWorthScope::ScopeAccou
             {"paidInText", Fmt::money(Money::fromCents(paid.centsAt(today)), unit)},
             {"gainText", Fmt::money(Money::fromCents(gain), unit, gain != 0)},
             {"gainPctText", std::isfinite(gainPct) ? SavingsText::percent(gainPct) : QString()},
-            {"gainTone", gain > 0 ? 1 : (gain < 0 ? -1 : 0)},
+            {"gainTone", toneOf(gain)},
+            {"yearGainText", Fmt::money(Money::fromCents(yearGain), unit, yearGain != 0)},
+            {"yearGainTone", toneOf(yearGain)},
+            {"points", points},
+            {"color", color},
+            {"shade", shade},
             {"annualText", SavingsText::percent(annualPct)},
             {"ceilingText", ceiling > 0 ? QStringLiteral("%1 %").arg(QLocale().toString(std::floor(pct), 'f', 0)) : QString()},
+            {"ceilingShare", qBound(0.0, pct / kPercent, 1.0)},
+            {"ceilingLeftText", ceiling > 0 ? roomText(ceiling - value, unit) : QString()},
             {"rateText", rate ? SavingsText::rate(*rate) : QString()},
             {"inNetWorth", account.account.inNetWorth},
         });

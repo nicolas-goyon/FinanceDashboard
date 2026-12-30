@@ -485,6 +485,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/OperationEditDialog.qml
         qml/components/Sparkline.qml
         qml/components/TradeAmountFields.qml
+        qml/components/SavingsAccountTile.qml
         qml/components/SavingsOperationDialog.qml
         qml/components/SavingsValuationDialog.qml
         qml/components/SavingsTermsDialog.qml

@@ -63,8 +63,9 @@ adds an account of their kind. On the Home page, a click on the card of an accou
 its tab in Savings, or its lines in Investments → My positions. **Account Details**
 (Home) shows the dashboard of the kind of the account that you choose. A savings account shows its value against
 the money paid in, its gains and its return per year. An investment account shows its value, its
-gains, its lines and its performance. Savings has an
-overview and one tab for each savings account: its value against the money paid in, its gains, its
+gains, its lines and its performance. The overview of Savings
+has tiles: the total, the share of each account in a donut, and one tile for each account. Savings also
+has one tab for each savings account: its value against the money paid in, its gains, its
 return per year, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. The outline of the tab
 has the color of the type of the account. A right click on it changes this color, renames the account,
