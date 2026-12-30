@@ -400,6 +400,7 @@ QUrl sparkUrl(const QStringList& symbols)
 QString intervalOf(Market::Range range)
 {
     switch (range) {
+    case Market::Range::YearToDate:
     case Market::Range::Month1:
     case Market::Range::Month3:
     case Market::Range::Month6:

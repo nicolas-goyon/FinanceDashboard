@@ -28,6 +28,9 @@ Item {
     // For stacked charts: the layer's own values (tooltip shows these
     // instead of the cumulative boundary y)
     property var    overrideValues: null
+    // The real time of each point, for a line that shows another period
+    // (ComparedLine): the date of the tooltip.
+    property var    overrideTimes: null
     // The dot shows only under the cursor (v0.3.3, light chart style): a dot
     // on each month made the lines heavy. Set it to true where a series can
     // have a single point (a line of one point is not drawn).
@@ -37,6 +40,11 @@ Item {
         overrideValues !== null && pointIndex >= 0 && pointIndex < overrideValues.length
             ? overrideValues[pointIndex]
             : pointValueY
+
+    readonly property real displayTime:
+        overrideTimes !== null && pointIndex >= 0 && pointIndex < overrideTimes.length
+            ? overrideTimes[pointIndex]
+            : pointValueX
 
     // Hit-box is deliberately bigger than the visible dot (below) — a 26x26
     // target was reported hard to actually land the cursor on for hover
@@ -96,7 +104,7 @@ Item {
             }
             Text {
                 // The default locale: the month names of the language of the app.
-                text: Qt.locale().toString(new Date(root.pointValueX), root.dateFormat)
+                text: Qt.locale().toString(new Date(root.displayTime), root.dateFormat)
                 font.pixelSize: 13
                 color: Theme.overlay0
             }

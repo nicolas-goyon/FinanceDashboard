@@ -24,6 +24,21 @@ Item {
             chart.compounded = false
             chart.labels = ["a", "b", "c", "d"]
             chart.values = [10, -30, 0, 5]
+            chart.comparedValues = []
+        }
+
+        // The period before: a point in the middle of each bar, in the range of
+        // the axis; no point with no comparison.
+        function test_compared_line() {
+            const line = findChild(chart, "waterfallGraph").seriesList.find(s => s.objectName === "waterfallComparedLine")
+            compare(line.count, 0)
+            chart.comparedValues = [20, 30, -5]
+            compare(line.count, 3)
+            compare(line.at(1).x, 1.5)
+            compare(line.at(1).y, 50)
+            verify(chart.range.max > 50)
+            chart.comparedValues = []
+            compare(line.count, 0)
         }
 
         function named(item, name, found) {

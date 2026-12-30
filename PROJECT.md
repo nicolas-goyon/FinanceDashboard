@@ -36,7 +36,7 @@ The user thinks in **net worth** ("patrimoine"): a set of accounts (savings, inv
 
 Landing page — "how am I doing overall?"
 
-- KPI cards: total net worth, change this month and over 12 months (€ and %), gains this year
+- KPI cards: total net worth, change this month, this year and over 12 months (€ and %), gains this year. Each one next to the period before
 - Stacked area chart: net worth over time, split by group of accounts (savings / investments)
 - Donut: current allocation across account types
 - Bar chart: monthly net change over last 12 months (green/red bars)
@@ -48,7 +48,7 @@ Landing page — "how am I doing overall?"
 
 "Is my safety net growing?"
 
-- A grid of tiles: the total and its line over 12 months, a donut with the share of each account, the KPIs
+- A grid of tiles: the total and its line over this year (or another period), a donut with the share of each account, the KPIs
 - One tile for each account: balance, rate, line, gains of the year, ceiling
 - Line per account: balance over time
 - Progress bars toward livret ceilings (Livret A 22 950 €, LDDS 12 000 €, or the ceiling of the user) and personal goals
@@ -84,7 +84,7 @@ The entry of the dock opens a menu of the pages, in three groups:
 - Line chart, two series: **value vs money invested** (buys and fees, minus sells). The gap is the real gain.
 - Gain chart: the total gain as a line, or the gain of each month as a waterfall.
 - Asset allocation: one bar with every line, and the shares by type, location, sector and currency (of the risk or of the price). Real diversification, and a fall of 20 % of the largest line. A click on a group shows its lines
-- Risk of the euro: the exposed part, and the gain and the loss for a move of 1 to 25 %. The effect already passed over 1 month, 3 months or 1 year, for each currency
+- Risk of the euro: the exposed part, and the gain and the loss for a move of 1 to 25 %. The effect already passed this year, or over 1 month, 3 months or 1 year, for each currency
 - Bar: money invested each month, and the money of the sells
 - Investor style: size of the buys, rhythm, sells, weight of the largest line (habits, not a judgement)
 - Look back: the user against a regular investor and the average of the market. The regular investor has the same start, then the same new money in equal monthly parts of the index. This year first, or another period. A verdict from 6 months for a period, and from 12 months of average age for the whole history. The gain over time and the result of each year against both. A dashboard of the regular investor. The effect of the lines and of the dates, and each buy against the index. The verdict is careful when the lead is recent or comes from one line

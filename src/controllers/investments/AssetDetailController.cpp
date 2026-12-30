@@ -2,6 +2,7 @@
 
 #include "calc/InvestmentCalc.h"
 #include "controllers/common/KpiHelp.h"
+#include "controllers/common/PeriodText.h"
 #include "db/Database.h"
 #include "models/Account.h"
 #include "utils/Formatter.h"
@@ -102,12 +103,20 @@ void AssetDetailController::setAssetId(int assetId)
 
 void AssetDetailController::setMonths(int months)
 {
-    months = std::clamp(months, 0, kMaxMonths);
+    months = Periods::bounded(months, kMaxMonths);
     if (months == m_months) {
         return;
     }
     m_months = months;
     compute();
+}
+
+void AssetDetailController::setCompare(bool compare)
+{
+    if (compare != m_compare) {
+        m_compare = compare;
+        compute();
+    }
 }
 
 QString AssetDetailController::currencySymbol() const
@@ -166,6 +175,8 @@ void AssetDetailController::compute()
     m_invested.clear();
     m_unitPrices.clear();
     m_averageCosts.clear();
+    m_comparedPoints.clear();
+    m_comparedText.clear();
     m_priceMin = 0;
     m_priceMax = 1;
     m_trades.clear();
@@ -252,7 +263,10 @@ void AssetDetailController::compute()
     };
 
     // ── Chart: one point a week, the buys and the sells ─────────────────────
-    QDate start = m_months > 0 ? today.addMonths(-m_months) : firstBuy;
+    QDate start = m_months == Periods::kAll ? firstBuy : Periods::firstDay(m_months, today);
+    if (start == today && firstBuy < today) {
+        start = today.addDays(-1); // the first day of the year or of the month: a line needs two points
+    }
     if (!start.isValid() || (firstBuy.isValid() && start < firstBuy)) {
         start = firstBuy.isValid() ? firstBuy : today;
     }
@@ -297,6 +311,25 @@ void AssetDetailController::compute()
     days.erase(std::unique(days.begin(), days.end()), days.end());
     for (const QDate& day : std::as_const(days)) {
         addPoint(day);
+    }
+    const QDate comparedToday = Periods::before(m_months, today);
+    if (comparedToday.isValid() && firstBuy.isValid() && firstBuy < comparedToday) {
+        m_comparedText = PeriodText::before(m_months, today);
+        for (const QDate& day : std::as_const(days)) {
+            const QDate earlier = Periods::before(m_months, day);
+            if (!m_compare || earlier < firstBuy) {
+                continue;
+            }
+            const InvestmentCalc::Position at = InvestmentCalc::positionAt(m_asset, earlier);
+            const double value = Money::fromCents(at.valueCents);
+            const double price = at.priceDate.isValid() ? at.unitPrice : 0.0;
+            m_comparedPoints.append(QVariantMap{{"t", msOf(day)}, {"realT", msOf(earlier)}, {"value", value}, {"price", price}});
+            highest = std::max(highest, value);
+            if (price > 0) {
+                lowestPrice = std::min(lowestPrice, price);
+                highestPrice = std::max(highestPrice, price);
+            }
+        }
     }
     m_minTimeMs = msOf(start);
     m_maxTimeMs = std::max(msOf(today), m_minTimeMs + msOf(QDate(1970, 1, 2)) - msOf(QDate(1970, 1, 1)));

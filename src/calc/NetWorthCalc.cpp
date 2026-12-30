@@ -165,4 +165,24 @@ Period period(const QVector<AccountHistory>& accounts, const QDate& from, const 
     return result;
 }
 
+QDate firstDate(const QVector<AccountHistory>& accounts)
+{
+    QDate first;
+    const auto add = [&first](const QDate& date) {
+        if (date.isValid() && (!first.isValid() || date < first)) {
+            first = date;
+        }
+    };
+    for (const AccountHistory& account : accounts) {
+        for (const Data::Transaction& row : account.rows) {
+            add(Data::bookingDate(row));
+        }
+        for (const Data::AccountBalanceCheckpoint& checkpoint : account.checkpoints) {
+            add(checkpoint.date);
+        }
+        add(InvestmentCalc::firstDate(account.assets));
+    }
+    return first;
+}
+
 } // namespace NetWorthCalc

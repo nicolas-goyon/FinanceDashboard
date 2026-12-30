@@ -8,7 +8,7 @@ import FinanceDashboard
 
 // ── Explore the markets → one asset ─────────────────────────────────────────
 // The price history of an asset of the source (MarketAssetController): a
-// range (1 month to "max"), the price or the change in % since the start of
+// range (this year, 1 month to "max"), the price or the change in % since the start of
 // the range, the figures of the range, the table of the prices, a star to
 // follow the asset, and links to its pages on the source. Shown by
 // MarketExplorerPage in place of its list.
@@ -29,6 +29,7 @@ Item {
     }
 
     function fill() {
+        earlierLine.fill(asset.comparedPoints(), "value")
         priceLine.clear()
         var t = asset.times()
         var v = asset.values()
@@ -104,6 +105,12 @@ Item {
                     current: asset.range
                     onPicked: (value) => asset.range = value
                 }
+                CompareChip {
+                    objectName: "compareChip"
+                    text: asset.comparedText
+                    checked: asset.compare
+                    onToggled: asset.compare = !asset.compare
+                }
                 ChipGroup {
                     model: [
                         { value: false, label: qsTr("Price") },
@@ -176,6 +183,13 @@ Item {
                                 dateFormat: asset.tipDateFormat
                             }
                         }
+                    }
+                    ComparedLine {
+                        id: earlierLine
+                        label: asset.comparedText
+                        suffix: asset.showPercent ? " %" : (asset.currency.length > 0 ? " " + asset.currency : "")
+                        decimals: 2
+                        dateFormat: asset.tipDateFormat
                     }
                 }
             }

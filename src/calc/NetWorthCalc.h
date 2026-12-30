@@ -74,6 +74,10 @@ struct AccountHistory {
 // The first row in booking order (its date, then its id), or null.
 [[nodiscard]] const Data::Transaction* firstBooked(const QVector<Data::Transaction>& rows);
 
+// The first day with data of the accounts (a row, a checkpoint or an operation
+// of an asset); not valid with no data.
+[[nodiscard]] QDate firstDate(const QVector<AccountHistory>& accounts);
+
 struct Period {
     qint64 startValueCents = 0; // at the end of the day before `from`
     qint64 endValueCents = 0;   // at the end of `to`

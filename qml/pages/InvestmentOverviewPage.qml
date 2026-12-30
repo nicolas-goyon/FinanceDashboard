@@ -34,7 +34,7 @@ Item {
     property var path: []
 
     // A period of 3 months or less: the axis shows the days.
-    readonly property bool shortPeriod: controller.days > 0
+    readonly property bool shortPeriod: controller.shortPeriod
 
     // The chart shows the gain (value − money invested) in place of the value.
     property bool gainMode: false
@@ -53,12 +53,14 @@ Item {
 
     InvestmentOverviewController {
         id: controller
-        months: 12
         onChanged: page.fill()
     }
 
     // Fills the lines of the chart shown (up to 1100 points each).
     function fill() {
+        // An empty line: only the line of the chart shown has points.
+        earlierValue.fill(page.gainMode ? [] : controller.comparedPoints(), "value")
+        earlierGain.fill(page.gainMode ? controller.comparedPoints() : [], "gain")
         if (page.gainMode)
             page.fillGain()
         else
@@ -258,8 +260,11 @@ Item {
                 }
                 ChipGroup {
                     objectName: "periodChips"
-                    // "d…": a number of days; "m…": a number of months (m0: all).
+                    // "d…": a number of days; "m…": a number of months (m-1: this
+                    // year, m-2: this month, m0: all; calc/Periods.h).
                     model: [
+                        { value: "m-1", label: qsTr("This year") },
+                        { value: "m-2", label: qsTr("This month") },
                         { value: "d7", label: qsTr("1 W") },
                         { value: "d30", label: qsTr("1 M") },
                         { value: "d91", label: qsTr("3 M") },
@@ -277,6 +282,12 @@ Item {
                         else
                             controller.months = n
                     }
+                }
+                CompareChip {
+                    objectName: "compareChip"
+                    text: controller.comparedText
+                    checked: controller.compare
+                    onToggled: controller.compare = !controller.compare
                 }
                 Text {
                     height: 36
@@ -505,6 +516,12 @@ Item {
                             }
                             LineSeries { id: gainTop; visible: false }
                             LineSeries { id: lossBottom; visible: false }
+                            ComparedLine {
+                                id: earlierGain
+                                label: controller.comparedText
+                                suffix: " " + controller.currencySymbol
+                                dateFormat: "d MMM yyyy"
+                            }
                             LineSeries { id: gainBase; color: Theme.overlay0; width: 1 }
                             LineSeries {
                                 id: gainLine
@@ -609,6 +626,12 @@ Item {
                                 pointDelegate: Component {
                                     HoverPoint { seriesName: qsTr("Money invested"); suffix: " " + controller.currencySymbol; dateFormat: "d MMM yyyy" }
                                 }
+                            }
+                            ComparedLine {
+                                id: earlierValue
+                                label: controller.comparedText
+                                suffix: " " + controller.currencySymbol
+                                dateFormat: "d MMM yyyy"
                             }
                         }
                     }

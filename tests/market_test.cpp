@@ -46,6 +46,8 @@ private slots:
         QCOMPARE(range, Market::Range::Month6);
         QVERIFY(!Market::rangeFromKey(QStringLiteral("2y"), range));
         QCOMPARE(Market::rangeKey(Market::Range::Year5), QStringLiteral("5y"));
+        QCOMPARE(Market::rangeKey(Market::Range::YearToDate), QStringLiteral("ytd"));
+        QCOMPARE(YahooFinance::intervalOf(Market::Range::YearToDate), QStringLiteral("1d"));
     }
 
     void urls()

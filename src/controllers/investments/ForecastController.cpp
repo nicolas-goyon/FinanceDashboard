@@ -2,6 +2,7 @@
 #include "InvestmentsController.h"
 
 #include "calc/InvestmentCalc.h"
+#include "controllers/common/PeriodText.h"
 #include "db/Database.h"
 #include "market/MarketDataProvider.h"
 #include "utils/Formatter.h"
@@ -341,14 +342,13 @@ double ForecastController::valueAt(int month) const
 
 QVariantList ForecastController::periodOptions() const
 {
-    QVariantList options;
+    QVariantList options{QVariantMap{{"value", kThisYear}, {"label", tr("This year")}}};
     const QDate first = m_lookBack.firstDate();
     for (const int count : {3, 6, 12}) {
         if (first.isValid() && first <= m_today.addMonths(-count)) {
             options.append(QVariantMap{{"value", count}, {"label", tr("%n month(s)", nullptr, count)}});
         }
     }
-    options.append(QVariantMap{{"value", kThisYear}, {"label", tr("This year")}});
     options.append(QVariantMap{{"value", kWholePeriod}, {"label", tr("Since the start")}});
     return options;
 }
@@ -396,6 +396,27 @@ QString ForecastController::headline() const
         text = gain >= 0 ? tr("%1, you took out %2 and gained %3") : tr("%1, you took out %2 and lost %3");
     }
     return text.arg(when, money(std::abs(put)), money(std::abs(gain)));
+}
+
+QString ForecastController::comparedText() const
+{
+    const QDate start = periodStart();
+    const QDate last = Periods::before(period(), m_today);
+    const QDate first = m_lookBack.firstDate();
+    if (!start.isValid() || !last.isValid() || !first.isValid() || first >= last) {
+        return {};
+    }
+    const InvestmentCalc::Totals from = InvestmentCalc::totalsAt(m_lookBack.assets(), Periods::before(period(), start));
+    const InvestmentCalc::Totals to = InvestmentCalc::totalsAt(m_lookBack.assets(), last);
+    const auto put = static_cast<double>(to.investedCents - from.investedCents);
+    const auto gain = static_cast<double>(to.gainCents() - from.gainCents());
+    QString text;
+    if (put >= 0) {
+        text = gain >= 0 ? tr("you had put in %1 and gained %2") : tr("you had put in %1 and lost %2");
+    } else {
+        text = gain >= 0 ? tr("you had taken out %1 and gained %2") : tr("you had taken out %1 and lost %2");
+    }
+    return PeriodText::figure(PeriodText::before(period(), m_today), text.arg(money(std::abs(put)), money(std::abs(gain))));
 }
 
 QVariantList ForecastController::recap() const

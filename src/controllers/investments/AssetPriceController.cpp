@@ -1,6 +1,7 @@
 #include "AssetPriceController.h"
 
 #include "calc/InvestmentCalc.h"
+#include "controllers/common/PeriodText.h"
 #include "db/Database.h"
 #include "market/CurrencyConversion.h"
 #include "market/MarketDataProvider.h"
@@ -27,6 +28,11 @@ double msOf(const QDate& date)
     return static_cast<double>(date.startOfDay().toMSecsSinceEpoch());
 }
 
+QString changeTextOf(double change)
+{
+    return QStringLiteral("%1%2 %").arg(change >= 0 ? QStringLiteral("+") : QString(), QLocale().toString(change, 'f', 1));
+}
+
 } // namespace
 
 AssetPriceController::AssetPriceController(QObject* parent)
@@ -47,12 +53,25 @@ void AssetPriceController::setAssetId(int assetId)
 
 void AssetPriceController::setMonths(int months)
 {
-    months = std::clamp(months, 0, kMaxMonths);
+    months = Periods::bounded(months, kMaxMonths);
     if (months == m_months) {
         return;
     }
     m_months = months;
     refresh();
+}
+
+void AssetPriceController::setCompare(bool compare)
+{
+    if (compare != m_compare) {
+        m_compare = compare;
+        refresh();
+    }
+}
+
+QDate AssetPriceController::comparedStart() const
+{
+    return Periods::before(m_months, m_start);
 }
 
 void AssetPriceController::setActive(bool active)
@@ -92,7 +111,7 @@ void AssetPriceController::refresh()
     }
     const QDate today = QDate::currentDate();
     const QDate first = InvestmentCalc::firstDate({m_asset});
-    m_start = m_months > 0 ? today.addMonths(-m_months) : first;
+    m_start = m_months == Periods::kAll ? first : Periods::firstDay(m_months, today);
     if (!m_start.isValid() || m_start > today) {
         m_start = today;
     }
@@ -101,7 +120,7 @@ void AssetPriceController::refresh()
     } else if (!m_asset.market.isSet()) {
         showSavedPrices(tr("This line is not linked: the chart shows only the prices that you entered."));
     } else {
-        m_priceRequest = Market::provider().requestDayPrices(m_asset.market.symbol, m_start, today);
+        m_priceRequest = Market::provider().requestDayPrices(m_asset.market.symbol, m_compare && comparedStart().isValid() ? comparedStart() : m_start, today);
     }
     emit changed();
 }
@@ -117,7 +136,8 @@ void AssetPriceController::onDayPrices(int requestId, const Market::DayPrices& p
         }
         m_source = prices;
         for (const QString& currency : CurrencyConversion::ratesNeeded(prices.currency, m_currency)) {
-            m_rateRequests.insert(Market::provider().requestDayPrices(Market::provider().rateSymbol(currency), m_start,
+            m_rateRequests.insert(Market::provider().requestDayPrices(Market::provider().rateSymbol(currency),
+                                                                      m_compare && comparedStart().isValid() ? comparedStart() : m_start,
                                                                       QDate::currentDate()),
                                   currency);
         }
@@ -153,24 +173,35 @@ void AssetPriceController::showOnlinePrices()
         }
     }
     // The price of the start is the last one on or before it (a weekend).
-    QVector<Data::DatedPrice> period;
-    if (const auto atStart = InvestmentCalc::priceOn(converted, m_start)) {
-        period.append({m_start, atStart->price});
-    }
-    std::copy_if(converted.cbegin(), converted.cend(), std::back_inserter(period),
-                 [this](const Data::DatedPrice& day) { return day.date > m_start; });
+    const auto between = [&converted](const QDate& from, const QDate& to) {
+        QVector<Data::DatedPrice> kept;
+        if (const auto atStart = InvestmentCalc::priceOn(converted, from)) {
+            kept.append({from, atStart->price});
+        }
+        std::copy_if(converted.cbegin(), converted.cend(), std::back_inserter(kept),
+                     [&from, &to](const Data::DatedPrice& day) { return day.date > from && day.date <= to; });
+        return kept;
+    };
+    const QDate today = QDate::currentDate();
+    const QVector<Data::DatedPrice> period = between(m_start, today);
     if (period.isEmpty()) {
         showSavedPrices(tr("No online price in the currency of the account. The chart shows the saved prices."));
         return;
     }
-    show(period);
+    show(period, m_compare && comparedStart().isValid() ? between(comparedStart(), Periods::before(m_months, today))
+                                                        : QVector<Data::DatedPrice>());
 }
 
 void AssetPriceController::showSavedPrices(const QString& note)
 {
     m_note = note;
     const QDate today = QDate::currentDate();
+    const QDate earlierStart = m_compare ? comparedStart() : QDate();
+    const QDate earlierToday = Periods::before(m_months, today);
     QVector<QDate> days = {m_start, today};
+    if (earlierStart.isValid()) {
+        days.append({earlierStart, earlierToday});
+    }
     for (const Data::DatedPrice& price : std::as_const(m_asset.onlinePrices)) {
         days.append(price.date);
     }
@@ -180,21 +211,28 @@ void AssetPriceController::showSavedPrices(const QString& note)
     std::sort(days.begin(), days.end());
     days.erase(std::unique(days.begin(), days.end()), days.end());
     QVector<Data::DatedPrice> prices;
+    QVector<Data::DatedPrice> earlier;
     for (const QDate& day : std::as_const(days)) {
-        if (day < m_start || day > today) {
+        const InvestmentCalc::Position at = InvestmentCalc::positionAt(m_asset, day);
+        if (!at.priceDate.isValid() || at.unitPrice <= 0) {
             continue;
         }
-        const InvestmentCalc::Position at = InvestmentCalc::positionAt(m_asset, day);
-        if (at.priceDate.isValid() && at.unitPrice > 0) {
+        if (day >= m_start && day <= today) {
             prices.append({day, at.unitPrice});
         }
+        if (earlierStart.isValid() && day >= earlierStart && day <= earlierToday) {
+            earlier.append({day, at.unitPrice});
+        }
     }
-    show(prices);
+    show(prices, earlier);
 }
 
-void AssetPriceController::show(const QVector<Data::DatedPrice>& prices)
+void AssetPriceController::show(const QVector<Data::DatedPrice>& prices, const QVector<Data::DatedPrice>& earlier)
 {
     m_points.clear();
+    m_comparedPoints.clear();
+    m_comparedText.clear();
+    m_comparedChangeText.clear();
     m_changeText.clear();
     m_changeTone = 0;
     m_priceMin = 0;
@@ -210,17 +248,32 @@ void AssetPriceController::show(const QVector<Data::DatedPrice>& prices)
 
     // One price out of `step`, counted from the end: the last price is always
     // there, and the first one is added.
-    const qsizetype step = ((prices.size() - 1) / (kMaxPoints - 1)) + 1;
     double lowest = prices.first().price;
     double highest = lowest;
-    for (qsizetype i = 0; i < prices.size(); ++i) {
-        if (i != 0 && (prices.size() - 1 - i) % step != 0) {
-            continue;
+    const auto thinned = [&lowest, &highest](const QVector<Data::DatedPrice>& all) {
+        QVector<Data::DatedPrice> kept;
+        const qsizetype step = ((all.size() - 1) / (kMaxPoints - 1)) + 1;
+        for (qsizetype i = 0; i < all.size(); ++i) {
+            if (i == 0 || (all.size() - 1 - i) % step == 0) {
+                kept.append(all.at(i));
+                lowest = std::min(lowest, all.at(i).price);
+                highest = std::max(highest, all.at(i).price);
+            }
         }
-        const Data::DatedPrice& day = prices.at(i);
+        return kept;
+    };
+    for (const Data::DatedPrice& day : thinned(prices)) {
         m_points.append(QVariantMap{{"t", msOf(day.date)}, {"price", day.price}});
-        lowest = std::min(lowest, day.price);
-        highest = std::max(highest, day.price);
+    }
+    if (earlier.size() > 1) {
+        for (const Data::DatedPrice& day : thinned(earlier)) {
+            const double shownAt = std::min(msOf(Periods::after(m_months, day.date)), m_maxTimeMs);
+            m_comparedPoints.append(QVariantMap{{"t", shownAt}, {"realT", msOf(day.date)}, {"price", day.price}});
+            m_minTimeMs = std::min(m_minTimeMs, shownAt);
+        }
+        m_comparedText = PeriodText::before(m_months, today);
+        m_comparedChangeText = PeriodText::figure(
+            m_comparedText, changeTextOf((earlier.last().price / earlier.first().price - 1.0) * kPercent));
     }
     const double margin = highest > lowest ? (highest - lowest) * kPriceMargin : highest * kFlatPriceMargin;
     m_priceMin = std::max(0.0, lowest - margin);
@@ -229,7 +282,6 @@ void AssetPriceController::show(const QVector<Data::DatedPrice>& prices)
     if (prices.size() > 1) {
         const double change = (prices.last().price / prices.first().price - 1.0) * kPercent;
         m_changeTone = change > 0 ? 1 : (change < 0 ? -1 : 0);
-        m_changeText = QStringLiteral("%1%2 %").arg(change >= 0 ? QStringLiteral("+") : QString(),
-                                                    QLocale().toString(change, 'f', 1));
+        m_changeText = changeTextOf(change);
     }
 }

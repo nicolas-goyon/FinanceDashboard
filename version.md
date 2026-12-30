@@ -403,6 +403,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   The pages do not change. The group shows above the title of each page, and the number of
   typed prices older than a week shows on the dock, from every page (a dot when the dock shows
   icons only). New components DockMenu and CountBadge; tst_dock.
+- Every page with a period opens on **this year**, next to the **same dates of the year
+  before**: a thin line in the charts, and a line of text under the figures. "This month" (next
+  to the month before) is new on the overview of the investments, the page of a line and the
+  page of a savings account. The other periods stay (1 month, 1 year, 5 years, all…), next to
+  the same length of time just before. The Home and Savings pages now have a choice of period.
+  The chip "2025, same dates" hides the comparison.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

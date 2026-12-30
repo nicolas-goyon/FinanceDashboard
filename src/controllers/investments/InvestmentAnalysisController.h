@@ -1,8 +1,10 @@
 #ifndef FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_INVESTMENTANALYSISCONTROLLER_H
 #define FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_INVESTMENTANALYSISCONTROLLER_H
 
+#include "calc/Periods.h"
 #include "models/Investment.h"
 
+#include <QDate>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -21,7 +23,7 @@
 // The filters: the account (one investment account, or all of them when they
 // have the same currency), the category of the assets ("" for all, kNoCategory
 // for the assets with no category) and the period in months (0: since the
-// first operation). The figures come from InvestmentCalc, as on the
+// first operation; Periods::kThisYear by default). The figures come from InvestmentCalc, as on the
 // Investments page.
 class InvestmentAnalysisController : public QObject
 {
@@ -37,6 +39,10 @@ class InvestmentAnalysisController : public QObject
     Q_PROPERTY(QVariantList categoryOptions READ categoryOptions NOTIFY changed)
     Q_PROPERTY(QString category READ category WRITE setCategory NOTIFY changed)
     Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
+    // The period before (calc/Periods.h), on the charts. Its name is empty when
+    // there is nothing to compare with.
+    Q_PROPERTY(bool compare READ compare WRITE setCompare NOTIFY changed)
+    Q_PROPERTY(QString comparedText READ comparedText NOTIFY changed)
     Q_PROPERTY(bool hasAssets READ hasAssets NOTIFY changed)
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
 
@@ -70,8 +76,11 @@ class InvestmentAnalysisController : public QObject
     Q_PROPERTY(QStringList monthLabels READ monthLabels NOTIFY changed)
     // The performance of each month, in %, oldest first (one bar a month).
     Q_PROPERTY(QVariantList monthlyPerformance READ monthlyPerformance NOTIFY changed)
+    // The same months of the period before; empty when `compare` is false.
+    Q_PROPERTY(QVariantList comparedPerformance READ comparedPerformance NOTIFY changed)
+    Q_PROPERTY(QVariantList comparedMonthlyGains READ comparedMonthlyGains NOTIFY changed)
     // Newest first: [{ monthText, startText, flowText, endText, gainText,
-    //   perfText, tone }]
+    //   perfText, tone, comparedText, comparedTone }]
     Q_PROPERTY(QVariantList monthlyRows READ monthlyRows NOTIFY changed)
     Q_PROPERTY(QVariantList monthlyKpis READ monthlyKpis NOTIFY changed)
 
@@ -89,6 +98,9 @@ public:
     void setCategory(const QString& category);
     [[nodiscard]] int months() const { return m_months; }
     void setMonths(int months);
+    [[nodiscard]] bool compare() const { return m_compare; }
+    void setCompare(bool compare);
+    [[nodiscard]] QString comparedText() const { return m_comparedText; }
     [[nodiscard]] bool hasAssets() const { return !m_filtered.isEmpty(); }
     [[nodiscard]] QString currencySymbol() const { return m_currencySymbol; }
 
@@ -111,6 +123,8 @@ public:
     [[nodiscard]] QStringList monthLabels() const { return m_monthLabels; }
     [[nodiscard]] QVariantList monthlyPerformance() const { return m_monthlyPerformance; }
     [[nodiscard]] QVariantList monthlyGains() const { return m_monthlyGains; }
+    [[nodiscard]] QVariantList comparedPerformance() const { return m_comparedPerformance; }
+    [[nodiscard]] QVariantList comparedMonthlyGains() const { return m_comparedMonthlyGains; }
     [[nodiscard]] QVariantList monthlyRows() const { return m_monthlyRows; }
     [[nodiscard]] QVariantList monthlyKpis() const { return m_monthlyKpis; }
 
@@ -119,6 +133,8 @@ public:
     Q_INVOKABLE [[nodiscard]] QVariantList portfolioValues() const { return m_portfolioValues; }
     Q_INVOKABLE [[nodiscard]] QVariantList investedValues() const { return m_investedValues; }
     Q_INVOKABLE [[nodiscard]] QVariantList gainValues() const { return m_gainValues; }
+    // The period before, at its place on the axis: [{ t, realT, value, gain }].
+    Q_INVOKABLE [[nodiscard]] QVariantList comparedPoints() const { return m_comparedPoints; }
 
     // Reads the accounts and the assets again (the page calls it when it is
     // shown).
@@ -143,7 +159,11 @@ private:
     QStringList m_accountNames;
     int m_accountIndex = -1;
     QString m_category;
-    int m_months = kDefaultMonths;
+    int m_months = Periods::kThisYear;
+    bool m_compare = true;
+    QString m_comparedText;
+    QDate m_comparedToday; // the day that today is compared with; not valid: nothing to compare with
+    QVariantList m_comparedPoints, m_comparedPerformance, m_comparedMonthlyGains;
     QString m_currency;
     QString m_currencySymbol;
 

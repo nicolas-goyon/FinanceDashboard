@@ -2,9 +2,11 @@
 #define FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_ALLOCATIONCONTROLLER_H
 
 #include "calc/Allocation.h"
+#include "calc/Periods.h"
 #include "market/MarketTypes.h"
 
 #include <QHash>
+#include <QDate>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -60,14 +62,15 @@ class AllocationController : public QObject
     Q_PROPERTY(bool hasExposure READ hasExposure NOTIFY fxChanged)
     // The move of the euro to test, in % (1 to kMaxMove).
     Q_PROPERTY(int movePercent READ movePercent WRITE setMovePercent NOTIFY fxChanged)
-    // The period of the move that already happened, in days.
+    // The period of the move that already happened, in days, or
+    // Periods::kThisYear (the default).
     Q_PROPERTY(int fxDays READ fxDays WRITE setFxDays NOTIFY fxChanged)
     Q_PROPERTY(QVariantList fxKpis READ fxKpis NOTIFY fxChanged)
     // One a currency, the largest value first: [{ currency, linesText,
     // valueText, upText, upTone, downText, downTone, changeText, pastText,
     // pastTone }]
     Q_PROPERTY(QVariantList fxRows READ fxRows NOTIFY fxChanged)
-    // What the figures leave out.
+    // The move of the euro over the period before, then what the figures leave out.
     Q_PROPERTY(QStringList fxNotes READ fxNotes NOTIFY fxChanged)
     // The chart of the euro, the first kMaxSeries currencies of fxRows with a
     // rate: [{ label, rateText, changeText }]. The start of the period is 100.
@@ -106,6 +109,8 @@ public:
     void setMovePercent(int percent);
     [[nodiscard]] int fxDays() const { return m_fxDays; }
     void setFxDays(int days);
+    // "2025, same dates": the name of the period before.
+    [[nodiscard]] QString fxComparedText() const;
     [[nodiscard]] QVariantList fxKpis() const { return m_fxKpis; }
     [[nodiscard]] QVariantList fxRows() const { return m_fxRows; }
     [[nodiscard]] QStringList fxNotes() const { return m_fxNotes; }
@@ -141,6 +146,10 @@ private:
     [[nodiscard]] QString money(double cents, bool plus = false, bool whole = false) const;
     // The rates of `currency` in the period of the chart, oldest first.
     [[nodiscard]] QVector<Data::DatedPrice> periodRates(const QString& currency) const;
+    [[nodiscard]] QVector<Data::DatedPrice> ratesBetween(const QString& currency, const QDate& from, const QDate& to) const;
+    // The day before the period; and the day of the period before for `day`.
+    [[nodiscard]] QDate fxStart() const;
+    [[nodiscard]] QDate fxBefore(const QDate& day) const;
 
     QVector<int> m_accountIds; // one per account; the last entry is -1 for "All accounts"
     QVector<QString> m_accountCurrencies;
@@ -155,7 +164,7 @@ private:
     int m_unclassified = 0;
 
     int m_movePercent = 10;
-    int m_fxDays = 91;
+    int m_fxDays = Periods::kThisYear;
     QHash<int, QString> m_rateRequests;                 // request id → currency
     QHash<QString, QVector<Data::DatedPrice>> m_rates;  // the last year, oldest first
     QVariantList m_fxKpis, m_fxRows, m_fxSeries;

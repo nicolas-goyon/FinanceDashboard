@@ -18,7 +18,6 @@ Item {
 
     InvestmentAnalysisController {
         id: analysis
-        months: 24
         onChanged: page.fill()
     }
 
@@ -52,6 +51,8 @@ Item {
         else if (!analysis.hasSells && flowBars.count === 2)
             flowBars.take(sellSet)
         sellSet.values = analysis.monthlySells
+        earlierValue.fill(analysis.comparedPoints(), "value")
+        earlierGain.fill(analysis.comparedPoints(), "gain")
         valueLine.clear()
         investedLine.clear()
         gainLine.clear()
@@ -173,6 +174,11 @@ Item {
                             HoverPoint { seriesName: qsTr("Money invested"); suffix: " " + analysis.currencySymbol }
                         }
                     }
+                    ComparedLine {
+                        id: earlierValue
+                        label: analysis.comparedText
+                        suffix: " " + analysis.currencySymbol
+                    }
                 }
             }
 
@@ -237,6 +243,11 @@ Item {
                                 HoverPoint { seriesName: qsTr("Gain / Loss"); suffix: " " + analysis.currencySymbol }
                             }
                         }
+                        ComparedLine {
+                            id: earlierGain
+                            label: analysis.comparedText
+                            suffix: " " + analysis.currencySymbol
+                        }
                     }
 
                     WaterfallChart {
@@ -245,6 +256,8 @@ Item {
                         Layout.fillHeight: true
                         labels: analysis.monthLabels
                         values: analysis.monthlyGains
+                        comparedValues: analysis.comparedMonthlyGains
+                        comparedLabel: analysis.comparedText
                         suffix: " " + analysis.currencySymbol
                         totalLabel: qsTr("Since the start of the period")
                         axisLabelDelegate: Component { MoneyAxisLabel {} }

@@ -33,7 +33,7 @@ ColumnLayout {
 
     function fill() {
         const layer = controller.layers[0]
-        chart.fill(controller.timestamps(), layer ? layer.upper : [], controller.investedValues(), [])
+        chart.fill(controller.timestamps(), layer ? layer.upper : [], controller.investedValues(), [], controller.comparedPoints())
         shares.setSlices(controller.holdings.map((line) => ({ label: line.name, value: line.value })))
     }
     Component.onCompleted: {
@@ -85,6 +85,9 @@ ColumnLayout {
         valueMax: controller.valueMax
         months: controller.months
         onMonthsPicked: (months) => controller.months = months
+        comparedText: controller.comparedText
+        compare: controller.compare
+        onCompareToggled: controller.compare = !controller.compare
     }
 
     ChartCard {

@@ -18,10 +18,11 @@ import QtGraphs
 //       onMonthsPicked: (months) => controller.months = months
 //   }
 //   …
-//   chart.fill(times, values, paidIn, marks)
+//   chart.fill(times, values, paidIn, marks, compared)
 //
 // `marks` are the valuations, drawn as diamonds: [{ t, value, dateText,
-// valueText }]. An empty list hides their legend.
+// valueText }]. An empty list hides their legend. `compared` is the value of
+// the period before: [{ t, realT, value }] (ComparedLine).
 ChartCard {
     id: root
 
@@ -33,9 +34,15 @@ ChartCard {
     property double maxTimeMs: 1
     property double valueMin: 0
     property double valueMax: 1
-    // The period, in months (0: all), and a click on another one.
-    property int months: 12
+    // The period, in months (-1: this year, -2: this month, 0: all;
+    // calc/Periods.h), and a click on another one.
+    property int months: -1
     signal monthsPicked(int months)
+    // The period before: its name (empty: nothing to compare with), and whether
+    // its line shows.
+    property string comparedText: ""
+    property bool compare: true
+    signal compareToggled()
     // Shown in place of the lines when it is not empty.
     property string emptyText: ""
 
@@ -43,7 +50,8 @@ ChartCard {
 
     implicitHeight: 340
 
-    function fill(times, values, paidIn, marks) {
+    function fill(times, values, paidIn, marks, compared) {
+        comparedLine.fill(compared, "value")
         root.marks = marks
         valueLine.clear()
         paidInLine.clear()
@@ -93,6 +101,8 @@ ChartCard {
             ChipGroup {
                 objectName: "paidInPeriodChips"
                 model: [
+                    { value: -1, label: qsTr("This year") },
+                    { value: -2, label: qsTr("This month") },
                     { value: 3, label: qsTr("3 M") },
                     { value: 6, label: qsTr("6 M") },
                     { value: 12, label: qsTr("1 Y") },
@@ -102,6 +112,12 @@ ChartCard {
                 ]
                 current: root.months
                 onPicked: (value) => root.monthsPicked(value)
+            }
+            CompareChip {
+                objectName: "compareChip"
+                text: root.comparedText
+                checked: root.compare
+                onToggled: root.compareToggled()
             }
             Repeater {
                 model: [
@@ -206,6 +222,13 @@ ChartCard {
                             dateFormat: "d MMM yyyy"
                         }
                     }
+                }
+                ComparedLine {
+                    id: comparedLine
+                    label: root.comparedText
+                    suffix: " " + root.currencySymbol
+                    decimals: 2
+                    dateFormat: "d MMM yyyy"
                 }
                 ScatterSeries {
                     id: markSeries

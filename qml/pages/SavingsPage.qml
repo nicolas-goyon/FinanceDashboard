@@ -55,6 +55,7 @@ Item {
             for (let i = 0; i < v.length; i++)
                 lines[k].append(t[i], v[i])
         }
+        comparedLine.fill(controller.comparedPoints(), "value")
         for (const series of [totalLine, totalTop, totalBase])
             series.clear()
         const total = controller.totalValues()
@@ -79,8 +80,9 @@ Item {
         subGridVisible: false
         min: new Date(controller.minTimeMs)
         max: new Date(controller.maxTimeMs)
-        // One label for 3 months: in half a page, more labels overlap.
-        tickInterval: 4
+        // Four parts (3 months for a year): in half a page, more labels overlap.
+        // Fewer at the start of the year, or a month shows twice.
+        tickInterval: Math.max(1, Math.min(4, controller.monthCount - 1))
         // Month names in the language of the app (DateAxisLabel).
         labelFormat: "yyyy-MM-dd"
         labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
@@ -150,6 +152,37 @@ Item {
                 note: controller.rateNote
             }
 
+            Flow {
+                Layout.fillWidth: true
+                visible: controller.hasData
+                spacing: 12
+                ChipGroup {
+                    objectName: "periodChips"
+                    // In months; -1: this year, 0: since the first data (calc/Periods.h).
+                    model: [
+                        { value: -1, label: qsTr("This year") },
+                        { value: 12, label: qsTr("12 months") },
+                        { value: 36, label: qsTr("3 years") },
+                        { value: 60, label: qsTr("5 years") },
+                        { value: 0, label: qsTr("All") }
+                    ]
+                    current: controller.months
+                    onPicked: (value) => {
+                        controller.months = value
+                        page.fill()
+                    }
+                }
+                CompareChip {
+                    objectName: "compareChip"
+                    text: controller.comparedText
+                    checked: controller.compare
+                    onToggled: {
+                        controller.compare = !controller.compare
+                        page.fill()
+                    }
+                }
+            }
+
             // ── The total, the shares, the figures ────────────────────────────
             GridLayout {
                 visible: controller.hasData
@@ -196,6 +229,15 @@ Item {
                                      : controller.total.changeTone < 0 ? Theme.red : Theme.overlay0
                             }
                             Text { text: controller.total.sub || ""; font.pixelSize: 13; color: Theme.overlay0 }
+                            Text {
+                                objectName: "totalCompared"
+                                visible: text.length > 0
+                                width: parent.width // on its own line
+                                elide: Text.ElideRight
+                                text: controller.total.comparedText || ""
+                                font.pixelSize: 13
+                                color: Theme.overlay0
+                            }
                         }
                         GraphsView {
                             Layout.fillWidth: true
@@ -223,6 +265,7 @@ Item {
                                 width: 2
                                 pointDelegate: Component { HoverPoint { seriesName: qsTr("Total Savings"); pointColor: Theme.groupDayToDay } }
                             }
+                            ComparedLine { id: comparedLine; label: controller.comparedText }
                         }
                     }
                 }
@@ -253,7 +296,7 @@ Item {
                             required property var modelData
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            Layout.preferredHeight: page.wide ? 96 : implicitHeight
+                            Layout.preferredHeight: Math.max(page.wide ? 96 : 0, implicitHeight)
                             label: modelData.label
                             value: modelData.value
                             sub: modelData.sub

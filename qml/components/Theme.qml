@@ -72,6 +72,7 @@ QtObject {
     readonly property color peach: dark ? "#d08a1e" : "#d4762a"
     readonly property color red: dark ? "#ff6b7a" : "#b4412f"
     readonly property color mauve: dark ? "#8b78f2" : "#b0437a"
+    readonly property color compared: dark ? "#89dceb" : "#b0437a" // the period before, in the charts (ComparedLine)
 
     // ── Backgrounds of the states ────────────────────────────────────────────
     readonly property color surfaceHover: dark ? "#1f2029" : "#f6f1e8"     // a hovered card, row or dock entry

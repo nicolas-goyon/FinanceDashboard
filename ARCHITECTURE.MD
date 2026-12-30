@@ -91,6 +91,8 @@ qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms
 qml/components/SavingsTermsDialog.qml  The rate (with its history) and the ceiling of a savings account.
 qml/components/PaidInChart.qml  The value of an account over time against the money paid in, with its
                       valuations as diamonds and its periods.
+qml/components/CompareChip.qml, ComparedLine.qml  The chip that names, shows and hides the period
+                      before, and its line in a chart (see § The period of a page).
 qml/components/InfoTip.qml, InfoLabel.qml  The "i" that explains a figure, and the name of a figure
                       with its "i" (see § Explanations of the figures).
 qml/components/TextSelectionLayer.qml  Makes every text of the window selectable (see § Text selection
@@ -755,7 +757,7 @@ file on another computer. The user carries the file. The app sends nothing.
 - The Overview page of Investments (`InvestmentOverviewPage.qml`, `InvestmentOverviewController`)
   is the first page of the section, read only. Its scope is all the investment accounts (one
   currency) or one account, and its period is for the chart and the gain of the period. The
-  period is 1 week, 1 month or 3 months (`days`), or 6 months to all (`months`). The chart has
+  period is this year (the default) or this month (`months`), 1 week, 1 month or 3 months (`days`), or 6 months to all (`months`). The chart has
   one point a day, up to `kMaxPoints` points (about three years). A longer period takes one point
   every few days. A day with no price keeps the last price before it (`positionAt()`). A short
   period starts the value axis near its lowest value (`valueMin`). The
@@ -1248,6 +1250,7 @@ The charts are light: the data is what you see first.
   the last level is the performance of the period (the KPI of the page). It computes its axis,
   shows only the month labels that have room, and writes the value next to each bar when the
   bars are wide enough.
+  `comparedValues` adds the levels of the period before, as a line.
 - A table that shows a history has a chart next to it. When the history is an amount for each
   period, the chart is a `HistoryBarChart` (`qml/components/HistoryBarChart.qml`): give it
   `labels`, and the values of one or two series. The table stays: the chart shows the trend, the
@@ -1265,6 +1268,24 @@ The charts are light: the data is what you see first.
   slice or a legend row selects it: the slice moves out and the centre shows its name, value and
   share. The slices have no label: the labels with arms overlapped on thin slices. The 2-level
   pies of Account details stay two `PieSeries` with labels (one view, see below).
+
+### The period of a page
+
+Asked by the maintainer on 2026-12-30: a page opens on the current year, next to the year before.
+
+- `Periods` (`src/calc/Periods.h`) gives the first day of a period, and the day of the period before
+  that each day is compared with. This year (`kThisYear`, the default of the pages) goes with the same dates of the year
+  before. This month (`kThisMonth`) goes with the same dates of the month before. N months go with the N months just before.
+  "All" (`kAll`) has no comparison.
+- `PeriodText` (`src/controllers/common/`) writes the name of the period before ("2025, same dates")
+  and its figure under the one of the period.
+- A controller with a chart gives `months`, `compare`, `comparedText` and `comparedPoints()`. A point
+  has two times: `t` is its place on the axis of the period, `realT` is its real date, for the tooltip.
+- `CompareChip.qml` is the legend of the line and hides it. `ComparedLine.qml` is the line, in
+  `Theme.compared`. It is thin and not dashed: `LineSeries` of Qt Graphs 6.10 has no dash pattern.
+- With no data in the period before, the page shows no line and no figure.
+- The price of an online asset compares up to 1 year (`MarketAssetController`). The euro banner
+  (7 days) and the map of 12 months of the Investments overview keep their own period.
 
 ### Hover or click feedback
 

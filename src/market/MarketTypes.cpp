@@ -17,7 +17,8 @@ constexpr std::array<std::pair<AssetClass, const char*>, 7> kAssetClassKeys{{
     {AssetClass::Other, "other"},
 }};
 
-constexpr std::array<std::pair<Range, const char*>, 6> kRangeKeys{{
+constexpr std::array<std::pair<Range, const char*>, 7> kRangeKeys{{
+    {Range::YearToDate, "ytd"},
     {Range::Month1, "1mo"},
     {Range::Month3, "3mo"},
     {Range::Month6, "6mo"},

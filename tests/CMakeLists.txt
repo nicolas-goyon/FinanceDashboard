@@ -117,6 +117,8 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectScriptChecker.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/projects/ProjectController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/common/PeriodText.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/common/PeriodText.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.h
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/overview/NetWorthController.h
@@ -318,6 +320,8 @@ qt_add_executable(asset_link_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AllocationController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/common/PeriodText.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/common/PeriodText.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileText.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileText.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetPriceController.h

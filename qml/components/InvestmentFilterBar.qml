@@ -14,8 +14,10 @@ Flow {
 
     spacing: 12
 
-    // [{ value, label }]: the periods, in months (0: since the first operation).
+    // [{ value, label }]: the periods, in months (-1: this year, 0: since the
+    // first operation; calc/Periods.h).
     readonly property var periods: [
+        { value: -1, label: qsTr("This year") },
         { value: 6, label: qsTr("6 M") },
         { value: 12, label: qsTr("1 Y") },
         { value: 24, label: qsTr("2 Y") },
@@ -54,5 +56,18 @@ Flow {
         model: root.periods
         current: root.controller.months
         onPicked: (value) => root.controller.months = value
+    }
+    Item {
+        visible: root.controller.comparedText.length > 0
+        implicitWidth: compareChip.implicitWidth
+        implicitHeight: 40
+        CompareChip {
+            id: compareChip
+            objectName: "compareChip"
+            y: 7
+            text: root.controller.comparedText
+            checked: root.controller.compare
+            onToggled: root.controller.compare = !root.controller.compare
+        }
     }
 }

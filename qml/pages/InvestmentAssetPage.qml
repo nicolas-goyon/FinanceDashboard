@@ -39,6 +39,7 @@ Item {
         id: priceOnly
         assetId: page.assetId
         months: detail.months
+        compare: detail.compare
         active: page.visible && page.priceOnlyMode
         onChanged: if (page.chartMode === "priceOnly") page.fillChart()
     }
@@ -82,6 +83,10 @@ Item {
     property string chartMode: "value"
     onChartModeChanged: page.fillChart()
     readonly property bool priceOnlyMode: page.chartMode === "priceOnly"
+    // The name of the period before. The chip stays when its line is hidden: its
+    // name then comes from the period of the line.
+    readonly property string comparedText: page.priceOnlyMode && priceOnly.comparedText.length > 0
+        ? priceOnly.comparedText : detail.comparedText
     // The axis and the tool tips show a price of a unit.
     readonly property bool priceMode: page.chartMode === "price" || page.priceOnlyMode
 
@@ -98,8 +103,10 @@ Item {
         if (priceOnlyMode) {
             for (const p of priceOnly.points)
                 valueLine.append(p.t, p.price)
+            earlierLine.fill(priceOnly.comparedPoints, "price")
             return
         }
+        earlierLine.fill(detail.comparedPoints().filter(p => !priceMode || p.price > 0), priceMode ? "price" : "value")
         const t = detail.timestamps()
         const v = priceMode ? detail.unitPrices() : detail.values()
         const inv = priceMode ? detail.averageCosts() : detail.investedValues()
@@ -374,6 +381,8 @@ Item {
                                 ChipGroup {
                                     objectName: "linePeriodChips"
                                     model: [
+                                        { value: -1, label: qsTr("This year") },
+                                        { value: -2, label: qsTr("This month") },
                                         { value: 6, label: qsTr("6 M") },
                                         { value: 12, label: qsTr("1 Y") },
                                         { value: 24, label: qsTr("2 Y") },
@@ -381,6 +390,12 @@ Item {
                                     ]
                                     current: detail.months
                                     onPicked: (value) => detail.months = value
+                                }
+                                CompareChip {
+                                    objectName: "compareChip"
+                                    text: page.comparedText
+                                    checked: detail.compare
+                                    onToggled: detail.compare = !detail.compare
                                 }
                                 // The value of the line, or the price of a unit.
                                 ChipGroup {
@@ -407,6 +422,7 @@ Item {
                                         visible: page.priceOnlyMode && priceOnly.changeText.length > 0
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: qsTr("%1 over the period").arg(priceOnly.changeText)
+                                            + (priceOnly.comparedChangeText.length > 0 ? " · " + priceOnly.comparedChangeText : "")
                                         font.pixelSize: 12
                                         font.bold: true
                                         color: priceOnly.changeTone > 0 ? Theme.green : priceOnly.changeTone < 0 ? Theme.red : Theme.overlay0
@@ -501,6 +517,13 @@ Item {
                                             dateFormat: "d MMM yyyy"
                                         }
                                     }
+                                }
+                                ComparedLine {
+                                    id: earlierLine
+                                    label: page.comparedText
+                                    suffix: " " + detail.currencySymbol
+                                    decimals: page.priceMode ? 2 : 0
+                                    dateFormat: "d MMM yyyy"
                                 }
                                 ScatterSeries {
                                     id: buyPoints

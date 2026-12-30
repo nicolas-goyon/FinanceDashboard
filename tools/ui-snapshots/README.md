@@ -36,7 +36,7 @@ it, so the app makes its database and its settings there, and `snap.py` refuses 
 without them. Your data and a running copy of the app are not touched. The update check is
 off for these runs (no call to GitHub, no banner).
 
-The data comes from `seed.py`: a year of sample data with long account and asset names, on
+The data comes from `seed.py`: two years of sample data with long account and asset names, on
 a new database that the app makes at the first start.
 
 ## When a page is added
