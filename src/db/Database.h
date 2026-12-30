@@ -80,7 +80,7 @@ public:
     // ── Schema version (PRAGMA user_version) ─────────────────────────────────
     // The schema version that this app writes. Each version after 0 is one
     // ordered migration step in upgrade().
-    static constexpr int kSchemaVersion = 24;
+    static constexpr int kSchemaVersion = 25;
     // The schema version from which the database holds no bank identifier (#204).
     static constexpr int kPrivacyVersion = 7;
     [[nodiscard]] int schemaVersion() const;
@@ -101,7 +101,8 @@ public:
 
     // ── Accounts ─────────────────────
 
-    // Every account, in insertion order, the current accounts too (Data::isShown()).
+    // Every account, in the order of the user (setAccountOrder()), then in
+    // insertion order, the current accounts too (Data::isShown()).
     [[nodiscard]] QVector<Data::Account> loadAccounts() const;
 
     // Returns the new account's row id, or -1 on failure (DB not open, or a
@@ -126,6 +127,10 @@ public:
     bool removeAccount(int accountId);
     // Puts the account in the net worth, or takes it out (#206).
     bool setAccountInNetWorth(int accountId, bool inNetWorth);
+
+    // The order of the accounts in the lists: every account id, once each, in
+    // the new order. Any other list is refused.
+    bool setAccountOrder(const QVector<int>& accountIds);
 
     // ── Rate and ceiling of a savings account (schema step 21) ─────────────────
     // The ceiling in cents: 0 for no ceiling, no value for the legal ceiling of
@@ -152,6 +157,8 @@ public:
     [[nodiscard]] QVector<Data::AccountType> loadAccountTypes() const;
     int  addAccountType(const QString& name);
     bool renameAccountType(int typeId, const QString& newName);
+    // An empty colour: the default one of the name.
+    bool setAccountTypeColor(int typeId, const QString& color);
     bool removeAccountType(int typeId);
 
     // ── Transactions ───────────────────────────────────
@@ -422,6 +429,7 @@ private:
     bool migrateTo22();                    // the tables of the projects
     bool migrateTo23();                    // the income of a project
     bool migrateTo24();                    // the script of a project
+    bool migrateTo25();                    // account_types.color, accounts.position
     // The clean-up of step 7 on `db` (the database, or the copy made before
     // the upgrade): see migrateTo7(). `error` gets the SQLite message.
     static bool removeBankIdentifiers(QSqlDatabase& db, UpgradeStats& stats, QString& error);

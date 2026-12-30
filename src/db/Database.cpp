@@ -540,6 +540,7 @@ bool Database::upgrade(int from, UpgradeStats& stats)
         case 22: ok = migrateTo22(); break;
         case 23: ok = migrateTo23(); break;
         case 24: ok = migrateTo24(); break;
+        case 25: ok = migrateTo25(); break;
         default: m_lastError = QStringLiteral("there is no migration step %1.").arg(step); break;
         }
         // NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
@@ -1002,6 +1003,35 @@ bool Database::migrateTo24()
         history.insert(at + 1, after);
         if (!m_settingsTable.setValue(kSyncHistoryKey, QString::fromLatin1(history.join(' ')))) {
             m_lastError = QStringLiteral("Could not write the settings.");
+            return false;
+        }
+    }
+    return true;
+}
+
+// Version 25 — the tabs of the savings accounts (maintainer request of
+// 2026-12-30): the colour of an account type ('': the default one of its name),
+// and the place of an account in the lists (NULL: after the others, by id). The
+// new columns are empty, so the data keep their digest (contentDigest()).
+bool Database::migrateTo25()
+{
+    struct NewColumn {
+        const char* table;
+        const char* name;
+        const char* type;
+    };
+    static constexpr std::array<NewColumn, 2> kColumns = {{
+        { "account_types", "color", "TEXT NOT NULL DEFAULT ''" },
+        { "accounts", "position", "INTEGER" },
+    }};
+    for (const NewColumn& column : kColumns) {
+        if (columnsOf(QLatin1String(column.table)).contains(QLatin1String(column.name))) {
+            continue;
+        }
+        QSqlQuery alter(m_db);
+        if (!alter.exec(QStringLiteral("ALTER TABLE %1 ADD COLUMN %2 %3;")
+                            .arg(QLatin1String(column.table), QLatin1String(column.name), QLatin1String(column.type)))) {
+            m_lastError = sqlText(alter.lastError());
             return false;
         }
     }
@@ -1706,6 +1736,25 @@ bool Database::setAccountCeiling(int accountId, std::optional<qint64> cents)
     return true;
 }
 
+bool Database::setAccountOrder(const QVector<int>& accountIds)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    QVector<int> known;
+    for (const Data::Account& account : m_accountsTable.all()) {
+        known.append(account.id);
+    }
+    if (!std::is_permutation(accountIds.cbegin(), accountIds.cend(), known.cbegin(), known.cend())) {
+        m_lastError = QCoreApplication::translate("Database", "Could not save the order of the accounts.");
+        return false;
+    }
+    return inTransaction(QStringLiteral("setAccountOrder"), [&]() {
+        int position = 0;
+        return std::all_of(accountIds.cbegin(), accountIds.cend(), [&](int accountId) {
+            return m_accountsTable.setPosition(accountId, ++position);
+        });
+    });
+}
+
 QVector<Data::SavingsRate> Database::loadSavingsRates(int accountId) const
 {
     if (!isOpen()) { return {}; }
@@ -1837,6 +1886,12 @@ bool Database::renameAccountType(int typeId, const QString& newName)
         return m_accountTypesTable.rename(typeId, newName)
             && m_accountsTable.renameType(oldName, newName);
     });
+}
+
+bool Database::setAccountTypeColor(int typeId, const QString& color)
+{
+    if (!isOpen()) { m_lastError = "Database not open."; return false; }
+    return m_accountTypesTable.setColor(typeId, color);
 }
 
 bool Database::inTransaction(const QString& what, const std::function<bool()>& steps)

@@ -149,6 +149,22 @@ bool AccountsTable::setCeiling(int accountId, std::optional<qint64> cents)
     return success;
 }
 
+bool AccountsTable::setPosition(int accountId, int position)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("UPDATE accounts SET position = ? WHERE id = ?;"))) {
+        Sql::logPrepareError(query, "[AccountsTable] setPosition");
+        return false;
+    }
+    query.addBindValue(position);
+    query.addBindValue(accountId);
+    const bool success = query.exec() && query.numRowsAffected() == 1;
+    if (!success) {
+        qWarning() << "[AccountsTable] setPosition error:" << query.lastError().text();
+    }
+    return success;
+}
+
 bool AccountsTable::remove(int accountId)
 {
     QSqlQuery query(db());
@@ -253,7 +269,7 @@ QVector<Data::Account> AccountsTable::all() const
     QSqlQuery query(db());
     if (!query.exec(QStringLiteral(
             "SELECT id, name, type, category, currency, notes, in_net_worth, kind, ceiling_cents"
-            " FROM accounts ORDER BY id ASC;"))) {
+            " FROM accounts ORDER BY position IS NULL, position ASC, id ASC;"))) {
         qWarning() << "[AccountsTable] all error:" << query.lastError().text();
         return result;
     }

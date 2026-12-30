@@ -58,8 +58,11 @@ Item {
         return Number(value).toLocaleString(Qt.locale("fr-FR"), 'f', root.decimals) + root.suffix
     }
 
+    function percentText(share) {
+        return Number(share * 100).toLocaleString(Qt.locale(), 'f', 1) + " %"
+    }
     function percent(slice) {
-        return Math.round(slice.percentage * 1000) / 10 + " %"
+        return root.percentText(slice.percentage)
     }
 
     function setSlices(items) {
@@ -255,7 +258,7 @@ Item {
                 Text {
                     id: restShare
                     anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
-                    text: root.total > 0 ? Math.round(parent.rest / root.total * 1000) / 10 + " %" : ""
+                    text: root.total > 0 ? root.percentText(parent.rest / root.total) : ""
                     font.pixelSize: 13
                     color: Theme.overlay0
                 }

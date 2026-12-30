@@ -123,6 +123,16 @@ ApplicationWindow {
             .filter((account) => account.kind === kind)
             .map((account) => ({ id: prefix + account.id, label: account.name }))
     }
+    // The tab of a savings account has the colour of the type of the account
+    // around it, and a menu (AccountTabMenu).
+    function savingsViews() {
+        return AccountController.accounts
+            .filter((account) => account.kind === "savings")
+            .map((account) => ({
+                id: root.savingsAccountPrefix + account.id, label: account.name, hasMenu: true,
+                outline: account.typeColor.length > 0 ? Theme.adapt(account.typeColor) : Theme.surface1
+            }))
+    }
     // The account of a tab, -1 when the view is not a tab with this prefix.
     function accountOfView(viewId, prefix) {
         return viewId.startsWith(prefix) ? Number(viewId.slice(prefix.length)) : -1
@@ -143,7 +153,7 @@ ApplicationWindow {
         // The overview, one tab for each savings account, and their forecast.
         { id: "savings", label: qsTr("Savings"), icon: "savings", views: [
             { id: "savings", label: qsTr("Overview") }
-        ].concat(root.accountViews("savings", root.savingsAccountPrefix), [
+        ].concat(root.savingsViews(), [
             { id: "savingsForecast", label: qsTr("Forecast") }
         ]) },
         // Its pages are in the menu of its dock entry (DockMenu), by group, and
@@ -356,6 +366,15 @@ ApplicationWindow {
         views: root.currentSection.views.filter((v) => !v.hidden)
         currentViewId: root.currentViewId
         onViewSelected: (viewId) => root.openView(viewId)
+        onViewMenuRequested: (viewId) => accountTabMenu.openFor(root.accountOfView(viewId, root.savingsAccountPrefix))
+    }
+    // The right click on the tab of a savings account.
+    AccountTabMenu {
+        id: accountTabMenu
+        onAccountRemoved: (accountId) => {
+            if (root.savingsAccountId === accountId)
+                root.openView("savings")
+        }
     }
     // The number of prices is on the dock, so on every page: read again each time
     // a page opens.

@@ -46,6 +46,12 @@ Item {
 
     Component.onCompleted: page.fillChart()
 
+    // A new name or a new type (the menu of the tab).
+    Connections {
+        target: AccountController
+        function onAccountsChanged() { controller.reload() }
+    }
+
     component HeaderText: Text {
         font.pixelSize: 13
         color: Theme.overlay0

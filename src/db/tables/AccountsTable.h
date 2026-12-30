@@ -78,7 +78,12 @@ public:
     bool clearTypesExcept(const QStringList& kept, int& cleared);
     bool clearCategoriesExcept(const QStringList& kept, int& cleared);
 
-    // All accounts, oldest first (insertion order via row id). Hashes left empty.
+    // The place of the account in the lists (column position, schema step 25).
+    // False when no row changes.
+    bool setPosition(int accountId, int position);
+
+    // All accounts: those that the user put in order first, then the others,
+    // oldest first. Hashes left empty.
     [[nodiscard]] QVector<Data::Account> all() const;
 
 private:

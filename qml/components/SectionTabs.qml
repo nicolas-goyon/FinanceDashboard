@@ -13,6 +13,9 @@ import QtQml.Models
 // row: it takes the place of the last tabs that fit.
 //
 //   views: [{ id, label }]; currentViewId; viewSelected(id)
+//   A view can also have `outline`, the colour of the outline of its tab (a
+//   savings account: the colour of its type), and `hasMenu: true`: a right
+//   click on its tab then sends viewMenuRequested(id).
 //   badges: { <view id>: number }: a number after the label (0: none), for
 //   what waits for the user on the page. In the menu, the number is
 //   in parentheses, and the "⋯" button has a dot.
@@ -26,6 +29,7 @@ Item {
     property var overflowViews: []
 
     signal viewSelected(string viewId)
+    signal viewMenuRequested(string viewId)
 
     implicitHeight: 36
     clip: true
@@ -132,7 +136,21 @@ Item {
         onCurrentChanged: Qt.callLater(root.updateOverflow)
         onWidthChanged: Qt.callLater(root.updateOverflow)
         radius: height / 2
-        color: tab.current ? Theme.accent : tabHover.hovered ? Theme.surfaceHover : "transparent"
+        readonly property bool outlined: tab.modelData.outline !== undefined
+        color: tab.outlined ? "transparent" : tab.fill
+        readonly property color fill: tab.current ? Theme.accent : tabHover.hovered ? Theme.surfaceHover : "transparent"
+        border.width: tab.outlined ? 2 : 0
+        border.color: tab.outlined ? tab.modelData.outline : "transparent"
+
+        // A gap between the outline and the fill of the current tab: the
+        // colour of the outline shows next to any accent.
+        Rectangle {
+            visible: tab.outlined
+            anchors.fill: parent
+            anchors.margins: 4
+            radius: height / 2
+            color: tab.fill
+        }
 
         Text {
             id: tabLabel
@@ -160,5 +178,11 @@ Item {
         }
         HoverHandler { id: tabHover; cursorShape: Qt.PointingHandCursor }
         TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.viewSelected(tab.modelData.id) }
+        TapHandler {
+            enabled: tab.modelData.hasMenu === true
+            acceptedButtons: Qt.RightButton
+            gesturePolicy: TapHandler.ReleaseWithinBounds
+            onTapped: root.viewMenuRequested(tab.modelData.id)
+        }
     }
 }

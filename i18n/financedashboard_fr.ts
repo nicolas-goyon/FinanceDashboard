@@ -103,6 +103,14 @@
             <source>⚠  An old current account, not shown any more, has this name: choose another one</source>
             <translation>⚠  Un ancien compte courant, qui n'est plus affiché, a ce nom : choisissez-en un autre</translation>
         </message>
+        <message>
+            <source>⚠  Could not save the order of the accounts</source>
+            <translation>⚠  Impossible d'enregistrer l'ordre des comptes</translation>
+        </message>
+        <message>
+            <source>⚠  Could not change the color of the account type</source>
+            <translation>⚠  Impossible de changer la couleur du type de compte</translation>
+        </message>
     </context>
     <context>
         <name>AccountFormDialog</name>
@@ -370,6 +378,10 @@
         <message>
             <source>Types are the actual banking/financial products an account can be (Livret A, PEA, Assurance Vie, …). Categories are the usage bucket (Savings, Investments, Urgent savings, …) and drive the badge color shown on account rows. Both are picked per-account on Manage Accounts.</source>
             <translation>Les types sont les vrais produits bancaires ou financiers d'un compte (Livret A, PEA, Assurance Vie, …). Les catégories sont l'usage du compte (épargne, investissements, épargne de précaution, …) et donnent la couleur de son badge dans la liste des comptes. Les deux se choisissent pour chaque compte dans Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>Choose the color of the type</source>
+            <translation>Choisir la couleur du type</translation>
         </message>
     </context>
     <context>
@@ -2269,6 +2281,10 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
         <message>
             <source>Could not save the location, the sector and the currency of the assets.</source>
             <translation>Impossible d'enregistrer la localisation, le secteur et la monnaie des actifs.</translation>
+        </message>
+        <message>
+            <source>Could not save the order of the accounts.</source>
+            <translation>Impossible d'enregistrer l'ordre des comptes.</translation>
         </message>
     </context>
     <context>
@@ -5997,14 +6013,6 @@ Les données d'avant l'import sont dans :
             <translation>%1 cette année</translation>
         </message>
         <message>
-            <source>Total Savings</source>
-            <translation>Épargne totale</translation>
-        </message>
-        <message>
-            <source>%1 account(s)</source>
-            <translation>%1 compte(s)</translation>
-        </message>
-        <message>
             <source>What the savings accounts of your net worth hold today, with what they earned.</source>
             <translation>Ce que contiennent aujourd'hui les comptes d'épargne de votre patrimoine, avec ce qu'ils ont rapporté.</translation>
         </message>
@@ -6055,6 +6063,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>the sum of the balances. A balance is the last valuation of the account, plus the operations after it.</source>
             <translation>la somme des soldes. Un solde est la dernière valorisation du compte, plus les opérations qui la suivent.</translation>
+        </message>
+        <message>
+            <source>this year, of which %1 of gains</source>
+            <translation>cette année, dont %1 de gains</translation>
         </message>
     </context>
     <context>
@@ -6284,6 +6296,29 @@ Les données d'avant l'import sont dans :
         </message>
     </context>
     <context>
+        <name>SavingsAccountTile</name>
+        <message>
+            <source>%1 of gains this year</source>
+            <translation>%1 de gains cette année</translation>
+        </message>
+        <message>
+            <source>No ceiling</source>
+            <translation>Pas de plafond</translation>
+        </message>
+        <message>
+            <source>%1 of the ceiling, %2 left</source>
+            <translation>%1 du plafond, reste %2</translation>
+        </message>
+        <message>
+            <source>Ceiling reached</source>
+            <translation>Plafond atteint</translation>
+        </message>
+        <message>
+            <source>not in your net worth</source>
+            <translation>hors de votre patrimoine</translation>
+        </message>
+    </context>
+    <context>
         <name>SavingsOperationDialog</name>
         <message>
             <source>Add an operation</source>
@@ -6400,56 +6435,12 @@ Les données d'avant l'import sont dans :
             <translation>Épargne</translation>
         </message>
         <message>
-            <source>Money paid in</source>
-            <translation>Montant versé</translation>
-        </message>
-        <message>
-            <source>The money that you put in the account and that is still there, without what it earned.</source>
-            <translation>L'argent que vous avez mis sur le compte et qui y est encore, sans ce qu'il a rapporté.</translation>
-        </message>
-        <message>
-            <source>deposits − withdrawals, without the interest. The money already there when the data of the account begins counts as paid in.</source>
-            <translation>versements − retraits, sans les intérêts. L'argent déjà présent quand les données du compte commencent compte comme versé.</translation>
-        </message>
-        <message>
-            <source>Return per year</source>
-            <translation>Rendement annuel</translation>
-        </message>
-        <message>
-            <source>The rate of a year that gives the same result, to compare with the rate of the bank. A dash: less than 90 days of data.</source>
-            <translation>Le taux annuel qui donne le même résultat, à comparer au taux de la banque. Un tiret : moins de 90 jours de données.</translation>
-        </message>
-        <message>
-            <source>the yearly rate at which each deposit, from its date to today, grows to the balance.</source>
-            <translation>le taux annuel auquel chaque versement, de sa date à aujourd'hui, atteint le solde.</translation>
-        </message>
-        <message>
-            <source>Gains</source>
-            <translation>Gains</translation>
-        </message>
-        <message>
-            <source>What the account earned (or lost) since its first data: the interest, and the part of the valuations that no operation explains.</source>
-            <translation>Ce que le compte a rapporté (ou perdu) depuis ses premières données : les intérêts, et la part des valorisations qu'aucune opération n'explique.</translation>
-        </message>
-        <message>
-            <source>balance − money paid in. In %: gains ÷ money paid in.</source>
-            <translation>solde − montant versé. En % : gains ÷ montant versé.</translation>
-        </message>
-        <message>
             <source>Balance over time — per account (€)</source>
             <translation>Solde dans le temps — par compte (€)</translation>
         </message>
         <message>
-            <source>The balance of the four savings accounts of your net worth that hold the most.</source>
-            <translation>Le solde des quatre comptes d'épargne de votre patrimoine les plus remplis.</translation>
-        </message>
-        <message>
             <source>the balance at the end of each month, and the balance of today for the current month.</source>
             <translation>le solde à la fin de chaque mois, et celui d'aujourd'hui pour le mois en cours.</translation>
-        </message>
-        <message>
-            <source>Progress toward the ceilings</source>
-            <translation>Progression vers les plafonds</translation>
         </message>
         <message>
             <source>Gains per year (€)</source>
@@ -6476,48 +6467,24 @@ Les données d'avant l'import sont dans :
             <translation>+ Compte d&apos;épargne</translation>
         </message>
         <message>
-            <source>Accounts</source>
-            <translation>Comptes</translation>
+            <source>Total Savings</source>
+            <translation>Épargne totale</translation>
         </message>
         <message>
-            <source>Account</source>
-            <translation>Compte</translation>
+            <source>Distribution</source>
+            <translation>Répartition</translation>
         </message>
         <message>
-            <source>Ceiling</source>
-            <translation>Plafond</translation>
+            <source>The part of each account in your savings. Click a part to see its balance.</source>
+            <translation>La part de chaque compte dans votre épargne. Cliquez sur une part pour voir son solde.</translation>
         </message>
         <message>
-            <source>Balance</source>
-            <translation>Solde</translation>
+            <source>balance of the account ÷ total savings.</source>
+            <translation>solde du compte ÷ épargne totale.</translation>
         </message>
         <message>
-            <source>not in your net worth</source>
-            <translation>hors de votre patrimoine</translation>
-        </message>
-        <message>
-            <source>How full the account is, when it has a ceiling (Livret A, LDDS…).</source>
-            <translation>Le remplissage du compte, quand il a un plafond (Livret A, LDDS…).</translation>
-        </message>
-        <message>
-            <source>balance ÷ ceiling of the account: yours, or else the legal one of its type.</source>
-            <translation>solde ÷ plafond du compte : le vôtre, sinon le plafond légal de son type.</translation>
-        </message>
-        <message>
-            <source>Rate</source>
-            <translation>Taux</translation>
-        </message>
-        <message>
-            <source>The rate that your bank pays today. Set it with &quot;Rate and ceiling&quot; on the page of the account.</source>
-            <translation>Le taux que votre banque verse aujourd'hui. Indiquez-le avec « Taux et plafond » sur la page du compte.</translation>
-        </message>
-        <message>
-            <source>How full each account with a ceiling is. The interest can take the balance above the ceiling.</source>
-            <translation>Le remplissage de chaque compte qui a un plafond. Les intérêts peuvent faire dépasser le plafond.</translation>
-        </message>
-        <message>
-            <source>No savings account with a ceiling. Set one with &quot;Rate and ceiling&quot; on the page of an account.</source>
-            <translation>Aucun compte d'épargne avec un plafond. Indiquez-en un avec « Taux et plafond » sur la page d'un compte.</translation>
+            <source>The balance of the six savings accounts of your net worth that hold the most.</source>
+            <translation>Le solde des six comptes d'épargne de votre patrimoine qui contiennent le plus.</translation>
         </message>
         <message>
             <source>No savings account in your net worth yet. Add one here, or in Accounts → Manage Accounts.</source>
@@ -10621,6 +10588,76 @@ Les données d'avant l'import sont dans :
         <message>
             <source>The lines, the purchases and the loans of the script show here, with their results.</source>
             <translation>Les lignes, les achats et les prêts du script s'affichent ici, avec leurs résultats.</translation>
+        </message>
+    </context>
+    <context>
+        <name>AccountOrderDialog</name>
+        <message>
+            <source>Rearrange the accounts</source>
+            <translation>Réarranger les comptes</translation>
+        </message>
+    </context>
+    <context>
+        <name>AccountTabMenu</name>
+        <message>
+            <source>Color of “%1”…</source>
+            <translation>Couleur de « %1 »…</translation>
+        </message>
+        <message>
+            <source>Color (the account has no type)</source>
+            <translation>Couleur (le compte n'a pas de type)</translation>
+        </message>
+        <message>
+            <source>Rename…</source>
+            <translation>Renommer…</translation>
+        </message>
+        <message>
+            <source>Rearrange the accounts…</source>
+            <translation>Réarranger les comptes…</translation>
+        </message>
+        <message>
+            <source>Delete…</source>
+            <translation>Supprimer…</translation>
+        </message>
+        <message>
+            <source>Color of “%1”</source>
+            <translation>Couleur de « %1 »</translation>
+        </message>
+        <message>
+            <source>Every account of the type “%1” takes this color.</source>
+            <translation>Tous les comptes de type « %1 » prennent cette couleur.</translation>
+        </message>
+        <message>
+            <source>Choose the color of the type</source>
+            <translation>Choisir la couleur du type</translation>
+        </message>
+        <message>
+            <source>Default color</source>
+            <translation>Couleur par défaut</translation>
+        </message>
+        <message>
+            <source>Rename the account</source>
+            <translation>Renommer le compte</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Could not rename the account. Another account can have this name already.</source>
+            <translation>Impossible de renommer le compte. Un autre compte porte peut-être déjà ce nom.</translation>
+        </message>
+        <message>
+            <source>Delete account?</source>
+            <translation>Supprimer le compte ?</translation>
+        </message>
+        <message>
+            <source>This will remove “%1” and all of its saved operations. This cannot be undone.</source>
+            <translation>Ceci supprime « %1 » et toutes ses opérations enregistrées. C'est irréversible.</translation>
+        </message>
+        <message>
+            <source>Delete</source>
+            <translation>Supprimer</translation>
         </message>
     </context>
 </TS>
