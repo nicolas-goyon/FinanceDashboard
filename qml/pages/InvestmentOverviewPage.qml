@@ -110,7 +110,7 @@ Item {
             investedLine.append(t[i], invested[i])
     }
 
-    // The online prices of the linked assets (as on the My positions tab): read
+    // The online prices of the linked assets (as on the My positions page): read
     // when the page shows, then the values follow them.
     OnlineHistoryController {
         id: onlineHistory
@@ -242,6 +242,8 @@ Item {
             width: scroll.availableWidth - 48
             spacing: 20
 
+            PageHeader { title: qsTr("Overview") }
+
             // ── Scope, period, prices ─────────────────────────────────────────
             Flow {
                 Layout.fillWidth: true
@@ -320,7 +322,7 @@ Item {
             EmptyState {
                 visible: controller.accountNames.length > 0 && controller.holdings.length === 0
                 Layout.fillWidth: true
-                message: qsTr("No asset held. Add the lines of the account on the My positions tab.")
+                message: qsTr("No asset held. Add the lines of the account on the My positions page.")
             }
 
             // ── The euro in dollars: one line, to see a big change at a glance ──

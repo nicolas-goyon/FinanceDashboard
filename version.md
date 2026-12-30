@@ -451,6 +451,13 @@ builds, source archives). Then CI opens a pull request that merges the release b
   An account has the same colour on its tile, on the donut and on its line. The charts of the
   balances show six accounts, not four (SavingsPage, SavingsAccountTile, SavingsController,
   qml_test, db_write_test).
+- The pages of Investments are in a menu of the dock, in place of ten tabs under the top bar:
+  its entry opens them in three columns (Direct access: Overview, Explore the markets;
+  Portfolio: My positions, Update, History, Portfolio vs Deposits, Asset Allocation;
+  Performance: Monthly Performance, Look back, Forecast), or in one column in a narrow window.
+  The pages do not change. The group shows above the title of each page, and the number of
+  typed prices older than a week shows on the dock, from every page (a dot when the dock shows
+  icons only). New components DockMenu and CountBadge; tst_dock.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

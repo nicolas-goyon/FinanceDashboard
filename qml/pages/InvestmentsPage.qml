@@ -144,6 +144,7 @@ Item {
             spacing: 16
 
             PageHeader {
+                group: qsTr("Portfolio")
                 title: qsTr("My positions")
 
                 Text {

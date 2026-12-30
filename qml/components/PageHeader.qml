@@ -11,6 +11,9 @@ import QtQuick.Layouts
 // AccountTransactions); left false on top-level category pages and the 5
 // mock analytics pages.
 //
+// `group`: the group of the page in the menu of its section (DockMenu), in
+// small letters above the title.
+//
 // A narrow page (v0.3.3): the title wraps, and when the title and the
 // trailing content do not fit side by side, the trailing content goes under
 // the title, in a Flow that wraps its items. Before, the buttons went past
@@ -29,6 +32,7 @@ GridLayout {
 
     property bool showBack: false
     property string title: ""
+    property string group: ""
     property bool mock: false
     default property alias content: trailingRow.data
 
@@ -70,15 +74,28 @@ GridLayout {
             TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.backClicked() }
         }
 
-        Text {
-            objectName: "pageHeaderTitle"
+        ColumnLayout {
             Layout.fillWidth: true
-            text: root.title
-            wrapMode: Text.WordWrap
-            font.pixelSize: 26
-            font.bold: true
-            font.family: Theme.displayFamily
-            color: Theme.text
+            spacing: 2
+            Text {
+                objectName: "pageHeaderGroup"
+                visible: root.group.length > 0
+                Layout.fillWidth: true
+                text: root.group
+                elide: Text.ElideRight
+                font.pixelSize: 13
+                color: Theme.overlay0
+            }
+            Text {
+                objectName: "pageHeaderTitle"
+                Layout.fillWidth: true
+                text: root.title
+                wrapMode: Text.WordWrap
+                font.pixelSize: 26
+                font.bold: true
+                font.family: Theme.displayFamily
+                color: Theme.text
+            }
         }
 
         Text {

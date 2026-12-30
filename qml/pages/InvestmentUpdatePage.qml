@@ -100,6 +100,7 @@ Item {
             spacing: 16
 
             PageHeader {
+                group: qsTr("Portfolio")
                 title: qsTr("Update the prices")
 
                 Text {
@@ -122,7 +123,7 @@ Item {
             EmptyState {
                 visible: prices.hasAccounts && prices.onlineRows.length === 0 && prices.manualRows.length === 0
                 Layout.fillWidth: true
-                message: qsTr("No line held yet. Add one on the My positions tab.")
+                message: qsTr("No line held yet. Add one on the My positions page.")
             }
 
             RowLayout {
