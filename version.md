@@ -403,6 +403,10 @@ builds, source archives). Then CI opens a pull request that merges the release b
   The pages do not change. The group shows above the title of each page, and the number of
   typed prices older than a week shows on the dock, from every page (a dot when the dock shows
   icons only). New components DockMenu and CountBadge; tst_dock.
+- CI is faster: the Windows job compiles its files in parallel (Ninja instead of the Visual
+  Studio generator), the pull requests reuse the files that develop compiled (ccache; each push
+  to develop still compiles from zero), and clang-tidy checks only the C++ files that a pull
+  request changes.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

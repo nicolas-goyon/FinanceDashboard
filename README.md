@@ -475,7 +475,8 @@ and the release tag's version. Never type a version number anywhere else.
 
 ## Static analysis
 
-clang-tidy and qmllint run on every push (as non-blocking jobs — see `CI-CD.md`). Locally:
+clang-tidy and qmllint run in CI (as non-blocking jobs — see `CI-CD.md`). In a pull request,
+clang-tidy checks only the C++ files that it changes. Locally:
 
 ```powershell
 ./tools/run-static-analysis.ps1
