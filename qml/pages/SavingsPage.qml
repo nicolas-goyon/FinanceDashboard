@@ -32,7 +32,7 @@ Item {
     // lighter (darker in the dark theme), so that the slices and the lines stay apart.
     function accountColor(entry) {
         if (!entry || !entry.color)
-            return Theme.overlay0
+            return Theme.surface1
         const factor = 1 + 0.35 * entry.shade
         const color = Theme.adapt(entry.color)
         return Theme.dark ? Qt.darker(color, factor) : Qt.lighter(color, factor)

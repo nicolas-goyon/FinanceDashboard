@@ -1813,6 +1813,8 @@ void DbWriteTest::savingsRateAndCeilingDriveTheForecast()
     QCOMPARE(tile.value(QStringLiteral("ceilingLeftText")).toString(), Fmt::money(100.0).remove(QStringLiteral(",00")));
     QCOMPARE(tile.value(QStringLiteral("ceilingShare")).toDouble(), 1500.0 / 1600.0);
     QCOMPARE(tile.value(QStringLiteral("points")).toList().last().toDouble(), 1500.0);
+    // The colour of its type, as on its tab.
+    QCOMPARE(tile.value(QStringLiteral("color")).toString(), Data::defaultAccountTypeColor(QStringLiteral("Livret A")));
 
     // The rates: one a day, a number. The one of tomorrow is not the one of today.
     QVERIFY(!page.saveRate(-1, today.toString(Qt::ISODate), QStringLiteral("abc")));

@@ -8,6 +8,7 @@
 #include "controllers/common/NetWorthScope.h"
 #include "controllers/savings/SavingsText.h"
 #include "db/Database.h"
+#include "models/DefaultAccounts.h"
 #include "utils/Formatter.h"
 #include "utils/Money.h"
 
@@ -30,27 +31,16 @@ using KpiHelp::explained;
 namespace {
 constexpr double kBalanceAxisHeadroom = 1.15; // 15% headroom above the max balance for the chart axis
 constexpr double kPercent = 100.0;
-// The colours of the accounts, by type, then for the other types.
-const QHash<QString, QString> kTypeColors = {
-    {QStringLiteral("livret a"), QStringLiteral("#89b4fa")}, {QStringLiteral("assurance vie"), QStringLiteral("#94e2d5")},
-    {QStringLiteral("ldds"), QStringLiteral("#fab387")},     {QStringLiteral("lep"), QStringLiteral("#f5c2e7")},
-    {QStringLiteral("pel"), QStringLiteral("#cba6f7")},
-};
-const QString kOtherTypeColor = QStringLiteral("#74c7ec");
 
-QString accountColor(const Data::Account& account)
-{
-    return kTypeColors.value(account.type.trimmed().toLower(), kOtherTypeColor);
-}
-
-// The colour of each account of the list, and its shade: 0 for the first
-// account with this colour, 1 for the second…
+// The colour of each account of the list (the one of its type, as on its tab),
+// and its shade: 0 for the first account with this colour, 1 for the second…
 QHash<int, std::pair<QString, int>> accountColors(const QVector<NetWorthScope::ScopeAccount>& accounts)
 {
     QHash<int, std::pair<QString, int>> colors;
     QHash<QString, int> used;
+    const QVector<Data::AccountType> types = Database::instance().loadAccountTypes();
     for (const NetWorthScope::ScopeAccount& account : accounts) {
-        const QString color = accountColor(account.account);
+        const QString color = Data::accountTypeColor(types, account.account.type);
         colors.insert(account.account.id, {color, used[color]++});
     }
     return colors;
