@@ -188,7 +188,7 @@ struct ProjectProblem {
 struct Project {
     int id = -1;
     QString script;
-    // The monthly income at that time, typed by the user. Nothing: the one of the app.
+    // The monthly income at that time, typed by the user, if any.
     std::optional<qint64> incomeCents;
     QVector<ProjectAccount> accounts;
 

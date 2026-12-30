@@ -49,12 +49,6 @@ public:
     // All checkpoints for one account, oldest date first.
     [[nodiscard]] QVector<Data::AccountBalanceCheckpoint> allForAccount(int accountId) const;
 
-    // Most recent checkpoint for this account with date <= `date`, or
-    // nullopt if none (e.g. the account has no checkpoint at all, or every
-    // checkpoint is dated after `date` — a checkpoint from the future is
-    // never used to validate a past/present statement).
-    [[nodiscard]] std::optional<Data::AccountBalanceCheckpoint> latestOnOrBefore(int accountId, const QDate& date) const;
-
 private:
     [[nodiscard]] QSqlDatabase db() const;
     QString m_connectionName;

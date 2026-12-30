@@ -56,50 +56,6 @@
             <translation>✓  Type de compte renommé</translation>
         </message>
         <message>
-            <source>another account</source>
-            <translation>un autre compte</translation>
-        </message>
-        <message>
-            <source>⚠  Could not link the account</source>
-            <translation>⚠  Impossible de lier le compte</translation>
-        </message>
-        <message>
-            <source>✓  Account linked</source>
-            <translation>✓  Compte lié</translation>
-        </message>
-        <message>
-            <source>⚠  Could not remove the import link</source>
-            <translation>⚠  Impossible de supprimer le lien d'import</translation>
-        </message>
-        <message>
-            <source>✓  Import link removed</source>
-            <translation>✓  Lien d'import supprimé</translation>
-        </message>
-        <message>
-            <source>⚠  Could not change the transaction</source>
-            <translation>⚠  Impossible de modifier l'opération</translation>
-        </message>
-        <message>
-            <source>✓  Internal transfer</source>
-            <translation>✓  Virement interne</translation>
-        </message>
-        <message>
-            <source>✓  Not an internal transfer</source>
-            <translation>✓  Pas un virement interne</translation>
-        </message>
-        <message>
-            <source>⚠  The amount is not a number, or it is too large</source>
-            <translation>⚠  Le montant n'est pas un nombre, ou il est trop grand</translation>
-        </message>
-        <message>
-            <source>⚠  Could not save the transaction</source>
-            <translation>⚠  Impossible d'enregistrer l'opération</translation>
-        </message>
-        <message>
-            <source>✓  Transaction updated</source>
-            <translation>✓  Opération modifiée</translation>
-        </message>
-        <message>
             <source>⚠  Invalid date — use yyyy-MM-dd</source>
             <translation>⚠  Date invalide — utilisez le format aaaa-MM-jj</translation>
         </message>
@@ -144,8 +100,8 @@
             <translation>✓  Catégorie d'actifs supprimée</translation>
         </message>
         <message>
-            <source>⚠  Write the amount without a sign, in Debit or in Credit</source>
-            <translation>⚠  Écrivez le montant sans signe, dans Débit ou dans Crédit</translation>
+            <source>⚠  An old current account, not shown any more, has this name: choose another one</source>
+            <translation>⚠  Un ancien compte courant, qui n'est plus affiché, a ce nom : choisissez-en un autre</translation>
         </message>
     </context>
     <context>
@@ -207,10 +163,6 @@
             <translation>Inclus dans mon patrimoine</translation>
         </message>
         <message>
-            <source>Turn it off for an account that you only follow (a joint account, the account of a child): the money that goes to it then counts as spending.</source>
-            <translation>Désactivez-le pour un compte que vous suivez seulement (un compte joint, le compte d'un enfant) : l'argent qui y est versé compte alors comme une dépense.</translation>
-        </message>
-        <message>
             <source>＋ New type…</source>
             <translation>＋ Nouveau type…</translation>
         </message>
@@ -239,20 +191,8 @@
             <translation>ex. Épargne de précaution</translation>
         </message>
         <message>
-            <source>Current account</source>
-            <translation>Compte courant</translation>
-        </message>
-        <message>
-            <source>Imported transactions, with categories.</source>
-            <translation>Transactions importées, avec des catégories.</translation>
-        </message>
-        <message>
             <source>Investment</source>
             <translation>Investissement</translation>
-        </message>
-        <message>
-            <source>Assets, buys and sells, valuations. No statement import.</source>
-            <translation>Actifs, achats et ventes, valorisations. Pas d'import de relevé.</translation>
         </message>
         <message>
             <source>Savings</source>
@@ -265,6 +205,14 @@
         <message>
             <source>Kind</source>
             <translation>Nature</translation>
+        </message>
+        <message>
+            <source>Assets, buys and sells, valuations.</source>
+            <translation>Des lignes, des achats et des ventes, des valorisations.</translation>
+        </message>
+        <message>
+            <source>Turn it off for an account that you only follow (the account of a child): the totals then do not count it.</source>
+            <translation>Désactivez-le pour un compte que vous ne faites que suivre (celui d'un enfant) : les totaux ne le comptent alors pas.</translation>
         </message>
     </context>
     <context>
@@ -292,29 +240,6 @@
             <source>Savings</source>
             <translation>Épargne</translation>
         </message>
-        <message>
-            <source>Current account</source>
-            <translation>Compte courant</translation>
-        </message>
-    </context>
-    <context>
-        <name>AccountTransactionsPage</name>
-        <message>
-            <source>No accounts yet — add one from Accounts → Manage Accounts.</source>
-            <translation>Aucun compte pour l'instant — ajoutez-en un depuis Comptes → Gérer les comptes.</translation>
-        </message>
-        <message>
-            <source>Operations — %1</source>
-            <translation>Opérations — %1</translation>
-        </message>
-        <message>
-            <source>All operations</source>
-            <translation>Toutes les opérations</translation>
-        </message>
-        <message>
-            <source>Every account</source>
-            <translation>Tous les comptes</translation>
-        </message>
     </context>
     <context>
         <name>AccountTypesCategoriesPage</name>
@@ -329,10 +254,6 @@
         <message>
             <source>＋  Add category</source>
             <translation>＋  Ajouter une catégorie</translation>
-        </message>
-        <message>
-            <source>Types are the actual banking/financial products an account can be (CCP, Livret A, Assurance Vie, …). Categories are the usage bucket (Day-to-day, Savings, Investments, Urgent savings, …) and drive the badge color shown on account rows. Both are picked per-account on Manage Accounts.</source>
-            <translation>Les types sont les produits bancaires ou financiers qu'un compte peut être (CCP, Livret A, Assurance Vie…). Les catégories indiquent l'usage (Courant, Épargne, Investissements, Épargne de précaution…) et donnent la couleur du badge affiché sur les lignes de compte. Les deux se choisissent pour chaque compte dans Gérer les comptes.</translation>
         </message>
         <message>
             <source>Account types (%1)</source>
@@ -446,6 +367,10 @@
             <source>This removes “%1” from the list. The assets of this category then have no category. This cannot be undone.</source>
             <translation>Cela retire « %1 » de la liste. Les actifs de cette catégorie n'ont alors plus de catégorie. Cette action est irréversible.</translation>
         </message>
+        <message>
+            <source>Types are the actual banking/financial products an account can be (Livret A, PEA, Assurance Vie, …). Categories are the usage bucket (Savings, Investments, Urgent savings, …) and drive the badge color shown on account rows. Both are picked per-account on Manage Accounts.</source>
+            <translation>Les types sont les vrais produits bancaires ou financiers d'un compte (Livret A, PEA, Assurance Vie, …). Les catégories sont l'usage du compte (épargne, investissements, épargne de précaution, …) et donnent la couleur de son badge dans la liste des comptes. Les deux se choisissent pour chaque compte dans Gérer les comptes.</translation>
+        </message>
     </context>
     <context>
         <name>AccountsManagePage</name>
@@ -458,10 +383,6 @@
             <translation>＋  Ajouter un compte</translation>
         </message>
         <message>
-            <source>Manage the accounts themselves here. Account types and categories are managed from Accounts → &quot;Account types &amp; categories&quot;. The import link lets the statement import suggest the account; an account without one shows as &quot;not linked&quot; until its first import. No IBAN, BIC, or account number is stored on an account.</source>
-            <translation>Gérez ici les comptes eux-mêmes. Les types et catégories de compte se gèrent depuis Comptes → « Types et catégories de compte ». Le lien d'import permet à l'import de relevés de proposer le compte ; un compte sans lien apparaît comme « non lié » jusqu'à son premier import. Aucun IBAN, BIC ni numéro de compte n'est enregistré sur un compte.</translation>
-        </message>
-        <message>
             <source>Accounts (%1)</source>
             <translation>Comptes (%1)</translation>
         </message>
@@ -470,56 +391,20 @@
             <translation>Aucun compte pour l'instant — ajoutez-en un ci-dessus.</translation>
         </message>
         <message>
-            <source>✓ linked</source>
-            <translation>✓ lié</translation>
-        </message>
-        <message>
-            <source>⚠ not linked</source>
-            <translation>⚠ non lié</translation>
-        </message>
-        <message>
             <source>outside net worth</source>
             <translation>hors patrimoine</translation>
-        </message>
-        <message>
-            <source>Transactions</source>
-            <translation>Opérations</translation>
         </message>
         <message>
             <source>✎ Edit</source>
             <translation>✎ Modifier</translation>
         </message>
         <message>
-            <source>Import:</source>
-            <translation>Import :</translation>
-        </message>
-        <message>
-            <source>linked — the import suggests this account for its statements</source>
-            <translation>lié — l'import propose ce compte pour ses relevés</translation>
-        </message>
-        <message>
-            <source>not linked — the next import links it</source>
-            <translation>non lié — le prochain import le liera</translation>
-        </message>
-        <message>
-            <source>Forget link</source>
-            <translation>Oublier le lien</translation>
-        </message>
-        <message>
             <source>Valuations:</source>
             <translation>Valorisations :</translation>
         </message>
         <message>
-            <source>Balance checkpoints:</source>
-            <translation>Points de solde :</translation>
-        </message>
-        <message>
             <source>＋ Add valuation</source>
             <translation>＋ Ajouter une valorisation</translation>
-        </message>
-        <message>
-            <source>＋ Add checkpoint</source>
-            <translation>＋ Ajouter un point de solde</translation>
         </message>
         <message>
             <source>Add</source>
@@ -538,36 +423,12 @@
             <translation>Supprimer</translation>
         </message>
         <message>
-            <source>This will remove “%1”, all of its stored hash links, and all of its saved transactions. This cannot be undone.</source>
-            <translation>Cela supprimera « %1 », toutes ses empreintes liées et toutes ses opérations enregistrées. Cette action est irréversible.</translation>
-        </message>
-        <message>
-            <source>Forget the import link?</source>
-            <translation>Oublier le lien d'import ?</translation>
-        </message>
-        <message>
-            <source>Forget</source>
-            <translation>Oublier</translation>
-        </message>
-        <message>
-            <source>The import then no longer suggests “%1” by itself for the statements of this bank account. The next import that you save to it links it again.</source>
-            <translation>L'import ne proposera plus « %1 » de lui-même pour les relevés de ce compte bancaire. Le prochain import que vous y enregistrez le liera de nouveau.</translation>
-        </message>
-        <message>
             <source>Add a valuation</source>
             <translation>Ajouter une valorisation</translation>
         </message>
         <message>
-            <source>Add a balance checkpoint</source>
-            <translation>Ajouter un point de solde</translation>
-        </message>
-        <message>
             <source>Enter the value of the account on a date, from the statement of your bank. Between two valuations, the value is the last valuation plus the deposits and withdrawals after it. The change that is not a deposit is the gain or loss of the period.</source>
             <translation>Saisissez la valeur du compte à une date, d'après le relevé de votre banque. Entre deux valorisations, la valeur est la dernière valorisation plus les versements et retraits qui la suivent. La variation qui n'est pas un versement est la plus ou moins-value de la période.</translation>
-        </message>
-        <message>
-            <source>Record a known balance for this account on a given date — used to validate a statement import's declared opening balance when full transaction history since account opening hasn't been imported (see the import review screen's reconciliation check).</source>
-            <translation>Enregistrez un solde connu de ce compte à une date donnée — il sert à valider le solde d'ouverture déclaré d'un relevé importé quand tout l'historique des opérations depuis l'ouverture du compte n'a pas été importé (voir le contrôle de rapprochement de l'écran de vérification de l'import).</translation>
         </message>
         <message>
             <source>Date</source>
@@ -589,6 +450,18 @@
             <source>Note</source>
             <translation>Note</translation>
         </message>
+        <message>
+            <source>Manage the accounts themselves here. Account types and categories are managed from Accounts → "Account types &amp; categories". No IBAN, BIC, or account number is stored on an account.</source>
+            <translation>Gérez ici les comptes eux-mêmes. Les types et les catégories de compte se gèrent dans Comptes → « Types et catégories de compte ». Aucun IBAN, BIC ou numéro de compte n'est enregistré.</translation>
+        </message>
+        <message>
+            <source>This will remove “%1” and all of its saved operations. This cannot be undone.</source>
+            <translation>Ceci supprime « %1 » et toutes ses opérations enregistrées. C'est irréversible.</translation>
+        </message>
+        <message>
+            <source>Enter the balance of the account at the end of a day, as your bank shows it. The part that no operation explains counts as a gain.</source>
+            <translation>Entrez le solde du compte à la fin d'une journée, tel que votre banque l'affiche. La part qu'aucune opération n'explique compte comme un gain.</translation>
+        </message>
     </context>
     <context>
         <name>Appearance</name>
@@ -605,409 +478,409 @@
             <translation>Clair</translation>
         </message>
     </context>
-<context>
-    <name>AllocationCard</name>
-    <message>
-        <source>Others (%1)</source>
-        <translation>Autres (%1)</translation>
-    </message>
-    <message>
-        <source>show</source>
-        <translation>voir</translation>
-    </message>
-    <message>
-        <source>Show less</source>
-        <translation>Replier</translation>
-    </message>
-</context>
-<context>
-    <name>AllocationController</name>
-    <message>
-        <source>No category</source>
-        <translation>Sans catégorie</translation>
-    </message>
-    <message>
-        <source>All accounts</source>
-        <translation>Tous les comptes</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n line(s)</source>
-        <translation>
+    <context>
+        <name>AllocationCard</name>
+        <message>
+            <source>Others (%1)</source>
+            <translation>Autres (%1)</translation>
+        </message>
+        <message>
+            <source>show</source>
+            <translation>voir</translation>
+        </message>
+        <message>
+            <source>Show less</source>
+            <translation>Replier</translation>
+        </message>
+    </context>
+    <context>
+        <name>AllocationController</name>
+        <message>
+            <source>No category</source>
+            <translation>Sans catégorie</translation>
+        </message>
+        <message>
+            <source>All accounts</source>
+            <translation>Tous les comptes</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n line(s)</source>
+            <translation>
                 <numerusform>%n ligne</numerusform>
                 <numerusform>%n lignes</numerusform>
             </translation>
-    </message>
-    <message>
-        <source>Current Value</source>
-        <translation>Valeur actuelle</translation>
-    </message>
-    <message>
-        <source>What the lines of these accounts are worth today.</source>
-        <translation>Ce que valent aujourd&apos;hui les lignes de ces comptes.</translation>
-    </message>
-    <message>
-        <source>units held × last known price, for each line.</source>
-        <translation>parts détenues × dernier prix connu, pour chaque ligne.</translation>
-    </message>
-    <message>
-        <source>Unrealized Gain</source>
-        <translation>Plus-value latente</translation>
-    </message>
-    <message>
-        <source>%1 on the units held</source>
-        <translation>%1 sur les parts détenues</translation>
-    </message>
-    <message>
-        <source>What you would gain or lose if you sold the units held at the last known price, before fees and taxes.</source>
-        <translation>Ce que vous gagneriez ou perdriez en vendant les parts détenues au dernier prix connu, avant frais et impôts.</translation>
-    </message>
-    <message>
-        <source>value − cost of the units held, with the buying fees. In %: gain ÷ this cost.</source>
-        <translation>valeur − prix de revient des parts détenues, frais d&apos;achat compris. En % : gain ÷ ce prix de revient.</translation>
-    </message>
-    <message>
-        <source>Largest line</source>
-        <translation>Plus grosse ligne</translation>
-    </message>
-    <message>
-        <source>The weight of your biggest line. A high share means that you depend a lot on it.</source>
-        <translation>Le poids de votre plus grosse ligne. Une part élevée veut dire que vous en dépendez beaucoup.</translation>
-    </message>
-    <message>
-        <source>value of the line ÷ value of all the lines.</source>
-        <translation>valeur de la ligne ÷ valeur de toutes les lignes.</translation>
-    </message>
-    <message>
-        <source>Real diversification</source>
-        <translation>Diversification réelle</translation>
-    </message>
-    <message>
-        <source>%1 lines</source>
-        <translation>%1 lignes</translation>
-    </message>
-    <message numerus="yes">
-        <source>for %n line(s) held</source>
-        <translation>
+        </message>
+        <message>
+            <source>Current Value</source>
+            <translation>Valeur actuelle</translation>
+        </message>
+        <message>
+            <source>What the lines of these accounts are worth today.</source>
+            <translation>Ce que valent aujourd'hui les lignes de ces comptes.</translation>
+        </message>
+        <message>
+            <source>units held × last known price, for each line.</source>
+            <translation>parts détenues × dernier prix connu, pour chaque ligne.</translation>
+        </message>
+        <message>
+            <source>Unrealized Gain</source>
+            <translation>Plus-value latente</translation>
+        </message>
+        <message>
+            <source>%1 on the units held</source>
+            <translation>%1 sur les parts détenues</translation>
+        </message>
+        <message>
+            <source>What you would gain or lose if you sold the units held at the last known price, before fees and taxes.</source>
+            <translation>Ce que vous gagneriez ou perdriez en vendant les parts détenues au dernier prix connu, avant frais et impôts.</translation>
+        </message>
+        <message>
+            <source>value − cost of the units held, with the buying fees. In %: gain ÷ this cost.</source>
+            <translation>valeur − prix de revient des parts détenues, frais d'achat compris. En % : gain ÷ ce prix de revient.</translation>
+        </message>
+        <message>
+            <source>Largest line</source>
+            <translation>Plus grosse ligne</translation>
+        </message>
+        <message>
+            <source>The weight of your biggest line. A high share means that you depend a lot on it.</source>
+            <translation>Le poids de votre plus grosse ligne. Une part élevée veut dire que vous en dépendez beaucoup.</translation>
+        </message>
+        <message>
+            <source>value of the line ÷ value of all the lines.</source>
+            <translation>valeur de la ligne ÷ valeur de toutes les lignes.</translation>
+        </message>
+        <message>
+            <source>Real diversification</source>
+            <translation>Diversification réelle</translation>
+        </message>
+        <message>
+            <source>%1 lines</source>
+            <translation>%1 lignes</translation>
+        </message>
+        <message numerus="yes">
+            <source>for %n line(s) held</source>
+            <translation>
                 <numerusform>pour %n ligne détenue</numerusform>
                 <numerusform>pour %n lignes détenues</numerusform>
             </translation>
-    </message>
-    <message>
-        <source>How many lines you would have if they all had the same size, for the same concentration. An ETF counts as one line, even when it holds many companies.</source>
-        <translation>Le nombre de lignes que vous auriez si elles avaient toutes la même taille, pour la même concentration. Un ETF compte pour une seule ligne, même s&apos;il contient beaucoup d&apos;entreprises.</translation>
-    </message>
-    <message>
-        <source>1 ÷ the sum of the squares of the shares of the lines.</source>
-        <translation>1 ÷ la somme des carrés des parts des lignes.</translation>
-    </message>
-    <message>
-        <source>If the largest line loses 20 %</source>
-        <translation>Si la plus grosse ligne perd 20 %</translation>
-    </message>
-    <message>
-        <source>%1 on the portfolio</source>
-        <translation>%1 sur le portefeuille</translation>
-    </message>
-    <message>
-        <source>What a fall of 20 % of your biggest line alone would take from the portfolio.</source>
-        <translation>Ce qu&apos;une baisse de 20 % de votre seule plus grosse ligne enlèverait au portefeuille.</translation>
-    </message>
-    <message>
-        <source>value of the line × 20 %. In %: this loss ÷ value of all the lines.</source>
-        <translation>valeur de la ligne × 20 %. En % : cette perte ÷ valeur de toutes les lignes.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n line(s) with no risk currency (%1): not counted.</source>
-        <translation>
+        </message>
+        <message>
+            <source>How many lines you would have if they all had the same size, for the same concentration. An ETF counts as one line, even when it holds many companies.</source>
+            <translation>Le nombre de lignes que vous auriez si elles avaient toutes la même taille, pour la même concentration. Un ETF compte pour une seule ligne, même s'il contient beaucoup d'entreprises.</translation>
+        </message>
+        <message>
+            <source>1 ÷ the sum of the squares of the shares of the lines.</source>
+            <translation>1 ÷ la somme des carrés des parts des lignes.</translation>
+        </message>
+        <message>
+            <source>If the largest line loses 20 %</source>
+            <translation>Si la plus grosse ligne perd 20 %</translation>
+        </message>
+        <message>
+            <source>%1 on the portfolio</source>
+            <translation>%1 sur le portefeuille</translation>
+        </message>
+        <message>
+            <source>What a fall of 20 % of your biggest line alone would take from the portfolio.</source>
+            <translation>Ce qu'une baisse de 20 % de votre seule plus grosse ligne enlèverait au portefeuille.</translation>
+        </message>
+        <message>
+            <source>value of the line × 20 %. In %: this loss ÷ value of all the lines.</source>
+            <translation>valeur de la ligne × 20 %. En % : cette perte ÷ valeur de toutes les lignes.</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n line(s) with no risk currency (%1): not counted.</source>
+            <translation>
                 <numerusform>%n ligne sans monnaie du risque (%1), hors calcul.</numerusform>
                 <numerusform>%n lignes sans monnaie du risque (%1), hors calcul.</numerusform>
             </translation>
-    </message>
-    <message>
-        <source>Several currencies, not counted: %1 (%2). The part of each currency is not known.</source>
-        <translation>Plusieurs monnaies, hors calcul : %1 (%2). La part de chaque monnaie n&apos;est pas connue.</translation>
-    </message>
-    <message>
-        <source>No currency, not counted: %1 (%2). Their price can be in dollars, but they depend on no country.</source>
-        <translation>Sans monnaie, hors calcul : %1 (%2). Leur prix peut être en dollars, mais ils ne dépendent d&apos;aucun pays.</translation>
-    </message>
-    <message>
-        <source>Already passed: as if you held the same units from the start of the period.</source>
-        <translation>Déjà passé : comme si vous déteniez les mêmes parts depuis le début de la période.</translation>
-    </message>
-    <message>
-        <source>A company in euros that sells in dollars also has an indirect risk, which is not counted.</source>
-        <translation>Une entreprise en euros qui vend en dollars a aussi un risque indirect, qui n&apos;est pas compté.</translation>
-    </message>
-    <message>
-        <source>Start = 100 on %1. Rates of %2 on %3.</source>
-        <translation>Départ = 100 le %1. Cours de %2 au %3.</translation>
-    </message>
-    <message>
-        <source>Exposed to the exchange rate</source>
-        <translation>Exposé au change</translation>
-    </message>
-    <message>
-        <source>%1 in: %2</source>
-        <translation>%1 en : %2</translation>
-    </message>
-    <message>
-        <source>The part of your portfolio whose value depends on another currency than the euro.</source>
-        <translation>La part de votre portefeuille dont la valeur dépend d&apos;une autre monnaie que l&apos;euro.</translation>
-    </message>
-    <message>
-        <source>value of the lines with this risk currency ÷ value of all the lines.</source>
-        <translation>valeur des lignes dont la monnaie du risque n&apos;est pas l&apos;euro ÷ valeur de toutes les lignes.</translation>
-    </message>
-    <message>
-        <source>The risk: the euro gains %1 %</source>
-        <translation>Le risque : l&apos;euro monte de %1 %</translation>
-    </message>
-    <message>
-        <source>What you lose when the euro goes up against the other currencies and your assets keep their price in their own currency.</source>
-        <translation>Ce que vous perdez quand l&apos;euro monte face aux autres monnaies et que vos actifs gardent leur prix dans leur monnaie.</translation>
-    </message>
-    <message>
-        <source>value ÷ (1 + %1 %) − value, for each currency.</source>
-        <translation>valeur ÷ (1 + %1 %) − valeur, pour chaque monnaie.</translation>
-    </message>
-    <message>
-        <source>The euro loses %1 %</source>
-        <translation>L&apos;euro baisse de %1 %</translation>
-    </message>
-    <message>
-        <source>What you gain when the euro goes down against the other currencies and your assets keep their price in their own currency.</source>
-        <translation>Ce que vous gagnez quand l&apos;euro baisse face aux autres monnaies et que vos actifs gardent leur prix dans leur monnaie.</translation>
-    </message>
-    <message>
-        <source>value ÷ (1 − %1 %) − value, for each currency.</source>
-        <translation>valeur ÷ (1 − %1 %) − valeur, pour chaque monnaie.</translation>
-    </message>
-    <message>
-        <source>Already passed, on %1 days</source>
-        <translation>Déjà dû au change, %1 jours</translation>
-    </message>
-    <message>
-        <source>Reading the rates…</source>
-        <translation>Lecture des cours…</translation>
-    </message>
-    <message>
-        <source>Some rates are not available.</source>
-        <translation>Certains cours ne sont pas disponibles.</translation>
-    </message>
-    <message>
-        <source>The part of today&apos;s value that comes from the move of the euro over the period, as if you held the same units from the start.</source>
-        <translation>La part de la valeur d&apos;aujourd&apos;hui qui vient du mouvement de l&apos;euro sur la période, comme si vous déteniez les mêmes parts depuis le début.</translation>
-    </message>
-    <message>
-        <source>value × (1 − euro rate now ÷ euro rate at the start), for each currency.</source>
-        <translation>valeur × (1 − cours de l&apos;euro maintenant ÷ cours de l&apos;euro au début), pour chaque monnaie.</translation>
-    </message>
-</context>
-<context>
-    <name>AssetProfileDialog</name>
-    <message>
-        <source>Classify the line</source>
-        <translation>Classer la ligne</translation>
-    </message>
-    <message>
-        <source>Classify the lines</source>
-        <translation>Classer les lignes</translation>
-    </message>
-    <message>
-        <source>Reading the proposals…</source>
-        <translation>Lecture des propositions…</translation>
-    </message>
-    <message>
-        <source>The risk currency is the one of the companies that you hold, not the one of the price. An ETF of American stocks with a price in euros has a risk in dollars, except when it is hedged against the exchange rate.</source>
-        <translation>La monnaie du risque est celle des entreprises que vous détenez, pas celle du prix. Un ETF d&apos;actions américaines coté en euros a un risque en dollars, sauf s&apos;il est couvert contre le change.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n value(s) proposed from the online link: check them.</source>
-        <translation>
-                <numerusform>%n valeur proposée d&apos;après le lien en ligne : vérifiez-la.</numerusform>
-                <numerusform>%n valeurs proposées d&apos;après le lien en ligne : vérifiez-les.</numerusform>
+        </message>
+        <message>
+            <source>Several currencies, not counted: %1 (%2). The part of each currency is not known.</source>
+            <translation>Plusieurs monnaies, hors calcul : %1 (%2). La part de chaque monnaie n'est pas connue.</translation>
+        </message>
+        <message>
+            <source>No currency, not counted: %1 (%2). Their price can be in dollars, but they depend on no country.</source>
+            <translation>Sans monnaie, hors calcul : %1 (%2). Leur prix peut être en dollars, mais ils ne dépendent d'aucun pays.</translation>
+        </message>
+        <message>
+            <source>Already passed: as if you held the same units from the start of the period.</source>
+            <translation>Déjà passé : comme si vous déteniez les mêmes parts depuis le début de la période.</translation>
+        </message>
+        <message>
+            <source>A company in euros that sells in dollars also has an indirect risk, which is not counted.</source>
+            <translation>Une entreprise en euros qui vend en dollars a aussi un risque indirect, qui n'est pas compté.</translation>
+        </message>
+        <message>
+            <source>Start = 100 on %1. Rates of %2 on %3.</source>
+            <translation>Départ = 100 le %1. Cours de %2 au %3.</translation>
+        </message>
+        <message>
+            <source>Exposed to the exchange rate</source>
+            <translation>Exposé au change</translation>
+        </message>
+        <message>
+            <source>%1 in: %2</source>
+            <translation>%1 en : %2</translation>
+        </message>
+        <message>
+            <source>The part of your portfolio whose value depends on another currency than the euro.</source>
+            <translation>La part de votre portefeuille dont la valeur dépend d'une autre monnaie que l'euro.</translation>
+        </message>
+        <message>
+            <source>value of the lines with this risk currency ÷ value of all the lines.</source>
+            <translation>valeur des lignes dont la monnaie du risque n'est pas l'euro ÷ valeur de toutes les lignes.</translation>
+        </message>
+        <message>
+            <source>The risk: the euro gains %1 %</source>
+            <translation>Le risque : l'euro monte de %1 %</translation>
+        </message>
+        <message>
+            <source>What you lose when the euro goes up against the other currencies and your assets keep their price in their own currency.</source>
+            <translation>Ce que vous perdez quand l'euro monte face aux autres monnaies et que vos actifs gardent leur prix dans leur monnaie.</translation>
+        </message>
+        <message>
+            <source>value ÷ (1 + %1 %) − value, for each currency.</source>
+            <translation>valeur ÷ (1 + %1 %) − valeur, pour chaque monnaie.</translation>
+        </message>
+        <message>
+            <source>The euro loses %1 %</source>
+            <translation>L'euro baisse de %1 %</translation>
+        </message>
+        <message>
+            <source>What you gain when the euro goes down against the other currencies and your assets keep their price in their own currency.</source>
+            <translation>Ce que vous gagnez quand l'euro baisse face aux autres monnaies et que vos actifs gardent leur prix dans leur monnaie.</translation>
+        </message>
+        <message>
+            <source>value ÷ (1 − %1 %) − value, for each currency.</source>
+            <translation>valeur ÷ (1 − %1 %) − valeur, pour chaque monnaie.</translation>
+        </message>
+        <message>
+            <source>Already passed, on %1 days</source>
+            <translation>Déjà dû au change, %1 jours</translation>
+        </message>
+        <message>
+            <source>Reading the rates…</source>
+            <translation>Lecture des cours…</translation>
+        </message>
+        <message>
+            <source>Some rates are not available.</source>
+            <translation>Certains cours ne sont pas disponibles.</translation>
+        </message>
+        <message>
+            <source>The part of today's value that comes from the move of the euro over the period, as if you held the same units from the start.</source>
+            <translation>La part de la valeur d'aujourd'hui qui vient du mouvement de l'euro sur la période, comme si vous déteniez les mêmes parts depuis le début.</translation>
+        </message>
+        <message>
+            <source>value × (1 − euro rate now ÷ euro rate at the start), for each currency.</source>
+            <translation>valeur × (1 − cours de l'euro maintenant ÷ cours de l'euro au début), pour chaque monnaie.</translation>
+        </message>
+    </context>
+    <context>
+        <name>AssetProfileDialog</name>
+        <message>
+            <source>Classify the line</source>
+            <translation>Classer la ligne</translation>
+        </message>
+        <message>
+            <source>Classify the lines</source>
+            <translation>Classer les lignes</translation>
+        </message>
+        <message>
+            <source>Reading the proposals…</source>
+            <translation>Lecture des propositions…</translation>
+        </message>
+        <message>
+            <source>The risk currency is the one of the companies that you hold, not the one of the price. An ETF of American stocks with a price in euros has a risk in dollars, except when it is hedged against the exchange rate.</source>
+            <translation>La monnaie du risque est celle des entreprises que vous détenez, pas celle du prix. Un ETF d'actions américaines coté en euros a un risque en dollars, sauf s'il est couvert contre le change.</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n value(s) proposed from the online link: check them.</source>
+            <translation>
+                <numerusform>%n valeur proposée d'après le lien en ligne : vérifiez-la.</numerusform>
+                <numerusform>%n valeurs proposées d'après le lien en ligne : vérifiez-les.</numerusform>
             </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n value(s) to choose. The source does not say what an ETF or a fund holds.</source>
-        <translation>
+        </message>
+        <message numerus="yes">
+            <source>%n value(s) to choose. The source does not say what an ETF or a fund holds.</source>
+            <translation>
                 <numerusform>%n valeur à choisir. La source ne dit pas ce que contient un ETF ou un fonds.</numerusform>
                 <numerusform>%n valeurs à choisir. La source ne dit pas ce que contient un ETF ou un fonds.</numerusform>
             </translation>
-    </message>
-    <message>
-        <source>Could not read some proposals. You can choose the values yourself.</source>
-        <translation>Certaines propositions n&apos;ont pas pu être lues. Vous pouvez choisir les valeurs vous-même.</translation>
-    </message>
-    <message>
-        <source>Line</source>
-        <translation>Ligne</translation>
-    </message>
-    <message>
-        <source>Location</source>
-        <translation>Localisation</translation>
-    </message>
-    <message>
-        <source>Sector</source>
-        <translation>Secteur</translation>
-    </message>
-    <message>
-        <source>Risk currency</source>
-        <translation>Monnaie du risque</translation>
-    </message>
-    <message>
-        <source>proposed</source>
-        <translation>proposé</translation>
-    </message>
-    <message>
-        <source>to choose</source>
-        <translation>à choisir</translation>
-    </message>
-</context>
-<context>
-    <name>AssetProfileText</name>
-    <message>
-        <source>Not set</source>
-        <translation>À classer</translation>
-    </message>
-    <message>
-        <source>France</source>
-        <translation>France</translation>
-    </message>
-    <message>
-        <source>Europe outside France</source>
-        <translation>Europe hors France</translation>
-    </message>
-    <message>
-        <source>United States</source>
-        <translation>États-Unis</translation>
-    </message>
-    <message>
-        <source>Asia-Pacific</source>
-        <translation>Asie-Pacifique</translation>
-    </message>
-    <message>
-        <source>Emerging markets</source>
-        <translation>Pays émergents</translation>
-    </message>
-    <message>
-        <source>World</source>
-        <translation>Monde</translation>
-    </message>
-    <message>
-        <source>Other region</source>
-        <translation>Autre région</translation>
-    </message>
-    <message>
-        <source>No country</source>
-        <translation>Sans pays</translation>
-    </message>
-    <message>
-        <source>Diversified</source>
-        <translation>Diversifié</translation>
-    </message>
-    <message>
-        <source>Technology</source>
-        <translation>Technologie</translation>
-    </message>
-    <message>
-        <source>Finance</source>
-        <translation>Finance</translation>
-    </message>
-    <message>
-        <source>Health</source>
-        <translation>Santé</translation>
-    </message>
-    <message>
-        <source>Consumer, cyclical</source>
-        <translation>Loisirs, auto, luxe</translation>
-    </message>
-    <message>
-        <source>Consumer, everyday</source>
-        <translation>Conso. courante</translation>
-    </message>
-    <message>
-        <source>Industry</source>
-        <translation>Industrie</translation>
-    </message>
-    <message>
-        <source>Energy</source>
-        <translation>Énergie</translation>
-    </message>
-    <message>
-        <source>Utilities</source>
-        <translation>Services publics</translation>
-    </message>
-    <message>
-        <source>Telecoms and media</source>
-        <translation>Télécoms, médias</translation>
-    </message>
-    <message>
-        <source>Materials</source>
-        <translation>Matériaux</translation>
-    </message>
-    <message>
-        <source>Real estate</source>
-        <translation>Immobilier</translation>
-    </message>
-    <message>
-        <source>No sector</source>
-        <translation>Sans secteur</translation>
-    </message>
-    <message>
-        <source>Euro</source>
-        <translation>Euro</translation>
-    </message>
-    <message>
-        <source>Dollar</source>
-        <translation>Dollar</translation>
-    </message>
-    <message>
-        <source>Swiss franc</source>
-        <translation>Franc suisse</translation>
-    </message>
-    <message>
-        <source>Pound sterling</source>
-        <translation>Livre sterling</translation>
-    </message>
-    <message>
-        <source>Yen</source>
-        <translation>Yen</translation>
-    </message>
-    <message>
-        <source>Swedish krona</source>
-        <translation>Couronne suédoise</translation>
-    </message>
-    <message>
-        <source>Norwegian krone</source>
-        <translation>Couronne norvégienne</translation>
-    </message>
-    <message>
-        <source>Danish krone</source>
-        <translation>Couronne danoise</translation>
-    </message>
-    <message>
-        <source>Canadian dollar</source>
-        <translation>Dollar canadien</translation>
-    </message>
-    <message>
-        <source>Australian dollar</source>
-        <translation>Dollar australien</translation>
-    </message>
-    <message>
-        <source>Hong Kong dollar</source>
-        <translation>Dollar de Hong Kong</translation>
-    </message>
-    <message>
-        <source>Several currencies</source>
-        <translation>Plusieurs monnaies</translation>
-    </message>
-    <message>
-        <source>No currency</source>
-        <translation>Sans monnaie</translation>
-    </message>
-</context>
+        </message>
+        <message>
+            <source>Could not read some proposals. You can choose the values yourself.</source>
+            <translation>Certaines propositions n'ont pas pu être lues. Vous pouvez choisir les valeurs vous-même.</translation>
+        </message>
+        <message>
+            <source>Line</source>
+            <translation>Ligne</translation>
+        </message>
+        <message>
+            <source>Location</source>
+            <translation>Localisation</translation>
+        </message>
+        <message>
+            <source>Sector</source>
+            <translation>Secteur</translation>
+        </message>
+        <message>
+            <source>Risk currency</source>
+            <translation>Monnaie du risque</translation>
+        </message>
+        <message>
+            <source>proposed</source>
+            <translation>proposé</translation>
+        </message>
+        <message>
+            <source>to choose</source>
+            <translation>à choisir</translation>
+        </message>
+    </context>
+    <context>
+        <name>AssetProfileText</name>
+        <message>
+            <source>Not set</source>
+            <translation>À classer</translation>
+        </message>
+        <message>
+            <source>France</source>
+            <translation>France</translation>
+        </message>
+        <message>
+            <source>Europe outside France</source>
+            <translation>Europe hors France</translation>
+        </message>
+        <message>
+            <source>United States</source>
+            <translation>États-Unis</translation>
+        </message>
+        <message>
+            <source>Asia-Pacific</source>
+            <translation>Asie-Pacifique</translation>
+        </message>
+        <message>
+            <source>Emerging markets</source>
+            <translation>Pays émergents</translation>
+        </message>
+        <message>
+            <source>World</source>
+            <translation>Monde</translation>
+        </message>
+        <message>
+            <source>Other region</source>
+            <translation>Autre région</translation>
+        </message>
+        <message>
+            <source>No country</source>
+            <translation>Sans pays</translation>
+        </message>
+        <message>
+            <source>Diversified</source>
+            <translation>Diversifié</translation>
+        </message>
+        <message>
+            <source>Technology</source>
+            <translation>Technologie</translation>
+        </message>
+        <message>
+            <source>Finance</source>
+            <translation>Finance</translation>
+        </message>
+        <message>
+            <source>Health</source>
+            <translation>Santé</translation>
+        </message>
+        <message>
+            <source>Consumer, cyclical</source>
+            <translation>Loisirs, auto, luxe</translation>
+        </message>
+        <message>
+            <source>Consumer, everyday</source>
+            <translation>Conso. courante</translation>
+        </message>
+        <message>
+            <source>Industry</source>
+            <translation>Industrie</translation>
+        </message>
+        <message>
+            <source>Energy</source>
+            <translation>Énergie</translation>
+        </message>
+        <message>
+            <source>Utilities</source>
+            <translation>Services publics</translation>
+        </message>
+        <message>
+            <source>Telecoms and media</source>
+            <translation>Télécoms, médias</translation>
+        </message>
+        <message>
+            <source>Materials</source>
+            <translation>Matériaux</translation>
+        </message>
+        <message>
+            <source>Real estate</source>
+            <translation>Immobilier</translation>
+        </message>
+        <message>
+            <source>No sector</source>
+            <translation>Sans secteur</translation>
+        </message>
+        <message>
+            <source>Euro</source>
+            <translation>Euro</translation>
+        </message>
+        <message>
+            <source>Dollar</source>
+            <translation>Dollar</translation>
+        </message>
+        <message>
+            <source>Swiss franc</source>
+            <translation>Franc suisse</translation>
+        </message>
+        <message>
+            <source>Pound sterling</source>
+            <translation>Livre sterling</translation>
+        </message>
+        <message>
+            <source>Yen</source>
+            <translation>Yen</translation>
+        </message>
+        <message>
+            <source>Swedish krona</source>
+            <translation>Couronne suédoise</translation>
+        </message>
+        <message>
+            <source>Norwegian krone</source>
+            <translation>Couronne norvégienne</translation>
+        </message>
+        <message>
+            <source>Danish krone</source>
+            <translation>Couronne danoise</translation>
+        </message>
+        <message>
+            <source>Canadian dollar</source>
+            <translation>Dollar canadien</translation>
+        </message>
+        <message>
+            <source>Australian dollar</source>
+            <translation>Dollar australien</translation>
+        </message>
+        <message>
+            <source>Hong Kong dollar</source>
+            <translation>Dollar de Hong Kong</translation>
+        </message>
+        <message>
+            <source>Several currencies</source>
+            <translation>Plusieurs monnaies</translation>
+        </message>
+        <message>
+            <source>No currency</source>
+            <translation>Sans monnaie</translation>
+        </message>
+    </context>
     <context>
         <name>AssetDetailController</name>
         <message>
@@ -1430,10 +1303,6 @@
             <source>(price today − price at the start of the span) ÷ price at the start.</source>
             <translation>(prix aujourd'hui − prix au début de la durée) ÷ prix au début.</translation>
         </message>
-    <message>
-        <source>Location, sector and currency</source>
-        <translation>Localisation, secteur et monnaie</translation>
-    </message>
         <message>
             <source>Buy</source>
             <translation>Achat</translation>
@@ -1645,6 +1514,10 @@
         <message>
             <source>Total: %1</source>
             <translation>Total : %1</translation>
+        </message>
+        <message>
+            <source>Location, sector and currency</source>
+            <translation>Localisation, secteur et monnaie</translation>
         </message>
     </context>
     <context>
@@ -2043,464 +1916,6 @@
         </message>
     </context>
     <context>
-        <name>CashFlowCalc</name>
-        <message>
-            <source>Uncategorized</source>
-            <translation>Sans catégorie</translation>
-        </message>
-        <message>
-            <source>Other</source>
-            <translation>Autres</translation>
-        </message>
-        <message>
-            <source>Income</source>
-            <translation>Revenus</translation>
-        </message>
-        <message>
-            <source>Savings</source>
-            <translation>Épargne</translation>
-        </message>
-        <message>
-            <source>Overspend</source>
-            <translation>Dépassement</translation>
-        </message>
-    </context>
-    <context>
-        <name>CashFlowPage</name>
-        <message>
-            <source>Money flow — %1 (income → budget → spending &amp; savings)</source>
-            <translation>Flux d'argent — %1 (revenus → budget → dépenses et épargne)</translation>
-        </message>
-        <message>
-            <source>Where the income of the month goes. Income that you did not spend goes to Savings. Spending above the income comes in as Overspend.</source>
-            <translation>Où vont les revenus du mois. Ce que vous n'avez pas dépensé part en Épargne. Les dépenses au-delà des revenus entrent en Dépassement.</translation>
-        </message>
-        <message>
-            <source>Savings = income − expenses of the month.</source>
-            <translation>Épargne = revenus − dépenses du mois.</translation>
-        </message>
-        <message>
-            <source>Monthly budget</source>
-            <translation>Budget mensuel</translation>
-        </message>
-        <message>
-            <source>Income</source>
-            <translation>Revenus</translation>
-        </message>
-        <message>
-            <source>What this account holds today.</source>
-            <translation>Ce que contient ce compte aujourd'hui.</translation>
-        </message>
-        <message>
-            <source>the last balance read at the bank, plus the operations after it. With none: the balance before the first operation, plus every operation.</source>
-            <translation>le dernier solde lu à la banque, plus les opérations qui le suivent. Sans aucun : le solde avant la première opération, plus toutes les opérations.</translation>
-        </message>
-        <message>
-            <source>What is left of the income of the month after the expenses. Below 0, you spent more than you received.</source>
-            <translation>Ce qu'il reste des revenus du mois après les dépenses. En dessous de 0, vous avez dépensé plus que vous n'avez reçu.</translation>
-        </message>
-        <message>
-            <source>income − expenses of the month.</source>
-            <translation>revenus − dépenses du mois.</translation>
-        </message>
-        <message>
-            <source>The money that came into the accounts of your net worth during the month. A refund counts as income.</source>
-            <translation>L'argent entré sur les comptes de votre patrimoine pendant le mois. Un remboursement compte comme un revenu.</translation>
-        </message>
-        <message>
-            <source>the sum of the credits, without the internal transfers.</source>
-            <translation>la somme des crédits, sans les virements internes.</translation>
-        </message>
-        <message>
-            <source>Expenses</source>
-            <translation>Dépenses</translation>
-        </message>
-        <message>
-            <source>The money that went out of the accounts of your net worth during the month.</source>
-            <translation>L'argent sorti des comptes de votre patrimoine pendant le mois.</translation>
-        </message>
-        <message>
-            <source>the sum of the debits, without the internal transfers.</source>
-            <translation>la somme des débits, sans les virements internes.</translation>
-        </message>
-        <message>
-            <source>The money that moved between this account and your other accounts this month. It is neither income nor spending.</source>
-            <translation>L'argent passé entre ce compte et vos autres comptes ce mois-ci. Ce n'est ni un revenu ni une dépense.</translation>
-        </message>
-        <message>
-            <source>transfers received − transfers sent in the month.</source>
-            <translation>virements reçus − virements envoyés dans le mois.</translation>
-        </message>
-        <message>
-            <source>Your usual spending in a month, with the ups and downs smoothed. For the current month it is too low until the month ends.</source>
-            <translation>Votre dépense habituelle sur un mois, en lissant les hauts et les bas. Pour le mois en cours, elle est trop basse tant que le mois n'est pas fini.</translation>
-        </message>
-        <message>
-            <source>the average of the expenses of this month and of the two months before it.</source>
-            <translation>la moyenne des dépenses de ce mois et des deux mois précédents.</translation>
-        </message>
-        <message>
-            <source>The part of the income of the month that you did not spend.</source>
-            <translation>La part des revenus du mois que vous n'avez pas dépensée.</translation>
-        </message>
-        <message>
-            <source>(income − expenses) ÷ income of the month.</source>
-            <translation>(revenus − dépenses) ÷ revenus du mois.</translation>
-        </message>
-        <message>
-            <source>3-month avg</source>
-            <translation>Moy. 3 mois</translation>
-        </message>
-        <message>
-            <source>Where the money of the month went.</source>
-            <translation>Où est parti l'argent du mois.</translation>
-        </message>
-        <message>
-            <source>share = spending of the category ÷ all the spending of the month.</source>
-            <translation>part = dépenses de la catégorie ÷ toutes les dépenses du mois.</translation>
-        </message>
-        <message>
-            <source>Biggest expenses — %1</source>
-            <translation>Plus grosses dépenses — %1</translation>
-        </message>
-        <message>
-            <source>3-month average</source>
-            <translation>Moyenne sur 3 mois</translation>
-        </message>
-        <message>
-            <source>Balance of the month</source>
-            <translation>Solde du mois</translation>
-        </message>
-        <message>
-            <source>Categories month by month (€)</source>
-            <translation>Catégories mois par mois (€)</translation>
-        </message>
-        <message>
-            <source>Each cell against the 12-month average of its category: red above, blue below.</source>
-            <translation>Chaque case comparée à la moyenne sur 12 mois de sa catégorie : rouge au-dessus, bleu en dessous.</translation>
-        </message>
-        <message>
-            <source>Internal transfers excluded</source>
-            <translation>Virements internes exclus</translation>
-        </message>
-        <message>
-            <source>No spending this month.</source>
-            <translation>Aucune dépense ce mois-ci.</translation>
-        </message>
-        <message>
-            <source>Savings rate</source>
-            <translation>Taux d&apos;épargne</translation>
-        </message>
-        <message>
-            <source>Spending by category — %1</source>
-            <translation>Dépenses par catégorie — %1</translation>
-        </message>
-        <message>
-            <source>of the income of the month</source>
-            <translation>des revenus du mois</translation>
-        </message>
-        <message>
-            <source>spending a month</source>
-            <translation>de dépenses par mois</translation>
-        </message>
-        <message>
-            <source>+ Current account</source>
-            <translation>+ Compte courant</translation>
-        </message>
-        <message>
-            <source>Account not found</source>
-            <translation>Compte introuvable</translation>
-        </message>
-        <message>
-            <source>Import a statement</source>
-            <translation>Importer un relevé</translation>
-        </message>
-        <message>
-            <source>not in your net worth</source>
-            <translation>hors de votre patrimoine</translation>
-        </message>
-        <message>
-            <source>No operation in your accounts yet.</source>
-            <translation>Aucune opération dans vos comptes pour l'instant.</translation>
-        </message>
-        <message>
-            <source>Account balance</source>
-            <translation>Solde du compte</translation>
-        </message>
-        <message>
-            <source>today</source>
-            <translation>aujourd'hui</translation>
-        </message>
-        <message>
-            <source>Internal transfers</source>
-            <translation>Virements internes</translation>
-        </message>
-        <message>
-            <source>received − sent, %1</source>
-            <translation>reçus − envoyés, %1</translation>
-        </message>
-        <message>
-            <source>Current accounts</source>
-            <translation>Comptes courants</translation>
-        </message>
-        <message>
-            <source>Account</source>
-            <translation>Compte</translation>
-        </message>
-        <message>
-            <source>Income, %1</source>
-            <translation>Revenus, %1</translation>
-        </message>
-        <message>
-            <source>Expenses, %1</source>
-            <translation>Dépenses, %1</translation>
-        </message>
-        <message>
-            <source>Balance today</source>
-            <translation>Solde actuel</translation>
-        </message>
-        <message>
-            <source>Income and expenses per month (%1)</source>
-            <translation>Revenus et dépenses par mois (%1)</translation>
-        </message>
-    </context>
-    <context>
-        <name>CategoriesManagePage</name>
-        <message>
-            <source>Categories &amp; Subcategories</source>
-            <translation>Catégories et sous-catégories</translation>
-        </message>
-        <message>
-            <source>＋  Add category</source>
-            <translation>＋  Ajouter une catégorie</translation>
-        </message>
-        <message>
-            <source>Categories and subcategories used everywhere a transaction gets classified (statement import). Colors are just for legends/swatches — no charts read them yet.</source>
-            <translation>Catégories et sous-catégories utilisées partout où une opération est classée (import de relevés). Les couleurs servent seulement aux légendes et pastilles — aucun graphique ne les utilise encore.</translation>
-        </message>
-        <message>
-            <source>Categories (%1)</source>
-            <translation>Catégories (%1)</translation>
-        </message>
-        <message>
-            <source>No categories yet — add one above.</source>
-            <translation>Aucune catégorie pour l'instant — ajoutez-en une ci-dessus.</translation>
-        </message>
-        <message>
-            <source>(1 subcategory)</source>
-            <translation>(1 sous-catégorie)</translation>
-        </message>
-        <message>
-            <source>(%1 subcategories)</source>
-            <translation>(%1 sous-catégories)</translation>
-        </message>
-        <message>
-            <source>✎ Edit</source>
-            <translation>✎ Modifier</translation>
-        </message>
-        <message>
-            <source>＋ Subcategory</source>
-            <translation>＋ Sous-catégorie</translation>
-        </message>
-        <message>
-            <source>New category</source>
-            <translation>Nouvelle catégorie</translation>
-        </message>
-        <message>
-            <source>Edit category</source>
-            <translation>Modifier la catégorie</translation>
-        </message>
-        <message>
-            <source>Add</source>
-            <translation>Ajouter</translation>
-        </message>
-        <message>
-            <source>Save</source>
-            <translation>Enregistrer</translation>
-        </message>
-        <message>
-            <source>Name</source>
-            <translation>Nom</translation>
-        </message>
-        <message>
-            <source>e.g. Health</source>
-            <translation>ex. Santé</translation>
-        </message>
-        <message>
-            <source>Color</source>
-            <translation>Couleur</translation>
-        </message>
-        <message>
-            <source>Choose category color</source>
-            <translation>Choisir la couleur de la catégorie</translation>
-        </message>
-        <message>
-            <source>New subcategory</source>
-            <translation>Nouvelle sous-catégorie</translation>
-        </message>
-        <message>
-            <source>Edit subcategory</source>
-            <translation>Modifier la sous-catégorie</translation>
-        </message>
-        <message>
-            <source>e.g. Pharmacy</source>
-            <translation>ex. Pharmacie</translation>
-        </message>
-        <message>
-            <source>Choose subcategory color</source>
-            <translation>Choisir la couleur de la sous-catégorie</translation>
-        </message>
-        <message>
-            <source>Delete category?</source>
-            <translation>Supprimer la catégorie ?</translation>
-        </message>
-        <message>
-            <source>Delete</source>
-            <translation>Supprimer</translation>
-        </message>
-        <message>
-            <source>This will remove “%1” and all of its subcategories. This cannot be undone.</source>
-            <translation>Cela supprimera « %1 » et toutes ses sous-catégories. Cette action est irréversible.</translation>
-        </message>
-        <message>
-            <source>A shorter list of categories</source>
-            <translation>Une liste de catégories plus courte</translation>
-        </message>
-        <message>
-            <source>The default categories have less detail now: 13 categories, and one subcategory where there were several (doctor, pharmacy and dentist become Care). Your operations and your rules follow. You see what changes before you accept.</source>
-            <translation>Les catégories par défaut sont moins détaillées : 13 catégories, et une seule sous-catégorie là où il y en avait plusieurs (médecin, pharmacie et dentiste deviennent Soins). Vos opérations et vos règles suivent. Vous voyez ce qui change avant d'accepter.</translation>
-        </message>
-        <message>
-            <source>Use the new categories…</source>
-            <translation>Passer aux nouvelles catégories…</translation>
-        </message>
-        <message>
-            <source>%1  ⇄ internal transfer</source>
-            <translation>%1  ⇄ virement interne</translation>
-        </message>
-        <message>
-            <source>Internal transfer (not income, not spending)</source>
-            <translation>Virement interne (ni revenu, ni dépense)</translation>
-        </message>
-        <message>
-            <source>For money that goes to another account of yours. The next operations that get this subcategory are internal transfers. The saved operations do not change.</source>
-            <translation>Pour l'argent qui va sur un autre de vos comptes. Les prochaines opérations de cette sous-catégorie seront des virements internes. Les opérations déjà enregistrées ne changent pas.</translation>
-        </message>
-    </context>
-    <context>
-        <name>CategoryController</name>
-        <message>
-            <source>⚠  A category with this name already exists</source>
-            <translation>⚠  Une catégorie porte déjà ce nom</translation>
-        </message>
-        <message>
-            <source>⚠  Could not save the category</source>
-            <translation>⚠  Impossible d'enregistrer la catégorie</translation>
-        </message>
-        <message>
-            <source>✓  Category added</source>
-            <translation>✓  Catégorie ajoutée</translation>
-        </message>
-        <message>
-            <source>⚠  Could not rename the category</source>
-            <translation>⚠  Impossible de renommer la catégorie</translation>
-        </message>
-        <message>
-            <source>✓  Category renamed</source>
-            <translation>✓  Catégorie renommée</translation>
-        </message>
-        <message>
-            <source>⚠  Could not remove the category</source>
-            <translation>⚠  Impossible de supprimer la catégorie</translation>
-        </message>
-        <message>
-            <source>✓  Category removed</source>
-            <translation>✓  Catégorie supprimée</translation>
-        </message>
-        <message>
-            <source>⚠  A subcategory with this name already exists</source>
-            <translation>⚠  Une sous-catégorie porte déjà ce nom</translation>
-        </message>
-        <message>
-            <source>⚠  Could not save the subcategory</source>
-            <translation>⚠  Impossible d'enregistrer la sous-catégorie</translation>
-        </message>
-        <message>
-            <source>✓  Subcategory added</source>
-            <translation>✓  Sous-catégorie ajoutée</translation>
-        </message>
-        <message>
-            <source>⚠  Could not rename the subcategory</source>
-            <translation>⚠  Impossible de renommer la sous-catégorie</translation>
-        </message>
-        <message>
-            <source>✓  Subcategory renamed</source>
-            <translation>✓  Sous-catégorie renommée</translation>
-        </message>
-        <message>
-            <source>⚠  Could not remove the subcategory</source>
-            <translation>⚠  Impossible de supprimer la sous-catégorie</translation>
-        </message>
-        <message>
-            <source>✓  Subcategory removed</source>
-            <translation>✓  Sous-catégorie supprimée</translation>
-        </message>
-        <message>
-            <source>⚠  Could not change the categories. See the application log.</source>
-            <translation>⚠  Impossible de changer les catégories. Voir le journal de l'application.</translation>
-        </message>
-        <message>
-            <source>✓  The new categories are in place</source>
-            <translation>✓  Les nouvelles catégories sont en place</translation>
-        </message>
-    </context>
-    <context>
-        <name>CategoryDonutCard</name>
-        <message>
-            <source>Click a category to see its subcategories</source>
-            <translation>Cliquez sur une catégorie pour voir ses sous-catégories</translation>
-        </message>
-    </context>
-    <context>
-        <name>CategoryPredictor</name>
-        <message>
-            <source> — recurs monthly at this amount</source>
-            <translation> — revient chaque mois avec ce montant</translation>
-        </message>
-        <message>
-            <source> — but this category has only ever been an expense</source>
-            <translation> — mais cette catégorie n'a jamais été qu'une dépense</translation>
-        </message>
-        <message>
-            <source> — but this category has only ever been income</source>
-            <translation> — mais cette catégorie n'a jamais été qu'un revenu</translation>
-        </message>
-        <message>
-            <source>Your rule: labels containing &quot;%1&quot; are %2</source>
-            <translation>Votre règle : les libellés contenant « %1 » sont en %2</translation>
-        </message>
-        <message>
-            <source>Categorized &quot;%1&quot; as %2 once before</source>
-            <translation>« %1 » déjà classé une fois en %2</translation>
-        </message>
-        <message>
-            <source>Categorized &quot;%1&quot; as %2 in %3 of %4 previous transactions</source>
-            <translation>« %1 » classé en %2 dans %3 des %4 opérations précédentes</translation>
-        </message>
-        <message>
-            <source> (subcategory varies — left blank)</source>
-            <translation> (sous-catégorie variable — laissée vide)</translation>
-        </message>
-        <message>
-            <source>Close to &quot;%1&quot; (%2% match), which you categorize as %3</source>
-            <translation>Proche de « %1 » (correspondance %2 %), que vous classez en %3</translation>
-        </message>
-        <message>
-            <source>%1 similar label(s) you categorized as %2 (closest %3% match)</source>
-            <translation>%1 libellé(s) similaire(s) que vous avez classé(s) en %2 (meilleure correspondance %3 %)</translation>
-        </message>
-    </context>
-    <context>
         <name>ColorPickerRow</name>
         <message>
             <source>Choose color</source>
@@ -2527,260 +1942,6 @@
         <message>
             <source>Cancel</source>
             <translation>Annuler</translation>
-        </message>
-    </context>
-    <context>
-        <name>CurrentAccountController</name>
-        <message>
-            <source>%1 a month on average</source>
-            <translation>%1 par mois en moyenne</translation>
-        </message>
-        <message>
-            <source>%1 to %2</source>
-            <translation>%1 à %2</translation>
-        </message>
-        <message>
-            <source>Current balance</source>
-            <translation>Solde actuel</translation>
-        </message>
-        <message>
-            <source>last operation: %1</source>
-            <translation>dernière opération : %1</translation>
-        </message>
-        <message>
-            <source>What this account holds today.</source>
-            <translation>Ce que contient ce compte aujourd'hui.</translation>
-        </message>
-        <message>
-            <source>the last balance read at the bank, plus the operations after it. With none: the balance before the first operation, plus every operation.</source>
-            <translation>le dernier solde lu à la banque, plus les opérations qui le suivent. Sans aucun : le solde avant la première opération, plus toutes les opérations.</translation>
-        </message>
-        <message>
-            <source>Change of the balance</source>
-            <translation>Variation du solde</translation>
-        </message>
-        <message>
-            <source>How much the balance went up or down over the period, internal transfers included.</source>
-            <translation>De combien le solde a monté ou baissé sur la période, virements internes compris.</translation>
-        </message>
-        <message>
-            <source>balance at the end of the period − balance before its first day.</source>
-            <translation>solde à la fin de la période − solde avant son premier jour.</translation>
-        </message>
-        <message>
-            <source>Income</source>
-            <translation>Revenus</translation>
-        </message>
-        <message>
-            <source>The money that came into the account over the period, without the internal transfers.</source>
-            <translation>L'argent entré sur le compte pendant la période, sans les virements internes.</translation>
-        </message>
-        <message>
-            <source>the sum of the credits. The average counts the full months of the period.</source>
-            <translation>la somme des crédits. La moyenne porte sur les mois complets de la période.</translation>
-        </message>
-        <message>
-            <source>Expenses</source>
-            <translation>Dépenses</translation>
-        </message>
-        <message>
-            <source>The money that left the account over the period, without the internal transfers.</source>
-            <translation>L'argent sorti du compte pendant la période, sans les virements internes.</translation>
-        </message>
-        <message>
-            <source>the sum of the debits. The average counts the full months of the period.</source>
-            <translation>la somme des débits. La moyenne porte sur les mois complets de la période.</translation>
-        </message>
-        <message>
-            <source>%1 % of the income</source>
-            <translation>%1 % des revenus</translation>
-        </message>
-        <message>
-            <source>Left over</source>
-            <translation>Reste</translation>
-        </message>
-        <message>
-            <source>What is left of the income after the expenses. Below 0, the account spent more than it received.</source>
-            <translation>Ce qu'il reste des revenus après les dépenses. En dessous de 0, le compte a plus dépensé que reçu.</translation>
-        </message>
-        <message>
-            <source>income − expenses of the period.</source>
-            <translation>revenus − dépenses de la période.</translation>
-        </message>
-        <message>
-            <source>Internal transfers</source>
-            <translation>Virements internes</translation>
-        </message>
-        <message>
-            <source>received %1 · sent %2</source>
-            <translation>reçus %1 · envoyés %2</translation>
-        </message>
-        <message>
-            <source>The money that moved between this account and your other accounts. It is neither income nor spending.</source>
-            <translation>L'argent passé entre ce compte et vos autres comptes. Ce n'est ni un revenu ni une dépense.</translation>
-        </message>
-        <message>
-            <source>transfers received − transfers sent over the period.</source>
-            <translation>virements reçus − virements envoyés sur la période.</translation>
-        </message>
-        <message>
-            <source>No subcategory</source>
-            <translation>Sans sous-catégorie</translation>
-        </message>
-        <message>
-            <source>⇄ Internal transfer</source>
-            <translation>⇄ Virement interne</translation>
-        </message>
-    </context>
-    <context>
-        <name>CurrentAccountDetails</name>
-        <message>
-            <source>1 M</source>
-            <translation>1 mois</translation>
-        </message>
-        <message>
-            <source>3 M</source>
-            <translation>3 mois</translation>
-        </message>
-        <message>
-            <source>6 M</source>
-            <translation>6 mois</translation>
-        </message>
-        <message>
-            <source>1 Y</source>
-            <translation>1 an</translation>
-        </message>
-        <message>
-            <source>2 Y</source>
-            <translation>2 ans</translation>
-        </message>
-        <message>
-            <source>All</source>
-            <translation>Tout</translation>
-        </message>
-        <message>
-            <source>Custom</source>
-            <translation>Personnalisée</translation>
-        </message>
-        <message>
-            <source>From</source>
-            <translation>Du</translation>
-        </message>
-        <message>
-            <source>to</source>
-            <translation>au</translation>
-        </message>
-        <message>
-            <source>Apply</source>
-            <translation>Appliquer</translation>
-        </message>
-        <message>
-            <source>Choose two dates, the first before the second and before today.</source>
-            <translation>Choisissez deux dates, la première avant la seconde et avant aujourd'hui.</translation>
-        </message>
-        <message>
-            <source>Balance over time (%1)</source>
-            <translation>Solde dans le temps (%1)</translation>
-        </message>
-        <message>
-            <source>Fitted axis</source>
-            <translation>Axe ajusté</translation>
-        </message>
-        <message>
-            <source>Axis from 0</source>
-            <translation>Axe depuis 0</translation>
-        </message>
-        <message>
-            <source>Balance</source>
-            <translation>Solde</translation>
-        </message>
-        <message>
-            <source>No operation yet: import a statement of this account.</source>
-            <translation>Aucune opération pour l'instant : importez un relevé de ce compte.</translation>
-        </message>
-        <message>
-            <source>Income and expenses (%1)</source>
-            <translation>Revenus et dépenses (%1)</translation>
-        </message>
-        <message>
-            <source>What came into the account and what left it, month by month (year by year for a long period).</source>
-            <translation>Ce qui est entré sur le compte et ce qui en est sorti, mois par mois (année par année pour une longue période).</translation>
-        </message>
-        <message>
-            <source>the sum of the credits, and the sum of the debits, without the internal transfers.</source>
-            <translation>la somme des crédits, et la somme des débits, sans les virements internes.</translation>
-        </message>
-        <message>
-            <source>Income</source>
-            <translation>Revenus</translation>
-        </message>
-        <message>
-            <source>Expenses</source>
-            <translation>Dépenses</translation>
-        </message>
-        <message>
-            <source>Expenses by category</source>
-            <translation>Dépenses par catégorie</translation>
-        </message>
-        <message>
-            <source>Where the money that left the account went over the period, without the internal transfers.</source>
-            <translation>Où est parti l'argent sorti du compte pendant la période, sans les virements internes.</translation>
-        </message>
-        <message>
-            <source>the sum of the debits of each category.</source>
-            <translation>la somme des débits de chaque catégorie.</translation>
-        </message>
-        <message>
-            <source>No expense in this period.</source>
-            <translation>Aucune dépense sur cette période.</translation>
-        </message>
-        <message>
-            <source>Income by category</source>
-            <translation>Revenus par catégorie</translation>
-        </message>
-        <message>
-            <source>Where the money that came into the account comes from over the period, without the internal transfers.</source>
-            <translation>D'où vient l'argent entré sur le compte pendant la période, sans les virements internes.</translation>
-        </message>
-        <message>
-            <source>the sum of the credits of each category.</source>
-            <translation>la somme des crédits de chaque catégorie.</translation>
-        </message>
-        <message>
-            <source>No income in this period.</source>
-            <translation>Aucun revenu sur cette période.</translation>
-        </message>
-        <message>
-            <source>Operations of the period (%1)</source>
-            <translation>Opérations de la période (%1)</translation>
-        </message>
-        <message>
-            <source>No operation in this period.</source>
-            <translation>Aucune opération sur cette période.</translation>
-        </message>
-        <message>
-            <source>Date</source>
-            <translation>Date</translation>
-        </message>
-        <message>
-            <source>Name</source>
-            <translation>Nom</translation>
-        </message>
-        <message>
-            <source>Category</source>
-            <translation>Catégorie</translation>
-        </message>
-        <message>
-            <source>Amount</source>
-            <translation>Montant</translation>
-        </message>
-        <message>
-            <source>Balance after</source>
-            <translation>Solde après</translation>
-        </message>
-        <message>
-            <source>Show %1 more</source>
-            <translation>Afficher %1 de plus</translation>
         </message>
     </context>
     <context>
@@ -2906,24 +2067,12 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <translation>Impossible d'enregistrer une copie de la base de données avant la mise à jour, elle n'a donc pas été mise à jour : %1 Le fichier n'a pas été modifié.</translation>
         </message>
         <message>
-            <source>An account tag has 2 hexadecimal characters (0-9, a-f).</source>
-            <translation>Une étiquette de compte comporte 2 caractères hexadécimaux (0-9, a-f).</translation>
-        </message>
-        <message>
             <source>An amount is not a number, or it is too large.</source>
             <translation>Un montant n'est pas un nombre, ou il est trop grand.</translation>
         </message>
         <message>
             <source>The name is empty.</source>
             <translation>Le nom est vide.</translation>
-        </message>
-        <message>
-            <source>No category with id %1.</source>
-            <translation>Aucune catégorie avec l'identifiant %1.</translation>
-        </message>
-        <message>
-            <source>No subcategory with id %1.</source>
-            <translation>Aucune sous-catégorie avec l'identifiant %1.</translation>
         </message>
         <message>
             <source>The currency is empty.</source>
@@ -2934,52 +2083,12 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <translation>Impossible de modifier l'inclusion du compte dans le patrimoine.</translation>
         </message>
         <message>
-            <source>The account hash is empty.</source>
-            <translation>L'empreinte du compte est vide.</translation>
-        </message>
-        <message>
-            <source>The source of the account hash is empty.</source>
-            <translation>La source de l'empreinte du compte est vide.</translation>
-        </message>
-        <message>
-            <source>The account already has this tag.</source>
-            <translation>Le compte a déjà cette étiquette.</translation>
-        </message>
-        <message>
-            <source>Could not add the account hash.</source>
-            <translation>Impossible d'ajouter l'empreinte du compte.</translation>
-        </message>
-        <message>
-            <source>Could not replace the old account fingerprint.</source>
-            <translation>Impossible de remplacer l'ancienne empreinte du compte.</translation>
-        </message>
-        <message>
-            <source>Could not link the account fingerprint.</source>
-            <translation>Impossible de lier l'empreinte du compte.</translation>
-        </message>
-        <message>
             <source>No account category with id %1.</source>
             <translation>Aucune catégorie de compte avec l'identifiant %1.</translation>
         </message>
         <message>
             <source>No account type with id %1.</source>
             <translation>Aucun type de compte avec l'identifiant %1.</translation>
-        </message>
-        <message>
-            <source>Could not save the transactions.</source>
-            <translation>Impossible d'enregistrer les opérations.</translation>
-        </message>
-        <message>
-            <source>Could not save a balance checkpoint.</source>
-            <translation>Impossible d'enregistrer un point de solde.</translation>
-        </message>
-        <message>
-            <source>Could not save the transfer.</source>
-            <translation>Impossible d'enregistrer le virement.</translation>
-        </message>
-        <message>
-            <source>Could not save the answer.</source>
-            <translation>Impossible d'enregistrer la réponse.</translation>
         </message>
         <message>
             <source>The transaction does not exist.</source>
@@ -2996,18 +2105,6 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
         <message>
             <source>Could not change the online link of the asset.</source>
             <translation>Impossible de changer le lien en ligne de l'actif.</translation>
-        </message>
-    <message>
-        <source>Could not save the location, the sector and the currency of the assets.</source>
-        <translation>Impossible d&apos;enregistrer la localisation, le secteur et la monnaie des actifs.</translation>
-    </message>
-        <message>
-            <source>Could not add the category.</source>
-            <translation>Impossible d'ajouter la catégorie.</translation>
-        </message>
-        <message>
-            <source>Could not add the subcategory.</source>
-            <translation>Impossible d'ajouter la sous-catégorie.</translation>
         </message>
         <message>
             <source>The database is not open.</source>
@@ -3106,10 +2203,6 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <translation>Impossible de supprimer cet achat : une vente plus tardive vendrait plus de parts que l'actif n'en a. Supprimez d'abord cette vente.</translation>
         </message>
         <message>
-            <source>An investment account has no transactions: pick a current or savings account for this statement.</source>
-            <translation>Un compte d'investissement n'a pas de transactions : choisissez un compte courant ou d'épargne pour ce relevé.</translation>
-        </message>
-        <message>
             <source>The account has assets. Remove its assets on the Investments page before you change its kind.</source>
             <translation>Le compte a des actifs. Supprimez ses actifs sur la page Investissements avant de changer sa nature.</translation>
         </message>
@@ -3150,14 +2243,6 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <translation>Impossible de supprimer l'objectif.</translation>
         </message>
         <message>
-            <source>Could not save the regular operation.</source>
-            <translation>Impossible d'enregistrer l'opération régulière.</translation>
-        </message>
-        <message>
-            <source>Could not remove the regular operation.</source>
-            <translation>Impossible de supprimer l'opération régulière.</translation>
-        </message>
-        <message>
             <source>Only money that is in the account can be a starting balance: choose an operation with a credit.</source>
             <translation>Seul de l&apos;argent présent sur le compte peut être un solde de départ : choisissez une opération au crédit.</translation>
         </message>
@@ -3181,6 +2266,10 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
             <source>Could not remove the project.</source>
             <translation>Impossible de supprimer le projet.</translation>
         </message>
+        <message>
+            <source>Could not save the location, the sector and the currency of the assets.</source>
+            <translation>Impossible d'enregistrer la localisation, le secteur et la monnaie des actifs.</translation>
+        </message>
     </context>
     <context>
         <name>DatabaseManagementController</name>
@@ -3199,22 +2288,6 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
         <message>
             <source>✓  Database reset to mock data</source>
             <translation>✓  Base de données réinitialisée avec les données de démonstration</translation>
-        </message>
-        <message>
-            <source>✓  Categories removed</source>
-            <translation>✓  Catégories supprimées</translation>
-        </message>
-        <message>
-            <source>✓  Categories reset to the defaults</source>
-            <translation>✓  Catégories par défaut rétablies</translation>
-        </message>
-        <message>
-            <source>⚠  Could not reset the categories. See the application log.</source>
-            <translation>⚠  Impossible de réinitialiser les catégories. Voir le journal de l'application.</translation>
-        </message>
-        <message>
-            <source>%1 — %2 transaction(s) uncategorized, %3 rule(s) removed</source>
-            <translation>%1 — %2 opération(s) sans catégorie, %3 règle(s) supprimée(s)</translation>
         </message>
         <message>
             <source>⚠  Could not clear transactions for this account</source>
@@ -3278,6 +2351,14 @@ Les données de test d'avant la copie se trouvent dans :
             <source>%1 — %2 account(s) changed</source>
             <translation>%1 — %2 compte(s) modifié(s)</translation>
         </message>
+        <message>
+            <source>Deposit</source>
+            <translation>Versement</translation>
+        </message>
+        <message>
+            <source>Withdrawal</source>
+            <translation>Retrait</translation>
+        </message>
     </context>
     <context>
         <name>DatabaseManagementPage</name>
@@ -3310,40 +2391,12 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Réinitialiser la base de données</translation>
         </message>
         <message>
-            <source>Clears everything — accounts, categories, hashes, transactions. Starts from a completely blank database.</source>
-            <translation>Efface tout — comptes, catégories, empreintes, opérations. Repart d'une base de données entièrement vide.</translation>
-        </message>
-        <message>
             <source>Reset to Mock Data</source>
             <translation>Réinitialiser avec les données de démonstration</translation>
         </message>
         <message>
-            <source>Clears everything, then reseeds the default categories, account categories, account types, demo accounts, and a few sample transactions.</source>
-            <translation>Efface tout, puis recrée les catégories par défaut, les catégories de compte, les types de compte, des comptes de démonstration et quelques opérations d'exemple.</translation>
-        </message>
-        <message>
-            <source>Categories</source>
-            <translation>Catégories</translation>
-        </message>
-        <message>
-            <source>Reset categories to the defaults</source>
-            <translation>Rétablir les catégories par défaut</translation>
-        </message>
-        <message>
-            <source>Removes every category and subcategory, then adds back the default ones (income, housing, subscriptions, investments…). Accounts and transactions stay.</source>
-            <translation>Supprime toutes les catégories et sous-catégories, puis rétablit celles par défaut (revenus, logement, abonnements, investissements…). Les comptes et les opérations sont conservés.</translation>
-        </message>
-        <message>
             <source>Reset to defaults</source>
             <translation>Rétablir les valeurs par défaut</translation>
-        </message>
-        <message>
-            <source>Remove all categories</source>
-            <translation>Supprimer toutes les catégories</translation>
-        </message>
-        <message>
-            <source>Removes every category and subcategory, to build your own list. Accounts and transactions stay; the transactions become uncategorized.</source>
-            <translation>Supprime toutes les catégories et sous-catégories, pour créer votre propre liste. Les comptes et les opérations sont conservés ; les opérations deviennent sans catégorie.</translation>
         </message>
         <message>
             <source>Remove all</source>
@@ -3374,20 +2427,12 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Effacer les opérations ?</translation>
         </message>
         <message>
-            <source>This permanently deletes every saved transaction for “%1”. The account itself, its hashes, and its balance checkpoints are kept. This cannot be undone.</source>
-            <translation>Toutes les opérations enregistrées pour « %1 » seront définitivement supprimées. Le compte, ses empreintes et ses points de solde sont conservés. Cette action est irréversible.</translation>
-        </message>
-        <message>
             <source>Delete account?</source>
             <translation>Supprimer le compte ?</translation>
         </message>
         <message>
             <source>Delete</source>
             <translation>Supprimer</translation>
-        </message>
-        <message>
-            <source>This permanently deletes “%1”, all of its stored hash links, balance checkpoints, and saved transactions. This cannot be undone.</source>
-            <translation>« %1 » sera définitivement supprimé, ainsi que tous ses liens d'empreinte, ses points de solde et ses opérations enregistrées. Cette action est irréversible.</translation>
         </message>
         <message>
             <source>Copy the prod database?</source>
@@ -3406,10 +2451,6 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Réinitialiser la base de données ?</translation>
         </message>
         <message>
-            <source>This permanently deletes every account, category, hash, and transaction. This cannot be undone.</source>
-            <translation>Tous les comptes, catégories, empreintes et opérations seront définitivement supprimés. Cette action est irréversible.</translation>
-        </message>
-        <message>
             <source>Reset</source>
             <translation>Réinitialiser</translation>
         </message>
@@ -3426,32 +2467,12 @@ Les données de test d'avant la copie se trouvent dans :
             <translation>Réinitialiser</translation>
         </message>
         <message>
-            <source>Reset the categories to the defaults?</source>
-            <translation>Rétablir les catégories par défaut ?</translation>
-        </message>
-        <message>
-            <source>Every category and subcategory is replaced with the default ones. A transaction keeps its category when a default category has the same name; the others become uncategorized. The learned rules of a removed category are deleted. This cannot be undone.</source>
-            <translation>Toutes les catégories et sous-catégories seront remplacées par celles par défaut. Une opération garde sa catégorie si une catégorie par défaut porte le même nom ; les autres deviennent sans catégorie. Les règles apprises d'une catégorie supprimée sont effacées. Cette action est irréversible.</translation>
-        </message>
-        <message>
-            <source>Remove all categories?</source>
-            <translation>Supprimer toutes les catégories ?</translation>
-        </message>
-        <message>
-            <source>Every category and subcategory is deleted. All transactions become uncategorized, and the learned category rules are deleted. Accounts and transactions stay. This cannot be undone.</source>
-            <translation>Toutes les catégories et sous-catégories seront supprimées. Toutes les opérations deviennent sans catégorie, et les règles apprises sont effacées. Les comptes et les opérations sont conservés. Cette action est irréversible.</translation>
-        </message>
-        <message>
             <source>Account types &amp; categories</source>
             <translation>Types et catégories de compte</translation>
         </message>
         <message>
             <source>Reset account types to the defaults</source>
             <translation>Rétablir les types de compte par défaut</translation>
-        </message>
-        <message>
-            <source>Removes every account type, then adds back the default ones (CCP, Livret A, LDDS, PEL, Assurance Vie, PEA, CTO, Other). An account whose type is not in this list gets no type.</source>
-            <translation>Supprime tous les types de compte, puis rétablit ceux par défaut (CCP, Livret A, LDDS, PEL, Assurance Vie, PEA, CTO, Other). Un compte dont le type n'est pas dans cette liste n'a plus de type.</translation>
         </message>
         <message>
             <source>Remove all account types</source>
@@ -3464,10 +2485,6 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Reset account categories to the defaults</source>
             <translation>Rétablir les catégories de compte par défaut</translation>
-        </message>
-        <message>
-            <source>Removes every account category, then adds back the default ones (day-to-day, savings, investments, urgent savings). An account whose category is not in this list gets no category.</source>
-            <translation>Supprime toutes les catégories de compte, puis rétablit celles par défaut (courant, épargne, investissements, épargne de précaution). Un compte dont la catégorie n'est pas dans cette liste n'a plus de catégorie.</translation>
         </message>
         <message>
             <source>Remove all account categories</source>
@@ -3508,6 +2525,34 @@ Les données de test d'avant la copie se trouvent dans :
         <message>
             <source>Every account category is deleted, and no account has a category after that. Accounts and transactions stay. This cannot be undone.</source>
             <translation>Toutes les catégories de compte seront supprimées, et plus aucun compte n'aura de catégorie. Les comptes et les opérations sont conservés. Cette action est irréversible.</translation>
+        </message>
+        <message>
+            <source>Clears everything: accounts, assets, operations, projects. Starts from a completely blank database.</source>
+            <translation>Efface tout : comptes, lignes, opérations, projets. Repart d'une base entièrement vide.</translation>
+        </message>
+        <message>
+            <source>Clears everything, then writes the default account categories and types, demo accounts, and a few sample operations.</source>
+            <translation>Efface tout, puis écrit les catégories et les types de compte par défaut, des comptes de démonstration et quelques opérations d'exemple.</translation>
+        </message>
+        <message>
+            <source>Removes every account type, then adds back the default ones (Livret A, LDDS, PEL, Assurance Vie, PEA, CTO, Other). An account whose type is not in this list gets no type.</source>
+            <translation>Supprime tous les types de compte, puis remet ceux par défaut (Livret A, LDDS, PEL, Assurance Vie, PEA, CTO, Autre). Un compte dont le type n'est pas dans cette liste n'a plus de type.</translation>
+        </message>
+        <message>
+            <source>Removes every account category, then adds back the default ones (savings, investments, urgent savings). An account whose category is not in this list gets no category.</source>
+            <translation>Supprime toutes les catégories de compte, puis remet celles par défaut (épargne, investissements, épargne de précaution). Un compte dont la catégorie n'est pas dans cette liste n'a plus de catégorie.</translation>
+        </message>
+        <message>
+            <source>This permanently deletes every saved transaction for “%1”. The account itself and its valuations are kept. This cannot be undone.</source>
+            <translation>Ceci supprime définitivement toutes les opérations enregistrées de « %1 ». Le compte lui-même et ses valorisations sont gardés. C'est irréversible.</translation>
+        </message>
+        <message>
+            <source>This permanently deletes “%1”, its valuations, and its saved operations. This cannot be undone.</source>
+            <translation>Ceci supprime définitivement « %1 », ses valorisations et ses opérations enregistrées. C'est irréversible.</translation>
+        </message>
+        <message>
+            <source>This permanently deletes every account, asset, operation and project. This cannot be undone.</source>
+            <translation>Ceci supprime définitivement tous les comptes, les lignes, les opérations et les projets. C'est irréversible.</translation>
         </message>
     </context>
     <context>
@@ -3746,10 +2791,6 @@ Les données d'avant l'import sont dans :
     <context>
         <name>DefaultAccountCategories</name>
         <message>
-            <source>Day-to-day</source>
-            <translation>Courant</translation>
-        </message>
-        <message>
             <source>Savings</source>
             <translation>Épargne</translation>
         </message>
@@ -3782,420 +2823,6 @@ Les données d'avant l'import sont dans :
         </message>
     </context>
     <context>
-        <name>DefaultCategories</name>
-        <message>
-            <source>Income</source>
-            <translation>Revenus</translation>
-        </message>
-        <message>
-            <source>Salary</source>
-            <translation>Salaire</translation>
-        </message>
-        <message>
-            <source>Bonus</source>
-            <translation>Primes</translation>
-        </message>
-        <message>
-            <source>Freelance</source>
-            <translation>Freelance</translation>
-        </message>
-        <message>
-            <source>Social benefits</source>
-            <translation>Prestations sociales</translation>
-        </message>
-        <message>
-            <source>Refunds</source>
-            <translation>Remboursements</translation>
-        </message>
-        <message>
-            <source>Interest</source>
-            <translation>Intérêts</translation>
-        </message>
-        <message>
-            <source>Dividends</source>
-            <translation>Dividendes</translation>
-        </message>
-        <message>
-            <source>Gifts received</source>
-            <translation>Cadeaux reçus</translation>
-        </message>
-        <message>
-            <source>Housing</source>
-            <translation>Logement</translation>
-        </message>
-        <message>
-            <source>Rent</source>
-            <translation>Loyer</translation>
-        </message>
-        <message>
-            <source>Mortgage</source>
-            <translation>Crédit immobilier</translation>
-        </message>
-        <message>
-            <source>Charges</source>
-            <translation>Charges</translation>
-        </message>
-        <message>
-            <source>Home insurance</source>
-            <translation>Assurance habitation</translation>
-        </message>
-        <message>
-            <source>Furniture</source>
-            <translation>Ameublement</translation>
-        </message>
-        <message>
-            <source>Repairs</source>
-            <translation>Travaux et réparations</translation>
-        </message>
-        <message>
-            <source>Groceries</source>
-            <translation>Courses</translation>
-        </message>
-        <message>
-            <source>Supermarket</source>
-            <translation>Supermarché</translation>
-        </message>
-        <message>
-            <source>Market</source>
-            <translation>Marché</translation>
-        </message>
-        <message>
-            <source>Bakery</source>
-            <translation>Boulangerie</translation>
-        </message>
-        <message>
-            <source>Utilities</source>
-            <translation>Factures</translation>
-        </message>
-        <message>
-            <source>Electricity</source>
-            <translation>Électricité</translation>
-        </message>
-        <message>
-            <source>Gas</source>
-            <translation>Gaz</translation>
-        </message>
-        <message>
-            <source>Water</source>
-            <translation>Eau</translation>
-        </message>
-        <message>
-            <source>Internet</source>
-            <translation>Internet</translation>
-        </message>
-        <message>
-            <source>Mobile phone</source>
-            <translation>Téléphone mobile</translation>
-        </message>
-        <message>
-            <source>Subscriptions</source>
-            <translation>Abonnements</translation>
-        </message>
-        <message>
-            <source>Streaming</source>
-            <translation>Streaming</translation>
-        </message>
-        <message>
-            <source>Music</source>
-            <translation>Musique</translation>
-        </message>
-        <message>
-            <source>Software and cloud</source>
-            <translation>Logiciels et cloud</translation>
-        </message>
-        <message>
-            <source>Press</source>
-            <translation>Presse</translation>
-        </message>
-        <message>
-            <source>Sport and gym</source>
-            <translation>Sport et salle de sport</translation>
-        </message>
-        <message>
-            <source>Transport</source>
-            <translation>Transport</translation>
-        </message>
-        <message>
-            <source>Public transit</source>
-            <translation>Transports en commun</translation>
-        </message>
-        <message>
-            <source>Fuel</source>
-            <translation>Carburant</translation>
-        </message>
-        <message>
-            <source>Rideshare</source>
-            <translation>VTC et covoiturage</translation>
-        </message>
-        <message>
-            <source>Train and plane</source>
-            <translation>Train et avion</translation>
-        </message>
-        <message>
-            <source>Car insurance</source>
-            <translation>Assurance auto</translation>
-        </message>
-        <message>
-            <source>Car maintenance</source>
-            <translation>Entretien auto</translation>
-        </message>
-        <message>
-            <source>Parking and tolls</source>
-            <translation>Parking et péages</translation>
-        </message>
-        <message>
-            <source>Health</source>
-            <translation>Santé</translation>
-        </message>
-        <message>
-            <source>Doctor</source>
-            <translation>Médecin</translation>
-        </message>
-        <message>
-            <source>Pharmacy</source>
-            <translation>Pharmacie</translation>
-        </message>
-        <message>
-            <source>Dentist and optician</source>
-            <translation>Dentiste et opticien</translation>
-        </message>
-        <message>
-            <source>Health insurance</source>
-            <translation>Mutuelle</translation>
-        </message>
-        <message>
-            <source>Leisure</source>
-            <translation>Loisirs</translation>
-        </message>
-        <message>
-            <source>Restaurants</source>
-            <translation>Restaurants</translation>
-        </message>
-        <message>
-            <source>Bars and cafes</source>
-            <translation>Bars et cafés</translation>
-        </message>
-        <message>
-            <source>Cinema and shows</source>
-            <translation>Cinéma et spectacles</translation>
-        </message>
-        <message>
-            <source>Hobbies</source>
-            <translation>Hobbies</translation>
-        </message>
-        <message>
-            <source>Holidays</source>
-            <translation>Vacances</translation>
-        </message>
-        <message>
-            <source>Shopping</source>
-            <translation>Achats</translation>
-        </message>
-        <message>
-            <source>Clothes</source>
-            <translation>Vêtements</translation>
-        </message>
-        <message>
-            <source>Electronics</source>
-            <translation>High-tech</translation>
-        </message>
-        <message>
-            <source>Home and garden</source>
-            <translation>Maison et jardin</translation>
-        </message>
-        <message>
-            <source>Personal care</source>
-            <translation>Soins et beauté</translation>
-        </message>
-        <message>
-            <source>Children and education</source>
-            <translation>Enfants et éducation</translation>
-        </message>
-        <message>
-            <source>Childcare</source>
-            <translation>Garde d'enfants</translation>
-        </message>
-        <message>
-            <source>School</source>
-            <translation>École</translation>
-        </message>
-        <message>
-            <source>Courses</source>
-            <translation>Formations</translation>
-        </message>
-        <message>
-            <source>Pocket money</source>
-            <translation>Argent de poche</translation>
-        </message>
-        <message>
-            <source>Investments</source>
-            <translation>Investissements</translation>
-        </message>
-        <message>
-            <source>Stocks and ETFs</source>
-            <translation>Actions et ETF</translation>
-        </message>
-        <message>
-            <source>Life insurance</source>
-            <translation>Assurance vie</translation>
-        </message>
-        <message>
-            <source>Retirement savings</source>
-            <translation>Épargne retraite</translation>
-        </message>
-        <message>
-            <source>Real estate</source>
-            <translation>Immobilier</translation>
-        </message>
-        <message>
-            <source>Crypto</source>
-            <translation>Crypto</translation>
-        </message>
-        <message>
-            <source>Transfers</source>
-            <translation>Virements</translation>
-        </message>
-        <message>
-            <source>To my savings</source>
-            <translation>Vers mon épargne</translation>
-        </message>
-        <message>
-            <source>To another person</source>
-            <translation>Vers une autre personne</translation>
-        </message>
-        <message>
-            <source>Cash withdrawal</source>
-            <translation>Retrait d'espèces</translation>
-        </message>
-        <message>
-            <source>Taxes and fees</source>
-            <translation>Impôts et frais</translation>
-        </message>
-        <message>
-            <source>Income tax</source>
-            <translation>Impôt sur le revenu</translation>
-        </message>
-        <message>
-            <source>Property tax</source>
-            <translation>Taxe foncière</translation>
-        </message>
-        <message>
-            <source>Bank fees</source>
-            <translation>Frais bancaires</translation>
-        </message>
-        <message>
-            <source>Fines</source>
-            <translation>Amendes</translation>
-        </message>
-        <message>
-            <source>Gifts and donations</source>
-            <translation>Cadeaux et dons</translation>
-        </message>
-        <message>
-            <source>Gifts</source>
-            <translation>Cadeaux</translation>
-        </message>
-        <message>
-            <source>Donations</source>
-            <translation>Dons</translation>
-        </message>
-        <message>
-            <source>Other</source>
-            <translation>Autre</translation>
-        </message>
-        <message>
-            <source>Salary and bonuses</source>
-            <translation>Salaire et primes</translation>
-        </message>
-        <message>
-            <source>Interest and dividends</source>
-            <translation>Intérêts et dividendes</translation>
-        </message>
-        <message>
-            <source>Other income</source>
-            <translation>Autres revenus</translation>
-        </message>
-        <message>
-            <source>Furniture and repairs</source>
-            <translation>Ameublement et travaux</translation>
-        </message>
-        <message>
-            <source>Clothes and beauty</source>
-            <translation>Vêtements et beauté</translation>
-        </message>
-        <message>
-            <source>Home and electronics</source>
-            <translation>Maison et électronique</translation>
-        </message>
-        <message>
-            <source>Other shopping</source>
-            <translation>Autres achats</translation>
-        </message>
-        <message>
-            <source>Streaming and music</source>
-            <translation>Streaming et musique</translation>
-        </message>
-        <message>
-            <source>Sport</source>
-            <translation>Sport</translation>
-        </message>
-        <message>
-            <source>Other subscription</source>
-            <translation>Autre abonnement</translation>
-        </message>
-        <message>
-            <source>Train, plane and rideshare</source>
-            <translation>Train, avion et VTC</translation>
-        </message>
-        <message>
-            <source>Care</source>
-            <translation>Soins</translation>
-        </message>
-        <message>
-            <source>Restaurants and bars</source>
-            <translation>Restaurants et bars</translation>
-        </message>
-        <message>
-            <source>Outings and hobbies</source>
-            <translation>Sorties et hobbies</translation>
-        </message>
-        <message>
-            <source>School and activities</source>
-            <translation>École et activités</translation>
-        </message>
-        <message>
-            <source>Savings and investments</source>
-            <translation>Épargne et investissements</translation>
-        </message>
-        <message>
-            <source>Savings</source>
-            <translation>Épargne</translation>
-        </message>
-        <message>
-            <source>Taxes</source>
-            <translation>Impôts</translation>
-        </message>
-        <message>
-            <source>Bank fees and fines</source>
-            <translation>Frais bancaires et amendes</translation>
-        </message>
-        <message>
-            <source>Transfer to a person</source>
-            <translation>Virement à une personne</translation>
-        </message>
-        <message>
-            <source>Vehicle costs</source>
-            <translation>Frais de véhicule</translation>
-        </message>
-    </context>
-    <context>
-        <name>Dock</name>
-        <message>
-            <source>Import a statement</source>
-            <translation>Importer un relevé</translation>
-        </message>
-    </context>
-    <context>
         <name>DonutChart</name>
         <message>
             <source>Total</source>
@@ -4225,508 +2852,10 @@ Les données d'avant l'import sont dans :
         </message>
     </context>
     <context>
-        <name>ImportSnapshotPage</name>
-        <message>
-            <source>(no account selected)</source>
-            <translation>(aucun compte choisi)</translation>
-        </message>
-        <message>
-            <source>Select a statement file</source>
-            <translation>Choisissez un fichier de relevé</translation>
-        </message>
-        <message>
-            <source>All files (*)</source>
-            <translation>Tous les fichiers (*)</translation>
-        </message>
-        <message>
-            <source>Import Transactions</source>
-            <translation>Importer des opérations</translation>
-        </message>
-        <message>
-            <source>1. Choose a template and a file</source>
-            <translation>1. Choisissez un modèle et un fichier</translation>
-        </message>
-        <message>
-            <source>Template</source>
-            <translation>Modèle</translation>
-        </message>
-        <message>
-            <source>Only one template is available today (a checking-account CSV export). More bank/PDF templates will be added over time — each gets its own parser.</source>
-            <translation>Un seul modèle est disponible aujourd'hui (un export CSV de compte courant). D'autres modèles de banques ou PDF seront ajoutés au fil du temps, chacun avec son propre analyseur.</translation>
-        </message>
-        <message>
-            <source>Choose file &amp; Import</source>
-            <translation>Choisir le fichier et importer</translation>
-        </message>
-        <message>
-            <source>Import failed</source>
-            <translation>Échec de l'import</translation>
-        </message>
-        <message>
-            <source>The file could not be parsed. Open the log below for details.</source>
-            <translation>Le fichier n'a pas pu être lu. Ouvrez le journal ci-dessous pour les détails.</translation>
-        </message>
-        <message>
-            <source>View log</source>
-            <translation>Voir le journal</translation>
-        </message>
-        <message>
-            <source>Try again</source>
-            <translation>Réessayer</translation>
-        </message>
-        <message>
-            <source>Statement — %1</source>
-            <translation>Relevé — %1</translation>
-        </message>
-        <message>
-            <source>Holder</source>
-            <translation>Titulaire</translation>
-        </message>
-        <message>
-            <source>Account</source>
-            <translation>Compte</translation>
-        </message>
-        <message>
-            <source>Period</source>
-            <translation>Période</translation>
-        </message>
-        <message>
-            <source>Balance start</source>
-            <translation>Solde de début</translation>
-        </message>
-        <message>
-            <source>Balance end</source>
-            <translation>Solde de fin</translation>
-        </message>
-        <message>
-            <source>Rows parsed</source>
-            <translation>Lignes lues</translation>
-        </message>
-        <message>
-            <source>Issues</source>
-            <translation>Problèmes</translation>
-        </message>
-        <message>
-            <source>No issues</source>
-            <translation>Aucun problème</translation>
-        </message>
-        <message>
-            <source>%1 error(s), %2 warning(s)</source>
-            <translation>%1 erreur(s), %2 avertissement(s)</translation>
-        </message>
-        <message>
-            <source>BIC:</source>
-            <translation>BIC :</translation>
-        </message>
-        <message>
-            <source>Account tag:</source>
-            <translation>Étiquette de compte :</translation>
-        </message>
-        <message>
-            <source>Target account</source>
-            <translation>Compte cible</translation>
-        </message>
-        <message>
-            <source>✓ suggested by the account tag</source>
-            <translation>✓ suggéré par l'étiquette de compte</translation>
-        </message>
-        <message>
-            <source>⚠ the tag suggests &quot;%1&quot;: Save links this account too</source>
-            <translation>⚠ l'étiquette suggère « %1 » : Enregistrer lie aussi ce compte</translation>
-        </message>
-        <message>
-            <source>⚠ Not linked yet — Save links it</source>
-            <translation>⚠ Pas encore lié — Enregistrer le lie</translation>
-        </message>
-        <message>
-            <source>✓ Linked</source>
-            <translation>✓ Lié</translation>
-        </message>
-        <message>
-            <source>Link this account</source>
-            <translation>Lier ce compte</translation>
-        </message>
-        <message>
-            <source>Transactions</source>
-            <translation>Opérations</translation>
-        </message>
-        <message>
-            <source>The app calculates the category suggestions…</source>
-            <translation>L'application calcule les suggestions de catégories…</translation>
-        </message>
-        <message>
-            <source>OP. DATE</source>
-            <translation>DATE OP.</translation>
-        </message>
-        <message>
-            <source>NAME</source>
-            <translation>NOM</translation>
-        </message>
-        <message>
-            <source>DESC.</source>
-            <translation>DESC.</translation>
-        </message>
-        <message>
-            <source>DEBIT</source>
-            <translation>DÉBIT</translation>
-        </message>
-        <message>
-            <source>CREDIT</source>
-            <translation>CRÉDIT</translation>
-        </message>
-        <message>
-            <source>BALANCE</source>
-            <translation>SOLDE</translation>
-        </message>
-        <message>
-            <source>CATEGORY</source>
-            <translation>CATÉGORIE</translation>
-        </message>
-        <message>
-            <source>SUBCATEGORY</source>
-            <translation>SOUS-CATÉGORIE</translation>
-        </message>
-        <message>
-            <source>CONFIDENCE</source>
-            <translation>CONFIANCE</translation>
-        </message>
-        <message>
-            <source>RULE</source>
-            <translation>RÈGLE</translation>
-        </message>
-        <message>
-            <source>KEEP</source>
-            <translation>GARDER</translation>
-        </message>
-        <message>
-            <source>(no name)</source>
-            <translation>(sans nom)</translation>
-        </message>
-        <message>
-            <source>Always categorize “%1” as %2</source>
-            <translation>Toujours classer « %1 » en %2</translation>
-        </message>
-        <message>
-            <source>Pick a category for this row first</source>
-            <translation>Choisissez d'abord une catégorie pour cette ligne</translation>
-        </message>
-        <message>
-            <source>This label has no merchant name to build a rule from</source>
-            <translation>Ce libellé n'a pas de nom de marchand pour créer une règle</translation>
-        </message>
-        <message>
-            <source>Import another file</source>
-            <translation>Importer un autre fichier</translation>
-        </message>
-        <message>
-            <source>Saving…</source>
-            <translation>Enregistrement…</translation>
-        </message>
-        <message>
-            <source>Save</source>
-            <translation>Enregistrer</translation>
-        </message>
-        <message>
-            <source>Import report — %1</source>
-            <translation>Rapport d'import — %1</translation>
-        </message>
-        <message>
-            <source>Transactions saved</source>
-            <translation>Opérations enregistrées</translation>
-        </message>
-        <message>
-            <source>Total income</source>
-            <translation>Total des revenus</translation>
-        </message>
-        <message>
-            <source>Total expenses</source>
-            <translation>Total des dépenses</translation>
-        </message>
-        <message>
-            <source>Net change</source>
-            <translation>Variation nette</translation>
-        </message>
-        <message>
-            <source>%1 transaction(s) of this statement were already saved, so they were not added again.</source>
-            <translation>%1 opération(s) de ce relevé étaient déjà enregistrées : elles n'ont pas été ajoutées une seconde fois.</translation>
-        </message>
-        <message>
-            <source>⚠ %1 of these rows have the bank reference and the amount of a saved transaction, but another operation date, so they were not saved. If they are different transactions, the bank reuses its references: see &lt;a href=&quot;%2&quot;&gt;this issue&lt;/a&gt;.</source>
-            <translation>⚠ %1 de ces lignes ont la référence bancaire et le montant d'une opération enregistrée, mais une autre date d'opération : elles n'ont donc pas été enregistrées. Si ce sont des opérations différentes, la banque réutilise ses références : voir &lt;a href="%2"&gt;ce ticket&lt;/a&gt;.</translation>
-        </message>
-        <message>
-            <source>Reconciliation</source>
-            <translation>Rapprochement</translation>
-        </message>
-        <message>
-            <source>Start balance — not in the file</source>
-            <translation>Solde de début — absent du fichier</translation>
-        </message>
-        <message>
-            <source>Start balance — no prior record</source>
-            <translation>Solde de début — aucune donnée antérieure</translation>
-        </message>
-        <message>
-            <source>Start balance OK</source>
-            <translation>Solde de début correct</translation>
-        </message>
-        <message>
-            <source>Start balance mismatch</source>
-            <translation>Solde de début incohérent</translation>
-        </message>
-        <message>
-            <source>declared %1 vs. %2 (%3 on %4) — diff %5</source>
-            <translation>déclaré %1 contre %2 (%3 du %4) — écart %5</translation>
-        </message>
-        <message>
-            <source>Next statement OK</source>
-            <translation>Suite avec le relevé suivant correcte</translation>
-        </message>
-        <message>
-            <source>Statement missing after this one?</source>
-            <translation>Relevé manquant après celui-ci ?</translation>
-        </message>
-        <message>
-            <source>end %1 vs. %2 (%3, %4) — diff %5</source>
-            <translation>fin %1 contre %2 (%3, %4) — écart %5</translation>
-        </message>
-        <message>
-            <source>End balance — not checked</source>
-            <translation>Solde de fin — non vérifié</translation>
-        </message>
-        <message>
-            <source>End balance OK</source>
-            <translation>Solde de fin correct</translation>
-        </message>
-        <message>
-            <source>End balance mismatch</source>
-            <translation>Solde de fin incohérent</translation>
-        </message>
-        <message>
-            <source>computed %1 vs. declared %2 — diff %3</source>
-            <translation>calculé %1 contre déclaré %2 — écart %3</translation>
-        </message>
-        <message>
-            <source>By category — click a slice</source>
-            <translation>Par catégorie — cliquez sur une part</translation>
-        </message>
-        <message>
-            <source>No transactions were saved.</source>
-            <translation>Aucune opération n'a été enregistrée.</translation>
-        </message>
-        <message>
-            <source>Done</source>
-            <translation>Terminé</translation>
-        </message>
-        <message>
-            <source>Import log</source>
-            <translation>Journal d'import</translation>
-        </message>
-        <message>
-            <source>%1 error(s) · %2 warning(s)</source>
-            <translation>%1 erreur(s) · %2 avertissement(s)</translation>
-        </message>
-        <message>
-            <source>No log entries.</source>
-            <translation>Aucune entrée dans le journal.</translation>
-        </message>
-        <message>
-            <source>Error</source>
-            <translation>Erreur</translation>
-        </message>
-        <message>
-            <source>Warning</source>
-            <translation>Avertissement</translation>
-        </message>
-        <message>
-            <source>Info</source>
-            <translation>Info</translation>
-        </message>
-        <message>
-            <source>L%1</source>
-            <translation>L%1</translation>
-        </message>
-        <message>
-            <source>Close</source>
-            <translation>Fermer</translation>
-        </message>
-        <message>
-            <source>Full description</source>
-            <translation>Description complète</translation>
-        </message>
-        <message>
-            <source>Balance doesn't add up</source>
-            <translation>Le solde ne correspond pas</translation>
-        </message>
-        <message>
-            <source>The statement declares an ending balance of %1, but the declared starting balance plus every currently-kept transaction only adds up to %2 — a difference of %3.</source>
-            <translation>Le relevé déclare un solde de fin de %1, mais le solde de début déclaré plus toutes les opérations gardées ne donne que %2 — un écart de %3.</translation>
-        </message>
-        <message>
-            <source>Either a kept transaction was unchecked by mistake, or a real amount is missing. Review the KEEP column, or add a matching adjustment transaction (category &quot;Reconciliation Adjustment&quot;) to close the gap.</source>
-            <translation>Soit une opération a été décochée par erreur, soit un montant réel manque. Vérifiez la colonne GARDER, ou ajoutez une opération d'ajustement du même montant (catégorie « Reconciliation Adjustment ») pour combler l'écart.</translation>
-        </message>
-        <message>
-            <source>Review kept transactions</source>
-            <translation>Vérifier les opérations gardées</translation>
-        </message>
-        <message>
-            <source>Add adjustment transaction</source>
-            <translation>Ajouter une opération d'ajustement</translation>
-        </message>
-        <message>
-            <source>＋ New account…</source>
-            <translation>＋ Nouveau compte…</translation>
-        </message>
-        <message>
-            <source>⚠ no automatic match — pick the account, or &quot;＋ New account…&quot; in the list</source>
-            <translation>⚠ aucune correspondance automatique — choisissez le compte, ou « ＋ Nouveau compte… » dans la liste</translation>
-        </message>
-        <message>
-            <source>⚠ no account yet — pick &quot;＋ New account…&quot; in the list</source>
-            <translation>⚠ aucun compte pour l'instant — choisissez « ＋ Nouveau compte… » dans la liste</translation>
-        </message>
-        <message>
-            <source>＋ New category…</source>
-            <translation>＋ Nouvelle catégorie…</translation>
-        </message>
-        <message>
-            <source>＋ New subcategory…</source>
-            <translation>＋ Nouvelle sous-catégorie…</translation>
-        </message>
-        <message>
-            <source>New category</source>
-            <translation>Nouvelle catégorie</translation>
-        </message>
-        <message>
-            <source>e.g. Health</source>
-            <translation>ex. Santé</translation>
-        </message>
-        <message>
-            <source>New subcategory of “%1”</source>
-            <translation>Nouvelle sous-catégorie de « %1 »</translation>
-        </message>
-        <message>
-            <source>e.g. Pharmacy</source>
-            <translation>ex. Pharmacie</translation>
-        </message>
-        <message>
-            <source>⚠ an investment account has no transactions: pick another account</source>
-            <translation>⚠ un compte d'investissement n'a pas de transactions : choisissez un autre compte</translation>
-        </message>
-        <message>
-            <source>This account rounds up its payments: %1 round-up(s) found, %2 in all</source>
-            <translation>Ce compte arrondit ses paiements : %1 arrondi(s) trouvé(s), %2 en tout</translation>
-        </message>
-        <message>
-            <source>Save writes them as internal transfers, with no category to choose.</source>
-            <translation>L&apos;enregistrement les note comme virements internes, sans catégorie à choisir.</translation>
-        </message>
-        <message>
-            <source>A debit below 1 that completes a payment to the next euro. Turn this on if your bank moves the difference to another account.</source>
-            <translation>Un débit de moins de 1 € qui complète un paiement à l&apos;euro supérieur. Activez l&apos;option si votre banque vire la différence sur un autre compte.</translation>
-        </message>
-        <message>
-            <source>Show the round-ups in the table</source>
-            <translation>Afficher les arrondis dans le tableau</translation>
-        </message>
-        <message>
-            <source>⇄ Round-up</source>
-            <translation>⇄ Arrondi</translation>
-        </message>
-        <message>
-            <source>Not a round-up</source>
-            <translation>Pas un arrondi</translation>
-        </message>
-        <message>
-            <source>⇄ Saved as an internal transfer</source>
-            <translation>⇄ Enregistrée comme virement interne</translation>
-        </message>
-        <message>
-            <source>Choose…</source>
-            <translation>À choisir</translation>
-        </message>
-        <message>
-            <source>Show only the rows to check: %1 without a sure category</source>
-            <translation>Afficher seulement les lignes à vérifier : %1 sans catégorie sûre</translation>
-        </message>
-    </context>
-    <context>
         <name>InfoTip</name>
         <message>
             <source>Calculation: %1</source>
             <translation>Calcul : %1</translation>
-        </message>
-    </context>
-    <context>
-        <name>InternalTransfersPage</name>
-        <message>
-            <source>Internal Transfers</source>
-            <translation>Virements internes</translation>
-        </message>
-        <message>
-            <source>Suggestions (%1)</source>
-            <translation>Suggestions (%1)</translation>
-        </message>
-        <message>
-            <source>No transfer to confirm.</source>
-            <translation>Aucun virement à confirmer.</translation>
-        </message>
-        <message>
-            <source>Confirmed transfers (%1)</source>
-            <translation>Virements confirmés (%1)</translation>
-        </message>
-        <message>
-            <source>No confirmed transfer yet.</source>
-            <translation>Aucun virement confirmé pour l'instant.</translation>
-        </message>
-        <message>
-            <source>one side only</source>
-            <translation>un seul côté</translation>
-        </message>
-        <message>
-            <source>Cancel</source>
-            <translation>Annuler</translation>
-        </message>
-        <message>
-            <source>Link the %1 with the same amount</source>
-            <translation>Relier les %1 de même montant</translation>
-        </message>
-        <message>
-            <source>A move of money between two accounts of your net worth (for example from the checking account to the Livret A) is not income and not spending. The app suggests two operations of a similar amount on two accounts of your net worth, 2 days apart or less. One of them can be a buy or a sell of an investment account. Confirm or refuse each one. To choose the accounts of your net worth, go to Manage Accounts.</source>
-            <translation>Un mouvement d&apos;argent entre deux comptes de votre patrimoine (par exemple du compte courant vers le Livret A) n&apos;est ni un revenu ni une dépense. L&apos;application propose deux opérations d&apos;un montant proche sur deux comptes de votre patrimoine, à 2 jours d&apos;écart au plus. L&apos;une des deux peut être un achat ou une vente d&apos;un compte d&apos;investissement. Confirmez ou refusez chaque paire. Pour choisir les comptes de votre patrimoine, allez dans Gérer les comptes.</translation>
-        </message>
-        <message>
-            <source>Round-ups</source>
-            <translation>Arrondis</translation>
-        </message>
-        <message>
-            <source>Each payment rounded up to the next euro, with the difference moved to another account. They are internal transfers, kept apart because there are many.</source>
-            <translation>Chaque paiement arrondi à l&apos;euro supérieur, la différence étant virée sur un autre compte. Ce sont des virements internes, affichés à part car ils sont nombreux.</translation>
-        </message>
-        <message>
-            <source>%1 round-ups, %2 in all</source>
-            <translation>%1 arrondis, %2 en tout</translation>
-        </message>
-        <message>
-            <source>%1 other debits (%2 in all) look like round-ups</source>
-            <translation>%1 autres débits (%2 en tout) ressemblent à des arrondis</translation>
-        </message>
-        <message>
-            <source>Mark them as round-ups</source>
-            <translation>Les marquer comme arrondis</translation>
-        </message>
-        <message>
-            <source>Link the %1 round-ups</source>
-            <translation>Relier les %1 arrondis</translation>
-        </message>
-        <message>
-            <source>A credit alone on a savings account can be the money that was already there when you started to use the app: choose &quot;Starting balance&quot;. It then has no other side to find.</source>
-            <translation>Un crédit seul sur une épargne peut être l&apos;argent qui s&apos;y trouvait déjà quand vous avez commencé à utiliser l&apos;application : choisissez « Solde de départ ». Il n&apos;a alors plus d&apos;autre côté à trouver.</translation>
-        </message>
-        <message>
-            <source>Starting balance</source>
-            <translation>Solde de départ</translation>
         </message>
     </context>
     <context>
@@ -4874,165 +3003,6 @@ Les données d'avant l'import sont dans :
             <source>value of the line ÷ value of all the lines.</source>
             <translation>valeur de la ligne ÷ valeur de toutes les lignes.</translation>
         </message>
-    <message>
-        <source>Classify the lines</source>
-        <translation>Classer les lignes</translation>
-    </message>
-    <message>
-        <source>No line with a value in this account.</source>
-        <translation>Aucune ligne avec une valeur dans ce compte.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n line(s) have no location, no sector or no risk currency yet. The app proposes values for the stocks linked online.</source>
-        <translation>
-                <numerusform>%n ligne n&apos;a pas encore de localisation, de secteur ou de monnaie du risque. L&apos;app propose des valeurs pour les actions liées en ligne.</numerusform>
-                <numerusform>%n lignes n&apos;ont pas encore de localisation, de secteur ou de monnaie du risque. L&apos;app propose des valeurs pour les actions liées en ligne.</numerusform>
-            </translation>
-    </message>
-    <message>
-        <source>Classify</source>
-        <translation>Classer</translation>
-    </message>
-    <message>
-        <source>The portfolio, line by line</source>
-        <translation>Le portefeuille, ligne par ligne</translation>
-    </message>
-    <message>
-        <source>One box a line. Its width is the weight of the line, and its colour is its type.</source>
-        <translation>Une case par ligne. Sa largeur est le poids de la ligne, sa couleur est son type.</translation>
-    </message>
-    <message>
-        <source>Type of asset</source>
-        <translation>Type d&apos;actif</translation>
-    </message>
-    <message>
-        <source>Location</source>
-        <translation>Localisation</translation>
-    </message>
-    <message>
-        <source>Sector</source>
-        <translation>Secteur</translation>
-    </message>
-    <message>
-        <source>Currencies</source>
-        <translation>Monnaies</translation>
-    </message>
-    <message>
-        <source>Risk: the currency of the companies that you hold. Price: the currency of the online price. An ETF of American stocks can have a price in euros and a risk in dollars.</source>
-        <translation>Risque : la monnaie des entreprises que vous détenez. Cotation : la monnaie du prix en ligne. Un ETF d&apos;actions américaines peut être coté en euros et avoir un risque en dollars.</translation>
-    </message>
-    <message>
-        <source>lines of the group ÷ number of lines.</source>
-        <translation>lignes du groupe ÷ nombre de lignes.</translation>
-    </message>
-    <message>
-        <source>Of the risk</source>
-        <translation>Du risque</translation>
-    </message>
-    <message>
-        <source>Of the price</source>
-        <translation>De cotation</translation>
-    </message>
-    <message>
-        <source>By value</source>
-        <translation>En valeur</translation>
-    </message>
-    <message>
-        <source>By number of lines</source>
-        <translation>En nombre de lignes</translation>
-    </message>
-    <message>
-        <source>If the euro moves</source>
-        <translation>Si l&apos;euro bouge</translation>
-    </message>
-    <message>
-        <source>What the exchange rate alone changes in your portfolio: the assets keep their price in their own currency.</source>
-        <translation>Ce que le change change à lui seul dans votre portefeuille : les actifs gardent leur prix dans leur monnaie.</translation>
-    </message>
-    <message>
-        <source>No line has a risk in another currency yet. Classify the lines to see it.</source>
-        <translation>Aucune ligne n&apos;a encore de risque dans une autre monnaie. Classez les lignes pour le voir.</translation>
-    </message>
-    <message>
-        <source>No line has a risk in another currency than the euro.</source>
-        <translation>Aucune ligne n&apos;a de risque dans une autre monnaie que l&apos;euro.</translation>
-    </message>
-    <message>
-        <source>Move of the euro</source>
-        <translation>Variation de l&apos;euro</translation>
-    </message>
-    <message>
-        <source>Already passed over</source>
-        <translation>Déjà passé sur</translation>
-    </message>
-    <message>
-        <source>1 month</source>
-        <translation>1 mois</translation>
-    </message>
-    <message>
-        <source>3 months</source>
-        <translation>3 mois</translation>
-    </message>
-    <message>
-        <source>1 year</source>
-        <translation>1 an</translation>
-    </message>
-    <message>
-        <source>Currency</source>
-        <translation>Monnaie</translation>
-    </message>
-    <message>
-        <source>Lines</source>
-        <translation>Lignes</translation>
-    </message>
-    <message>
-        <source>Exposed</source>
-        <translation>Exposé</translation>
-    </message>
-    <message>
-        <source>Euro +%1 %</source>
-        <translation>Euro +%1 %</translation>
-    </message>
-    <message>
-        <source>Euro −%1 %</source>
-        <translation>Euro −%1 %</translation>
-    </message>
-    <message>
-        <source>Euro, period</source>
-        <translation>Euro, période</translation>
-    </message>
-    <message>
-        <source>Passed</source>
-        <translation>Déjà passé</translation>
-    </message>
-    <message>
-        <source>The euro against your currencies</source>
-        <translation>L&apos;euro face à vos monnaies</translation>
-    </message>
-    <message>
-        <source>A line that goes down: the euro loses value, and your assets in this currency are worth more in euros.</source>
-        <translation>Une courbe qui descend : l&apos;euro perd de la valeur, et vos actifs dans cette monnaie valent plus en euros.</translation>
-    </message>
-    <message>
-        <source>euro rate of the day ÷ euro rate at the start × 100.</source>
-        <translation>cours de l&apos;euro du jour ÷ cours de l&apos;euro au début × 100.</translation>
-    </message>
-    <message>
-        <source>Reading the rates…</source>
-        <translation>Lecture des cours…</translation>
-    </message>
-    <message>
-        <source>The euro rates are not available now.</source>
-        <translation>Les cours de l&apos;euro ne sont pas disponibles pour le moment.</translation>
-    </message>
-    <message>
-        <source>%1: %2 (%3)</source>
-        <translation>%1 : %2 (%3)</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation>Type</translation>
-    </message>
         <message>
             <source>Cost</source>
             <translation>Coût</translation>
@@ -5061,14 +3031,173 @@ Les données d'avant l'import sont dans :
             <source>%</source>
             <translation>%</translation>
         </message>
-    <message>
-        <source>The weight of each group, its value and its unrealized gain. A click on a group shows its lines in the bar and in the table.</source>
-        <translation>Le poids de chaque groupe, sa valeur et sa plus-value latente. Un clic sur un groupe montre ses lignes dans la barre et dans le tableau.</translation>
-    </message>
-    <message>
-        <source>value of the group ÷ value of all the lines.</source>
-        <translation>valeur du groupe ÷ valeur de toutes les lignes.</translation>
-    </message>
+        <message>
+            <source>Classify the lines</source>
+            <translation>Classer les lignes</translation>
+        </message>
+        <message>
+            <source>No line with a value in this account.</source>
+            <translation>Aucune ligne avec une valeur dans ce compte.</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n line(s) have no location, no sector or no risk currency yet. The app proposes values for the stocks linked online.</source>
+            <translation>
+                <numerusform>%n ligne n'a pas encore de localisation, de secteur ou de monnaie du risque. L'app propose des valeurs pour les actions liées en ligne.</numerusform>
+                <numerusform>%n lignes n'ont pas encore de localisation, de secteur ou de monnaie du risque. L'app propose des valeurs pour les actions liées en ligne.</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>Classify</source>
+            <translation>Classer</translation>
+        </message>
+        <message>
+            <source>The portfolio, line by line</source>
+            <translation>Le portefeuille, ligne par ligne</translation>
+        </message>
+        <message>
+            <source>One box a line. Its width is the weight of the line, and its colour is its type.</source>
+            <translation>Une case par ligne. Sa largeur est le poids de la ligne, sa couleur est son type.</translation>
+        </message>
+        <message>
+            <source>Type of asset</source>
+            <translation>Type d'actif</translation>
+        </message>
+        <message>
+            <source>Location</source>
+            <translation>Localisation</translation>
+        </message>
+        <message>
+            <source>Sector</source>
+            <translation>Secteur</translation>
+        </message>
+        <message>
+            <source>Currencies</source>
+            <translation>Monnaies</translation>
+        </message>
+        <message>
+            <source>Risk: the currency of the companies that you hold. Price: the currency of the online price. An ETF of American stocks can have a price in euros and a risk in dollars.</source>
+            <translation>Risque : la monnaie des entreprises que vous détenez. Cotation : la monnaie du prix en ligne. Un ETF d'actions américaines peut être coté en euros et avoir un risque en dollars.</translation>
+        </message>
+        <message>
+            <source>lines of the group ÷ number of lines.</source>
+            <translation>lignes du groupe ÷ nombre de lignes.</translation>
+        </message>
+        <message>
+            <source>Of the risk</source>
+            <translation>Du risque</translation>
+        </message>
+        <message>
+            <source>Of the price</source>
+            <translation>De cotation</translation>
+        </message>
+        <message>
+            <source>By value</source>
+            <translation>En valeur</translation>
+        </message>
+        <message>
+            <source>By number of lines</source>
+            <translation>En nombre de lignes</translation>
+        </message>
+        <message>
+            <source>If the euro moves</source>
+            <translation>Si l'euro bouge</translation>
+        </message>
+        <message>
+            <source>What the exchange rate alone changes in your portfolio: the assets keep their price in their own currency.</source>
+            <translation>Ce que le change change à lui seul dans votre portefeuille : les actifs gardent leur prix dans leur monnaie.</translation>
+        </message>
+        <message>
+            <source>No line has a risk in another currency yet. Classify the lines to see it.</source>
+            <translation>Aucune ligne n'a encore de risque dans une autre monnaie. Classez les lignes pour le voir.</translation>
+        </message>
+        <message>
+            <source>No line has a risk in another currency than the euro.</source>
+            <translation>Aucune ligne n'a de risque dans une autre monnaie que l'euro.</translation>
+        </message>
+        <message>
+            <source>Move of the euro</source>
+            <translation>Variation de l'euro</translation>
+        </message>
+        <message>
+            <source>Already passed over</source>
+            <translation>Déjà passé sur</translation>
+        </message>
+        <message>
+            <source>1 month</source>
+            <translation>1 mois</translation>
+        </message>
+        <message>
+            <source>3 months</source>
+            <translation>3 mois</translation>
+        </message>
+        <message>
+            <source>1 year</source>
+            <translation>1 an</translation>
+        </message>
+        <message>
+            <source>Currency</source>
+            <translation>Monnaie</translation>
+        </message>
+        <message>
+            <source>Lines</source>
+            <translation>Lignes</translation>
+        </message>
+        <message>
+            <source>Exposed</source>
+            <translation>Exposé</translation>
+        </message>
+        <message>
+            <source>Euro +%1 %</source>
+            <translation>Euro +%1 %</translation>
+        </message>
+        <message>
+            <source>Euro −%1 %</source>
+            <translation>Euro −%1 %</translation>
+        </message>
+        <message>
+            <source>Euro, period</source>
+            <translation>Euro, période</translation>
+        </message>
+        <message>
+            <source>Passed</source>
+            <translation>Déjà passé</translation>
+        </message>
+        <message>
+            <source>The euro against your currencies</source>
+            <translation>L'euro face à vos monnaies</translation>
+        </message>
+        <message>
+            <source>A line that goes down: the euro loses value, and your assets in this currency are worth more in euros.</source>
+            <translation>Une courbe qui descend : l'euro perd de la valeur, et vos actifs dans cette monnaie valent plus en euros.</translation>
+        </message>
+        <message>
+            <source>euro rate of the day ÷ euro rate at the start × 100.</source>
+            <translation>cours de l'euro du jour ÷ cours de l'euro au début × 100.</translation>
+        </message>
+        <message>
+            <source>Reading the rates…</source>
+            <translation>Lecture des cours…</translation>
+        </message>
+        <message>
+            <source>The euro rates are not available now.</source>
+            <translation>Les cours de l'euro ne sont pas disponibles pour le moment.</translation>
+        </message>
+        <message>
+            <source>%1: %2 (%3)</source>
+            <translation>%1 : %2 (%3)</translation>
+        </message>
+        <message>
+            <source>Type</source>
+            <translation>Type</translation>
+        </message>
+        <message>
+            <source>The weight of each group, its value and its unrealized gain. A click on a group shows its lines in the bar and in the table.</source>
+            <translation>Le poids de chaque groupe, sa valeur et sa plus-value latente. Un clic sur un groupe montre ses lignes dans la barre et dans le tableau.</translation>
+        </message>
+        <message>
+            <source>value of the group ÷ value of all the lines.</source>
+            <translation>valeur du groupe ÷ valeur de toutes les lignes.</translation>
+        </message>
     </context>
     <context>
         <name>InvestmentAnalysisController</name>
@@ -6433,10 +4562,6 @@ Les données d'avant l'import sont dans :
             <translation>Détail des comptes</translation>
         </message>
         <message>
-            <source>Cash Flow</source>
-            <translation>Flux de trésorerie</translation>
-        </message>
-        <message>
             <source>Savings</source>
             <translation>Épargne</translation>
         </message>
@@ -6459,10 +4584,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Projects</source>
             <translation>Projets</translation>
-        </message>
-        <message>
-            <source>Internal Transfers</source>
-            <translation>Virements internes</translation>
         </message>
         <message>
             <source>Manage Accounts</source>
@@ -6537,18 +4658,6 @@ Les données d'avant l'import sont dans :
             <translation>Ligne</translation>
         </message>
         <message>
-            <source>All operations</source>
-            <translation>Toutes les opérations</translation>
-        </message>
-        <message>
-            <source>Categories</source>
-            <translation>Catégories</translation>
-        </message>
-        <message>
-            <source>Import a statement</source>
-            <translation>Importer un relevé</translation>
-        </message>
-        <message>
             <source>My positions</source>
             <translation>Mes positions</translation>
         </message>
@@ -6563,14 +4672,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Forecast</source>
             <translation>Prévisions</translation>
-        </message>
-        <message>
-            <source>Regular Operations</source>
-            <translation>Opérations régulières</translation>
-        </message>
-        <message>
-            <source>Category rules</source>
-            <translation>Règles de catégories</translation>
         </message>
     </context>
     <context>
@@ -7104,13 +5205,6 @@ Les données d'avant l'import sont dans :
         </message>
     </context>
     <context>
-        <name>MoneyFlow</name>
-        <message>
-            <source>Budget</source>
-            <translation>Budget</translation>
-        </message>
-    </context>
-    <context>
         <name>NetWorthController</name>
         <message>
             <source>Total Net Worth</source>
@@ -7137,10 +5231,6 @@ Les données d'avant l'import sont dans :
             <translation>Sur 12 mois</translation>
         </message>
         <message>
-            <source>the balances of the current and savings accounts, plus the value of the investments. An account in another currency is converted at the last known rate.</source>
-            <translation>les soldes des comptes courants et d'épargne, plus la valeur des investissements. Un compte dans une autre devise est converti au dernier taux connu.</translation>
-        </message>
-        <message>
             <source>How much your net worth changed since the end of last month. The money already on an account when its data begins does not count as a gain.</source>
             <translation>De combien votre patrimoine a changé depuis la fin du mois dernier. L'argent déjà présent sur un compte quand ses données commencent ne compte pas comme un gain.</translation>
         </message>
@@ -7157,26 +5247,6 @@ Les données d'avant l'import sont dans :
             <translation>patrimoine aujourd'hui − patrimoine il y a un an (ou premier solde d'un compte qui commence plus tard). En % : cette variation ÷ cette valeur de départ.</translation>
         </message>
         <message>
-            <source>Savings Rate</source>
-            <translation>Taux d'épargne</translation>
-        </message>
-        <message>
-            <source>saved %1 this month</source>
-            <translation>%1 épargnés ce mois-ci</translation>
-        </message>
-        <message>
-            <source>The part of the income of this month that you did not spend. It moves until the end of the month.</source>
-            <translation>La part des revenus de ce mois que vous n'avez pas dépensée. Elle bouge jusqu'à la fin du mois.</translation>
-        </message>
-        <message>
-            <source>(income − spending) ÷ income of the month, without the internal transfers.</source>
-            <translation>(revenus − dépenses) ÷ revenus du mois, sans les virements internes.</translation>
-        </message>
-        <message>
-            <source>Day-to-day</source>
-            <translation>Courant</translation>
-        </message>
-        <message>
             <source>Savings</source>
             <translation>Épargne</translation>
         </message>
@@ -7189,40 +5259,44 @@ Les données d'avant l'import sont dans :
             <translation>%1 (à ce jour)</translation>
         </message>
         <message>
-            <source>Income</source>
-            <translation>Revenus</translation>
-        </message>
-        <message>
-            <source>Spending</source>
-            <translation>Dépenses</translation>
-        </message>
-        <message>
-            <source>Gains, losses and other changes</source>
-            <translation>Plus et moins-values et autres variations</translation>
-        </message>
-        <message>
             <source>Change of the net worth</source>
             <translation>Variation du patrimoine</translation>
         </message>
         <message>
             <source>Net worth at the end</source>
-            <translation>Patrimoine en fin de période</translation>
-        </message>
-        <message>
-            <source>Savings rate</source>
-            <translation>Taux d'épargne</translation>
-        </message>
-        <message>
-            <source>%1, TO %2</source>
-            <translation>%1, AU %2</translation>
-        </message>
-        <message>
-            <source>Uncategorized</source>
-            <translation>Sans catégorie</translation>
+            <translation>Patrimoine final</translation>
         </message>
         <message>
             <source>%1 this month</source>
             <translation>%1 ce mois-ci</translation>
+        </message>
+        <message>
+            <source>the balances of the savings accounts, plus the value of the investments. An account in another currency is converted at the last known rate.</source>
+            <translation>les soldes des comptes d'épargne, plus la valeur des investissements. Un compte dans une autre devise est converti au dernier taux connu.</translation>
+        </message>
+        <message>
+            <source>Gains This Year</source>
+            <translation>Gains de l'année</translation>
+        </message>
+        <message>
+            <source>%1 added this year</source>
+            <translation>%1 ajoutés cette année</translation>
+        </message>
+        <message>
+            <source>What your savings and your investments earned (or lost) since 1 January, without the money that you put in.</source>
+            <translation>Ce que votre épargne et vos investissements ont rapporté (ou perdu) depuis le 1er janvier, sans l'argent que vous avez versé.</translation>
+        </message>
+        <message>
+            <source>change of the net worth since 1 January − money added. The money already on an account when its data begins counts as added.</source>
+            <translation>variation du patrimoine depuis le 1er janvier − argent ajouté. L'argent déjà présent sur un compte quand ses données commencent compte comme ajouté.</translation>
+        </message>
+        <message>
+            <source>Money added</source>
+            <translation>Argent ajouté</translation>
+        </message>
+        <message>
+            <source>Gains and losses</source>
+            <translation>Gains et pertes</translation>
         </message>
     </context>
     <context>
@@ -7317,20 +5391,12 @@ Les données d'avant l'import sont dans :
     <context>
         <name>OverviewPage</name>
         <message>
-            <source>Day-to-day</source>
-            <translation>Courant</translation>
-        </message>
-        <message>
             <source>Savings</source>
             <translation>Épargne</translation>
         </message>
         <message>
             <source>Investments</source>
             <translation>Investissements</translation>
-        </message>
-        <message>
-            <source>How your net worth is shared today between the day-to-day, the savings and the investments.</source>
-            <translation>Comment votre patrimoine se répartit aujourd'hui entre le quotidien, l'épargne et les investissements.</translation>
         </message>
         <message>
             <source>share = value of the group ÷ total of the groups. A group below 0 is left out.</source>
@@ -7341,52 +5407,8 @@ Les données d'avant l'import sont dans :
             <translation>Variation du patrimoine chaque mois (€)</translation>
         </message>
         <message>
-            <source>What each month added to your net worth, or took from it: savings, gains and losses together.</source>
-            <translation>Ce que chaque mois a ajouté à votre patrimoine, ou lui a retiré : épargne, gains et pertes confondus.</translation>
-        </message>
-        <message>
             <source>net worth at the end of the month − net worth at the end of the month before. Each bar starts at the level of the month before: green up, red down.</source>
             <translation>patrimoine à la fin du mois − patrimoine à la fin du mois précédent. Chaque barre part du niveau du mois précédent : verte si le mois monte, rouge s'il baisse.</translation>
-        </message>
-        <message>
-            <source>What you saved each year, and how your net worth changed. The note under the table explains the lines.</source>
-            <translation>Ce que vous avez épargné chaque année, et l'évolution de votre patrimoine. La note sous le tableau explique les lignes.</translation>
-        </message>
-        <message>
-            <source>savings rate = savings ÷ income of the year.</source>
-            <translation>taux d'épargne = épargne ÷ revenus de l'année.</translation>
-        </message>
-        <message>
-            <source>Gains, losses and other changes</source>
-            <translation>Plus et moins-values et autres variations</translation>
-        </message>
-        <message>
-            <source>Savings = income − spending of the accounts of your net worth, without the internal transfers. Savings + gains, losses and other changes = change of the net worth. The other changes are the valuations of the investments, interest that is not in a transaction, a corrected balance, and the opening balance of an account whose first statement is in the year.</source>
-            <translation>Épargne = revenus − dépenses des comptes de votre patrimoine, hors virements internes. Épargne + plus et moins-values et autres variations = variation du patrimoine. Les autres variations sont les valorisations des investissements, les intérêts qui ne figurent dans aucune opération, un solde corrigé, et le solde d'ouverture d'un compte dont le premier relevé est dans l'année.</translation>
-        </message>
-        <message>
-            <source>Spending by category — since 1 January, against the same period last year</source>
-            <translation>Dépenses par catégorie — depuis le 1er janvier, face à la même période de l'an dernier</translation>
-        </message>
-        <message>
-            <source>What you spent in each category since 1 January, against the same days of last year.</source>
-            <translation>Ce que vous avez dépensé dans chaque catégorie depuis le 1er janvier, face aux mêmes jours de l'an dernier.</translation>
-        </message>
-        <message>
-            <source>difference = spending from 1 January to today − spending from 1 January to the same date last year, without the internal transfers.</source>
-            <translation>écart = dépenses du 1er janvier à aujourd'hui − dépenses du 1er janvier à la même date l'an dernier, hors virements internes.</translation>
-        </message>
-        <message>
-            <source>No spending since 1 January, or in the same period last year.</source>
-            <translation>Aucune dépense depuis le 1er janvier, ni sur la même période l'an dernier.</translation>
-        </message>
-        <message>
-            <source>CATEGORY</source>
-            <translation>CATÉGORIE</translation>
-        </message>
-        <message>
-            <source>DIFFERENCE</source>
-            <translation>ÉCART</translation>
         </message>
         <message>
             <source>Allocation</source>
@@ -7395,10 +5417,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Net worth over time</source>
             <translation>Évolution du patrimoine</translation>
-        </message>
-        <message>
-            <source>No account is in your net worth yet. Add accounts in Accounts → Manage Accounts, and import their statements.</source>
-            <translation>Aucun compte n&apos;est encore dans votre patrimoine. Ajoutez des comptes dans Comptes → Gérer les comptes, et importez leurs relevés.</translation>
         </message>
         <message>
             <source>What your accounts are worth month after month, by group of accounts.</source>
@@ -7411,6 +5429,38 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Year by year</source>
             <translation>Année par année</translation>
+        </message>
+        <message>
+            <source>No account is in your net worth yet. Add accounts in Accounts → Manage Accounts.</source>
+            <translation>Aucun compte n'est encore dans votre patrimoine. Ajoutez des comptes dans Comptes → Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>How your net worth is shared today between the savings and the investments.</source>
+            <translation>Comment votre patrimoine se répartit aujourd'hui entre l'épargne et les investissements.</translation>
+        </message>
+        <message>
+            <source>What each month added to your net worth, or took from it: money added, gains and losses together.</source>
+            <translation>Ce que chaque mois a ajouté à votre patrimoine, ou lui a retiré : l'argent ajouté, les gains et les pertes ensemble.</translation>
+        </message>
+        <message>
+            <source>What you put in each year, what it earned, and how your net worth changed. The note under the table explains the lines.</source>
+            <translation>Ce que vous avez versé chaque année, ce que cela a rapporté, et comment votre patrimoine a changé. La note sous le tableau explique les lignes.</translation>
+        </message>
+        <message>
+            <source>money added = change of the net worth − gains and losses.</source>
+            <translation>argent ajouté = variation du patrimoine − gains et pertes.</translation>
+        </message>
+        <message>
+            <source>Money added</source>
+            <translation>Argent ajouté</translation>
+        </message>
+        <message>
+            <source>Gains and losses</source>
+            <translation>Gains et pertes</translation>
+        </message>
+        <message>
+            <source>Money added + gains and losses = change of the net worth. The money added is the deposits less the withdrawals of the savings, and the buys less the sells of the investments. The balance that an account already had when its data begins counts as money added. The gains are the interest, the valuations and the change of the prices, less the fees.</source>
+            <translation>Argent ajouté + gains et pertes = variation du patrimoine. L'argent ajouté, ce sont les versements moins les retraits de l'épargne, et les achats moins les ventes des investissements. Le solde qu'un compte avait déjà quand ses données commencent compte comme de l'argent ajouté. Les gains sont les intérêts, les valorisations et la variation des prix, moins les frais.</translation>
         </message>
     </context>
     <context>
@@ -7461,17 +5511,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>valuation</source>
             <translation>valorisation</translation>
-        </message>
-    </context>
-    <context>
-        <name>PeriodStepper</name>
-        <message>
-            <source>Next</source>
-            <translation>Suivant</translation>
-        </message>
-        <message>
-            <source>Previous</source>
-            <translation>Précédent</translation>
         </message>
     </context>
     <context>
@@ -7726,10 +5765,6 @@ Les données d'avant l'import sont dans :
             <translation>Revenu mensuel</translation>
         </message>
         <message>
-            <source>Use my average</source>
-            <translation>Reprendre ma moyenne</translation>
-        </message>
-        <message>
             <source>Duplicate</source>
             <translation>Dupliquer</translation>
         </message>
@@ -7899,14 +5934,6 @@ Les données d'avant l'import sont dans :
             <translation>Cette opération n'est plus dans le compte.</translation>
         </message>
         <message>
-            <source>Put the word &quot;interest&quot; in the name, or choose a category with that word: the app finds the interest by it.</source>
-            <translation>Mettez le mot « intérêts » dans le nom, ou choisissez une catégorie avec ce mot : c'est ainsi que l'application reconnaît les intérêts.</translation>
-        </message>
-        <message>
-            <source>The name or the category of this operation says &quot;interest&quot;: change it, or choose Interest.</source>
-            <translation>Le nom ou la catégorie de cette opération dit « intérêts » : changez-le, ou choisissez Intérêts.</translation>
-        </message>
-        <message>
             <source>A valuation is a balance that you read: its date cannot be after today.</source>
             <translation>Une valorisation est un solde que vous avez relevé : sa date ne peut pas être après aujourd'hui.</translation>
         </message>
@@ -7957,6 +5984,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>The ceiling must be a number above 0.</source>
             <translation>Le plafond doit être un nombre supérieur à 0.</translation>
+        </message>
+        <message>
+            <source>The name of this operation says "interest": change it, or choose Interest.</source>
+            <translation>Le nom de cette opération dit « intérêt » : changez-le, ou choisissez Intérêts.</translation>
         </message>
     </context>
     <context>
@@ -8160,10 +6191,6 @@ Les données d'avant l'import sont dans :
             <translation>Intérêts</translation>
         </message>
         <message>
-            <source>No operation yet: add one, or import a statement of this account.</source>
-            <translation>Aucune opération pour l'instant : ajoutez-en une, ou importez un relevé de ce compte.</translation>
-        </message>
-        <message>
             <source>No operation of this kind.</source>
             <translation>Aucune opération de ce type.</translation>
         </message>
@@ -8186,10 +6213,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Balance after</source>
             <translation>Solde après</translation>
-        </message>
-        <message>
-            <source>⇄ Internal transfer</source>
-            <translation>⇄ Virement interne</translation>
         </message>
         <message>
             <source>Remove</source>
@@ -8240,14 +6263,6 @@ Les données d'avant l'import sont dans :
             <translation>Supprimer « %1 » (%2) du %3 ?</translation>
         </message>
         <message>
-            <source>The other side of the internal transfer goes back to the operations to decide.</source>
-            <translation>L'autre côté du virement interne redevient à confirmer.</translation>
-        </message>
-        <message>
-            <source>It comes from a statement: a new import of this statement adds it again.</source>
-            <translation>Elle vient d'un relevé : un nouvel import de ce relevé l'ajoutera de nouveau.</translation>
-        </message>
-        <message>
             <source>Remove the valuation</source>
             <translation>Supprimer la valorisation</translation>
         </message>
@@ -8256,12 +6271,12 @@ Les données d'avant l'import sont dans :
             <translation>Supprimer la valorisation du %1 (%2) ? Le solde viendra alors de la valorisation précédente, ou des opérations.</translation>
         </message>
         <message>
-            <source>⇄ Round-up</source>
-            <translation>⇄ Arrondi</translation>
-        </message>
-        <message>
             <source>Rate and ceiling</source>
             <translation>Taux et plafond</translation>
+        </message>
+        <message>
+            <source>No operation yet: add one.</source>
+            <translation>Aucune opération pour l'instant : ajoutez-en une.</translation>
         </message>
     </context>
     <context>
@@ -8306,10 +6321,6 @@ Les données d'avant l'import sont dans :
             <translation>Enregistrer</translation>
         </message>
         <message>
-            <source>None</source>
-            <translation>Aucune</translation>
-        </message>
-        <message>
             <source>Operation</source>
             <translation>Opération</translation>
         </message>
@@ -8346,18 +6357,6 @@ Les données d'avant l'import sont dans :
             <translation>facultatif</translation>
         </message>
         <message>
-            <source>Category</source>
-            <translation>Catégorie</translation>
-        </message>
-        <message>
-            <source>Subcategory</source>
-            <translation>Sous-catégorie</translation>
-        </message>
-        <message>
-            <source>Internal transfer (not income, not spending)</source>
-            <translation>Virement interne (ni revenu, ni dépense)</translation>
-        </message>
-        <message>
             <source>Today's balance does not change: it starts from the valuation of %1, which already counts this operation.</source>
             <translation>Le solde d'aujourd'hui ne change pas : il part de la valorisation du %1, qui compte déjà cette opération.</translation>
         </message>
@@ -8366,12 +6365,8 @@ Les données d'avant l'import sont dans :
             <translation>Solde de départ</translation>
         </message>
         <message>
-            <source>If the other account has this operation too, the app proposes to link the two after you add it.</source>
-            <translation>Si l&apos;autre compte a aussi cette opération, l&apos;application propose de relier les deux après l&apos;ajout.</translation>
-        </message>
-        <message>
-            <source>The money that was already in the account when you started to use the app. It counts as money paid in, but not as income or as a deposit of this year, and the app does not look for its other side.</source>
-            <translation>L&apos;argent qui était déjà sur le compte quand vous avez commencé à utiliser l&apos;application. Il compte dans l&apos;argent versé, mais ni comme un revenu ni comme un versement de l&apos;année, et l&apos;application ne cherche pas son autre côté.</translation>
+            <source>The money that was already in the account when you started to use the app. It counts as money paid in, but not as a deposit of this year.</source>
+            <translation>L'argent qui était déjà sur le compte quand vous avez commencé à utiliser l'application. Il compte comme de l'argent versé, mais pas comme un versement de cette année.</translation>
         </message>
     </context>
     <context>
@@ -8422,10 +6417,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Savings</source>
             <translation>Épargne</translation>
-        </message>
-        <message>
-            <source>No savings account in your net worth yet. Give an account the category &quot;Savings&quot; (or a type such as Livret A or LDDS) in Accounts → Manage Accounts.</source>
-            <translation>Aucun compte d'épargne dans votre patrimoine pour l'instant. Donnez à un compte la catégorie « Savings » (ou un type comme Livret A ou LDDS) dans Comptes → Gérer les comptes.</translation>
         </message>
         <message>
             <source>Balance over time — per account (€)</source>
@@ -8479,6 +6470,10 @@ Les données d'avant l'import sont dans :
             <source>The balance of the six savings accounts of your net worth that hold the most.</source>
             <translation>Le solde des six comptes d'épargne de votre patrimoine qui contiennent le plus.</translation>
         </message>
+        <message>
+            <source>No savings account in your net worth yet. Add one here, or in Accounts → Manage Accounts.</source>
+            <translation>Aucun compte d'épargne dans votre patrimoine pour l'instant. Ajoutez-en un ici, ou dans Comptes → Gérer les comptes.</translation>
+        </message>
     </context>
     <context>
         <name>SectionTabs</name>
@@ -8502,10 +6497,6 @@ Les données d'avant l'import sont dans :
             <translation>La langue de l'application. « Langue du système » suit la langue de cet ordinateur (français ou anglais).</translation>
         </message>
         <message>
-            <source>The names of your categories are data: they do not change with the language. A new database, or &quot;Reset categories to the defaults&quot;, gets the default categories in the language of the app.</source>
-            <translation>Les noms de vos catégories sont des données : ils ne changent pas avec la langue. Une nouvelle base de données, ou « Réinitialiser les catégories », reçoit les catégories par défaut dans la langue de l'application.</translation>
-        </message>
-        <message>
             <source>Theme</source>
             <translation>Thème</translation>
         </message>
@@ -8513,112 +6504,9 @@ Les données d'avant l'import sont dans :
             <source>The colours of the app: dark or light. &quot;System theme&quot; follows the setting of this computer.</source>
             <translation>Les couleurs de l'application : sombre ou claire. « Thème du système » suit le réglage de cet ordinateur.</translation>
         </message>
-    </context>
-    <context>
-        <name>SnapshotImportController</name>
         <message>
-            <source>No categorized transactions to learn from yet — categorize this statement by hand and the next import will start filling itself in.</source>
-            <translation>Aucune opération catégorisée dont apprendre pour l'instant — catégorisez ce relevé à la main et les prochains imports commenceront à se remplir seuls.</translation>
-        </message>
-        <message>
-            <source>Nothing to categorize.</source>
-            <translation>Rien à catégoriser.</translation>
-        </message>
-        <message>
-            <source>Auto-filled %1 of %2 row(s) from %3 merchant(s) you've categorized before</source>
-            <translation>%1 ligne(s) sur %2 remplie(s) automatiquement grâce à %3 marchand(s) que vous avez déjà catégorisé(s)</translation>
-        </message>
-        <message>
-            <source> plus %1 of your rules</source>
-            <translation> et %1 de vos règles</translation>
-        </message>
-        <message>
-            <source>. %1 marked amber/red — worth a look before saving.</source>
-            <translation>. %1 en orange/rouge — à vérifier avant d'enregistrer.</translation>
-        </message>
-        <message>
-            <source>Unknown template id: %1</source>
-            <translation>Identifiant de modèle inconnu : %1</translation>
-        </message>
-        <message>
-            <source>No file selected</source>
-            <translation>Aucun fichier choisi</translation>
-        </message>
-        <message>
-            <source>⚠  Could not import the file. See the import log.</source>
-            <translation>⚠  Impossible d'importer le fichier. Voir le journal de l'import.</translation>
-        </message>
-        <message>
-            <source>✓  Parsed %1 transaction(s) from %2</source>
-            <translation>✓  %1 opération(s) lue(s) dans %2</translation>
-        </message>
-        <message>
-            <source>⚠  Select a category for this row. Then make the rule.</source>
-            <translation>⚠  Choisissez une catégorie pour cette ligne. Créez ensuite la règle.</translation>
-        </message>
-        <message>
-            <source>⚠  This row's label has nothing distinctive to build a rule from</source>
-            <translation>⚠  Le libellé de cette ligne n'a rien de distinctif pour créer une règle</translation>
-        </message>
-        <message>
-            <source>⚠  Could not save the rule. See the application log.</source>
-            <translation>⚠  Impossible d'enregistrer la règle. Voir le journal de l'application.</translation>
-        </message>
-        <message>
-            <source>✓  From now on, &quot;%1&quot; is categorized as %2</source>
-            <translation>✓  Désormais, « %1 » est classé en %2</translation>
-        </message>
-        <message>
-            <source>⚠  Select an account before you save.</source>
-            <translation>⚠  Choisissez un compte avant d'enregistrer.</translation>
-        </message>
-        <message>
-            <source>⚠  The category suggestions are not ready yet: save again in a moment</source>
-            <translation>⚠  Les suggestions de catégories ne sont pas encore prêtes : enregistrez de nouveau dans un instant</translation>
-        </message>
-        <message>
-            <source>⚠  Could not save the import. The app saved nothing. See the application log.</source>
-            <translation>⚠  Impossible d'enregistrer l'import. Rien n'a été enregistré. Voir le journal de l'application.</translation>
-        </message>
-        <message>
-            <source>✓  Saved %1 of %2 transaction(s) to &quot;%3&quot;</source>
-            <translation>✓  %1 opération(s) sur %2 enregistrée(s) dans « %3 »</translation>
-        </message>
-        <message>
-            <source>✓  Nothing new: the %1 transaction(s) of this statement are already saved in &quot;%2&quot;</source>
-            <translation>✓  Rien de nouveau : les %1 opération(s) de ce relevé sont déjà enregistrées dans « %2 »</translation>
-        </message>
-        <message>
-            <source>✓  Saved %1 new transaction(s) to &quot;%2&quot; — %3 already saved, not added again</source>
-            <translation>✓  %1 nouvelle(s) opération(s) enregistrée(s) dans « %2 » — %3 déjà enregistrée(s), non ajoutée(s) de nouveau</translation>
-        </message>
-        <message>
-            <source>balance checkpoint</source>
-            <translation>point de solde</translation>
-        </message>
-        <message>
-            <source>before the next recorded transaction</source>
-            <translation>avant l’opération suivante enregistrée</translation>
-        </message>
-        <message>
-            <source>last recorded transaction</source>
-            <translation>dernière opération enregistrée</translation>
-        </message>
-        <message>
-            <source>✓  Added a %1 adjustment transaction to match the declared closing balance</source>
-            <translation>✓  Opération d'ajustement de %1 ajoutée pour correspondre au solde de fin déclaré</translation>
-        </message>
-        <message>
-            <source>Uncategorized</source>
-            <translation>Sans catégorie</translation>
-        </message>
-        <message>
-            <source>⚠  An investment account has no transactions: pick a current or savings account.</source>
-            <translation>⚠  Un compte d'investissement n'a pas de transactions : choisissez un compte courant ou d'épargne.</translation>
-        </message>
-        <message>
-            <source>Round-ups (internal transfers)</source>
-            <translation>Arrondis (virements internes)</translation>
+            <source>The names of your account types and categories are data: they do not change with the language. A new database gets the default ones in the language of the app.</source>
+            <translation>Les noms de vos types et catégories de compte sont des données : ils ne changent pas avec la langue. Une nouvelle base reçoit ceux par défaut dans la langue de l'application.</translation>
         </message>
     </context>
     <context>
@@ -8677,105 +6565,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Quit</source>
             <translation>Quitter</translation>
-        </message>
-    </context>
-    <context>
-        <name>SumeriaCcpCsvExtractionTemplate</name>
-        <message>
-            <source>Sumeria CCP — CSV Statement</source>
-            <translation>Sumeria CCP — relevé CSV</translation>
-        </message>
-        <message>
-            <source>CSV files (*.csv)</source>
-            <translation>Fichiers CSV (*.csv)</translation>
-        </message>
-        <message>
-            <source>Some bytes of the file are not valid %1: they show as “�”. Check the names and the amounts.</source>
-            <translation>Certains octets du fichier ne sont pas du %1 valide : ils s'affichent comme « � ». Vérifiez les noms et les montants.</translation>
-        </message>
-        <message>
-            <source>The file is not UTF-8: it was read as Windows-1252.</source>
-            <translation>Le fichier n'est pas en UTF-8 : il a été lu en Windows-1252.</translation>
-        </message>
-        <message>
-            <source>Could not open file: %1</source>
-            <translation>Impossible d'ouvrir le fichier : %1</translation>
-        </message>
-        <message>
-            <source>File is empty</source>
-            <translation>Le fichier est vide</translation>
-        </message>
-        <message>
-            <source>Could not find the transaction header row (expected a line mentioning &quot;Confirmation date&quot; and &quot;Operation date&quot;) — is this the right template?</source>
-            <translation>Ligne d'en-tête des opérations introuvable (une ligne avec « Confirmation date » et « Operation date » est attendue) — est-ce le bon modèle ?</translation>
-        </message>
-        <message>
-            <source>Extra &quot;Account balance on&quot; line ignored (only 2 expected)</source>
-            <translation>Ligne « Account balance on » en trop ignorée (2 seulement attendues)</translation>
-        </message>
-        <message>
-            <source>Could not read the amount of the start balance</source>
-            <translation>Impossible de lire le montant du solde de début</translation>
-        </message>
-        <message>
-            <source>Could not read the amount of the end balance</source>
-            <translation>Impossible de lire le montant du solde de fin</translation>
-        </message>
-        <message>
-            <source>Could not read the statement period (a &quot;Period&quot; line &quot;From MM/dd/yyyy to MM/dd/yyyy&quot;). The row dates have no year, so they cannot be read without it.</source>
-            <translation>Impossible de lire la période du relevé (une ligne « Period » « From MM/dd/yyyy to MM/dd/yyyy »). Les dates des lignes n'ont pas d'année : elles ne peuvent pas être lues sans elle.</translation>
-        </message>
-        <message>
-            <source>The statement period is 11 months or longer, so a row date (MM/dd, no year) can fit two years: the later one is used. Check the dates of the oldest rows.</source>
-            <translation>La période du relevé est de 11 mois ou plus : une date de ligne (MM/dd, sans année) peut correspondre à deux années, et la plus récente est utilisée. Vérifiez les dates des lignes les plus anciennes.</translation>
-        </message>
-        <message>
-            <source>Expected 2 &quot;Account balance on&quot; lines, found %1</source>
-            <translation>2 lignes « Account balance on » attendues, %1 trouvée(s)</translation>
-        </message>
-        <message>
-            <source>Expected 6 columns, found %1 — row skipped</source>
-            <translation>6 colonnes attendues, %1 trouvée(s) — ligne ignorée</translation>
-        </message>
-        <message>
-            <source>Could not parse either date on this row — row skipped</source>
-            <translation>Aucune des deux dates de cette ligne n'a pu être lue — ligne ignorée</translation>
-        </message>
-        <message>
-            <source>The operation date of this row is not in the statement period (from 31 days before its start to its end) or cannot be read: the confirmation date is used</source>
-            <translation>La date d'opération de cette ligne n'est pas dans la période du relevé (de 31 jours avant son début à sa fin) ou ne peut pas être lue : la date de confirmation est utilisée</translation>
-        </message>
-        <message>
-            <source>The confirmation date of this row is not in the statement period (from 31 days before its start to its end) or cannot be read: it is left empty</source>
-            <translation>La date de confirmation de cette ligne n'est pas dans la période du relevé (de 31 jours avant son début à sa fin) ou ne peut pas être lue : elle reste vide</translation>
-        </message>
-        <message>
-            <source>An amount of this row is larger than 10^13: the app cannot store it — row skipped</source>
-            <translation>Un montant de cette ligne dépasse 10^13 : l'application ne peut pas l'enregistrer — ligne ignorée</translation>
-        </message>
-        <message>
-            <source>Row has neither a debit nor a credit amount — row skipped</source>
-            <translation>La ligne n'a ni montant au débit ni montant au crédit — ligne ignorée</translation>
-        </message>
-        <message>
-            <source>Row has both a debit and a credit amount — kept both, please check</source>
-            <translation>La ligne a un montant au débit et un au crédit — les deux sont gardés, vérifiez-la</translation>
-        </message>
-        <message>
-            <source>Could not parse the running balance for this row</source>
-            <translation>Impossible de lire le solde courant de cette ligne</translation>
-        </message>
-        <message>
-            <source>No transaction rows were parsed</source>
-            <translation>Aucune ligne d'opération n'a été lue</translation>
-        </message>
-        <message>
-            <source>The file is larger than %1 MB: it is not a bank statement</source>
-            <translation>Le fichier dépasse %1 Mo : ce n'est pas un relevé bancaire</translation>
-        </message>
-        <message>
-            <source>The statement lists the newest operation first: the app put the rows in the order of the dates</source>
-            <translation>Le relevé commence par l'opération la plus récente : l'application a remis les lignes dans l'ordre des dates</translation>
         </message>
     </context>
     <context>
@@ -8848,61 +6637,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>optional</source>
             <translation>facultatif</translation>
-        </message>
-    </context>
-    <context>
-        <name>TransfersController</name>
-        <message>
-            <source>⚠  Could not save the transfer</source>
-            <translation>⚠  Impossible d'enregistrer le virement</translation>
-        </message>
-        <message>
-            <source>✓  Transfer confirmed</source>
-            <translation>✓  Virement confirmé</translation>
-        </message>
-        <message>
-            <source>⚠  Could not save the answer</source>
-            <translation>⚠  Impossible d'enregistrer la réponse</translation>
-        </message>
-        <message>
-            <source>✓  Not a transfer</source>
-            <translation>✓  Pas un virement</translation>
-        </message>
-        <message>
-            <source>%1  %2 transfer(s) confirmed</source>
-            <translation>%1  %2 virement(s) confirmé(s)</translation>
-        </message>
-        <message>
-            <source>⚠  Could not cancel the transfer</source>
-            <translation>⚠  Impossible d'annuler le virement</translation>
-        </message>
-        <message>
-            <source>✓  Transfer cancelled</source>
-            <translation>✓  Virement annulé</translation>
-        </message>
-        <message>
-            <source>Buy</source>
-            <translation>Achat</translation>
-        </message>
-        <message>
-            <source>Sell</source>
-            <translation>Vente</translation>
-        </message>
-        <message>
-            <source>✓  %1 round-up(s) linked</source>
-            <translation>✓  %1 arrondi(s) relié(s)</translation>
-        </message>
-        <message>
-            <source>⚠  Could not change the transaction</source>
-            <translation>⚠  Impossible de modifier l&apos;opération</translation>
-        </message>
-        <message>
-            <source>✓  %1 round-up(s) marked</source>
-            <translation>✓  %1 arrondi(s) marqué(s)</translation>
-        </message>
-        <message>
-            <source>✓  Starting balance</source>
-            <translation>✓  Solde de départ</translation>
         </message>
     </context>
     <context>
@@ -9243,229 +6977,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Yahoo Finance could not be reached. Check the internet connection.</source>
             <translation>Yahoo Finance est injoignable. Vérifiez la connexion à Internet.</translation>
-        </message>
-    </context>
-    <context>
-        <name>TransactionTable</name>
-        <message>
-            <source>Operations (%1)</source>
-            <translation>Opérations (%1)</translation>
-        </message>
-        <message>
-            <source>Every month</source>
-            <translation>Tous les mois</translation>
-        </message>
-        <message>
-            <source>All</source>
-            <translation>Tout</translation>
-        </message>
-        <message>
-            <source>Income</source>
-            <translation>Revenus</translation>
-        </message>
-        <message>
-            <source>Expenses</source>
-            <translation>Dépenses</translation>
-        </message>
-        <message>
-            <source>No category (%1)</source>
-            <translation>Sans catégorie (%1)</translation>
-        </message>
-        <message>
-            <source>Search a name, an amount…</source>
-            <translation>Chercher un nom, un montant…</translation>
-        </message>
-        <message>
-            <source>Income and expenses of each year</source>
-            <translation>Revenus et dépenses de chaque année</translation>
-        </message>
-        <message>
-            <source>Income and expenses of each month</source>
-            <translation>Revenus et dépenses de chaque mois</translation>
-        </message>
-        <message>
-            <source>The operations in the table below: the chart follows the filters and the search.</source>
-            <translation>Les opérations du tableau ci-dessous : le graphique suit les filtres et la recherche.</translation>
-        </message>
-        <message>
-            <source>sum of the credits, and sum of the debits, without the internal transfers.</source>
-            <translation>somme des crédits, et somme des débits, sans les virements internes.</translation>
-        </message>
-        <message>
-            <source>The accounts are in different currencies. Choose one account to see the chart of its months.</source>
-            <translation>Les comptes sont dans des devises différentes. Choisissez un compte pour voir le graphique de ses mois.</translation>
-        </message>
-        <message>
-            <source>DATE</source>
-            <translation>DATE</translation>
-        </message>
-        <message>
-            <source>ACCOUNT</source>
-            <translation>COMPTE</translation>
-        </message>
-        <message>
-            <source>NAME</source>
-            <translation>NOM</translation>
-        </message>
-        <message>
-            <source>DESC.</source>
-            <translation>DESC.</translation>
-        </message>
-        <message>
-            <source>DEBIT</source>
-            <translation>DÉBIT</translation>
-        </message>
-        <message>
-            <source>CREDIT</source>
-            <translation>CRÉDIT</translation>
-        </message>
-        <message>
-            <source>BALANCE</source>
-            <translation>SOLDE</translation>
-        </message>
-        <message>
-            <source>CATEGORY</source>
-            <translation>CATÉGORIE</translation>
-        </message>
-        <message>
-            <source>SUBCATEGORY</source>
-            <translation>SOUS-CATÉGORIE</translation>
-        </message>
-        <message>
-            <source>No operation yet: import a statement to add some.</source>
-            <translation>Aucune opération pour l'instant : importez un relevé pour en ajouter.</translation>
-        </message>
-        <message>
-            <source>No operation this month.</source>
-            <translation>Aucune opération ce mois-ci.</translation>
-        </message>
-        <message>
-            <source>No operation for these filters.</source>
-            <translation>Aucune opération pour ces filtres.</translation>
-        </message>
-        <message>
-            <source>⇄ Internal transfer</source>
-            <translation>⇄ Virement interne</translation>
-        </message>
-        <message>
-            <source>✎ Edit</source>
-            <translation>✎ Modifier</translation>
-        </message>
-        <message>
-            <source>Show %1 more</source>
-            <translation>Afficher %1 de plus</translation>
-        </message>
-        <message>
-            <source>Full description</source>
-            <translation>Description complète</translation>
-        </message>
-        <message>
-            <source>Close</source>
-            <translation>Fermer</translation>
-        </message>
-        <message>
-            <source>Edit transaction</source>
-            <translation>Modifier l'opération</translation>
-        </message>
-        <message>
-            <source>Save</source>
-            <translation>Enregistrer</translation>
-        </message>
-        <message>
-            <source>Confirm. date</source>
-            <translation>Date de compta.</translation>
-        </message>
-        <message>
-            <source>Operation date</source>
-            <translation>Date d'opération</translation>
-        </message>
-        <message>
-            <source>Name</source>
-            <translation>Nom</translation>
-        </message>
-        <message>
-            <source>Description</source>
-            <translation>Description</translation>
-        </message>
-        <message>
-            <source>Debit</source>
-            <translation>Débit</translation>
-        </message>
-        <message>
-            <source>Credit</source>
-            <translation>Crédit</translation>
-        </message>
-        <message>
-            <source>Category</source>
-            <translation>Catégorie</translation>
-        </message>
-        <message>
-            <source>＋ New category…</source>
-            <translation>＋ Nouvelle catégorie…</translation>
-        </message>
-        <message>
-            <source>Subcategory</source>
-            <translation>Sous-catégorie</translation>
-        </message>
-        <message>
-            <source>＋ New subcategory…</source>
-            <translation>＋ Nouvelle sous-catégorie…</translation>
-        </message>
-        <message>
-            <source>Internal transfer (not income, not spending)</source>
-            <translation>Virement interne (ni revenu, ni dépense)</translation>
-        </message>
-        <message>
-            <source>New category</source>
-            <translation>Nouvelle catégorie</translation>
-        </message>
-        <message>
-            <source>e.g. Health</source>
-            <translation>ex. Santé</translation>
-        </message>
-        <message>
-            <source>New subcategory of “%1”</source>
-            <translation>Nouvelle sous-catégorie de « %1 »</translation>
-        </message>
-        <message>
-            <source>e.g. Pharmacy</source>
-            <translation>ex. Pharmacie</translation>
-        </message>
-        <message>
-            <source>Regular</source>
-            <translation>Régulières</translation>
-        </message>
-        <message>
-            <source>Rhythm</source>
-            <translation>Rythme</translation>
-        </message>
-        <message>
-            <source>Regular operation: %1</source>
-            <translation>Opération régulière : %1</translation>
-        </message>
-        <message>
-            <source>Not regular</source>
-            <translation>Pas régulière</translation>
-        </message>
-        <message>
-            <source>Round-ups (%1)</source>
-            <translation>Arrondis (%1)</translation>
-        </message>
-        <message>
-            <source>Without the round-ups</source>
-            <translation>Sans les arrondis</translation>
-        </message>
-        <message>
-            <source>Starting balance</source>
-            <translation>Solde de départ</translation>
-        </message>
-        <message>
-            <source>⇄ Round-up</source>
-            <translation>⇄ Arrondi</translation>
-        </message>
-        <message>
-            <source>A change of the amount or of the date also changes the balance of the next operations, up to the next balance checkpoint.</source>
-            <translation>Modifier le montant ou la date change aussi le solde des opérations suivantes, jusqu'au prochain point de solde.</translation>
         </message>
     </context>
     <context>
@@ -10939,395 +8450,6 @@ Les données d'avant l'import sont dans :
         </message>
     </context>
     <context>
-        <name>RegularOperationsController</name>
-        <message>
-            <source>Every month</source>
-            <translation>Tous les mois</translation>
-        </message>
-        <message>
-            <source>Every year</source>
-            <translation>Tous les ans</translation>
-        </message>
-        <message>
-            <source>Every %1 months</source>
-            <translation>Tous les %1 mois</translation>
-        </message>
-        <message>
-            <source>%1 payments since %2</source>
-            <translation>%1 paiements depuis le %2</translation>
-        </message>
-        <message>
-            <source>Subscriptions</source>
-            <translation>Abonnements</translation>
-        </message>
-        <message>
-            <source>Bills and rent</source>
-            <translation>Factures et loyer</translation>
-        </message>
-        <message>
-            <source>Income</source>
-            <translation>Revenus</translation>
-        </message>
-        <message>
-            <source>Automatic transfers</source>
-            <translation>Virements automatiques</translation>
-        </message>
-        <message>
-            <source>%1 % of your usual income</source>
-            <translation>%1 % de vos revenus habituels</translation>
-        </message>
-        <message>
-            <source>no income yet to compare with</source>
-            <translation>pas encore de revenus à comparer</translation>
-        </message>
-        <message>
-            <source>Subscriptions a month</source>
-            <translation>Abonnements par mois</translation>
-        </message>
-        <message>
-            <source>What your subscriptions cost for one month, with the yearly ones spread over the year.</source>
-            <translation>Ce que vos abonnements coûtent pour un mois. Un abonnement annuel est réparti sur l'année.</translation>
-        </message>
-        <message>
-            <source>the sum of the last payment of each subscription ÷ its number of months. An operation that has stopped does not count.</source>
-            <translation>la somme du dernier paiement de chaque abonnement ÷ son nombre de mois. Une opération arrêtée ne compte pas.</translation>
-        </message>
-        <message>
-            <source>Subscriptions a year</source>
-            <translation>Abonnements par an</translation>
-        </message>
-        <message>
-            <source>at the prices of today</source>
-            <translation>aux prix d'aujourd'hui</translation>
-        </message>
-        <message>
-            <source>What your subscriptions cost for one year if nothing changes.</source>
-            <translation>Ce que vos abonnements coûtent en un an si rien ne change.</translation>
-        </message>
-        <message>
-            <source>subscriptions a month × 12.</source>
-            <translation>abonnements par mois × 12.</translation>
-        </message>
-        <message>
-            <source>Regular expenses a month</source>
-            <translation>Dépenses régulières par mois</translation>
-        </message>
-        <message>
-            <source>The money that goes out each month before any other spending: the subscriptions, the bills and the rent.</source>
-            <translation>L'argent qui part chaque mois avant toute autre dépense : les abonnements, les factures et le loyer.</translation>
-        </message>
-        <message>
-            <source>subscriptions + bills and rent, for one month. The automatic transfers are not in it.</source>
-            <translation>abonnements + factures et loyer, pour un mois. Les virements automatiques n'y sont pas.</translation>
-        </message>
-        <message>
-            <source>Left after the regular expenses</source>
-            <translation>Reste après les dépenses régulières</translation>
-        </message>
-        <message>
-            <source>a month, for everything else</source>
-            <translation>par mois, pour tout le reste</translation>
-        </message>
-        <message>
-            <source>What is left of your usual income after the regular expenses.</source>
-            <translation>Ce qui reste de vos revenus habituels après les dépenses régulières.</translation>
-        </message>
-        <message>
-            <source>usual income − regular expenses. Usual income = the average income of the last 11 full months that have some.</source>
-            <translation>revenus habituels − dépenses régulières. Revenus habituels = la moyenne des revenus des 11 derniers mois complets, sans les mois qui n'en ont pas.</translation>
-        </message>
-        <message>
-            <source>⚠  Could not save the regular operation</source>
-            <translation>⚠  Impossible d'enregistrer l'opération régulière</translation>
-        </message>
-        <message>
-            <source>✓  Regular operation added</source>
-            <translation>✓  Opération régulière ajoutée</translation>
-        </message>
-        <message>
-            <source>✓  Not a regular operation</source>
-            <translation>✓  Ce n'est pas une opération régulière</translation>
-        </message>
-        <message>
-            <source>✓  %1 regular operation(s) added</source>
-            <translation>✓  %1 opération(s) régulière(s) ajoutée(s)</translation>
-        </message>
-        <message>
-            <source>⚠  Could not save every regular operation</source>
-            <translation>⚠  Impossible d'enregistrer toutes les opérations régulières</translation>
-        </message>
-        <message>
-            <source>✓  Regular operation saved</source>
-            <translation>✓  Opération régulière enregistrée</translation>
-        </message>
-        <message>
-            <source>✓  Not a regular operation any more</source>
-            <translation>✓  Ce n'est plus une opération régulière</translation>
-        </message>
-        <message>
-            <source>⚠  Could not find a name to recognize the next payments</source>
-            <translation>⚠  Aucun nom pour reconnaître les prochains paiements</translation>
-        </message>
-    </context>
-    <context>
-        <name>RegularOperationsPage</name>
-        <message>
-            <source>Subscription</source>
-            <translation>Abonnement</translation>
-        </message>
-        <message>
-            <source>Bill or rent</source>
-            <translation>Facture ou loyer</translation>
-        </message>
-        <message>
-            <source>Income</source>
-            <translation>Revenus</translation>
-        </message>
-        <message>
-            <source>Automatic transfer</source>
-            <translation>Virement automatique</translation>
-        </message>
-        <message>
-            <source>Regular Operations</source>
-            <translation>Opérations régulières</translation>
-        </message>
-        <message>
-            <source>Confirm all (%1)</source>
-            <translation>Tout confirmer (%1)</translation>
-        </message>
-        <message>
-            <source>The app looks for payments of a similar amount, with the same name, that come back every month, every 2, 3 or 6 months, or every year. A few days early or late do not matter. For a yearly payment that you have only once, open the operation with “✎ Edit” and choose its rhythm.</source>
-            <translation>L'application cherche les paiements d'un montant proche, avec le même nom, qui reviennent tous les mois, tous les 2, 3 ou 6 mois, ou tous les ans. Quelques jours d'avance ou de retard ne comptent pas. Pour un paiement annuel présent une seule fois, ouvrez l'opération avec « ✎ Modifier » et choisissez son rythme.</translation>
-        </message>
-        <message>
-            <source>Suggestions (%1)</source>
-            <translation>Suggestions (%1)</translation>
-        </message>
-        <message>
-            <source>No regular operation to confirm.</source>
-            <translation>Aucune opération régulière à confirmer.</translation>
-        </message>
-        <message>
-            <source>✓ Confirm</source>
-            <translation>✓ Confirmer</translation>
-        </message>
-        <message>
-            <source>Not regular</source>
-            <translation>Pas régulière</translation>
-        </message>
-        <message>
-            <source>%1 — %2 a month</source>
-            <translation>%1 — %2 par mois</translation>
-        </message>
-        <message>
-            <source>Operation</source>
-            <translation>Opération</translation>
-        </message>
-        <message>
-            <source>Last</source>
-            <translation>Dernier</translation>
-        </message>
-        <message>
-            <source>Next, around</source>
-            <translation>Prochain, vers le</translation>
-        </message>
-        <message>
-            <source>Amount</source>
-            <translation>Montant</translation>
-        </message>
-        <message>
-            <source>For a month</source>
-            <translation>Pour un mois</translation>
-        </message>
-        <message>
-            <source>stopped? The expected payment is missing</source>
-            <translation>arrêtée ? Le paiement attendu manque</translation>
-        </message>
-        <message>
-            <source>not in the totals</source>
-            <translation>hors des totaux</translation>
-        </message>
-        <message>
-            <source>Edit</source>
-            <translation>Modifier</translation>
-        </message>
-        <message>
-            <source>Not regular any more</source>
-            <translation>N'est plus régulière</translation>
-        </message>
-        <message>
-            <source>Change the regular operation</source>
-            <translation>Modifier l'opération régulière</translation>
-        </message>
-        <message>
-            <source>Name</source>
-            <translation>Nom</translation>
-        </message>
-        <message>
-            <source>Kind</source>
-            <translation>Type</translation>
-        </message>
-        <message>
-            <source>Rhythm</source>
-            <translation>Rythme</translation>
-        </message>
-    </context>
-    <context>
-        <name>TransferLinkDialog</name>
-        <message>
-            <source>Link the internal transfers?</source>
-            <translation>Relier les virements internes ?</translation>
-        </message>
-        <message>
-            <source>Later</source>
-            <translation>Plus tard</translation>
-        </message>
-        <message>
-            <source>The app found the same money on another account. A linked transfer is not income and not spending. The ones that you leave stay in Cash Flow → Internal Transfers.</source>
-            <translation>L&apos;application a trouvé le même argent sur un autre compte. Un virement relié n&apos;est ni un revenu ni une dépense. Ceux que vous laissez restent dans Flux de trésorerie → Virements internes.</translation>
-        </message>
-        <message>
-            <source>Link the %1 round-ups</source>
-            <translation>Relier les %1 arrondis</translation>
-        </message>
-        <message>
-            <source>Link the %1 with the same amount</source>
-            <translation>Relier les %1 de même montant</translation>
-        </message>
-    </context>
-    <context>
-        <name>TransferSuggestions</name>
-        <message>
-            <source>%1 day(s) apart</source>
-            <translation>%1 jour(s) d&apos;écart</translation>
-        </message>
-        <message>
-            <source>The amounts are close, not equal: %1 on the other side.</source>
-            <translation>Les montants sont proches, pas égaux : %1 de l&apos;autre côté.</translation>
-        </message>
-        <message>
-            <source>✓ Link</source>
-            <translation>✓ Relier</translation>
-        </message>
-        <message>
-            <source>Not a transfer</source>
-            <translation>Pas un virement</translation>
-        </message>
-    </context>
-    <context>
-        <name>CategoryRulesController</name>
-        <message>
-            <source>⚠  Could not save the rule. See the application log.</source>
-            <translation>⚠  Impossible d'enregistrer la règle. Voir le journal de l'application.</translation>
-        </message>
-        <message>
-            <source>✓  Rule changed</source>
-            <translation>✓  Règle modifiée</translation>
-        </message>
-        <message>
-            <source>⚠  Could not remove the rule. See the application log.</source>
-            <translation>⚠  Impossible de supprimer la règle. Voir le journal de l'application.</translation>
-        </message>
-        <message>
-            <source>✓  Rule removed</source>
-            <translation>✓  Règle supprimée</translation>
-        </message>
-    </context>
-    <context>
-        <name>CategoryRulesPage</name>
-        <message>
-            <source>Category rules</source>
-            <translation>Règles de catégories</translation>
-        </message>
-        <message>
-            <source>At each import, a rule gives its category to every operation of the merchant, for the money that goes out and the money that comes in. A change counts for the next imports: the saved operations stay as they are.</source>
-            <translation>À chaque import, une règle donne sa catégorie à toutes les opérations du marchand, pour l'argent qui sort comme pour l'argent qui entre. Une modification compte pour les prochains imports : les opérations enregistrées ne changent pas.</translation>
-        </message>
-        <message>
-            <source>Rules (%1)</source>
-            <translation>Règles (%1)</translation>
-        </message>
-        <message>
-            <source>No rule yet. In the review of an import, choose the category of a row, then click ＋ in the RULE column.</source>
-            <translation>Aucune règle pour l'instant. Pendant la relecture d'un import, choisissez la catégorie d'une ligne, puis cliquez sur ＋ dans la colonne RÈGLE.</translation>
-        </message>
-        <message>
-            <source>⚠ %1: not in your categories any more</source>
-            <translation>⚠ %1 : ne fait plus partie de vos catégories</translation>
-        </message>
-        <message>
-            <source>Edit</source>
-            <translation>Modifier</translation>
-        </message>
-        <message>
-            <source>Remove</source>
-            <translation>Supprimer</translation>
-        </message>
-        <message>
-            <source>Change the rule</source>
-            <translation>Modifier la règle</translation>
-        </message>
-        <message>
-            <source>None</source>
-            <translation>Aucune</translation>
-        </message>
-        <message>
-            <source>Category</source>
-            <translation>Catégorie</translation>
-        </message>
-        <message>
-            <source>Subcategory</source>
-            <translation>Sous-catégorie</translation>
-        </message>
-        <message>
-            <source>Remove the rule?</source>
-            <translation>Supprimer la règle ?</translation>
-        </message>
-        <message>
-            <source>The next imports will not use the rule “%1” any more. The saved operations do not change.</source>
-            <translation>Les prochains imports n'utiliseront plus la règle « %1 ». Les opérations enregistrées ne changent pas.</translation>
-        </message>
-    </context>
-    <context>
-        <name>CategoryUpgradeDialog</name>
-        <message>
-            <source>Use the new categories?</source>
-            <translation>Passer aux nouvelles catégories ?</translation>
-        </message>
-        <message>
-            <source>Use the new categories</source>
-            <translation>Passer aux nouvelles catégories</translation>
-        </message>
-        <message>
-            <source>%1 operation(s) change category. No operation loses its category.</source>
-            <translation>%1 opération(s) changent de catégorie. Aucune opération ne perd sa catégorie.</translation>
-        </message>
-        <message>
-            <source>No saved operation changes category.</source>
-            <translation>Aucune opération enregistrée ne change de catégorie.</translation>
-        </message>
-        <message>
-            <source>%1 other name(s) with no operation change too.</source>
-            <translation>%1 autre(s) nom(s) sans opération changent aussi.</translation>
-        </message>
-        <message>
-            <source>Your own categories stay: %1.</source>
-            <translation>Vos propres catégories restent : %1.</translation>
-        </message>
-        <message>
-            <source>Also mark %1 past operation(s) as internal transfers</source>
-            <translation>Marquer aussi %1 opération(s) passée(s) comme virements internes</translation>
-        </message>
-        <message>
-            <source>These are the operations of Savings and Investments. They then leave your income and your spending, also in the past months.</source>
-            <translation>Ce sont les opérations d'Épargne et d'Investissements. Elles ne comptent alors plus dans vos revenus ni dans vos dépenses, y compris pour les mois passés.</translation>
-        </message>
-        <message>
-            <source>This cannot be undone.</source>
-            <translation>Cette action est irréversible.</translation>
-        </message>
-    </context>
-    <context>
         <name>SavingsForecastController</name>
         <message>
             <source>All accounts</source>
@@ -11932,14 +9054,6 @@ Les données d'avant l'import sont dans :
             <translation>Acheter puis revendre</translation>
         </message>
         <message>
-            <source>Your amount for this project. Your average today: %1.</source>
-            <translation>Votre montant pour ce projet. Votre moyenne aujourd'hui : %1.</translation>
-        </message>
-        <message>
-            <source>The average of your last months. Write another amount if it will change before the project.</source>
-            <translation>La moyenne de vos derniers mois. Écrivez un autre montant s'il doit changer d'ici le projet.</translation>
-        </message>
-        <message>
             <source>New purchase</source>
             <translation>Nouvel achat</translation>
         </message>
@@ -12318,6 +9432,14 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Put aside</source>
             <translation>Mis de côté</translation>
+        </message>
+        <message>
+            <source>What you earn each month. The project compares it with the payments of the loans.</source>
+            <translation>Ce que vous gagnez chaque mois. Le projet le compare aux mensualités des prêts.</translation>
+        </message>
+        <message>
+            <source>Write what you earn each month. Until then, the formulas of the project count 0.</source>
+            <translation>Écrivez ce que vous gagnez chaque mois. En attendant, les formules du projet comptent 0.</translation>
         </message>
     </context>
     <context>
@@ -13001,6 +10123,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Several lines have the name "%1". Give them other names to use them.</source>
             <translation>Plusieurs lignes ont le nom « %1 ». Donnez-leur des noms différents pour les utiliser.</translation>
+        </message>
+        <message>
+            <source>The app does not follow your spending: write the amount in place of “%1”.</source>
+            <translation>L'application ne suit pas vos dépenses : écrivez le montant à la place de « %1 ».</translation>
         </message>
     </context>
     <context>

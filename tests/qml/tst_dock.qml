@@ -13,11 +13,9 @@ Item {
 
     readonly property var sections: [
         { id: "overview", label: "Home", icon: "home" },
-        { id: "cashflow", label: "Cash Flow", icon: "flow" },
         { id: "savings", label: "Savings", icon: "savings" },
         { id: "investments", label: "Investments", icon: "invest" },
         { id: "projects", label: "Projects", icon: "projects" },
-        { id: "transactions", label: "Transactions", icon: "list" },
         { id: "accounts", label: "Accounts", icon: "wallet" },
         { id: "admin", label: "Settings", icon: "settings" }
     ]
@@ -39,7 +37,7 @@ Item {
         height: implicitHeight
         availableWidth: 400
         sections: root.sections
-        currentSectionId: "cashflow"
+        currentSectionId: "savings"
     }
 
     SectionTabs {
@@ -78,7 +76,6 @@ Item {
     SignalSpy { id: menuDockSpy; target: menuDock; signalName: "sectionSelected" }
 
     SignalSpy { id: sectionSpy; target: wide; signalName: "sectionSelected" }
-    SignalSpy { id: addSpy; target: wide; signalName: "addClicked" }
     SignalSpy { id: tabSpy; target: tabs; signalName: "viewSelected" }
 
     TestCase {
@@ -101,13 +98,6 @@ Item {
             mouseClick(entry)
             compare(sectionSpy.count, 1)
             compare(sectionSpy.signalArguments[0][0], "savings")
-        }
-
-        function test_click_on_plus() {
-            const add = findChild(wide, "dockAdd")
-            verify(add !== null)
-            mouseClick(add)
-            compare(addSpy.count, 1)
         }
 
         function test_click_on_a_tab() {

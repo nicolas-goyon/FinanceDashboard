@@ -7,10 +7,9 @@ import QtGraphs
 import FinanceDashboard
 
 // ── Overview (Net Worth) — PROJECT.md page 1 ──────────────────────────────────
-// Orbite (v0.3.3): the net worth in big, its changes and the savings rate,
-// next to the stacked area by group of accounts; a card for each account;
-// allocation donut, net change bars and the years side by side; spending by
-// category. From the accounts of the net worth (#206, #209):
+// Orbite (v0.3.3): the net worth in big, its changes and the gains of the
+// year, next to the stacked area by group of accounts; a card for each account;
+// allocation donut, net change bars and the years side by side. From the accounts of the net worth (#206, #209):
 // NetWorthController reads them again each time the page is shown.
 //
 // Note: axis labelFormat cannot render "€" (shows "?"), so units live in the
@@ -19,48 +18,39 @@ import FinanceDashboard
 Item {
     id: page
 
-    // A click on the card of an account opens its page. group: 0 day-to-day,
-    // 1 savings, 2 investments (NetWorthController.accountCards).
+    // A click on the card of an account opens its page. group: 0 savings,
+    // 1 investments (NetWorthController.accountCards).
     signal accountRequested(int accountId, int group)
 
     NetWorthController { id: controller }
 
     // Stacked-area boundaries (outside GraphsView — never drawn as lines)
-    LineSeries { id: checkingBound }
     LineSeries { id: savingsBound }
     LineSeries { id: tradingBound }
 
     // Per-layer OWN values for the hover tooltips (not cumulative)
-    property var checkingOwn: []
     property var savingsOwn: []
     property var tradingOwn: []
 
     // Fills the series from the controller. Also after a reload: the series
     // are cleared first.
     function fill() {
-        checkingBound.clear()
         savingsBound.clear()
         tradingBound.clear()
-        hoverChecking.clear()
         hoverSavings.clear()
         hoverTrading.clear()
         var t  = controller.timestamps()
-        var b1 = controller.dayToDayBound()
         var b2 = controller.savingsBound()
         var b3 = controller.investmentsBound()
-        var own1 = [], own2 = [], own3 = []
+        var own2 = [], own3 = []
         for (var i = 0; i < t.length; i++) {
-            checkingBound.append(t[i], ChartFill.areaValue(b1[i]))
-            savingsBound.append(t[i], b2[i])
+            savingsBound.append(t[i], ChartFill.areaValue(b2[i]))
             tradingBound.append(t[i], b3[i])
-            hoverChecking.append(t[i], b1[i])
             hoverSavings.append(t[i], b2[i])
             hoverTrading.append(t[i], b3[i])
-            own1.push(b1[i])
-            own2.push(b2[i] - b1[i])
+            own2.push(b2[i])
             own3.push(b3[i] - b2[i])
         }
-        checkingOwn = own1
         savingsOwn = own2
         tradingOwn = own3
 
@@ -81,7 +71,7 @@ Item {
 
     // The slices of the allocation donut, in the colours of the groups.
     function groupSlices() {
-        const colors = [Theme.groupDayToDay, Theme.groupSavings, Theme.groupInvestments]
+        const colors = [Theme.groupSavings, Theme.groupInvestments]
         return controller.allocation.map(item => ({
             label: item.label, value: item.value, color: String(colors[item.group])
         }))
@@ -94,8 +84,8 @@ Item {
         function onDarkChanged() { allocation.setSlices(page.groupSlices()) }
     }
 
-    // The 4 KPIs of the controller: net worth, this month, 12 months, savings
-    // rate. Empty texts until the controller has them.
+    // The 4 KPIs of the controller: net worth, this month, 12 months, gains
+    // of the year. Empty texts until the controller has them.
     function kpi(index) {
         return index < controller.kpis.length ? controller.kpis[index] : { label: "", value: "", sub: "", color: "", info: "", method: "" }
     }
@@ -114,7 +104,7 @@ Item {
             EmptyState {
                 visible: !controller.hasData
                 message: qsTr("No account is in your net worth yet. Add accounts in Accounts → Manage "
-                    + "Accounts, and import their statements.")
+                    + "Accounts.")
             }
 
             RateNote {
@@ -220,12 +210,11 @@ Item {
                         anchors.fill: parent
                         spacing: 4
 
-                        // The legend: the three groups, in their colours.
+                        // The legend: the two groups, in their colours.
                         Row {
                             spacing: 16
                             Repeater {
                                 model: [
-                                    { label: qsTr("Day-to-day"), color: Theme.groupDayToDay },
                                     { label: qsTr("Savings"), color: Theme.groupSavings },
                                     { label: qsTr("Investments"), color: Theme.groupInvestments }
                                 ]
@@ -267,19 +256,11 @@ Item {
                             }
 
                             AreaSeries {
-                                name: qsTr("Day-to-day")
-                                color: Theme.blueArea
-                                borderColor: Theme.groupDayToDay
-                                borderWidth: 1.5
-                                upperSeries: checkingBound
-                            }
-                            AreaSeries {
                                 name: qsTr("Savings")
                                 color: Theme.greenArea
                                 borderColor: Theme.groupSavings
                                 borderWidth: 1.5
                                 upperSeries: savingsBound
-                                lowerSeries: checkingBound
                             }
                             AreaSeries {
                                 name: qsTr("Investments")
@@ -298,17 +279,6 @@ Item {
                             // set "transparent": Qt Graphs replaces a colour with alpha 0
                             // by the theme colour. The series colour is also the
                             // pointColor of each HoverPoint.
-                            LineSeries {
-                                id: hoverChecking
-                                color: Theme.groupDayToDay
-                                width: 1.5
-                                pointDelegate: Component {
-                                    HoverPoint {
-                                        seriesName: qsTr("Day-to-day")
-                                        overrideValues: page.checkingOwn
-                                    }
-                                }
-                            }
                             LineSeries {
                                 id: hoverSavings
                                 color: Theme.groupSavings
@@ -374,7 +344,7 @@ Item {
                     Layout.preferredWidth: 1
                     implicitHeight: 300
                     title: qsTr("Allocation")
-                    info: qsTr("How your net worth is shared today between the day-to-day, the savings and the investments.")
+                    info: qsTr("How your net worth is shared today between the savings and the investments.")
                     method: qsTr("share = value of the group ÷ total of the groups. A group below 0 is left out.")
 
                     // Filled by page.fill(): label, value and colour of each
@@ -391,7 +361,7 @@ Item {
                     Layout.preferredWidth: 1
                     implicitHeight: 300
                     title: qsTr("Change of the net worth each month (€)")
-                    info: qsTr("What each month added to your net worth, or took from it: savings, gains and losses together.")
+                    info: qsTr("What each month added to your net worth, or took from it: money added, gains and losses together.")
                     method: qsTr("net worth at the end of the month − net worth at the end of the month before. Each bar starts at the level of the month before: green up, red down.")
 
                     WaterfallChart {
@@ -403,17 +373,16 @@ Item {
                 }
 
                 // ── Yearly summary (#212) ─────────────────────────────────────
-                // "How much did I save this year?" and "how did my net worth
-                // change since last year?". Savings + gains and losses = change
-                // of the net worth.
+                // "How much did I add this year, and how much did it earn?".
+                // Money added + gains and losses = change of the net worth.
                 ChartCard {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     Layout.columnSpan: bottomGrid.columns === 2 ? 2 : 1
                     implicitHeight: Math.max(300, yearCol.implicitHeight + 56)
                     title: qsTr("Year by year")
-                    info: qsTr("What you saved each year, and how your net worth changed. The note under the table explains the lines.")
-                    method: qsTr("savings rate = savings ÷ income of the year.")
+                    info: qsTr("What you put in each year, what it earned, and how your net worth changed. The note under the table explains the lines.")
+                    method: qsTr("money added = change of the net worth − gains and losses.")
 
                     // The bars next to the table, or above it in a narrow window.
                     GridLayout {
@@ -432,10 +401,10 @@ Item {
                             Layout.preferredHeight: yearCol.columns === 2 ? 270 : 210
                             Layout.alignment: Qt.AlignTop
                             labels: controller.yearLabels
-                            firstLabel: qsTr("Savings")
-                            firstValues: controller.yearSavings
+                            firstLabel: qsTr("Money added")
+                            firstValues: controller.yearAdded
                             firstColor: Theme.groupSavings
-                            secondLabel: qsTr("Gains, losses and other changes")
+                            secondLabel: qsTr("Gains and losses")
                             secondValues: controller.yearGains
                             secondColor: Theme.groupInvestments
                             signedValues: true
@@ -514,63 +483,13 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.topMargin: 8
                                 wrapMode: Text.WordWrap
-                                text: qsTr("Savings = income − spending of the accounts of your net worth, without the internal "
-                                    + "transfers. Savings + gains, losses and other changes = change of the net worth. The "
-                                    + "other changes are the valuations of the investments, interest that is not in a "
-                                    + "transaction, a corrected balance, and the opening balance of an account whose first "
-                                    + "statement is in the year.")
+                                text: qsTr("Money added + gains and losses = change of the net worth. The money added is the "
+                                    + "deposits less the withdrawals of the savings, and the buys less the sells of the "
+                                    + "investments. The balance that an account already had when its data begins "
+                                    + "counts as money added. The gains are the interest, the valuations and the "
+                                    + "change of the prices, less the fees.")
                                 font.pixelSize: 11
                                 color: Theme.overlay0
-                            }
-                        }
-                    }
-                }
-            }
-
-            ChartCard {
-                Layout.fillWidth: true
-                implicitHeight: categoryCol.implicitHeight + 50
-                title: qsTr("Spending by category — since 1 January, against the same period last year")
-                info: qsTr("What you spent in each category since 1 January, against the same days of last year.")
-                method: qsTr("difference = spending from 1 January to today − spending from 1 January to the same date last year, without the internal transfers.")
-
-                ColumnLayout {
-                    id: categoryCol
-                    anchors.fill: parent
-                    spacing: 0
-
-                    EmptyState {
-                        visible: controller.categoryComparison.length === 0
-                        message: qsTr("No spending since 1 January, or in the same period last year.")
-                    }
-                    RowLayout {
-                        visible: controller.categoryComparison.length > 0
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 30
-                        spacing: 10
-                        Text { Layout.fillWidth: true; text: qsTr("CATEGORY"); font.pixelSize: 13; font.bold: true; color: Theme.overlay0 }
-                        Text { Layout.preferredWidth: 140; text: controller.lastYearLabel; font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
-                        Text { Layout.preferredWidth: 140; text: controller.thisYearLabel; font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
-                        Text { Layout.preferredWidth: 140; text: qsTr("DIFFERENCE"); font.pixelSize: 13; font.bold: true; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
-                    }
-                    Repeater {
-                        model: controller.categoryComparison
-                        delegate: TableRow {
-                            id: categoryRow
-                            required property var modelData
-                            required property int index
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 32
-                            rowIndex: index
-                            radius: 4
-
-                            RowLayout {
-                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                spacing: 10
-                                Text { Layout.fillWidth: true; text: categoryRow.modelData.category; font.pixelSize: 15; color: Theme.text; elide: Text.ElideRight }
-                                Text { Layout.preferredWidth: 140; text: categoryRow.modelData.lastYearText; font.pixelSize: 15; color: Theme.overlay0; horizontalAlignment: Text.AlignRight }
-                                Text { Layout.preferredWidth: 140; text: categoryRow.modelData.thisYearText; font.pixelSize: 15; color: Theme.text; horizontalAlignment: Text.AlignRight }
-                                Text { Layout.preferredWidth: 140; text: categoryRow.modelData.diffText; font.pixelSize: 15; color: Theme.adapt(categoryRow.modelData.diffColor); horizontalAlignment: Text.AlignRight }
                             }
                         }
                     }

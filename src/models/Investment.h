@@ -63,13 +63,6 @@ struct AssetOperation {
     int    transferId = 0;
 };
 
-// A buy or a sell with its asset, for the internal transfers.
-struct AssetTrade {
-    AssetOperation operation;
-    int     accountId = -1;
-    QString assetName;
-};
-
 // The asset of the market data source (market/MarketDataProvider.h) that an
 // asset is linked to. An empty `symbol`: no link.
 struct MarketLink {

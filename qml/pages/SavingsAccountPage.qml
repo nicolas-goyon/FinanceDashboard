@@ -196,7 +196,7 @@ Item {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             text: controller.operations.length === 0
-                                ? qsTr("No operation yet: add one, or import a statement of this account.")
+                                ? qsTr("No operation yet: add one.")
                                 : qsTr("No operation of this kind.")
                             font.pixelSize: 14
                             color: Theme.overlay0
@@ -253,32 +253,16 @@ Item {
                                             spacing: 10
 
                                             Text { Layout.preferredWidth: 85; text: opRow.modelData.dateText; font.pixelSize: 14; color: Theme.text }
-                                            ColumnLayout {
+                                            Text {
                                                 Layout.fillWidth: true
                                                 Layout.minimumWidth: 125
                                                 Layout.preferredWidth: 125
-                                                spacing: 0
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: opRow.modelData.name.length > 0 ? opRow.modelData.name : "—"
-                                                    textFormat: Text.PlainText
-                                                    elide: Text.ElideRight
-                                                    font.pixelSize: 14
-                                                    font.bold: true
-                                                    color: Theme.text
-                                                }
-                                                Text {
-                                                    visible: text.length > 0
-                                                    Layout.fillWidth: true
-                                                    text: opRow.modelData.roundUp ? qsTr("⇄ Round-up")
-                                                        : opRow.modelData.internalTransfer ? qsTr("⇄ Internal transfer")
-                                                        : [opRow.modelData.category, opRow.modelData.subcategory]
-                                                            .filter(function (t) { return t.length > 0 }).join(" › ")
-                                                    textFormat: Text.PlainText
-                                                    elide: Text.ElideRight
-                                                    font.pixelSize: 12
-                                                    color: Theme.overlay0
-                                                }
+                                                text: opRow.modelData.name.length > 0 ? opRow.modelData.name : "—"
+                                                textFormat: Text.PlainText
+                                                elide: Text.ElideRight
+                                                font.pixelSize: 14
+                                                font.bold: true
+                                                color: Theme.text
                                             }
                                             Text {
                                                 Layout.preferredWidth: 80
@@ -466,8 +450,7 @@ Item {
         }
     }
 
-    SavingsOperationDialog { id: operationDialog; account: controller; linker: transferLinkDialog }
-    TransferLinkDialog { id: transferLinkDialog; onLinked: controller.reload() }
+    SavingsOperationDialog { id: operationDialog; account: controller }
     SavingsValuationDialog { id: valuationDialog; account: controller }
     SavingsTermsDialog { id: termsDialog; account: controller }
 
@@ -480,12 +463,7 @@ Item {
 
         function openFor(row) {
             operationId = row.id
-            const parts = [qsTr("Remove \"%1\" (%2) of %3?").arg(row.name).arg(row.amountText).arg(row.dateText)]
-            if (row.internalTransfer)
-                parts.push(qsTr("The other side of the internal transfer goes back to the operations to decide."))
-            if (row.imported)
-                parts.push(qsTr("It comes from a statement: a new import of this statement adds it again."))
-            message = parts.join(" ")
+            message = qsTr("Remove \"%1\" (%2) of %3?").arg(row.name).arg(row.amountText).arg(row.dateText)
             open()
         }
 

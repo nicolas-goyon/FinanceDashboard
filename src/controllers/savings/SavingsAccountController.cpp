@@ -35,6 +35,9 @@ const QString kWithdrawal = QStringLiteral("withdrawal");
 const QString kInterest = QStringLiteral("interest");
 const QString kStarting = QStringLiteral("starting");
 
+// The category that marks a row as interest. Data, not a text of the UI.
+const QString kInterestCategory = QStringLiteral("Interest");
+
 const QString kLegalCeiling = QStringLiteral("legal");
 const QString kOwnCeiling = QStringLiteral("own");
 const QString kNoCeiling = QStringLiteral("none");
@@ -80,29 +83,6 @@ QString kindOf(const Data::Transaction& row)
 QVariantMap kpi(const QString& label, const QString& value, const QString& sub, int tone)
 {
     return QVariantMap{{"label", label}, {"value", value}, {"sub", sub}, {"tone", tone}};
-}
-
-// The category and subcategory of the list whose name says "interest".
-void useInterestCategory(Data::Transaction& row)
-{
-    for (const Data::Category& category : Database::instance().loadCategories()) {
-        Data::Transaction probe;
-        probe.credit = 1.0;
-        probe.category = category.name;
-        if (SavingsCalc::isInterest(probe)) {
-            row.category = category.name;
-            row.subcategory.clear();
-            return;
-        }
-        for (const Data::Subcategory& subcategory : category.subcategories) {
-            probe.subcategory = subcategory.name;
-            if (SavingsCalc::isInterest(probe)) {
-                row.category = category.name;
-                row.subcategory = subcategory.name;
-                return;
-            }
-        }
-    }
 }
 
 } // namespace
@@ -385,11 +365,6 @@ void SavingsAccountController::computeRows()
             {"dateIso", booked.isValid() ? booked.toString(Qt::ISODate) : QString()},
             {"dateText", Fmt::dateOrDash(booked)},
             {"name", row.name},
-            {"category", row.category},
-            {"subcategory", row.subcategory},
-            {"internalTransfer", Data::isInternalTransfer(row)},
-            {"roundUp", Data::isRoundUp(row)},
-            {"imported", !row.sourceTemplate.isEmpty()},
             {"amountText", money(netCents(row), true)},
             {"balanceText", balance == balances.cend() ? QStringLiteral("—") : money(*balance)},
             {"amountField", fieldText(std::abs(netCents(row)))},
@@ -424,8 +399,7 @@ void SavingsAccountController::computeRows()
 }
 
 bool SavingsAccountController::saveOperation(int id, const QString& kind, const QString& dateIso,
-                                             const QString& amount, const QString& name, const QString& category,
-                                             const QString& subcategory, bool internalTransfer)
+                                             const QString& amount, const QString& name)
 {
     const QDate date = QDate::fromString(dateIso.trimmed(), Qt::ISODate);
     if (!date.isValid()) {
@@ -448,7 +422,6 @@ bool SavingsAccountController::saveOperation(int id, const QString& kind, const 
         }
         row = *found;
     }
-    const bool wasTransfer = Data::isInternalTransfer(row);
     const bool wasStarting = Data::isStartingBalance(row);
     const bool starting = kind == kStarting;
     // The checks below read the text of the row, not its old kind.
@@ -469,37 +442,39 @@ bool SavingsAccountController::saveOperation(int id, const QString& kind, const 
         row.debit = net < 0 ? Money::fromCents(-net) : 0.0;
     }
     row.name = name.trimmed();
-    row.category = category;
-    row.subcategory = category.isEmpty() ? QString() : subcategory;
 
     if (kind == kInterest) {
-        if (row.category.isEmpty()) {
-            useInterestCategory(row);
-        }
         if (row.name.isEmpty()) {
             row.name = tr("Interest");
         }
+        // The app finds the interest by this word (SavingsCalc::isInterest()):
+        // the category keeps it when the name does not have it.
         if (!SavingsCalc::isInterest(row)) {
-            setError(tr("Put the word \"interest\" in the name, or choose a category with that word: the app "
-                        "finds the interest by it."));
+            row.category = kInterestCategory;
+            row.subcategory.clear();
+        }
+    } else {
+        if (SavingsCalc::isInterest(row)) { // it was interest before
+            row.category.clear();
+            row.subcategory.clear();
+        }
+        if (SavingsCalc::isInterest(row)) {
+            setError(tr("The name of this operation says \"interest\": change it, or choose Interest."));
             return false;
         }
-    } else if (SavingsCalc::isInterest(row)) {
-        setError(tr("The name or the category of this operation says \"interest\": change it, or choose Interest."));
-        return false;
-    } else if (row.name.isEmpty()) {
-        row.name = starting ? tr("Starting balance") : kind == kWithdrawal ? tr("Withdrawal") : tr("Deposit");
+        if (row.name.isEmpty()) {
+            row.name = starting ? tr("Starting balance") : kind == kWithdrawal ? tr("Withdrawal") : tr("Deposit");
+        }
     }
 
     Database& db = Database::instance();
     bool done = false;
     if (id < 0) {
-        row.transferId = starting ? Data::kStartingBalance : internalTransfer ? 1 : 0;
+        row.transferId = starting ? Data::kStartingBalance : 0;
         done = db.addTransaction(m_accountId, row) >= 0;
     } else {
         done = db.changeTransaction(row)
-               && (starting == wasStarting || db.setStartingBalance(id, starting))
-               && (starting || internalTransfer == wasTransfer || db.setInternalTransfer(id, internalTransfer));
+               && (starting == wasStarting || db.setStartingBalance(id, starting));
     }
     // The first write can work and the second fail: show what is saved.
     setError(done ? QString() : db.lastError());

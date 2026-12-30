@@ -1,7 +1,5 @@
 #include "Database.h"
 #include "models/Account.h"
-#include "models/Category.h"
-#include "models/CategoryRule.h"
 #include "models/Transaction.h"
 #include "db/tables/SqlText.h"
 #include "import/StatementSanitizer.h"
@@ -1601,21 +1599,9 @@ bool Database::migrateTo6(UpgradeStats& stats)
 bool    Database::isOpen()     const { return m_db.isOpen(); }
 QString Database::lastError()  const { return m_lastError; }
 
-// ── Categories ──────────────────────────────────────────────────────────────────
-
-QVector<Data::Category> Database::loadCategories() const
-{
-    QVector<Data::Category> cats = m_categoriesTable.all();
-    for (Data::Category& cat : cats) {
-        cat.subcategories = m_subcategoriesTable.allForCategory(cat.id);
-    }
-    return cats;
-}
-
 namespace {
-// A name (of a category, a subcategory, an account, an account type or an
-// account category), the currency of an account, an account hash and its
-// source, and a checkpoint date are required. An empty one is refused before
+// A name (of an account, an account type or an account category), the currency
+// of an account and a checkpoint date are required. An empty one is refused before
 // any write, with a message in lastError(): a null QString would fail the
 // write, and an empty name would be written, or a rename would empty every row
 // that uses the name (#34, #125).
@@ -1624,15 +1610,10 @@ bool hasText(const QString& value)
     return !value.trimmed().isEmpty();
 }
 
-// A hash that the user typed must be a fingerprint as the app computes it:
-// only such a value can match a statement (#47).
-constexpr const char* kNotAFingerprint = QT_TRANSLATE_NOOP("Database", "An account tag has 2 hexadecimal characters (0-9, a-f).");
-
 // An amount must be a number, not larger than Money::kMaxAmount (#33): the
 // app rounds amounts to the cent before it writes them. Refused before any
 // write, as an empty name.
 constexpr const char* kInvalidAmount = QT_TRANSLATE_NOOP("Database", "An amount is not a number, or it is too large.");
-constexpr const char* kNoImportToInvestment = QT_TRANSLATE_NOOP("Database", "An investment account has no transactions: pick a current or savings account for this statement.");
 
 bool hasValidAmounts(const QVector<Data::Transaction>& txs)
 {
@@ -1643,114 +1624,11 @@ bool hasValidAmounts(const QVector<Data::Transaction>& txs)
 }
 } // namespace
 
-int Database::addCategory(const QString& name, const QString& color)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
-    if (!hasText(name)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return -1; }
-    return m_categoriesTable.insert(name, color);
-}
-
-// A rename reaches every row that uses the name (#34): transactions and
-// category rules keep the category and subcategory names as text, accounts
-// keep their type and category names as text. Each rename runs in one SQL
-// transaction: all the rows change, or none.
-bool Database::renameCategory(int categoryId, const QString& newName)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    if (!hasText(newName)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return false; }
-    const QVector<Data::Category> categories = loadCategories();
-    const auto category = std::find_if(categories.cbegin(), categories.cend(),
-                                       [categoryId](const Data::Category& c) { return c.id == categoryId; });
-    if (category == categories.cend()) {
-        m_lastError = QCoreApplication::translate("Database", "No category with id %1.").arg(categoryId);
-        return false;
-    }
-    const QString oldName = category->name;
-    return inTransaction(QStringLiteral("renameCategory"), [&]() {
-        return m_categoriesTable.rename(categoryId, newName)
-            && m_transactionsTable.renameCategory(oldName, newName)
-            && m_categoryRulesTable.renameCategory(oldName, newName);
-    });
-}
-
-bool Database::setCategoryColor(int categoryId, const QString& color)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    return m_categoriesTable.setColor(categoryId, color);
-}
-
-bool Database::removeCategory(int categoryId)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-
-    // Manual cascade: subcategories first, then the category row itself —
-    // one "delete-then-insert" transaction.
-    return inTransaction(QStringLiteral("removeCategory"), [this, categoryId]() {
-        return m_subcategoriesTable.removeForCategory(categoryId) && m_categoriesTable.remove(categoryId);
-    });
-}
-
-int Database::addSubcategory(int categoryId, const QString& name, const QString& color, bool internalTransfer)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
-    if (!hasText(name)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return -1; }
-    return m_subcategoriesTable.insert(categoryId, name, color, internalTransfer);
-}
-
-bool Database::renameSubcategory(int subcategoryId, const QString& newName)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    if (!hasText(newName)) { m_lastError = QCoreApplication::translate("Database", "The name is empty."); return false; }
-    QString categoryName;
-    QString oldName;
-    bool found = false;
-    for (const Data::Category& category : loadCategories()) {
-        for (const Data::Subcategory& subcategory : category.subcategories) {
-            if (subcategory.id == subcategoryId) {
-                categoryName = category.name;
-                oldName = subcategory.name;
-                found = true;
-            }
-        }
-    }
-    if (!found) {
-        m_lastError = QCoreApplication::translate("Database", "No subcategory with id %1.").arg(subcategoryId);
-        return false;
-    }
-    return inTransaction(QStringLiteral("renameSubcategory"), [&]() {
-        return m_subcategoriesTable.rename(subcategoryId, newName)
-            && m_transactionsTable.renameSubcategory(categoryName, oldName, newName)
-            && m_categoryRulesTable.renameSubcategory(categoryName, oldName, newName);
-    });
-}
-
-bool Database::setSubcategoryColor(int subcategoryId, const QString& color)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    return m_subcategoriesTable.setColor(subcategoryId, color);
-}
-
-bool Database::setSubcategoryTransfer(int subcategoryId, bool on)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    return m_subcategoriesTable.setInternalTransfer(subcategoryId, on);
-}
-
-bool Database::removeSubcategory(int subcategoryId)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    return m_subcategoriesTable.remove(subcategoryId);
-}
-
 // ── Accounts ──────────────────────────────────────────────────────────────────
 
 QVector<Data::Account> Database::loadAccounts() const
 {
-    QVector<Data::Account> accs = m_accountsTable.all();
-    for (Data::Account& acc : accs) {
-        acc.hashes = m_accountHashesTable.allForAccount(acc.id);
-    }
-    return accs;
+    return m_accountsTable.all();
 }
 
 int Database::addAccount(const QString& name, const QString& type, const QString& category,
@@ -1885,104 +1763,6 @@ bool Database::removeAccount(int accountId)
     });
 }
 
-int Database::addAccountHash(int accountId, const QString& hash, const QString& source)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
-    if (!hasText(hash)) { m_lastError = QCoreApplication::translate("Database", "The account hash is empty."); return -1; }
-    if (!hasText(source)) { m_lastError = QCoreApplication::translate("Database", "The source of the account hash is empty."); return -1; }
-    const QString stored = AccountHashing::storedForm(hash);
-    if (!AccountHashing::isTag(stored)) { m_lastError = QCoreApplication::translate("Database", kNotAFingerprint); return -1; }
-    // A tag can be on two accounts (#203), once on each.
-    if (m_accountHashesTable.existsForAccount(accountId, stored)) {
-        m_lastError = QCoreApplication::translate("Database", "The account already has this tag.");
-        return -1;
-    }
-    const int hashId = m_accountHashesTable.insert(accountId, stored, source);
-    if (hashId < 0) {
-        m_lastError = QCoreApplication::translate("Database", "Could not add the account hash.");
-    }
-    return hashId;
-}
-
-bool Database::linkAccountHash(int accountId, const QString& hash, const QString& source, const QString& legacyHash)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    if (!hasText(source)) { m_lastError = QCoreApplication::translate("Database", "The source of the account hash is empty."); return false; }
-    if (legacyHash.isEmpty()) {
-        return linkHashTo(accountId, hash, source);
-    }
-    return inTransaction(QStringLiteral("linkAccountHash"), [&]() {
-        return removeLegacyHash(accountId, legacyHash) && linkHashTo(accountId, hash, source);
-    });
-}
-
-bool Database::removeLegacyHash(int accountId, const QString& legacyHash)
-{
-    const int owner = m_accountHashesTable.accountOf(legacyHash);
-    if (owner < 0) {
-        return true; // no account has it
-    }
-    if (!m_accountHashesTable.removeHash(legacyHash)) {
-        m_lastError = QCoreApplication::translate("Database", "Could not replace the old account fingerprint.");
-        return false;
-    }
-    if (owner != accountId) {
-        qInfo().noquote() << "[Database] the old account fingerprint (from before #50) moves from the account"
-                          << owner << "to the account" << accountId;
-    }
-    return true;
-}
-
-// The two strings are a hash and a literal source ("auto"/"manual"), as in
-// AccountHashesTable::insert(): not easily swapped.
-// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-bool Database::linkHashTo(int accountId, const QString& hash, const QString& source)
-{
-    const QString stored = AccountHashing::storedForm(hash);
-    if (!AccountHashing::isTag(stored)) {
-        m_lastError = QCoreApplication::translate("Database", kNotAFingerprint);
-        return false;
-    }
-    // A tag can be on two accounts (#203): it does not move, the account gets
-    // it too.
-    if (m_accountHashesTable.existsForAccount(accountId, stored)) {
-        return true; // already linked
-    }
-    if (m_accountHashesTable.insert(accountId, stored, source) < 0) {
-        m_lastError = QCoreApplication::translate("Database", "Could not link the account fingerprint.");
-        return false;
-    }
-    return true;
-}
-
-bool Database::removeAccountHash(int hashId)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    return m_accountHashesTable.remove(hashId);
-}
-
-bool Database::accountHasHash(int accountId, const QString& hash) const
-{
-    if (!isOpen()) { return false; }
-    return m_accountHashesTable.existsForAccount(accountId, hash);
-}
-
-QString Database::accountName(int accountId) const
-{
-    QSqlQuery query(m_db);
-    if (!query.prepare(QStringLiteral("SELECT name FROM accounts WHERE id = ?;"))) {
-        return QString::number(accountId);
-    }
-    query.addBindValue(accountId);
-    return query.exec() && query.next() ? query.value(0).toString() : QString::number(accountId);
-}
-
-int Database::accountOfHash(const QString& hash) const
-{
-    if (!isOpen()) { return -1; }
-    return m_accountHashesTable.accountOf(hash);
-}
-
 // ── Account categories ────────────────────────────────────────────────────────
 
 QVector<Data::AccountCategory> Database::loadAccountCategories() const
@@ -2101,70 +1881,6 @@ bool Database::insertTransactions(int accountId, const QVector<Data::Transaction
     return m_transactionsTable.insertBatch(accountId, txs);
 }
 
-bool Database::saveImport(int accountId, const QVector<Data::Transaction>& txs, const QString& accountHash,
-                          const QVector<Data::AccountBalanceCheckpoint>& checkpoints, int* inserted,
-                          const QString& legacyHash)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    const bool validCheckpoints =
-        std::all_of(checkpoints.cbegin(), checkpoints.cend(),
-                    [](const Data::AccountBalanceCheckpoint& checkpoint) { return Money::isValid(checkpoint.balance); });
-    if (!hasValidAmounts(txs) || !validCheckpoints) {
-        m_lastError = QCoreApplication::translate("Database", kInvalidAmount);
-        qWarning() << "[Database] saveImport:" << m_lastError << "— nothing saved";
-        return false;
-    }
-    if (accountKindOf(accountId) == Data::AccountKind::Investment) {
-        m_lastError = QCoreApplication::translate("Database", kNoImportToInvestment);
-        qWarning() << "[Database] saveImport: the account" << accountId << "is an investment account — nothing saved";
-        return false;
-    }
-
-    if (!m_db.transaction()) {
-        m_lastError = QStringLiteral("Cannot start a transaction: %1").arg(m_db.lastError().text());
-        qWarning() << "[Database] saveImport:" << m_lastError;
-        return false;
-    }
-    const auto fail = [this](const QString& what) {
-        m_db.rollback();
-        m_lastError = what;
-        qWarning() << "[Database] saveImport:" << what << "— rolled back, nothing saved";
-        return false;
-    };
-
-    const int lastId = m_transactionsTable.lastId();
-    // A row whose subcategory is an internal transfer becomes one.
-    if (!m_transactionsTable.insertBatch(accountId, txs, inserted)
-        || !m_transactionsTable.markTransfersBySubcategory(lastId)) {
-        return fail(QCoreApplication::translate("Database", "Could not save the transactions."));
-    }
-    // The fingerprint from before #50 goes, whichever account had it
-    // (#50); the fingerprint is added, or moved from another account (#47).
-    if (!accountHash.isEmpty() && !legacyHash.isEmpty() && !removeLegacyHash(accountId, legacyHash)) {
-        const QString detail = m_lastError;
-        return fail(detail);
-    }
-    if (!accountHash.isEmpty() && !linkHashTo(accountId, accountHash, QStringLiteral("auto"))) {
-        const QString detail = m_lastError;
-        return fail(detail);
-    }
-    for (const Data::AccountBalanceCheckpoint& checkpoint : checkpoints) {
-        if (m_balanceCheckpointsTable.insert(accountId, checkpoint.date, checkpoint.balance, checkpoint.note) < 0) {
-            return fail(QCoreApplication::translate("Database", "Could not save a balance checkpoint."));
-        }
-    }
-    if (!m_db.commit()) {
-        return fail(QStringLiteral("Could not commit the import: %1").arg(m_db.lastError().text()));
-    }
-    return true;
-}
-
-QHash<QString, QDate> Database::transactionFingerprints(int accountId) const
-{
-    if (!isOpen()) { return {}; }
-    return m_transactionsTable.operationDatesByFingerprint(accountId);
-}
-
 QVector<Data::Transaction> Database::transactionsForAccount(int accountId) const
 {
     if (!isOpen()) { return {}; }
@@ -2175,38 +1891,6 @@ int Database::transactionCountForAccount(int accountId) const
 {
     if (!isOpen()) { return 0; }
     return m_transactionsTable.countForAccount(accountId);
-}
-
-bool Database::updateTransaction(const Data::Transaction& tx)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    if (!Money::isValid(tx.debit) || !Money::isValid(tx.credit)) {
-        m_lastError = QCoreApplication::translate("Database", kInvalidAmount);
-        return false;
-    }
-    const std::optional<Data::Transaction> before = m_transactionsTable.byId(tx.id);
-    if (!before) {
-        m_lastError = QCoreApplication::translate("Database", "The transaction does not exist.");
-        return false;
-    }
-    // The amounts as the table stores them: whole cents (#33).
-    Data::Transaction after = tx;
-    after.debit = Money::roundToCents(tx.debit);
-    after.credit = Money::roundToCents(tx.credit);
-    const QHash<int, qint64> balances = NetWorthCalc::balancesAfterChange(
-        m_transactionsTable.allForAccount(before->accountId), m_balanceCheckpointsTable.allForAccount(before->accountId),
-        *before, after);
-    return inTransaction(QStringLiteral("updateTransaction"), [&]() {
-        if (!m_transactionsTable.updateById(after)) {
-            return false;
-        }
-        for (auto it = balances.cbegin(); it != balances.cend(); ++it) {
-            if (!m_transactionsTable.setBalanceAfter(it.key(), Money::fromCents(it.value()))) {
-                return false;
-            }
-        }
-        return true;
-    });
 }
 
 QString Database::manualRowError(const Data::Transaction& tx)
@@ -2314,80 +1998,10 @@ bool Database::clearTransactionsForAccount(int accountId)
     return m_transactionsTable.removeForAccount(accountId);
 }
 
-std::optional<Data::Transaction> Database::latestTransactionOnOrBefore(int accountId, const QDate& date) const
-{
-    if (!isOpen()) { return std::nullopt; }
-    return m_transactionsTable.latestOnOrBefore(accountId, date);
-}
-
 QVector<Data::Transaction> Database::allTransactions() const
 {
     if (!isOpen()) { return {}; }
     return m_transactionsTable.all();
-}
-
-QVector<Data::AssetTrade> Database::allAssetTrades() const
-{
-    if (!isOpen()) { return {}; }
-    return m_assetOperationsTable.allTrades();
-}
-
-bool Database::confirmTransfer(const Data::TransferSide& from, const Data::TransferSide& to)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    if (!from.isTransaction() && !to.isTransaction()) {
-        m_lastError = QStringLiteral("a transfer needs a transaction"); // a bug of the caller, not shown
-        return false;
-    }
-    const int transferId = from.isTransaction() ? from.id : to.id;
-    const auto link = [&](const Data::TransferSide& side) {
-        return side.isTransaction() ? m_transactionsTable.setTransferId(side.id, transferId)
-                                    : m_assetOperationsTable.setTransferId(side.id, transferId);
-    };
-    return inTransaction(QStringLiteral("confirmTransfer"), [&]() {
-        if (!link(from) || !link(to)) {
-            m_lastError = QCoreApplication::translate("Database", "Could not save the transfer.");
-            return false;
-        }
-        return true;
-    });
-}
-
-bool Database::linkRoundUps(const QVector<std::pair<int, int>>& pairs)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    return inTransaction(QStringLiteral("linkRoundUps"), [&]() {
-        return std::all_of(pairs.cbegin(), pairs.cend(), [this](const std::pair<int, int>& pair) {
-            const auto [debitId, creditId] = pair;
-            return m_transactionsTable.setTransferId(debitId, debitId) && m_transactionsTable.setTransferId(creditId, debitId)
-                && m_transactionsTable.markRoundUp(debitId) && m_transactionsTable.markRoundUp(creditId);
-        });
-    });
-}
-
-bool Database::markRoundUps(const QVector<int>& transactionIds)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    return inTransaction(QStringLiteral("markRoundUps"), [&]() {
-        return std::all_of(transactionIds.cbegin(), transactionIds.cend(),
-                           [this](int id) { return m_transactionsTable.markRoundUp(id); });
-    });
-}
-
-bool Database::refuseTransfer(const Data::TransferSide& from, const Data::TransferSide& to)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    if (!m_transferRefusalsTable.insert({from, to})) {
-        m_lastError = QCoreApplication::translate("Database", "Could not save the answer.");
-        return false;
-    }
-    return true;
-}
-
-QVector<Data::TransferRefusal> Database::loadTransferRefusals() const
-{
-    if (!isOpen()) { return {}; }
-    return m_transferRefusalsTable.all();
 }
 
 bool Database::setStartingBalance(int transactionId, bool on)
@@ -2415,83 +2029,6 @@ bool Database::setStartingBalance(int transactionId, bool on)
         }
         return done;
     });
-}
-
-bool Database::setInternalTransfer(int transactionId, bool on)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    const std::optional<Data::Transaction> row = m_transactionsTable.byId(transactionId);
-    if (!row) {
-        m_lastError = QCoreApplication::translate("Database", "The transaction does not exist.");
-        return false;
-    }
-    bool done = true;
-    if (on) {
-        done = Data::isInternalTransfer(*row) || m_transactionsTable.setTransferId(transactionId, transactionId);
-    } else if (Data::isInternalTransfer(*row)) {
-        done = inTransaction(QStringLiteral("setInternalTransfer"), [&]() {
-            return m_transactionsTable.clearTransfer(row->transferId)
-                && m_assetOperationsTable.reopenTransfer(row->transferId);
-        });
-    } else {
-        done = m_transactionsTable.setTransferId(transactionId, Data::kNotATransfer);
-    }
-    if (!done) {
-        m_lastError = QCoreApplication::translate("Database", "Could not change the transaction.");
-    }
-    return done;
-}
-
-QVector<Data::Transaction> Database::allCategorizedTransactions() const
-{
-    if (!isOpen()) { return {}; }
-    return m_transactionsTable.allCategorized();
-}
-
-// ── Category rules ────────────────────────────────────────────────────────────
-
-QVector<Data::CategoryRule> Database::loadCategoryRules() const
-{
-    if (!isOpen()) { return {}; }
-    return m_categoryRulesTable.all();
-}
-
-int Database::addCategoryRule(const QString& pattern, const QString& category, const QString& subcategory)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
-    if (pattern.isEmpty() || category.isEmpty()) {
-        m_lastError = "A category rule needs both a pattern and a category.";
-        return -1;
-    }
-
-    // Upsert rather than insert: the table has UNIQUE(pattern), and the
-    // realistic sequence is "teach a rule, then later correct it". A second
-    // insert would just fail with a constraint violation, and stacking two
-    // rules for the same merchant would leave the predictor picking between
-    // contradictory instructions — see CategoryRulesTable's class comment.
-    const Data::CategoryRule existing = m_categoryRulesTable.byPattern(pattern);
-    if (existing.id >= 0) {
-        if (existing.category == category && existing.subcategory == subcategory) {
-            return existing.id; // already says exactly this — nothing to write
-        }
-        if (!m_categoryRulesTable.updateTarget(existing.id, category, subcategory)) {
-            m_lastError = "Failed to update category rule.";
-            return -1;
-        }
-        return existing.id;
-    }
-
-    Data::CategoryRule rule;
-    rule.pattern = pattern;
-    rule.category = category;
-    rule.subcategory = subcategory;
-    return m_categoryRulesTable.insert(rule);
-}
-
-bool Database::removeCategoryRule(int ruleId)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    return m_categoryRulesTable.remove(ruleId);
 }
 
 // ── Balance checkpoints ───────────────────────────────────────────────────────
@@ -2526,12 +2063,6 @@ bool Database::removeBalanceCheckpoint(int checkpointId)
 {
     if (!isOpen()) { m_lastError = "Database not open."; return false; }
     return m_balanceCheckpointsTable.remove(checkpointId);
-}
-
-std::optional<Data::AccountBalanceCheckpoint> Database::latestCheckpointOnOrBefore(int accountId, const QDate& date) const
-{
-    if (!isOpen()) { return std::nullopt; }
-    return m_balanceCheckpointsTable.latestOnOrBefore(accountId, date);
 }
 
 // ── Assets of the investment accounts (schema step 11) ───────────────────────
@@ -2737,42 +2268,6 @@ bool Database::removeProject(int projectId)
     });
     if (!ok) {
         m_lastError = QCoreApplication::translate("Database", "Could not remove the project.");
-    }
-    return ok;
-}
-
-QVector<Data::RegularOperation> Database::loadRegularOperations() const
-{
-    if (!isOpen()) { return {}; }
-    return m_regularOperationsTable.all();
-}
-
-int Database::addRegularOperation(const Data::RegularOperation& operation)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return -1; }
-    const int id = Data::isValidRegularOperation(operation) ? m_regularOperationsTable.insert(operation) : -1;
-    if (id < 0) {
-        m_lastError = QCoreApplication::translate("Database", "Could not save the regular operation.");
-    }
-    return id;
-}
-
-bool Database::updateRegularOperation(const Data::RegularOperation& operation)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    const bool ok = Data::isValidRegularOperation(operation) && m_regularOperationsTable.update(operation);
-    if (!ok) {
-        m_lastError = QCoreApplication::translate("Database", "Could not save the regular operation.");
-    }
-    return ok;
-}
-
-bool Database::removeRegularOperation(int operationId)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    const bool ok = m_regularOperationsTable.remove(operationId);
-    if (!ok) {
-        m_lastError = QCoreApplication::translate("Database", "Could not remove the regular operation.");
     }
     return ok;
 }
@@ -3080,7 +2575,6 @@ namespace {
 QString defaultsKey(Database::Defaults set)
 {
     switch (set) {
-    case Database::Defaults::Categories:      return QStringLiteral("seeded.categories");
     case Database::Defaults::AssetCategories: return QStringLiteral("seeded.asset_categories");
     case Database::Defaults::Accounts:        break;
     }
@@ -3105,228 +2599,6 @@ bool Database::writeDefaults(Defaults set, const std::function<bool()>& write)
 bool Database::recordDefaults(Defaults set)
 {
     return m_settingsTable.setValue(defaultsKey(set), QStringLiteral("1"));
-}
-
-bool Database::writeCategoryList(const QVector<Data::DefaultCategory>& categories)
-{
-    QSqlQuery query(m_db);
-    if (!query.exec(QStringLiteral("DELETE FROM subcategories;")) || !query.exec(QStringLiteral("DELETE FROM categories;"))) {
-        m_lastError = sqlText(query.lastError());
-        return false;
-    }
-    for (const Data::DefaultCategory& category : categories) {
-        const int id = m_categoriesTable.insert(category.name, category.color);
-        if (id < 0) {
-            m_lastError = QCoreApplication::translate("Database", "Could not add the category.");
-            return false;
-        }
-        for (const Data::DefaultSubcategory& sub : category.subcategories) {
-            if (m_subcategoriesTable.insert(id, sub.name, sub.color, sub.internalTransfer) < 0) {
-                m_lastError = QCoreApplication::translate("Database", "Could not add the subcategory.");
-                return false;
-            }
-        }
-    }
-    return true;
-}
-
-Database::CategoryUpgradePlan Database::categoryUpgradePlan() const
-{
-    CategoryUpgradePlan plan;
-    if (!isOpen()) { return plan; }
-    const QVector<Data::Category> current = loadCategories();
-
-    QSet<std::pair<QString, QString>> linked; // the internal transfers after the upgrade
-    for (const Data::DefaultCategory& category : Data::upgradedCategories(current)) {
-        for (const Data::DefaultSubcategory& sub : category.subcategories) {
-            if (sub.internalTransfer) {
-                linked.insert({category.name, sub.name});
-            }
-        }
-    }
-
-    const auto moveOf = [&plan](const Data::CategoryPair& from) -> CategoryUpgradeMove* {
-        const Data::CategoryPair to = Data::upgradedCategory(from);
-        if (to == from) {
-            return nullptr;
-        }
-        const auto known = std::find_if(plan.moves.begin(), plan.moves.end(),
-                                        [&from](const CategoryUpgradeMove& m) { return m.from == from; });
-        if (known != plan.moves.end()) {
-            return &*known;
-        }
-        plan.moves.append(CategoryUpgradeMove{from, to, 0});
-        plan.available = plan.available || Data::isOldDefault(from);
-        return &plan.moves.last();
-    };
-    for (const Data::Category& category : current) {
-        moveOf({category.name, QString()});
-        for (const Data::Subcategory& sub : category.subcategories) {
-            moveOf({category.name, sub.name});
-        }
-    }
-    for (const Data::CategoryRule& rule : loadCategoryRules()) {
-        moveOf({rule.category, rule.subcategory});
-    }
-
-    QSqlQuery query(m_db);
-    if (!query.exec(QStringLiteral("SELECT category, subcategory, COUNT(*), SUM(transfer_id = 0) FROM transactions "
-                                   "WHERE category <> '' GROUP BY category, subcategory;"))) {
-        qWarning() << "[Database] categoryUpgradePlan:" << query.lastError().text();
-        return {};
-    }
-    while (query.next()) {
-        const Data::CategoryPair from{query.value(0).toString(), query.value(1).toString()};
-        if (CategoryUpgradeMove* move = moveOf(from)) {
-            move->transactions = query.value(2).toInt();
-        }
-        const Data::CategoryPair to = Data::upgradedCategory(from);
-        if (linked.contains({to.category, to.subcategory})) {
-            plan.undecidedTransfers += query.value(3).toInt();
-        }
-    }
-    std::stable_sort(plan.moves.begin(), plan.moves.end(), [](const CategoryUpgradeMove& a, const CategoryUpgradeMove& b) {
-        return a.transactions > b.transactions;
-    });
-    return plan;
-}
-
-bool Database::upgradeCategories(bool markTransfers)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    const CategoryUpgradePlan plan = categoryUpgradePlan();
-    const QVector<Data::DefaultCategory> categories = Data::upgradedCategories(loadCategories());
-
-    return inTransaction(QStringLiteral("upgradeCategories"), [&]() {
-        if (!writeCategoryList(categories)) {
-            return false;
-        }
-        // No new pair is an old pair: the order of the moves does not matter.
-        for (const QString& table : {QStringLiteral("transactions"), QStringLiteral("category_rules")}) {
-            QSqlQuery update(m_db);
-            if (!update.prepare(QStringLiteral("UPDATE %1 SET category = ?, subcategory = ? "
-                                               "WHERE category = ? AND subcategory = ?;").arg(table))) {
-                m_lastError = sqlText(update.lastError());
-                return false;
-            }
-            for (const CategoryUpgradeMove& move : plan.moves) {
-                update.addBindValue(Sql::text(move.to.category));
-                update.addBindValue(Sql::text(move.to.subcategory));
-                update.addBindValue(Sql::text(move.from.category));
-                update.addBindValue(Sql::text(move.from.subcategory));
-                if (!update.exec()) {
-                    m_lastError = sqlText(update.lastError());
-                    return false;
-                }
-            }
-        }
-        if (markTransfers && !m_transactionsTable.markTransfersBySubcategory(0)) {
-            m_lastError = QCoreApplication::translate("Database", "Could not save the transfer.");
-            return false;
-        }
-        return true;
-    });
-}
-
-bool Database::replaceCategories(const QVector<Data::DefaultCategory>& categories, CategoryResetStats& stats)
-{
-    if (!isOpen()) { m_lastError = "Database not open."; return false; }
-    stats = CategoryResetStats{};
-
-    // The names that stay, with their subcategories.
-    QHash<QString, QSet<QString>> kept;
-    for (const Data::DefaultCategory& category : categories) {
-        QSet<QString>& subs = kept[category.name];
-        for (const Data::DefaultSubcategory& sub : category.subcategories) {
-            subs.insert(sub.name);
-        }
-    }
-    // The category and subcategory of a row after the reset.
-    const auto after = [&kept](const QString& category, const QString& subcategory) {
-        const auto found = kept.constFind(category);
-        if (found == kept.cend()) {
-            return std::pair<QString, QString>{QString(), QString()};
-        }
-        return std::pair<QString, QString>{category, found->contains(subcategory) ? subcategory : QString()};
-    };
-
-    return inTransaction(QStringLiteral("replaceCategories"), [&]() {
-        if (!writeCategoryList(categories)) {
-            return false;
-        }
-        QSqlQuery query(m_db);
-
-        // The transactions: one UPDATE for each pair (category, subcategory).
-        QVector<std::pair<QString, QString>> pairs;
-        if (!query.exec(QStringLiteral("SELECT DISTINCT category, subcategory FROM transactions "
-                                       "WHERE category <> '' OR subcategory <> '';"))) {
-            m_lastError = sqlText(query.lastError());
-            return false;
-        }
-        while (query.next()) {
-            pairs.append({query.value(0).toString(), query.value(1).toString()});
-        }
-        query.finish();
-        QSqlQuery update(m_db);
-        if (!update.prepare(QStringLiteral("UPDATE transactions SET category = ?, subcategory = ? "
-                                           "WHERE category = ? AND subcategory = ?;"))) {
-            m_lastError = sqlText(update.lastError());
-            return false;
-        }
-        for (const auto& [category, subcategory] : std::as_const(pairs)) {
-            const auto [newCategory, newSubcategory] = after(category, subcategory);
-            if (newCategory == category && newSubcategory == subcategory) {
-                continue;
-            }
-            update.addBindValue(Sql::text(newCategory));
-            update.addBindValue(Sql::text(newSubcategory));
-            update.addBindValue(Sql::text(category));
-            update.addBindValue(Sql::text(subcategory));
-            if (!update.exec()) {
-                m_lastError = sqlText(update.lastError());
-                return false;
-            }
-            if (newCategory.isEmpty()) {
-                stats.uncategorizedTransactions += update.numRowsAffected();
-            }
-        }
-
-        // The category rules.
-        QVector<std::tuple<int, QString, QString>> rules;
-        if (!query.exec(QStringLiteral("SELECT id, category, subcategory FROM category_rules;"))) {
-            m_lastError = sqlText(query.lastError());
-            return false;
-        }
-        while (query.next()) {
-            rules.append({query.value(0).toInt(), query.value(1).toString(), query.value(2).toString()});
-        }
-        query.finish();
-        QSqlQuery remove(m_db);
-        QSqlQuery fix(m_db);
-        if (!remove.prepare(QStringLiteral("DELETE FROM category_rules WHERE id = ?;"))
-            || !fix.prepare(QStringLiteral("UPDATE category_rules SET subcategory = '' WHERE id = ?;"))) {
-            m_lastError = sqlText(remove.lastError());
-            return false;
-        }
-        for (const auto& [id, category, subcategory] : std::as_const(rules)) {
-            const auto [newCategory, newSubcategory] = after(category, subcategory);
-            if (newCategory.isEmpty()) {
-                remove.addBindValue(id);
-                if (!remove.exec()) {
-                    m_lastError = sqlText(remove.lastError());
-                    return false;
-                }
-                ++stats.removedRules;
-            } else if (newSubcategory != subcategory) {
-                fix.addBindValue(id);
-                if (!fix.exec()) {
-                    m_lastError = sqlText(fix.lastError());
-                    return false;
-                }
-            }
-        }
-        return true;
-    });
 }
 
 bool Database::replaceAccountTypes(const QStringList& types, int& clearedAccounts)
@@ -3423,8 +2695,7 @@ bool Database::resetAll()
         return false;
     }
     // The user asked for an empty database: no default data at the next start.
-    if (!recordDefaults(Defaults::Categories) || !recordDefaults(Defaults::Accounts)
-        || !recordDefaults(Defaults::AssetCategories)) {
+    if (!recordDefaults(Defaults::Accounts) || !recordDefaults(Defaults::AssetCategories)) {
         m_db.rollback();
         m_lastError = QStringLiteral("Failed to record the reset in the settings table.");
         return false;

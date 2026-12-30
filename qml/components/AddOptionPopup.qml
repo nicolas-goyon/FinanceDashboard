@@ -5,7 +5,7 @@ import QtQuick.Controls
 
 // ── AddOptionPopup ───────────────────────────────────────────────────────────
 // The popup of a ComboBox, with a last row "＋ New…" that adds an option to the
-// list (#237). AddOptionComboBox and ColorComboBox use it. With an empty
+// list (#237). AddOptionComboBox uses it. With an empty
 // `addText`, there is no last row: the popup is the same as the Basic one.
 //
 // It is also the popup of every SelectBox (v0.3.3 redesign): a card of the

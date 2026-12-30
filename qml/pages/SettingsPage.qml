@@ -69,9 +69,8 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: qsTr("The names of your categories are data: they do not change with the language. "
-                                   + "A new database, or \"Reset categories to the defaults\", gets the default "
-                                   + "categories in the language of the app.")
+                        text: qsTr("The names of your account types and categories are data: they do not change with the "
+                                   + "language. A new database gets the default ones in the language of the app.")
                         font.pixelSize: 13
                         color: Theme.overlay0
                     }

@@ -5,15 +5,17 @@
 
 ## Context
 
-Personal finance analytics app for:
+Wealth management app (decision of 2026-12-30) for:
 
-- 2 main bank (checking) accounts
 - Savings accounts (Livret A, LDDS, assurance vie, …)
-- 1 trading account
+- Investment accounts (PEA, CTO, …)
+- Projects (a house, a car, …)
 
-**No auto-fetching from banks.** The data comes from the statements that the user exports from the bank and imports into the app (a CSV file), and from manual input.
+The app does not follow current accounts, daily spending or regular payments. An older version did. Its code is in the branch `archive/avant-gestion-de-patrimoine`, and its data stays in the database, not shown.
 
-**Data model: one row for each transaction.** The import saves each line of a statement as a transaction of an account, with a category. The balance of an account at a date comes from its transactions and from its balance checkpoints ("the balance was X on this date"). An investment account holds assets (shares, ETFs, funds). The user enters each buy and sell (units, unit price, fees). From time to time, the user enters the price of one unit of each asset. Its value is the units held × the latest price. An investment account with no asset yet can still have manual valuations, because its value changes without a transaction. There is no monthly snapshot form: the monthly figures of the pages are sums of the transactions.
+**No auto-fetching from banks.** The data comes from manual input, and from a CSV file for the history of an investment account.
+
+**Data model.** A savings account has operations (deposits, withdrawals, interest) and valuations ("the balance was X on this date"). Its balance at a date comes from both. An investment account holds assets (shares, ETFs, funds). The user enters each buy and sell (units, unit price, fees). From time to time, the user enters the price of one unit of each asset. Its value is the units held × the latest price. An investment account with no asset yet can still have manual valuations, because its value changes without a transaction. There is no monthly snapshot form.
 
 The analysis charts are month-bucketed, typically 12–24 month windows with a range selector. The history of one account shows each day.
 
@@ -21,11 +23,10 @@ The analysis charts are month-bucketed, typically 12–24 month windows with a r
 
 ## Net worth
 
-The user thinks in **net worth** ("patrimoine"): a set of accounts (checking, livrets, investments).
+The user thinks in **net worth** ("patrimoine"): a set of accounts (savings, investments).
 
-- A move of money **inside** the set is neither income nor spending: checking → Livret A, or a sale of shares followed by a purchase. The net worth does not change.
-- Each account has a flag "part of my net worth" (on by default). An account that the user only follows (a joint account, the account of a child) is outside: money that goes to it is spending.
-- The questions the app answers: **how much did I save this year?** (external income − external spending) and **how did my net worth change since last year?** (savings + gains and losses of the investments, from manual valuations).
+- Each account has a flag "part of my net worth" (on by default). An account that the user only follows (a joint account, the account of a child) is outside.
+- The questions the app answers: **how much did I add this year?**, **how much did it earn?** and **how did my net worth change since last year?** (money added + gains).
 
 ---
 
@@ -35,26 +36,15 @@ The user thinks in **net worth** ("patrimoine"): a set of accounts (checking, li
 
 Landing page — "how am I doing overall?"
 
-- KPI cards: total net worth, change this month and over 12 months (€ and %), savings rate this month
-- Stacked area chart: net worth over time, split by group of accounts (day-to-day / savings / investments)
+- KPI cards: total net worth, change this month and over 12 months (€ and %), gains this year
+- Stacked area chart: net worth over time, split by group of accounts (savings / investments)
 - Donut: current allocation across account types
 - Bar chart: monthly net change over last 12 months (green/red bars)
-- Spending by category: from 1 January to today, against the same days of last year
-- Account Details tab: one dashboard for each kind of account. Current: balance, income, expenses, categories. Savings: value against the money paid in, gains, return per year. Investment: value, gains, lines, performance
+- Year by year: money added, gains and losses, change of the net worth
+- Account Details tab: one dashboard for each kind of account. Savings: value against the money paid in, gains, return per year. Investment: value, gains, lines, performance
 - The totals convert an account in another currency with the last known euro rate. With no rate, they leave it out, and the page names it
 
-### 2. Cash Flow (checking accounts)
-
-"Where does my money go?"
-
-- Grouped bars: income vs expenses per month
-- Line: rolling 3-month average spending
-- Donut or horizontal bars: spending by category for a selected month
-- Stacked bars: category spending across months (spot category drift)
-- Table: biggest expenses of the month
-- One tab for each current account: its balance, the same figures for this account, its internal transfers, and its operations
-
-### 3. Savings (livrets, assurance vie)
+### 2. Savings (livrets, assurance vie)
 
 "Is my safety net growing?"
 
@@ -68,7 +58,7 @@ Landing page — "how am I doing overall?"
 - Bar: gains of each year, from the interest and from the valuations
 - KPIs: total, money paid in, gains (€ and % of the money paid in), return per year across all savings and for each account
 
-### 4. Investments (trading account)
+### 3. Investments (trading account)
 
 "Am I actually making money, or just depositing it?"
 
@@ -105,13 +95,13 @@ The entry of the dock opens a menu of the pages, in three groups:
 - Dividends are not entered here: they arrive on another account as a transaction.
 - Later: the content of the ETFs (countries, sectors, currencies), when a source gives it.
 
-### 5. Projects (mid/long-term goals)
+### 4. Projects (mid/long-term goals)
 
 "Can I afford a house / car / X, and do I need a loan?"
 
 A project is a small sheet that the app saves. A script defines it: the purchases and the sales with their dates, their named costs, the loans, and the calculations. There is no fixed type of project. A new one starts from an example: a car, a house, two flats, a house and a car, or generic. It can also start from a script that the user pastes or opens. The script has no account of the user, so the user can share it. Each line is an amount or a formula. A formula uses the other lines, the loans, and the figures of the app.
 
-The monthly income at the top of a project is the average of the last months. The user can change it for the project, because the project can be years away.
+The user types the monthly income at the top of a project. The app does not know the income or the spending of the user.
 
 A right click on a project of the list opens a menu to duplicate, rename or remove it.
 
@@ -129,24 +119,13 @@ Each project has five tabs:
 
 The user types the rates and the returns (no market data).
 
-### 6. Operations (tabs of Cash Flow)
+### 5. Accounts
 
-- **Import a statement**: choose a statement file, review each row (name, category, subcategory, keep or not), choose the account, then save. The import removes the bank identifiers of each row before it shows or saves it. A check compares the balances of the statement with the balances of the account. A report shows the income, the spending and the categories of the import.
-- **All operations**: the saved transactions of every account or of one, with filters (income, expenses, no category, a text). They are **editable**, including **re-categorizing past transactions**.
-- **Categories**: add, rename, recolour, remove (see Category System).
-- **Category rules**: the rules "always put this merchant in this category" that the user made in an import: change their category, remove them.
-- **Regular Operations**: find and confirm the payments that come back (subscriptions, bills, income, automatic transfers), and see what they weigh in a month.
-- **Internal Transfers**: find, confirm and mark the moves of money between two accounts of the net worth. The buys and sells of an investment account are included. The round-ups of the payments are apart. A credit with no other side can be the starting balance of a savings account.
-
-The yearly summary (savings and net worth, year by year) is on the Overview.
-
-### 7. Accounts
-
-- **Manage Accounts**: the accounts (name, type, category, currency, part of the net worth or not), their link to the bank account of a statement, their balance checkpoints and valuations.
+- **Manage Accounts**: the accounts (name, type, category, currency, part of the net worth or not) and their valuations.
 - **Account types & categories**: the two lists that classify the accounts, and the asset categories.
-- Cash Flow, Savings and the Investments Overview each have a button that adds an account of their kind. It opens the same form, with the kind set.
+- Savings and the Investments Overview each have a button that adds an account of their kind. It opens the same form, with the kind set.
 
-### 8. Settings
+### 6. Settings
 
 - **Database Management**: sync two computers with a file encrypted by a password (an import replaces the data), clear the transactions of an account, reset the lists or the whole database, sample data; in the Test app, a copy of the prod database.
 - **Updates**: the version of the app, the check for a new version, and its installation.
@@ -154,29 +133,7 @@ The yearly summary (savings and net worth, year by year) is on the Overview.
 
 ---
 
-## Category System
-
-A new database starts with 13 broad default categories: Income, Housing, Utilities, Shopping (supermarket, clothes and beauty, home and electronics, other), Subscriptions (streaming and music, software and cloud, sport, other), Transport (fuel, vehicle costs, public transit, train, plane and rideshare), Health (care, health insurance), Leisure, Children and education, Savings and investments, Taxes and fees, Gifts and donations, Other. A subcategory can be linked to the internal transfers (Savings and Investments are): an operation that gets it is not income and not spending. A database with the older, more detailed defaults can move to this list from the Categories page. A preview shows what changes, and the operations and the rules follow.
-
-### Editing
-
-Categories of previously entered transactions/inputs can be edited at any time from the history table. Edits recompute all affected aggregates (cash-flow charts, monthly summaries).
-
-### Prediction
-
-When a statement is imported, the app suggests a category for each row:
-
-1. **Rules first:** a rule that the user made in the review ("always put this merchant in this category") wins.
-2. **Same merchant:** if transactions with the same (normalized) label already have a category, reuse it.
-3. **Similar merchant:** a label close to a known one gets its category, with a lower confidence. No external ML dependency — plain C++.
-4. The suggestion is **always editable** before saving, and a badge shows its confidence. The saved transactions are the training data, so accuracy improves with use.
-5. Re-categorizing past entries (see above) also changes the next suggestions.
-
----
-
 ## Design Notes / Open Decisions
 
-- Cash-flow tracking depth: **category-level** (chosen — enables Cash Flow page + prediction) vs totals-only.
 - Monthly granularity on the analysis pages; avoid daily-looking charts there. The history of one account is the exception.
-- Emergency-fund KPI needs a user-defined "monthly essential expenses" setting.
 - Loan math: standard annuity formula (fixed-rate amortization). Insurance (assurance emprunteur) as optional flat % input for realism on house projects.

@@ -327,12 +327,11 @@ bool ProjectController::setScript(const QString& script, bool writing)
 
 QVariantMap ProjectController::income() const
 {
-    const QString computed = money(m_context.monthlyIncome);
-    const bool custom = m_project.incomeCents.has_value();
-    return {{"text", money(m_case->monthlyIncome())},
-            {"custom", custom},
-            {"note", custom ? tr("Your amount for this project. Your average today: %1.").arg(computed)
-                            : tr("The average of your last months. Write another amount if it will change before the project.")}};
+    const bool typed = m_project.incomeCents.has_value();
+    return {{"text", typed ? money(m_case->monthlyIncome()) : QString()},
+            {"missing", !typed},
+            {"note", typed ? tr("What you earn each month. The project compares it with the payments of the loans.")
+                           : tr("Write what you earn each month. Until then, the formulas of the project count 0.")}};
 }
 
 bool ProjectController::setIncome(const QString& text)
@@ -1123,7 +1122,6 @@ QVariantList ProjectController::references() const
         field(ProjectSheet::LoanField::Cost, value.cost);
     }
     figure(Figure::MonthlyIncome, money(m_case->monthlyIncome()));
-    figure(Figure::MonthlySpending, money(m_context.monthlySpending));
     figure(Figure::NetWorth, money(m_context.netWorth));
     for (const ProjectContext::Account& account : m_context.accounts) {
         add(QStringLiteral("%1 · %2").arg(account.name, money(account.balance)),

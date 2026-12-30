@@ -1741,7 +1741,8 @@ ProjectSheet::Value ProjectSheet::reference(const Node& node) const
         case Figure::TotalFunding: return total(ProjectSection::Funding, here);
         case Figure::TotalFunding2: return total(ProjectSection::Funding, purchase(2));
         case Figure::MonthlyIncome: return {m_outside.monthlyIncome, {}};
-        case Figure::MonthlySpending: return {m_outside.monthlySpending, {}};
+        case Figure::MonthlySpending:
+            return failure(text(QT_TRANSLATE_NOOP("ProjectSheet", "The app does not follow your spending: write the amount in place of “%1”.")).arg(node.text));
         case Figure::NetWorth: return {m_outside.netWorth, {}};
         case Figure::SavingsToday: return savingsAt(0);
         case Figure::SavingsAtDate: return here > 0 ? available(here) : savingsAt(0);

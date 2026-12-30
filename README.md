@@ -1,8 +1,8 @@
 # Finance Dashboard
 
 A desktop finance analytics application built with **C++17**, **Qt Quick / QML**, and **Qt
-Graphs**. It's a personal finance dashboard: import bank statements, categorize transactions,
-track accounts and see net worth, cash flow, savings, and investment trends over time. For an
+Graphs**. It is a wealth management tool: follow your savings accounts, your investments, your
+projects and your net worth over time. It does not follow current accounts or daily spending. For an
 investment account, enter the buys, the sells and the prices of its assets, each in a category
 (ETF, stocks, crypto, metals, or your own), one at a time or all your history at once ("Import the
 history": open a CSV file, see the preview, then import). Then follow the value against the money
@@ -28,12 +28,12 @@ asset, a list of the assets that you follow, and a link to the page of each asse
 Finance. **Link** links one of your assets to its page on Yahoo Finance. The value of this
 asset then follows its price of each day, in the currency of your account. The page also
 shows the euro rate in dollars. Each account has a
-kind (current account, investment or savings) that decides how the app handles it. Its type
-(CCP, PEA…) and its category are free labels. All data stays local in a SQLite file, with no
+kind (savings or investment) that decides how the app handles it. Its type
+(Livret A, PEA…) and its category are free labels. All data stays local in a SQLite file, with no
 bank connectivity.
 The tables that show a history have a chart next to them: the buys and sells of each month
-(Investments → History), the income and expenses of each month (Cash Flow → All operations), and the
-years (Overview and Look back). The first two follow the filters of their table.
+(Investments → History) and the years (Overview and Look back). The first one follows the filters of
+its table.
 The app connects to GitHub: at each start it asks for the list of releases (you can turn this
 check off on the Updates page), and with the setup and the AppImage it downloads a new version
 when you click **Install** (see "Updates" below). It connects to Yahoo Finance only when you open
@@ -49,9 +49,8 @@ The button at the top right switches between dark and light at once.
 A small "i" next to a figure explains it: put the cursor on it, or click it, to read what the
 figure means and how the app computes it.
 
-The pages are in sections: the dock at the bottom of the window opens a section (Home, Cash
-Flow, Savings, Investments, Projects, Accounts, Settings), its "+" button imports a statement,
-and the tabs under the top bar open the other pages of the section. In a narrow window, the tabs
+The pages are in sections: the dock at the bottom of the window opens a section (Home, Savings,
+Investments, Projects, Accounts, Settings), and the tabs under the top bar open the other pages of the section. In a narrow window, the tabs
 that do not fit are in the menu of the round "⋯" button at the right. **Investments** has no tabs:
 its entry in the dock opens a menu of its pages. Portfolio has My positions, Update, History,
 Portfolio vs Deposits and Asset Allocation. Performance has Monthly Performance, Look back and
@@ -59,24 +58,12 @@ Forecast. The Overview and Explore the markets are apart. The number on the entr
 prices older than a week. **Ctrl+K** (or the search
 field at the top) opens any page by its name. **Accounts** holds the accounts, the account types
 and the asset categories. **Settings** holds the language,
-the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
+the updates and the database. Savings and the Investments Overview have a button that
 adds an account of their kind. On the Home page, a click on the card of an account opens the account:
-its tab in Cash Flow or Savings, or its lines in Investments → My positions. **Account Details**
-(Home) shows the dashboard of the kind of the account that you choose. A current account shows its
-balance, its income, its expenses and their categories. A savings account shows its value against
+its tab in Savings, or its lines in Investments → My positions. **Account Details**
+(Home) shows the dashboard of the kind of the account that you choose. A savings account shows its value against
 the money paid in, its gains and its return per year. An investment account shows its value, its
-gains, its lines and its performance. Cash Flow has an overview and one tab for each current account: its
-balance, its income, expenses and internal transfers of a month, and its operations, to filter and
-change. Its other tabs are the operations of every account (savings too), the regular operations,
-the categories, the internal transfers and the import of a statement. The Regular Operations tab
-finds the payments that come back (subscriptions, rent, bills, salary, automatic transfers), each
-month or up to once a year, and shows what they cost a month. You accept or refuse each one. For a
-yearly payment that is in the app only once, set its rhythm with "✎ Edit" in a table of
-operations. When you add an operation or import some, the app
-proposes to link it to the same money on another account. The import can mark the round-ups of your
-payments as internal transfers. The Categories tab also moves a database with the older, more
-detailed default categories to the shorter list, after a preview. The Category rules tab lists the
-rules that you made in an import: change their category, or remove them. The overview of Savings
+gains, its lines and its performance. The overview of Savings
 has tiles: the total, the share of each account in a donut, and one tile for each account. Savings also
 has one tab for each savings account: its value against the money paid in, its gains, its
 return per year, its operations and its
@@ -93,7 +80,7 @@ pages follow it: one part for each purchase, at its own date. When your savings 
 app says that no loan is needed and how much is left. A script can also compare several situations, such
 as buy now, buy later or stay a tenant. A timeline gives what you pay, receive and put aside before and
 after each purchase. The app gives what you pay in all in each situation, the value of the purchases, and
-your net worth at a date. The script can also add its own graphs, and its comments explain the lines. The monthly income at the top is your average, and you can change it for the project. Its Home tab chooses the accounts that pay for it, and what to keep on each one. Its
+your net worth at a date. The script can also add its own graphs, and its comments explain the lines. Type your monthly income at the top: the app does not know it, and counts 0 until you type it. Its Home tab chooses the accounts that pay for it, and what to keep on each one. Its
 Calculations tab is a small sheet: each line is an amount or a formula (`8 % * [Price]`), with the
 savings of each account (its return, its payment a month), the loans (the app finds the payment, the
 duration, the rate or the amount, and checks your maximum) and the same purchase at other prices and
@@ -143,10 +130,10 @@ to Finance Dashboard, with its own data.
 Linux builds need glibc 2.39+ (Ubuntu 24.04+, Debian 13+, Fedora 40+); on anything older, build
 from source below.
 
-The app stores no bank identifier: the import removes the IBAN, the BIC, the account and card
-numbers, the bank references and the mandate ids from each row before it saves it. Merchant
-and counterparty names stay. To suggest the account of a statement, the app keeps a tag of one
-byte made from the IBAN, which many bank accounts share: it cannot give the IBAN back. Your data lives in one local SQLite file and never leaves the machine:
+The app has no field for a bank identifier (IBAN, BIC, account or card number) and stores none.
+Older versions of the app also followed current accounts. If your database has some, the app keeps
+their data and does not show it. Only **Reset Database** and **Reset to Mock Data** remove it.
+Your data lives in one local SQLite file and never leaves the machine:
 `%APPDATA%\DataAnalysis\FinanceDashboard\` on Windows,
 `~/.local/share/DataAnalysis/FinanceDashboard/` on Linux. When a new version changes the
 database format, the app first saves a copy next to it (`finance_dashboard.backup-<date>.db`) and
@@ -194,7 +181,7 @@ open the page. The **Overview** of Investments shows a small chart of the euro i
 a day, for one week, one month, three months or the period of the page, with its change and its
 lowest and highest rate.
 
-The totals of the **Overview**, **Cash Flow** and **Savings** pages are in euros. They convert an account
+The totals of the **Overview** and **Savings** pages are in euros. They convert an account
 in dollars with the last euro rate that the Investments page read, and the page shows this rate. If
 the app has no rate yet, the totals leave the account out, and a message gives its name.
 
@@ -248,23 +235,6 @@ data from before the import in a file next to the database (the last 5 imports).
 The app does not keep the password. Without it, nobody can read the file. The two computers need
 the same version of the app, or a newer one on the computer that imports. The language, the theme
 and the assets that you follow in **Explore the markets** stay on each computer.
-
-### Import the statements of a current account
-
-1. **Accounts → Manage Accounts**: add the account, with the kind **Current account**.
-2. In the app or on the website of your bank, export a statement as CSV. The app reads the CSV of
-   Sumeria. The statement must have a period shorter than 11 months, because its rows have no year.
-3. **Cash Flow → Import a statement**: choose the file, then the account. The next imports suggest
-   the account.
-4. Give a category to the rows. **Show only the rows to check** hides the rows with a sure
-   category. The ＋ of the RULE column keeps the category for the next imports of this merchant.
-5. Click **Save**. The app compares the balances of the statement with the rows that you keep. It
-   does not add a row that the account already has, so two statements can overlap.
-
-You can import the statements in any order, for example the newest first. The report of each import
-compares the end balance with the next statement that the account has. A difference tells you that
-a statement between the two is missing. The app learns from each import, so the next ones need less
-work.
 
 ### Import the history of an investment account
 
@@ -383,11 +353,10 @@ $env:PATH = "C:\Qt\6.11.1\msvc2022_64\bin;$env:PATH"
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-`ctest` runs `predictor_selftest` (category prediction), `import_save_test` (the statement
-import, saved to a temporary database), `db_migration_test` (the schema upgrades),
+`ctest` runs `predictor_selftest` (the merchant keys that a schema upgrade uses), `db_migration_test` (the schema upgrades),
 `db_write_test` (the writes of the table classes, the renames, the default data and its resets, the mock data,
 the balance history, the currency of an account, the figures of the net worth, the checked database results, the amounts
-rounded to the cent, the account tags, the investment assets and the import of their history), `db_copy_test`
+rounded to the cent, the hidden current accounts, the investment assets and the import of their history), `db_copy_test`
 (the copy of the prod database in the Test app), `sync_test` (the encrypted file and the sync of
 two computers), `update_test` (the versions, the update check and
 the installation, with a local test server instead of GitHub, and the QML engine that reads no
@@ -463,8 +432,8 @@ with the MSVC of the local build above. Every option is documented in `.env.exam
 ```
 FinanceDashboard/
 ├── qml/        — UI only (QML). No business logic.
-├── src/        — Controllers, database layer, models, statement-import templates, update check (all C++).
-├── tests/      — The CTest suites: predictor, import, database, update check, calculations.
+├── src/        — Controllers, database layer, models, investment history import, update check (all C++).
+├── tests/      — The CTest suites: database, sync, update check, calculations.
 ├── tools/      — Static-analysis runners, ste-lint (writing check), version.py (version/changelog),
 │                 release_flow.py (the branches that CI makes for a release) and their tests,
 │                 Docker build wrappers + requirement check (docker-build.*, check-requirements.*),

@@ -1,13 +1,10 @@
 #include "AccountController.h"
 
-#include "controllers/investments/InvestmentsController.h"
 #include "db/Database.h"
-#include "utils/AccountHashing.h"
 #include "utils/Formatter.h"
 #include "utils/Money.h"
 #include "models/Account.h"
 #include "models/DefaultAccounts.h"
-#include "models/Transaction.h"
 
 #include <QDate>
 #include <QDebug>
@@ -21,11 +18,15 @@
 #include <QtTypes>
 #include <qtmetamacros.h> // for the emit macro (misc-include-cleaner)
 
-#include <algorithm>
-#include <utility>
 
 namespace {
 constexpr int kStatusClearDelayMs = 3000; // how long a status message stays visible
+
+// A kind that the user can choose: a current account cannot be created any more.
+bool isOfferedKind(const QString& kind)
+{
+    return Data::isKnownKind(kind) && Data::kindFromString(kind) != Data::AccountKind::Current;
+}
 } // namespace
 
 AccountController::AccountController(QObject* parent)
@@ -61,7 +62,15 @@ AccountController::AccountController(QObject* parent)
 
 void AccountController::loadFromDb()
 {
-    m_accounts          = Database::instance().loadAccounts();
+    m_accounts.clear();
+    m_hiddenNames.clear();
+    for (const Data::Account& account : Database::instance().loadAccounts()) {
+        if (Data::isShown(account)) {
+            m_accounts.append(account);
+        } else {
+            m_hiddenNames.append(account.name);
+        }
+    }
     m_accountCategories = Database::instance().loadAccountCategories();
     m_accountTypes       = Database::instance().loadAccountTypes();
     m_assetCategories    = Database::instance().loadAssetCategories();
@@ -83,17 +92,11 @@ void AccountController::seedDefaults()
     const QStringList kTypeSeed = Data::defaultAccountTypes();
     const QVector<Data::DefaultAccountCategory> kCatSeed = Data::defaultAccountCategories();
 
-    // Same accounts as before, minus iban/bic/number (no longer stored — see
-    // models/Account.h). Accounts start with zero hashes now (nothing to
-    // auto-derive from) — they show up as "not linked" until linked via a
-    // statement import or a manually-added hash.
     struct SeedAcc {
         QString name, type, category, currency, notes;
         Data::AccountKind kind;
     };
     const QVector<SeedAcc> kAccSeed = {
-        { "Checking — Bank A", "CCP",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Day-to-day")),  "EUR", "", Data::AccountKind::Current },
-        { "Checking — Bank B", "CCP",           Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Day-to-day")),  "EUR", "", Data::AccountKind::Current },
         { "Livret A",          "Livret A",      Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Savings")),     "EUR", "", Data::AccountKind::Savings },
         { "LDDS",              "LDDS",          Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Savings")),     "EUR", "", Data::AccountKind::Savings },
         { "Assurance Vie",     "Assurance Vie", Data::accountCategory(QT_TRANSLATE_NOOP("DefaultAccountCategories", "Investments")), "EUR", "", Data::AccountKind::Investment },
@@ -131,15 +134,6 @@ QVariantList AccountController::accounts() const
     QVariantList out;
     out.reserve(m_accounts.size());
     for (const Data::Account& acc : m_accounts) {
-        QVariantList hashes;
-        hashes.reserve(acc.hashes.size());
-        for (const Data::AccountHash& hash : acc.hashes) {
-            hashes.append(QVariantMap{
-                { "id",     hash.id },
-                { "hash",   hash.hash },
-                { "source", hash.source },
-            });
-        }
         out.append(QVariantMap{
             { "id",        acc.id },
             { "name",      acc.name },
@@ -147,9 +141,6 @@ QVariantList AccountController::accounts() const
             { "category",  acc.category },
             { "currency",  acc.currency },
             { "notes",     acc.notes },
-            { "hashes",    hashes },
-            { "hashCount", acc.hashes.size() },
-            { "linked",    !acc.hashes.isEmpty() },
             { "inNetWorth", acc.inNetWorth },
             { "kind",      Data::kindToString(acc.kind) },
             { "isInvestment", Data::isInvestment(acc) },
@@ -275,7 +266,7 @@ void AccountController::addAccount(const QString& name, const QString& type, con
                                     const QString& currency, const QString& notes, const QString& kind)
 {
     const QString trimmed = name.trimmed();
-    if (trimmed.isEmpty() || !Data::isKnownKind(kind)) {
+    if (trimmed.isEmpty() || !isOfferedKind(kind)) {
         return;
     }
     for (const Data::Account& acc : m_accounts) {
@@ -283,6 +274,10 @@ void AccountController::addAccount(const QString& name, const QString& type, con
             setStatus(StatusMessage::Level::Warning, tr("⚠  An account with this name already exists"));
             return;
         }
+    }
+    if (m_hiddenNames.contains(trimmed, Qt::CaseInsensitive)) {
+        setStatus(StatusMessage::Level::Warning, tr("⚠  An old current account, not shown any more, has this name: choose another one"));
+        return;
     }
 
     const Data::AccountKind accountKind = Data::kindFromString(kind);
@@ -312,7 +307,7 @@ void AccountController::addAccount(const QString& name, const QString& type, con
 void AccountController::updateAccount(int index, const QString& name, const QString& type, const QString& category,
                                        const QString& currency, const QString& notes, const QString& kind)
 {
-    if (index < 0 || index >= m_accounts.size() || !Data::isKnownKind(kind)) {
+    if (index < 0 || index >= m_accounts.size() || !isOfferedKind(kind)) {
         return;
     }
     const QString trimmed = name.trimmed();
@@ -324,6 +319,10 @@ void AccountController::updateAccount(int index, const QString& name, const QStr
             setStatus(StatusMessage::Level::Warning, tr("⚠  An account with this name already exists"));
             return;
         }
+    }
+    if (m_hiddenNames.contains(trimmed, Qt::CaseInsensitive)) {
+        setStatus(StatusMessage::Level::Warning, tr("⚠  An old current account, not shown any more, has this name: choose another one"));
+        return;
     }
 
     const Data::AccountKind accountKind = Data::kindFromString(kind);
@@ -463,8 +462,7 @@ void AccountController::setAccountCategoryColor(int index, const QString& color)
 void AccountController::removeAccountCategory(int index)
 {
     // No guard against in-use accounts still referencing this category name
-    // by string — same known-limitation convention as
-    // CategoryController::removeCategory().
+    // by string (a known limitation).
     if (index < 0 || index >= m_accountCategories.size()) {
         return;
     }
@@ -542,167 +540,6 @@ void AccountController::removeAccountType(int index)
     }
     m_accountTypes.removeAt(index);
     emit accountTypesChanged();
-}
-
-QString AccountController::nameOfAccount(int accountId) const
-{
-    const auto account = std::find_if(m_accounts.cbegin(), m_accounts.cend(),
-                                      [accountId](const Data::Account& candidate) { return candidate.id == accountId; });
-    return account != m_accounts.cend() ? account->name : tr("another account");
-}
-
-bool AccountController::linkAccountHash(int accountIndex, const QString& hash)
-{
-    if (accountIndex < 0 || accountIndex >= m_accounts.size()) {
-        return false;
-    }
-    const Data::Account& account = m_accounts.at(accountIndex);
-    const QString stored = AccountHashing::storedForm(hash);
-    if (std::any_of(account.hashes.cbegin(), account.hashes.cend(),
-                    [&](const Data::AccountHash& h) { return h.hash == stored; })) {
-        return false; // already linked
-    }
-    // A tag can be on two accounts (#203): the other accounts keep it.
-    if (!Database::instance().linkAccountHash(account.id, hash, QStringLiteral("auto"))) {
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not link the account"));
-        return false;
-    }
-    reload();
-    setStatus(StatusMessage::Level::Success, tr("✓  Account linked"));
-    return true;
-}
-
-// Removes every tag of the account: the import does not suggest it any more,
-// until the user links it again from the review of a statement.
-void AccountController::forgetImportLink(int accountIndex)
-{
-    if (accountIndex < 0 || accountIndex >= m_accounts.size()) {
-        return;
-    }
-    // accountIndex bounds-checked above; QList's at() is const-only, so
-    // mutating through operator[] is genuinely required here.
-    Data::Account& acc = m_accounts[accountIndex]; // NOLINT(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
-    while (!acc.hashes.isEmpty()) {
-        if (!Database::instance().removeAccountHash(acc.hashes.constFirst().id)) {
-            setStatus(StatusMessage::Level::Danger, tr("⚠  Could not remove the import link"));
-            emit accountsChanged();
-            return;
-        }
-        acc.hashes.removeFirst();
-    }
-    emit accountsChanged();
-    setStatus(StatusMessage::Level::Success, tr("✓  Import link removed"));
-}
-
-bool AccountController::accountHasHash(int accountIndex, const QString& hash) const
-{
-    if (accountIndex < 0 || accountIndex >= m_accounts.size()) {
-        return false;
-    }
-    const QString trimmed = hash.trimmed();
-    if (trimmed.isEmpty()) {
-        return false;
-    }
-    const auto& hashes = m_accounts.at(accountIndex).hashes;
-    return std::any_of(hashes.cbegin(), hashes.cend(), [&trimmed](const Data::AccountHash& existingHash) {
-        return existingHash.hash.compare(trimmed, Qt::CaseInsensitive) == 0;
-    });
-}
-
-QVariantList AccountController::transactionsForAccount(int accountIndex) const
-{
-    QVariantList rows;
-    if (accountIndex < 0 || accountIndex >= m_accounts.size()) {
-        return rows;
-    }
-
-    const auto txs = Database::instance().transactionsForAccount(m_accounts.at(accountIndex).id);
-    const Fmt::Currency unit = currencyOf(accountIndex);
-    rows.reserve(txs.size());
-    for (const Data::Transaction& transaction : txs) {
-        rows.append(QVariantMap{
-            { "id",                  transaction.id },
-            { "confirmationDate",    Fmt::dateOrDash(transaction.confirmationDate) },
-            { "confirmationDateIso", transaction.confirmationDate.isValid() ? transaction.confirmationDate.toString(Qt::ISODate) : QString() },
-            { "operationDate",       Fmt::dateOrDash(transaction.operationDate) },
-            { "operationDateIso",    transaction.operationDate.isValid() ? transaction.operationDate.toString(Qt::ISODate) : QString() },
-            { "name",                transaction.name },
-            { "description",        transaction.description },
-            { "debitText",          transaction.debit  > 0.0 ? Fmt::money(-transaction.debit, unit) : QStringLiteral("—") },
-            { "debit",              transaction.debit },
-            { "creditText",         transaction.credit > 0.0 ? Fmt::money(transaction.credit, unit, true) : QStringLiteral("—") },
-            { "credit",             transaction.credit },
-            { "balanceText",        Fmt::money(transaction.balanceAfter, unit) },
-            { "category",           transaction.category },
-            { "subcategory",        transaction.subcategory },
-            { "internalTransfer",   Data::isInternalTransfer(transaction) },
-            { "startingBalance",    Data::isStartingBalance(transaction) },
-            { "roundUp",            Data::isRoundUp(transaction) },
-        });
-    }
-    return rows;
-}
-
-bool AccountController::setInternalTransfer(int transactionId, bool on)
-{
-    if (!Database::instance().setInternalTransfer(transactionId, on)) {
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not change the transaction"));
-        return false;
-    }
-    setStatus(StatusMessage::Level::Success,
-              on ? tr("✓  Internal transfer") : tr("✓  Not an internal transfer"));
-    return true;
-}
-
-// NOLINTNEXTLINE(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called
-// positionally from AccountTransactionsPage.qml's edit dialog.
-bool AccountController::updateTransaction(int transactionId, const QString& confirmationDateIso, const QString& operationDateIso,
-                                           const QString& name, const QString& description,
-                                           const QString& debitText, const QString& creditText,
-                                           const QString& category, const QString& subcategory)
-{
-    if (transactionId < 0) {
-        return false;
-    }
-    double debit = 0.0;
-    double credit = 0.0;
-    if (!InvestmentsController::parseNumber(debitText, debit) || !InvestmentsController::parseNumber(creditText, credit)
-        || !Money::isValid(debit) || !Money::isValid(credit)) {
-        setStatus(StatusMessage::Level::Warning, tr("⚠  The amount is not a number, or it is too large"));
-        return false;
-    }
-    if (debit < 0.0 || credit < 0.0) {
-        setStatus(StatusMessage::Level::Warning, tr("⚠  Write the amount without a sign, in Debit or in Credit"));
-        return false;
-    }
-    // A date that cannot be read is refused: an operation with no date is in
-    // no month and in no balance.
-    const QDate confirmationDate = QDate::fromString(confirmationDateIso, Qt::ISODate);
-    const QDate operationDate = QDate::fromString(operationDateIso, Qt::ISODate);
-    if ((!confirmationDateIso.isEmpty() && !confirmationDate.isValid())
-        || (!operationDateIso.isEmpty() && !operationDate.isValid())
-        || (!confirmationDate.isValid() && !operationDate.isValid())) {
-        setStatus(StatusMessage::Level::Warning, tr("⚠  Invalid date — use yyyy-MM-dd"));
-        return false;
-    }
-
-    Data::Transaction tx;
-    tx.id               = transactionId;
-    tx.confirmationDate = confirmationDate;
-    tx.operationDate    = operationDate;
-    tx.name             = name;
-    tx.description      = description;
-    tx.debit            = debit;
-    tx.credit           = credit;
-    tx.category         = category;
-    tx.subcategory      = subcategory;
-
-    if (!Database::instance().updateTransaction(tx)) {
-        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not save the transaction"));
-        return false;
-    }
-    setStatus(StatusMessage::Level::Success, tr("✓  Transaction updated"));
-    return true;
 }
 
 QVariantList AccountController::balanceCheckpoints(int accountIndex) const

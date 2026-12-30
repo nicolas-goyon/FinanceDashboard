@@ -65,8 +65,8 @@ class SavingsAccountController : public QObject
     Q_PROPERTY(QVariantList yearGains READ yearGains NOTIFY changed)
 
     // The operations, newest first: [{ id, kind ("deposit", "withdrawal",
-    // "interest", "starting"), kindText, dateIso, dateText, name, category, subcategory,
-    // internalTransfer, roundUp, imported, amountText, balanceText, amountField }].
+    // "interest", "starting"), kindText, dateIso, dateText, name, amountText,
+    // balanceText, amountField }].
     // dateText is "—" for a row with no date.
     Q_PROPERTY(QVariantList operations READ operations NOTIFY changed)
     // The valuations, newest first: [{ id, dateIso, dateText, valueText,
@@ -141,13 +141,12 @@ public:
     // "interest" or "starting" (the money that was already there when the data
     // begins, Data::kStartingBalance). `amount` is the text of the field ("1 234,50"), more
     // than 0. An operation is interest when its name or its category says so
-    // (SavingsCalc::isInterest()): with no category, an interest takes the
-    // category "Interest" of the list when it exists; a name or category that
-    // does not agree with the kind is refused.
+    // (SavingsCalc::isInterest()): an interest whose name does not say it gets
+    // the category "Interest", and another kind with that word in its name is
+    // refused.
     // NOLINTBEGIN(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called from QML with named fields
     Q_INVOKABLE bool saveOperation(int id, const QString& kind, const QString& dateIso, const QString& amount,
-                                   const QString& name, const QString& category, const QString& subcategory,
-                                   bool internalTransfer);
+                                   const QString& name);
     Q_INVOKABLE bool removeOperation(int id);
     // Adds (`id` -1) or changes a valuation: the balance at the end of a day.
     // One valuation a day; none after today.

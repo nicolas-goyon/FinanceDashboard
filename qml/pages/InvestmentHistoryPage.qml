@@ -465,14 +465,12 @@ Item {
         }
 
         onSaveClicked: {
-            transferLinkDialog.begin()
             var ok = addDialog.kind === "price"
                 ? controller.setPrices(addFields.dateText, [{ assetIndex: addAssetBox.currentIndex, price: addFields.price() }])
                 : controller.addTrade(addAssetBox.currentIndex, addDialog.kind === "sell", addFields.dateText,
                                       addFields.unitsText, addFields.price(), addFields.fees())
             if (ok) {
                 close()
-                transferLinkDialog.propose()
             } else {
                 message = controller.error
             }
@@ -484,8 +482,6 @@ Item {
         investments: controller
         onSaved: page.tableMessage = ""
     }
-
-    TransferLinkDialog { id: transferLinkDialog }
 
     // ── Remove one operation ──────────────────────────────────────────────────
     ConfirmDialog {
@@ -508,7 +504,6 @@ Item {
     AssetHistoryImportDialog {
         id: historyImportDialog
         investments: controller
-        linker: transferLinkDialog
         onImported: (summary) => page.importMessage = summary
     }
 }
