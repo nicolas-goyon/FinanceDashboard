@@ -41,7 +41,7 @@ Item {
     }
 
     function fillChart() {
-        chart.fill(controller.timestamps(), controller.values(), controller.paidInValues(), controller.valuationPoints)
+        chart.fill(controller.timestamps(), controller.values(), controller.paidInValues(), controller.valuationPoints, controller.comparedPoints())
     }
 
     Component.onCompleted: page.fillChart()
@@ -157,6 +157,9 @@ Item {
                 valueMax: controller.valueMax
                 months: controller.months
                 onMonthsPicked: (months) => controller.months = months
+                comparedText: controller.comparedText
+                compare: controller.compare
+                onCompareToggled: controller.compare = !controller.compare
                 emptyText: controller.operations.length === 0 && controller.valuations.length === 0
                     ? qsTr("No data yet: add a valuation (the balance of today) or an operation.") : ""
             }

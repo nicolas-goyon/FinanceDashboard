@@ -1,6 +1,7 @@
 #ifndef FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_ASSETDETAILCONTROLLER_H
 #define FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_ASSETDETAILCONTROLLER_H
 
+#include "calc/Periods.h"
 #include "models/Investment.h"
 
 #include <QObject>
@@ -26,8 +27,13 @@ class AssetDetailController : public QObject
 
     // The line to show (investment_assets.id). -1: none.
     Q_PROPERTY(int assetId READ assetId WRITE setAssetId NOTIFY changed)
-    // The period of the chart, in months. 0: since the first buy.
+    // The period of the chart, in months; Periods::kThisYear by default. 0:
+    // since the first buy.
     Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
+    // The period before, on the chart. Its name is empty when there is nothing
+    // to compare with.
+    Q_PROPERTY(bool compare READ compare WRITE setCompare NOTIFY changed)
+    Q_PROPERTY(QString comparedText READ comparedText NOTIFY changed)
     Q_PROPERTY(bool exists READ exists NOTIFY changed)
 
     Q_PROPERTY(int accountId READ accountId NOTIFY changed)
@@ -77,6 +83,9 @@ public:
     void setAssetId(int assetId);
     [[nodiscard]] int months() const { return m_months; }
     void setMonths(int months);
+    [[nodiscard]] bool compare() const { return m_compare; }
+    void setCompare(bool compare);
+    [[nodiscard]] QString comparedText() const { return m_comparedText; }
     [[nodiscard]] bool exists() const { return m_asset.id >= 0; }
 
     [[nodiscard]] int accountId() const { return m_asset.accountId; }
@@ -113,6 +122,9 @@ public:
     Q_INVOKABLE [[nodiscard]] QVariantList unitPrices() const { return m_unitPrices; }
     Q_INVOKABLE [[nodiscard]] QVariantList averageCosts() const { return m_averageCosts; }
 
+    // The period before, at its place on the axis: [{ t, realT, value, price }].
+    Q_INVOKABLE [[nodiscard]] QVariantList comparedPoints() const { return m_comparedPoints; }
+
     // Reads the line and the other lines of the portfolio again.
     Q_INVOKABLE void reload();
 
@@ -126,7 +138,10 @@ private:
     [[nodiscard]] QString money(qint64 cents, bool plus = false) const;
 
     int m_assetId = -1;
-    int m_months = 24;
+    int m_months = Periods::kThisYear;
+    bool m_compare = true;
+    QString m_comparedText;
+    QVariantList m_comparedPoints;
 
     Data::InvestmentAsset m_asset;
     QString m_accountName;

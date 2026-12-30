@@ -20,6 +20,7 @@
 //   #33   Money: whole cents (half away from zero), the amounts that the app
 //         can store, and cents that survive a round trip through a double
 
+#include "calc/Periods.h"
 #include "calc/LoanCalc.h"
 #include "calc/ProjectSavings.h"
 #include "calc/ProjectScript.h"
@@ -64,6 +65,7 @@ class CalcTest : public QObject
     Q_OBJECT
 
 private slots:
+    void periodsHaveTheDayBefore();
     void loanFindsEachField();
     void loanRefusesWhatHasNoSense();
     void projectSavingsFollowEachAccount();
@@ -2316,6 +2318,25 @@ void CalcTest::allocationGroupsAndConcentration()
     // 1 ÷ (0.25 + 0.09 + 0.04)
     QCOMPARE(Allocation::equalLines(lines), 1.0 / 0.38);
     QCOMPARE(Allocation::equalLines({}), 0.0);
+}
+
+void CalcTest::periodsHaveTheDayBefore()
+{
+    using namespace Periods;
+    const QDate today(2026, 3, 31);
+    QCOMPARE(firstDay(kThisYear, today), QDate(2026, 1, 1));
+    QCOMPARE(firstDay(kThisMonth, today), QDate(2026, 3, 1));
+    QCOMPARE(firstDay(12, today), QDate(2025, 3, 31));
+    QVERIFY(!firstDay(kAll, today).isValid() && !before(kAll, today).isValid() && !after(kAll, today).isValid());
+    // The same date one year or one month before, or the end of a shorter month.
+    QCOMPARE(before(kThisYear, today), QDate(2025, 3, 31));
+    QCOMPARE(before(kThisMonth, today), QDate(2026, 2, 28));
+    QCOMPARE(before(kThisYear, QDate(2028, 2, 29)), QDate(2027, 2, 28));
+    QCOMPARE(before(6, today), QDate(2025, 9, 30));
+    QCOMPARE(after(kThisYear, QDate(2025, 3, 31)), today);
+    QCOMPARE(after(kThisMonth, QDate(2026, 2, 28)), QDate(2026, 3, 28));
+    QCOMPARE(bounded(-5, 240), kThisMonth);
+    QCOMPARE(bounded(500, 240), 240);
 }
 
 void CalcTest::allocationFollowsTheEuro()

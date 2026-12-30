@@ -2,6 +2,7 @@
 
 #include "AssetProfileText.h"
 #include "controllers/common/KpiHelp.h"
+#include "controllers/common/PeriodText.h"
 #include "db/Database.h"
 #include "market/MarketDataProvider.h"
 #include "market/SavedRates.h"
@@ -26,7 +27,8 @@ namespace {
 const QString kEuro = QStringLiteral("EUR");
 constexpr double kPercent = 100.0;
 constexpr double kLineFall = 0.2;      // "If the largest line loses 20 %"
-constexpr int kRateDays = 366;         // the history of the rates: the longest period
+constexpr int kMaxFxDays = 365;
+constexpr int kRateDays = 2 * 366;     // the history of the rates: the longest period, and the one before
 constexpr int kMinFxDays = 7;
 constexpr int kRateDecimals = 4;
 constexpr double kStart = 100.0;       // the first value of each line of the chart
@@ -315,7 +317,7 @@ void AllocationController::setMovePercent(int percent)
 
 void AllocationController::setFxDays(int days)
 {
-    days = std::clamp(days, kMinFxDays, kRateDays - 1);
+    days = days == Periods::kThisYear ? days : std::clamp(days, kMinFxDays, kMaxFxDays);
     if (days == m_fxDays) {
         return;
     }
@@ -362,14 +364,34 @@ void AllocationController::onDayPrices(int requestId, const Market::DayPrices& p
 
 QVector<Data::DatedPrice> AllocationController::periodRates(const QString& currency) const
 {
-    const QDate from = QDate::currentDate().addDays(-m_fxDays);
+    return ratesBetween(currency, fxStart(), QDate::currentDate());
+}
+
+QVector<Data::DatedPrice> AllocationController::ratesBetween(const QString& currency, const QDate& from, const QDate& to) const
+{
     QVector<Data::DatedPrice> kept;
     for (const Data::DatedPrice& rate : m_rates.value(currency)) {
-        if (rate.date >= from) {
+        if (rate.date >= from && rate.date <= to) {
             kept.append(rate);
         }
     }
     return kept;
+}
+
+QDate AllocationController::fxStart() const
+{
+    const QDate today = QDate::currentDate();
+    return m_fxDays == Periods::kThisYear ? Periods::firstDay(m_fxDays, today).addDays(-1) : today.addDays(-m_fxDays);
+}
+
+QDate AllocationController::fxBefore(const QDate& day) const
+{
+    return m_fxDays == Periods::kThisYear ? Periods::before(m_fxDays, day) : day.addDays(-m_fxDays);
+}
+
+QString AllocationController::fxComparedText() const
+{
+    return m_fxDays == Periods::kThisYear ? PeriodText::before(m_fxDays, QDate::currentDate()) : PeriodText::daysBefore(m_fxDays);
 }
 
 QStringList AllocationController::notes() const
@@ -437,6 +459,7 @@ void AllocationController::computeFx()
     QDate firstDay;
     QDate lastDay;
     QStringList names;
+    QStringList comparedMoves; // "Dollar +13,1 %", over the period before
     for (const Allocation::Group& group : Allocation::groups(m_lines, Dimension::RiskCurrency)) {
         if (!isForeign(group.key)) {
             continue;
@@ -456,6 +479,11 @@ void AllocationController::computeFx()
             ? Allocation::pastCurrencyEffect(group.valueCents, rates.first().price, rates.last().price) : 0.0;
         const QString changeText = hasPast
             ? percentText((rates.last().price / rates.first().price - 1.0) * kPercent) : QStringLiteral("—");
+        const QVector<Data::DatedPrice> earlier = ratesBetween(group.key, fxBefore(fxStart()), fxBefore(QDate::currentDate()));
+        if (earlier.size() >= 2) {
+            comparedMoves.append(name + QLatin1Char(' ')
+                                 + percentText((earlier.last().price / earlier.first().price - 1.0) * kPercent));
+        }
         names.append(name);
         exposed += static_cast<double>(group.valueCents);
         up += rowUp;
@@ -516,7 +544,7 @@ void AllocationController::computeFx()
                       tr("What you gain when the euro goes down against the other currencies and your assets keep their price in "
                          "their own currency."),
                       tr("value ÷ (1 − %1 %) − value, for each currency.").arg(m_movePercent)),
-            explained(kpi(tr("Already passed, on %1 days").arg(m_fxDays), pastKnown ? money(past, true, true) : QStringLiteral("—"),
+            explained(kpi(m_fxDays == Periods::kThisYear ? tr("Already passed, this year") : tr("Already passed, on %1 days").arg(m_fxDays), pastKnown ? money(past, true, true) : QStringLiteral("—"),
                           pastKnown ? onPortfolio(past) : (fxRunning() ? tr("Reading the rates…") : tr("Some rates are not available.")),
                           pastKnown ? toneOf(past) : 0),
                       tr("The part of today's value that comes from the move of the euro over the period, as if you held the same "
@@ -525,6 +553,9 @@ void AllocationController::computeFx()
         };
     }
     m_fxNotes = notes();
+    if (!comparedMoves.isEmpty()) {
+        m_fxNotes.prepend(tr("Move of the euro, %1").arg(PeriodText::figure(fxComparedText(), comparedMoves.join(QStringLiteral(", ")))));
+    }
     emit fxChanged();
 }
 

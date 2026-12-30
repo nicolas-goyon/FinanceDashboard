@@ -81,6 +81,8 @@ Item {
                     anchors.fill: parent
                     labels: analysis.monthLabels
                     values: analysis.monthlyPerformance
+                    comparedValues: analysis.comparedPerformance
+                    comparedLabel: analysis.comparedText
                     compounded: true
                     suffix: " %"
                     decimals: 1
@@ -111,7 +113,10 @@ Item {
                         { title: qsTr("Performance"), role: "perfText", width: 125, align: "right", toneRole: "tone", bold: true,
                           info: qsTr("The gain of the month against the money at work."),
                           method: qsTr("gain ÷ (start value + new money, when it is above 0).") }
-                    ]
+                    ].concat(analysis.comparedText.length === 0 ? [] : [
+                        { title: analysis.comparedText, role: "comparedText", width: 170, align: "right", toneRole: "comparedTone",
+                          info: qsTr("The performance of the same month in the period before.") }
+                    ])
                     fillMinimum: 140
                 }
             }

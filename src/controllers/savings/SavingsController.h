@@ -1,6 +1,7 @@
 #ifndef FINANCEDASHBOARD_CONTROLLERS_SAVINGS_SAVINGSCONTROLLER_H
 #define FINANCEDASHBOARD_CONTROLLERS_SAVINGS_SAVINGSCONTROLLER_H
 
+#include "calc/Periods.h"
 #include "controllers/common/NetWorthScope.h"
 
 #include <QDate>
@@ -27,9 +28,17 @@ class SavingsController : public QObject
     QML_ELEMENT
 
     Q_PROPERTY(bool hasData READ hasData NOTIFY changed)
+    // The period of the balances, in months; Periods::kThisYear by default, 0: all.
+    Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
+    // The total of the period before, on its chart. Its name is empty when
+    // there is nothing to compare with.
+    Q_PROPERTY(bool compare READ compare WRITE setCompare NOTIFY changed)
+    Q_PROPERTY(QString comparedText READ comparedText NOTIFY changed)
     // [{ label, value, sub, color }] — KPI cards
     Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
-    // { valueText, sub, tone, info, method }: the tile of the total.
+    // { valueText, changeText, changeTone, sub, comparedText, info, method }:
+    // the tile of the total. comparedText: the change on the same dates of last
+    // year, or empty.
     Q_PROPERTY(QVariantMap total READ total NOTIFY changed)
     // [{ label, value, color, shade }] — the donut: the accounts of the net worth
     // with a balance above 0, in the main currency.
@@ -52,6 +61,8 @@ class SavingsController : public QObject
     // interest, and the gaps of the valuations.
     Q_PROPERTY(QVariantList yearInterest READ yearInterest NOTIFY changed)
     Q_PROPERTY(QVariantList yearValuationGains READ yearValuationGains NOTIFY changed)
+    // The points of the lines: one a month.
+    Q_PROPERTY(int monthCount READ monthCount NOTIFY changed)
     Q_PROPERTY(double balanceMax READ balanceMax NOTIFY changed)
     // The axis of the total: round bounds around its values, and their step.
     Q_PROPERTY(double totalMin READ totalMin NOTIFY changed)
@@ -66,6 +77,11 @@ public:
     explicit SavingsController(QObject* parent = nullptr);
 
     [[nodiscard]] bool hasData() const { return m_hasData; }
+    [[nodiscard]] int months() const { return m_months; }
+    void setMonths(int months);
+    [[nodiscard]] bool compare() const { return m_compare; }
+    void setCompare(bool compare);
+    [[nodiscard]] QString comparedText() const { return m_comparedText; }
     [[nodiscard]] QVariantMap rateNote() const { return m_rateNote; }
     [[nodiscard]] QVariantList kpis()  const { return m_kpis; }
     [[nodiscard]] QVariantMap total() const { return m_total; }
@@ -75,6 +91,7 @@ public:
     [[nodiscard]] QStringList yearLabels() const { return m_yearLabels; }
     [[nodiscard]] QVariantList yearInterest() const { return m_yearInterest; }
     [[nodiscard]] QVariantList yearValuationGains() const { return m_yearValuationGains; }
+    [[nodiscard]] int monthCount() const { return static_cast<int>(m_timestamps.size()); }
     [[nodiscard]] double balanceMax()  const { return m_balanceMax; }
     [[nodiscard]] double totalMin()    const { return m_totalMin; }
     [[nodiscard]] double totalMax()    const { return m_totalMax; }
@@ -89,6 +106,9 @@ public:
     // The total at the same times.
     Q_INVOKABLE [[nodiscard]] QVariantList totalValues() const { return m_totalValues; }
 
+    // The total of the period before, at its place on the axis: [{ t, realT, value }].
+    Q_INVOKABLE [[nodiscard]] QVariantList comparedPoints() const { return m_comparedPoints; }
+
     Q_INVOKABLE void reload();
 
 signals:
@@ -98,7 +118,11 @@ private:
     void buildAccountRows(const QVector<NetWorthScope::ScopeAccount>& accounts, const QDate& today);
     void buildTotalAxis();
 
-    static constexpr int kMonths = 13; // the same month one year ago, to this month
+    // The month of the first point: December for this year, the same month one
+    // year ago for 12 months.
+    [[nodiscard]] QDate firstMonth(const QVector<NetWorthScope::ScopeAccount>& accounts, const QDate& today) const;
+
+    static constexpr int kMaxMonths = 240;
     static constexpr int kYears = 3;
 
     bool m_hasData = false;
@@ -107,7 +131,11 @@ private:
     QVariantMap m_total;
     QVariantList m_accountRows;
     QStringList  m_yearLabels;
-    QVector<QVariantList> m_balances; // [slot] kMonths values
+    QVector<QVariantList> m_balances; // [slot] one value a month
+    int m_months = Periods::kThisYear;
+    bool m_compare = true;
+    QString m_comparedText;
+    QVariantList m_comparedPoints;
     QVariantList m_yearInterest, m_yearValuationGains; // kYears values
     double m_balanceMax = 0;
     double m_totalMin = 0, m_totalMax = 1, m_totalStep = 1;

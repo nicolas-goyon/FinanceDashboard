@@ -79,9 +79,9 @@ struct Quote {
 };
 
 // The ranges of the price chart of an asset.
-enum class Range : std::uint8_t { Month1, Month3, Month6, Year1, Year5, Max };
+enum class Range : std::uint8_t { YearToDate, Month1, Month3, Month6, Year1, Year5, Max };
 
-// "1mo", "3mo", "6mo", "1y", "5y", "max": the text of a range in QML.
+// "ytd", "1mo", "3mo", "6mo", "1y", "5y", "max": the text of a range in QML.
 [[nodiscard]] QString rangeKey(Range range);
 [[nodiscard]] bool rangeFromKey(const QString& key, Range& range);
 

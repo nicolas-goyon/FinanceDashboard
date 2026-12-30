@@ -96,6 +96,11 @@ and the buttons to buy, sell, link, rename or remove it. "Price only" on this ch
 the price of a unit alone, over the whole period, also before your first buy. The light theme shows the big numbers and the titles in Caladea, a
 font that the app carries (SIL Open Font License 1.1, `assets/fonts/caladea/OFL.txt`).
 
+The charts and the figures open on **this year**, next to the same dates of the year before: a thin
+line in the charts, and a line of text under the figures. The chips above a chart choose another
+period: this month (next to the month before), the last months or years, or all. The last chip, such
+as "2025, same dates", hides the line of the period before.
+
 Every text and amount can be copied. Drag over a text to select it, or double-click an amount to
 select all of it, then press **Ctrl+C**. A right click on a text opens "Copy". In a table, a click on
 a line still opens its page.

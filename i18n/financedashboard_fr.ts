@@ -688,6 +688,14 @@
             <source>value × (1 − euro rate now ÷ euro rate at the start), for each currency.</source>
             <translation>valeur × (1 − cours de l'euro maintenant ÷ cours de l'euro au début), pour chaque monnaie.</translation>
         </message>
+        <message>
+            <source>Move of the euro, %1</source>
+            <translation>Variation de l'euro, %1</translation>
+        </message>
+        <message>
+            <source>Already passed, this year</source>
+            <translation>Déjà passé, cette année</translation>
+        </message>
     </context>
     <context>
         <name>AssetProfileDialog</name>
@@ -1530,6 +1538,14 @@
         <message>
             <source>Location, sector and currency</source>
             <translation>Localisation, secteur et monnaie</translation>
+        </message>
+        <message>
+            <source>This year</source>
+            <translation>Cette année</translation>
+        </message>
+        <message>
+            <source>This month</source>
+            <translation>Ce mois</translation>
         </message>
     </context>
     <context>
@@ -3214,6 +3230,10 @@ Les données d'avant l'import sont dans :
             <source>value of the group ÷ value of all the lines.</source>
             <translation>valeur du groupe ÷ valeur de toutes les lignes.</translation>
         </message>
+        <message>
+            <source>this year</source>
+            <translation>cette année</translation>
+        </message>
     </context>
     <context>
         <name>InvestmentAnalysisController</name>
@@ -3577,6 +3597,10 @@ Les données d'avant l'import sont dans :
             <source>All</source>
             <translation>Tout</translation>
         </message>
+        <message>
+            <source>This year</source>
+            <translation>Cette année</translation>
+        </message>
     </context>
     <context>
         <name>InvestmentMonthlyPage</name>
@@ -3659,6 +3683,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>gain ÷ (start value + new money, when it is above 0).</source>
             <translation>gain ÷ (valeur de début + argent ajouté, s'il est positif).</translation>
+        </message>
+        <message>
+            <source>The performance of the same month in the period before.</source>
+            <translation>La performance du même mois sur la période d'avant.</translation>
         </message>
     </context>
     <context>
@@ -3752,10 +3780,6 @@ Les données d'avant l'import sont dans :
             <translation>Comment vos investissements se sont comportés sur la période choisie, quel que soit l'argent ajouté ou retiré.</translation>
         </message>
         <message>
-            <source>the performances of the months, chained one after the other. Up to 3 months: gain ÷ (value at the start + new money, when it is above 0).</source>
-            <translation>les performances des mois, enchaînées les unes après les autres. Jusqu'à 3 mois : gain ÷ (valeur au début + argent ajouté, s'il est positif).</translation>
-        </message>
-        <message>
             <source>from the dates of your buys and sells</source>
             <translation>selon les dates de vos achats et ventes</translation>
         </message>
@@ -3770,6 +3794,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Sell</source>
             <translation>Vente</translation>
+        </message>
+        <message>
+            <source>the performances of the months, chained one after the other. This month, or up to 3 months: gain ÷ (value at the start + new money, when it is above 0).</source>
+            <translation>les performances des mois, enchaînées les unes après les autres. Ce mois, ou jusqu'à 3 mois : gain ÷ (valeur au début + argent ajouté, s'il est au-dessus de 0).</translation>
         </message>
     </context>
     <context>
@@ -3989,6 +4017,14 @@ Les données d'avant l'import sont dans :
         <message>
             <source>No asset held. Add the lines of the account on the My positions page.</source>
             <translation>Aucune ligne détenue. Ajoutez les lignes du compte dans la page Mes positions.</translation>
+        </message>
+        <message>
+            <source>This year</source>
+            <translation>Cette année</translation>
+        </message>
+        <message>
+            <source>This month</source>
+            <translation>Ce mois</translation>
         </message>
     </context>
     <context>
@@ -4796,6 +4832,10 @@ Les données d'avant l'import sont dans :
             <source>The lowest and the highest price of the last 52 weeks, whatever the range of the chart. Given by the source of the prices.</source>
             <translation>Le prix le plus bas et le plus haut des 52 dernières semaines, quelle que soit la période du graphique. Donnés par la source des cours.</translation>
         </message>
+        <message>
+            <source>This year</source>
+            <translation>Cette année</translation>
+        </message>
     </context>
     <context>
         <name>MarketAssetView</name>
@@ -5314,6 +5354,18 @@ Les données d'avant l'import sont dans :
             <source>Gains and losses</source>
             <translation>Gains et pertes</translation>
         </message>
+        <message>
+            <source>This Year</source>
+            <translation>Cette année</translation>
+        </message>
+        <message>
+            <source>How much your net worth changed since the end of last year. The money already on an account when its data begins does not count as a gain.</source>
+            <translation>De combien votre patrimoine a changé depuis la fin de l'année dernière. L'argent déjà présent sur un compte quand ses données commencent ne compte pas comme un gain.</translation>
+        </message>
+        <message>
+            <source>net worth today − net worth on 31 December (or the first balance of an account that starts this year). In %: this change ÷ that start value.</source>
+            <translation>patrimoine d'aujourd'hui − patrimoine au 31 décembre (ou le premier solde d'un compte qui commence cette année). En % : cette variation ÷ cette valeur de départ.</translation>
+        </message>
     </context>
     <context>
         <name>NetWorthScope</name>
@@ -5478,6 +5530,26 @@ Les données d'avant l'import sont dans :
             <source>Money added + gains and losses = change of the net worth. The money added is the deposits less the withdrawals of the savings, and the buys less the sells of the investments. The balance that an account already had when its data begins counts as money added. The gains are the interest, the valuations and the change of the prices, less the fees.</source>
             <translation>Argent ajouté + gains et pertes = variation du patrimoine. L'argent ajouté, ce sont les versements moins les retraits de l'épargne, et les achats moins les ventes des investissements. Le solde qu'un compte avait déjà quand ses données commencent compte comme de l'argent ajouté. Les gains sont les intérêts, les valorisations et la variation des prix, moins les frais.</translation>
         </message>
+        <message>
+            <source>This year</source>
+            <translation>Cette année</translation>
+        </message>
+        <message>
+            <source>12 months</source>
+            <translation>12 mois</translation>
+        </message>
+        <message>
+            <source>3 years</source>
+            <translation>3 ans</translation>
+        </message>
+        <message>
+            <source>5 years</source>
+            <translation>5 ans</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Tout</translation>
+        </message>
     </context>
     <context>
         <name>PageHeader</name>
@@ -5527,6 +5599,14 @@ Les données d'avant l'import sont dans :
         <message>
             <source>valuation</source>
             <translation>valorisation</translation>
+        </message>
+        <message>
+            <source>This year</source>
+            <translation>Cette année</translation>
+        </message>
+        <message>
+            <source>This month</source>
+            <translation>Ce mois</translation>
         </message>
     </context>
     <context>
@@ -6490,6 +6570,26 @@ Les données d'avant l'import sont dans :
             <source>No savings account in your net worth yet. Add one here, or in Accounts → Manage Accounts.</source>
             <translation>Aucun compte d'épargne dans votre patrimoine pour l'instant. Ajoutez-en un ici, ou dans Comptes → Gérer les comptes.</translation>
         </message>
+        <message>
+            <source>This year</source>
+            <translation>Cette année</translation>
+        </message>
+        <message>
+            <source>12 months</source>
+            <translation>12 mois</translation>
+        </message>
+        <message>
+            <source>3 years</source>
+            <translation>3 ans</translation>
+        </message>
+        <message>
+            <source>5 years</source>
+            <translation>5 ans</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>Tout</translation>
+        </message>
     </context>
     <context>
         <name>SectionTabs</name>
@@ -7000,6 +7100,10 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Since the start</source>
             <translation>Depuis le début</translation>
+        </message>
+        <message>
+            <source>%1: %2, in all %3</source>
+            <translation>%1 : %2, soit %3 en tout</translation>
         </message>
     </context>
     <context>
@@ -8313,6 +8417,22 @@ Les données d'avant l'import sont dans :
         <message>
             <source>You already have this goal: change it instead.</source>
             <translation>Vous avez déjà cet objectif : modifiez-le.</translation>
+        </message>
+        <message>
+            <source>you had put in %1 and gained %2</source>
+            <translation>vous aviez versé %1 et gagné %2</translation>
+        </message>
+        <message>
+            <source>you had put in %1 and lost %2</source>
+            <translation>vous aviez versé %1 et perdu %2</translation>
+        </message>
+        <message>
+            <source>you had taken out %1 and gained %2</source>
+            <translation>vous aviez retiré %1 et gagné %2</translation>
+        </message>
+        <message>
+            <source>you had taken out %1 and lost %2</source>
+            <translation>vous aviez retiré %1 et perdu %2</translation>
         </message>
     </context>
     <context>
@@ -10658,6 +10778,31 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Delete</source>
             <translation>Supprimer</translation>
+        </message>
+    </context>
+    <context>
+        <name>PeriodText</name>
+        <message>
+            <source>%1, same dates</source>
+            <translation>%1, mêmes dates</translation>
+        </message>
+        <message numerus="yes">
+            <source>%n month(s) before</source>
+            <translation>
+                <numerusform>%n mois avant</numerusform>
+                <numerusform>%n mois avant</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>%n day(s) before</source>
+            <translation>
+                <numerusform>%n jour avant</numerusform>
+                <numerusform>%n jours avant</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>%1: %2</source>
+            <translation>%1 : %2</translation>
         </message>
     </context>
 </TS>

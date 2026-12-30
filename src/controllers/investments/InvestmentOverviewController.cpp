@@ -2,6 +2,7 @@
 
 #include "calc/InvestmentCalc.h"
 #include "controllers/common/KpiHelp.h"
+#include "controllers/common/PeriodText.h"
 #include "db/Database.h"
 #include "models/Account.h"
 #include "utils/Formatter.h"
@@ -128,7 +129,7 @@ void InvestmentOverviewController::setAccountId(int accountId)
 
 void InvestmentOverviewController::setMonths(int months)
 {
-    months = std::clamp(months, 0, kAllMonthsCap);
+    months = Periods::bounded(months, kAllMonthsCap);
     if (months == m_months && m_days == 0) {
         return;
     }
@@ -145,6 +146,14 @@ void InvestmentOverviewController::setDays(int days)
     }
     m_days = days;
     compute();
+}
+
+void InvestmentOverviewController::setCompare(bool compare)
+{
+    if (compare != m_compare) {
+        m_compare = compare;
+        compute();
+    }
 }
 
 void InvestmentOverviewController::reload()
@@ -214,35 +223,52 @@ void InvestmentOverviewController::compute()
     m_currency = accounts.isEmpty() ? QString() : accounts.first()->currency;
     m_currencySymbol = Fmt::currencySymbol(Fmt::currencyFromCode(m_currency));
 
-    QDate firstMonth = thisMonth.addMonths(-m_months);
+    const QDate firstData = InvestmentCalc::firstDate(assets);
+    const bool toDate = m_days == 0 && (m_months == Periods::kThisYear || m_months == Periods::kThisMonth);
+    QDate firstMonth = toDate ? Periods::firstDay(m_months, today) : thisMonth.addMonths(-std::max(m_months, 0));
     if (m_months == 0) {
-        const QDate first = InvestmentCalc::firstDate(assets);
+        const QDate& first = firstData;
         firstMonth = first.isValid() ? QDate(first.year(), first.month(), 1) : thisMonth.addMonths(-kDefaultMonths);
         firstMonth = std::max(firstMonth, thisMonth.addMonths(-kAllMonthsCap));
     }
-    firstMonth = std::min(firstMonth, thisMonth.addMonths(-1)); // two points at least
+    if (!toDate) {
+        firstMonth = std::min(firstMonth, thisMonth.addMonths(-1)); // two points at least
+    }
     // The first day of the chart and of the gain of the period.
     QDate start = firstMonth;
     if (m_days > 0) {
         start = today.addDays(-m_days);
     } else if (m_months == 0) {
-        const QDate first = InvestmentCalc::firstDate(assets);
-        if (first.isValid() && first > start) {
-            start = first;
+        if (firstData.isValid() && firstData > start) {
+            start = firstData;
         }
     }
+    // The day of the period before that a day is compared with.
+    const auto dayBefore = [this](const QDate& day) {
+        return m_days > 0 ? day.addDays(-m_days) : Periods::before(m_months, day);
+    };
+    const QDate comparedToday = dayBefore(today);
+    const bool compared = comparedToday.isValid() && firstData.isValid() && firstData < comparedToday;
+    m_comparedText = !compared ? QString() : m_days > 0 ? PeriodText::daysBefore(m_days) : PeriodText::before(m_months, today);
 
     // ── KPIs ─────────────────────────────────────────────────────────────────
     const InvestmentCalc::Totals now = InvestmentCalc::totalsAt(assets, today);
     const InvestmentCalc::Totals before = InvestmentCalc::totalsAt(assets, start.addDays(-1));
-    double periodPct = 0;
-    if (m_days > 0) {
-        // A short period: one step, without the new money of the period.
-        periodPct = InvestmentCalc::performancePercent(before.valueCents, now.valueCents,
-                                                       now.investedCents - before.investedCents);
-    } else {
-        monthlyPerformance(assets, firstMonth, today, periodPct);
-    }
+    const auto performance = [&](const QDate& first, const QDate& last) {
+        double pct = 0;
+        if (m_days > 0 || m_months == Periods::kThisMonth) {
+            // A short period: one step, without the new money of the period.
+            const InvestmentCalc::Totals from = InvestmentCalc::totalsAt(assets, first.addDays(-1));
+            const InvestmentCalc::Totals to = InvestmentCalc::totalsAt(assets, last);
+            pct = InvestmentCalc::performancePercent(from.valueCents, to.valueCents, to.investedCents - from.investedCents);
+        } else {
+            monthlyPerformance(assets, first, last, pct);
+        }
+        return pct;
+    };
+    const double periodPct = performance(m_days > 0 ? start : firstMonth, today);
+    const QString comparedPct = compared
+        ? percentText(performance(dayBefore(m_days > 0 ? start : firstMonth), comparedToday)) : QString();
     const qint64 periodGain = now.gainCents() - before.gainCents();
     const double yearly = InvestmentCalc::annualizedReturnPercent(InvestmentCalc::cashFlows(assets), today, now.valueCents);
     int held = 0;
@@ -263,9 +289,10 @@ void InvestmentOverviewController::compute()
                   tr("What you gained or lost since the first buy, with the units already sold. \"Realized\" is the part made by selling."),
                   tr("portfolio value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.")),
         explained(kpi(tr("Performance of the period"), percentText(periodPct),
-            tr("%1 of gain, new money left out").arg(money(periodGain, true)), toneOf(periodPct)),
+            PeriodText::withFigure(tr("%1 of gain, new money left out").arg(money(periodGain, true)), m_comparedText, comparedPct),
+            toneOf(periodPct)),
                   tr("How your investments did over the chosen period, whatever the money that you added or took out."),
-                  tr("the performances of the months, chained one after the other. Up to 3 months: gain ÷ (value at the start + new money, when it is above 0).")),
+                  tr("the performances of the months, chained one after the other. This month, or up to 3 months: gain ÷ (value at the start + new money, when it is above 0).")),
         explained(kpi(tr("Return a year"), std::isfinite(yearly) ? QStringLiteral("%1 %").arg(locale.toString(yearly, 'f', 1)) : QStringLiteral("—"),
             std::isfinite(yearly) ? tr("from the dates of your buys and sells") : tr("needs 3 months of history"),
             std::isfinite(yearly) ? toneOf(yearly) : 0),
@@ -299,6 +326,11 @@ void InvestmentOverviewController::compute()
     m_valueMax = 0;
     m_valueMin = 0;
     double lowest = -1;
+    if (start >= today) {
+        start = today.addDays(-1); // the first day of the year or of the month: an axis needs a width
+    }
+    m_shortPeriod = start.daysTo(today) <= kShortSpan;
+    m_comparedPoints.clear();
     // One point a day; a long period takes one point every `step` days.
     const qint64 span = std::max<qint64>(1, start.daysTo(today));
     const int step = static_cast<int>((span + kMaxPoints - 1) / kMaxPoints);
@@ -319,6 +351,19 @@ void InvestmentOverviewController::compute()
         m_valueMax = qMax(m_valueMax, qMax(sum, Money::fromCents(invested)));
         const double low = std::min(uppers.isEmpty() ? sum : uppers.first().last().toDouble(), Money::fromCents(invested));
         lowest = lowest < 0 ? low : std::min(lowest, low);
+        const QDate earlier = compared && m_compare ? dayBefore(end) : QDate();
+        if (earlier.isValid() && earlier >= firstData) {
+            const InvestmentCalc::Totals at = InvestmentCalc::totalsAt(assets, earlier);
+            const double value = Money::fromCents(at.valueCents);
+            m_comparedPoints.append(QVariantMap{
+                {"t", m_timestamps.last()},
+                {"realT", static_cast<double>(earlier.startOfDay().toMSecsSinceEpoch())},
+                {"value", value},
+                {"gain", Money::fromCents(at.gainCents())},
+            });
+            m_valueMax = qMax(m_valueMax, value);
+            lowest = std::min(lowest, value);
+        }
     }
     // kMaxLayers layers at most: the last one holds the other accounts.
     for (int k = 0; k < accounts.size(); ++k) {
@@ -328,7 +373,7 @@ void InvestmentOverviewController::compute()
                                         {"upper", other ? uppers.last() : uppers.at(k)}});
         }
     }
-    if (m_days > 0 && lowest > 0 && m_valueMax > lowest) {
+    if (m_shortPeriod && lowest > 0 && m_valueMax > lowest) {
         // A short period: the axis from a little under the lowest value.
         const double margin = (m_valueMax - lowest) * 0.5 + m_valueMax * 0.005;
         m_valueMin = std::max(0.0, lowest - margin);
@@ -337,11 +382,16 @@ void InvestmentOverviewController::compute()
         m_valueMax = m_valueMax > 0 ? m_valueMax * kValueAxisHeadroom : 1.0;
     }
     // The axis of the gain: a long period always shows the 0.
-    m_gainMin = m_gainValues.isEmpty() || m_days == 0 ? 0 : m_gainValues.first().toDouble();
+    m_gainMin = m_gainValues.isEmpty() || !m_shortPeriod ? 0 : m_gainValues.first().toDouble();
     m_gainMax = m_gainMin;
     for (const QVariant& value : std::as_const(m_gainValues)) {
         m_gainMin = qMin(m_gainMin, value.toDouble());
         m_gainMax = qMax(m_gainMax, value.toDouble());
+    }
+    for (const QVariant& point : std::as_const(m_comparedPoints)) {
+        const double gain = point.toMap().value(QStringLiteral("gain")).toDouble();
+        m_gainMin = qMin(m_gainMin, gain);
+        m_gainMax = qMax(m_gainMax, gain);
     }
     const double gainMargin = qMax(1.0, (m_gainMax - m_gainMin) * kGainAxisMargin);
     // No empty band under the 0 when there is no loss, or above it when there is no gain.

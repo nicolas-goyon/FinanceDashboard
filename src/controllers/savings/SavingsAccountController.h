@@ -2,6 +2,7 @@
 #define FINANCEDASHBOARD_CONTROLLERS_SAVINGS_SAVINGSACCOUNTCONTROLLER_H
 
 #include "calc/NetWorthCalc.h"
+#include "calc/Periods.h"
 #include "models/Account.h"
 #include "models/SavingsRate.h"
 
@@ -37,8 +38,13 @@ class SavingsAccountController : public QObject
 
     // The account to show (accounts.id). -1: none.
     Q_PROPERTY(int accountId READ accountId WRITE setAccountId NOTIFY changed)
-    // The period of the chart, in months. 0: since the first data.
+    // The period of the chart, in months; Periods::kThisYear by default. 0:
+    // since the first data.
     Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
+    // The value of the period before, on the chart. Its name is empty when
+    // there is nothing to compare with.
+    Q_PROPERTY(bool compare READ compare WRITE setCompare NOTIFY changed)
+    Q_PROPERTY(QString comparedText READ comparedText NOTIFY changed)
     Q_PROPERTY(bool exists READ exists NOTIFY changed)
     Q_PROPERTY(QString name READ name NOTIFY changed)
     // "Livret A · Savings": the type and the category.
@@ -102,6 +108,9 @@ public:
     void setAccountId(int accountId);
     [[nodiscard]] int months() const { return m_months; }
     void setMonths(int months);
+    [[nodiscard]] bool compare() const { return m_compare; }
+    void setCompare(bool compare);
+    [[nodiscard]] QString comparedText() const { return m_comparedText; }
     [[nodiscard]] bool exists() const { return m_account.id >= 0; }
     [[nodiscard]] QString name() const { return m_account.name; }
     [[nodiscard]] QString details() const;
@@ -133,6 +142,8 @@ public:
     Q_INVOKABLE [[nodiscard]] QVariantList timestamps() const { return m_timestamps; }
     Q_INVOKABLE [[nodiscard]] QVariantList values() const { return m_values; }
     Q_INVOKABLE [[nodiscard]] QVariantList paidInValues() const { return m_paidIn; }
+    // The value of the period before, at its place on the axis: [{ t, realT, value }].
+    Q_INVOKABLE [[nodiscard]] QVariantList comparedPoints() const { return m_comparedPoints; }
 
     // Today, as "yyyy-MM-dd", to fill the date fields.
     Q_INVOKABLE [[nodiscard]] QString todayIso() const;
@@ -179,7 +190,10 @@ private:
     [[nodiscard]] QString money(qint64 cents, bool plus = false) const;
 
     int m_accountId = -1;
-    int m_months = 12;
+    int m_months = Periods::kThisYear;
+    bool m_compare = true;
+    QString m_comparedText;
+    QVariantList m_comparedPoints;
 
     Data::Account m_account;
     NetWorthCalc::AccountHistory m_history;

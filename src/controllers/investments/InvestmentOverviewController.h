@@ -1,6 +1,7 @@
 #ifndef FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_INVESTMENTOVERVIEWCONTROLLER_H
 #define FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_INVESTMENTOVERVIEWCONTROLLER_H
 
+#include "calc/Periods.h"
 #include "models/Investment.h"
 
 #include <QObject>
@@ -18,7 +19,7 @@
 //
 // The scope: all the investment accounts (when they have one currency), or
 // one of them. The period (`days`, or `months` when `days` is 0; months 0:
-// since the first operation) is for the chart and the gain of the period. The
+// since the first operation, Periods::kThisYear by default) is for the chart and the gain of the period. The
 // chart has one point a day (kMaxPoints at most: a longer period takes one
 // point every few days). A day with no price keeps the last price before it.
 // The figures come from InvestmentCalc.
@@ -37,6 +38,14 @@ class InvestmentOverviewController : public QObject
     Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
     // A short period in days (1 week, 1 month, 3 months); 0: `months` counts.
     Q_PROPERTY(int days READ days WRITE setDays NOTIFY changed)
+    // The period shown has kShortSpan days or less: the axis shows the days, and
+    // starts near the lowest value.
+    Q_PROPERTY(bool shortPeriod READ shortPeriod NOTIFY changed)
+    // The period before (calc/Periods.h), on the chart: comparedPoints(). Its
+    // name is empty when there is nothing to compare with. The figure of the
+    // period in `kpis` has its comparison in both cases.
+    Q_PROPERTY(bool compare READ compare WRITE setCompare NOTIFY changed)
+    Q_PROPERTY(QString comparedText READ comparedText NOTIFY changed)
     Q_PROPERTY(bool hasAssets READ hasAssets NOTIFY changed)
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
 
@@ -54,11 +63,11 @@ class InvestmentOverviewController : public QObject
     // this layer and the layers under it), one value a point of timestamps().
     Q_PROPERTY(QVariantList layers READ layers NOTIFY changed)
     Q_PROPERTY(double valueMax READ valueMax NOTIFY changed)
-    // 0, but a short period (`days`) starts the axis near its lowest value,
+    // 0, but a short period (`shortPeriod`) starts the axis near its lowest value,
     // so that the change of a few days shows.
     Q_PROPERTY(double valueMin READ valueMin NOTIFY changed)
     // The axis of the gain chart (gainValues()): 0 is always in it, but for a
-    // short period (`days`), which shows only the range of its values.
+    // short period (`shortPeriod`), which shows only the range of its values.
     Q_PROPERTY(double gainMin READ gainMin NOTIFY changed)
     Q_PROPERTY(double gainMax READ gainMax NOTIFY changed)
     Q_PROPERTY(double minTimeMs READ minTimeMs NOTIFY changed)
@@ -93,6 +102,7 @@ class InvestmentOverviewController : public QObject
 
 public:
     static constexpr int kStalePriceDays = 7;
+    static constexpr int kShortSpan = 92;
     // The layers of the chart (the page has this many area series).
     static constexpr int kMaxLayers = 3;
     static constexpr int kMaxTrades = 10;
@@ -108,6 +118,10 @@ public:
     void setMonths(int months);
     [[nodiscard]] int days() const { return m_days; }
     void setDays(int days);
+    [[nodiscard]] bool shortPeriod() const { return m_shortPeriod; }
+    [[nodiscard]] bool compare() const { return m_compare; }
+    void setCompare(bool compare);
+    [[nodiscard]] QString comparedText() const { return m_comparedText; }
     [[nodiscard]] bool hasAssets() const;
     [[nodiscard]] QString currencySymbol() const { return m_currencySymbol; }
     [[nodiscard]] QVariantList kpis() const { return m_kpis; }
@@ -135,6 +149,9 @@ public:
     Q_INVOKABLE [[nodiscard]] QVariantList timestamps() const { return m_timestamps; }
     Q_INVOKABLE [[nodiscard]] QVariantList investedValues() const { return m_investedValues; }
     Q_INVOKABLE [[nodiscard]] QVariantList gainValues() const { return m_gainValues; }
+    // The period before, at its place on the axis: [{ t, realT, value, gain }].
+    // realT is the real day. Empty when `compare` is false.
+    Q_INVOKABLE [[nodiscard]] QVariantList comparedPoints() const { return m_comparedPoints; }
 
     // Reads the accounts and the assets again (the page calls it when it is
     // shown).
@@ -166,8 +183,12 @@ private:
     bool m_hasAll = false;
     int m_accountIndex = 0;
     int m_accountId = -1;
-    int m_months = kDefaultMonths;
+    int m_months = Periods::kThisYear;
     int m_days = 0;
+    bool m_shortPeriod = false;
+    bool m_compare = true;
+    QString m_comparedText;
+    QVariantList m_comparedPoints;
     QString m_currency;
     QString m_currencySymbol;
 

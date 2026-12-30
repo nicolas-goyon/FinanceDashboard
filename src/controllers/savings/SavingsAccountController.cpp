@@ -4,6 +4,7 @@
 #include "calc/SavingsCalc.h"
 #include "calc/SavingsForecast.h"
 #include "controllers/common/KpiHelp.h"
+#include "controllers/common/PeriodText.h"
 #include "controllers/investments/InvestmentsController.h"
 #include "controllers/savings/SavingsText.h"
 #include "db/Database.h"
@@ -103,13 +104,22 @@ void SavingsAccountController::setAccountId(int accountId)
 
 void SavingsAccountController::setMonths(int months)
 {
-    const int bounded = std::clamp(months, 0, kMaxMonths);
+    const int bounded = Periods::bounded(months, kMaxMonths);
     if (bounded == m_months) {
         return;
     }
     m_months = bounded;
     computeChart();
     emit changed();
+}
+
+void SavingsAccountController::setCompare(bool compare)
+{
+    if (compare != m_compare) {
+        m_compare = compare;
+        computeChart();
+        emit changed();
+    }
 }
 
 QString SavingsAccountController::details() const
@@ -192,6 +202,12 @@ void SavingsAccountController::computeKpis()
     const qint64 paidCents = paid.centsAt(today);
     const qint64 gain = SavingsCalc::gainCents(m_history, paid, QDate(), today);
     const qint64 gainThisYear = SavingsCalc::gainCents(m_history, paid, yearStart, today);
+    // The same dates of last year.
+    const QDate startBefore = Periods::before(Periods::kThisYear, yearStart);
+    const QDate todayBefore = Periods::before(Periods::kThisYear, today);
+    const QString yearBefore = paid.firstDate.isValid() && paid.firstDate < todayBefore
+        ? PeriodText::before(Periods::kThisYear, today) : QString();
+    const qint64 gainBefore = SavingsCalc::gainCents(m_history, paid, startBefore, todayBefore);
     const double gainPct = InvestmentCalc::gainPercent(gain, paidCents);
     const double annualPct = InvestmentCalc::annualizedReturnPercent(paid.flows(today), today, value);
 
@@ -202,13 +218,15 @@ void SavingsAccountController::computeKpis()
                   tr("What the account holds today, with what it earned."),
                   tr("the last valuation, plus the operations after it. With no valuation: the balance before the first operation, plus every operation.")));
     m_kpis.append(explained(kpi(tr("Money Paid In"), money(paidCents),
-                      tr("%1 this year").arg(money(paid.addedCents(yearStart, today), true)), 0),
+                      PeriodText::withFigure(tr("%1 this year").arg(money(paid.addedCents(yearStart, today), true)), yearBefore,
+                                             money(paid.addedCents(startBefore, todayBefore), true)), 0),
                   tr("The money that you put in the account and that is still there, without what it earned."),
                   tr("deposits − withdrawals, without the interest. The money already there when the data of the account begins counts as paid in.")));
     const QString gainThisYearText = tr("%1 this year").arg(money(gainThisYear, gainThisYear != 0));
     m_kpis.append(explained(kpi(tr("Gains"), money(gain, gain != 0),
-                      std::isfinite(gainPct) ? tr("%1 · %2").arg(SavingsText::percent(gainPct), gainThisYearText)
-                                             : gainThisYearText,
+                      PeriodText::withFigure(std::isfinite(gainPct) ? tr("%1 · %2").arg(SavingsText::percent(gainPct), gainThisYearText)
+                                                                    : gainThisYearText,
+                                             yearBefore, money(gainBefore, gainBefore != 0)),
                       toneOf(gain)),
                   tr("What the account earned (or lost) since its first data: the interest, and the part of the valuations that no operation explains."),
                   tr("valuation − money paid in. In %: gains ÷ money paid in.")));
@@ -268,14 +286,19 @@ void SavingsAccountController::computeChart()
     m_values.clear();
     m_paidIn.clear();
     m_valuationPoints.clear();
+    m_comparedPoints.clear();
+    m_comparedText.clear();
     m_valueMin = 0;
     m_valueMax = 1;
     const QDate today = QDate::currentDate();
-    const QDate from = m_months > 0 ? today.addMonths(-m_months) : QDate();
+    QDate from = Periods::firstDay(m_months, today);
+    if (from == today) {
+        from = today.addDays(-1); // the first day of the year or of the month
+    }
     const QVector<SavingsCalc::BalancePoint> points = SavingsCalc::balancePoints(m_history, from, today);
 
     // The axis starts with the data: no empty months before it.
-    QDate start = points.isEmpty() ? (m_months > 0 ? from : today) : points.first().date;
+    QDate start = points.isEmpty() ? (from.isValid() ? from : today) : points.first().date;
     if (start >= today) {
         start = today.addDays(-1); // an axis needs a width
     }
@@ -306,6 +329,23 @@ void SavingsAccountController::computeChart()
         });
         highest = std::max(highest, valuation.balance);
         lowest = std::min(lowest, valuation.balance);
+    }
+    const QDate comparedToday = Periods::before(m_months, today);
+    if (comparedToday.isValid() && paid.firstDate.isValid() && paid.firstDate < comparedToday) {
+        m_comparedText = PeriodText::before(m_months, today);
+        const QVector<SavingsCalc::BalancePoint> earlier = m_compare
+            ? SavingsCalc::balancePoints(m_history, Periods::before(m_months, from), comparedToday)
+            : QVector<SavingsCalc::BalancePoint>();
+        for (const SavingsCalc::BalancePoint& point : earlier) {
+            // The last point is the day that today is compared with: 28 February for 31 March.
+            const QDate shownAt = point.date == comparedToday ? today : std::min(Periods::after(m_months, point.date), today);
+            const double value = Money::fromCents(point.cents);
+            m_comparedPoints.append(QVariantMap{{"t", msOf(shownAt)}, {"realT", msOf(point.date)}, {"value", value}});
+            // The account can be younger than the start of the period: the axis goes back to it.
+            m_minTimeMs = std::min(m_minTimeMs, msOf(shownAt));
+            highest = std::max(highest, value);
+            lowest = std::min(lowest, value);
+        }
     }
     m_valueMin = lowest * kValueAxisHeadroom;
     m_valueMax = highest > 0 ? highest * kValueAxisHeadroom : 1.0;

@@ -1,6 +1,7 @@
 #ifndef FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_ASSETPRICECONTROLLER_H
 #define FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_ASSETPRICECONTROLLER_H
 
+#include "calc/Periods.h"
 #include "market/MarketTypes.h"
 #include "models/Investment.h"
 
@@ -31,14 +32,23 @@ class AssetPriceController : public QObject
 
     // investment_assets.id. -1: none.
     Q_PROPERTY(int assetId READ assetId WRITE setAssetId NOTIFY changed)
-    // The period in months. 0: since the first buy.
+    // The period in months; Periods::kThisYear by default. 0: since the first buy.
     Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
+    // Shows the period before: comparedPoints.
+    Q_PROPERTY(bool compare READ compare WRITE setCompare NOTIFY changed)
     // Nothing is read while it is false.
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY changed)
     Q_PROPERTY(bool running READ running NOTIFY changed)
 
     // [{ t, price }], oldest first, kMaxPoints + 1 at most.
     Q_PROPERTY(QVariantList points READ points NOTIFY changed)
+    // The prices of the period before, at their place on the axis: [{ t, realT,
+    // price }]. Empty when there is none, or when `compare` is false.
+    Q_PROPERTY(QVariantList comparedPoints READ comparedPoints NOTIFY changed)
+    // The name of the period before, and its change ("2025, same dates: +8,1 %");
+    // empty when there is none.
+    Q_PROPERTY(QString comparedText READ comparedText NOTIFY changed)
+    Q_PROPERTY(QString comparedChangeText READ comparedChangeText NOTIFY changed)
     // The axes: always max > min.
     Q_PROPERTY(double priceMin READ priceMin NOTIFY changed)
     Q_PROPERTY(double priceMax READ priceMax NOTIFY changed)
@@ -58,6 +68,11 @@ public:
     void setAssetId(int assetId);
     [[nodiscard]] int months() const { return m_months; }
     void setMonths(int months);
+    [[nodiscard]] bool compare() const { return m_compare; }
+    void setCompare(bool compare);
+    [[nodiscard]] QVariantList comparedPoints() const { return m_comparedPoints; }
+    [[nodiscard]] QString comparedText() const { return m_comparedText; }
+    [[nodiscard]] QString comparedChangeText() const { return m_comparedChangeText; }
     [[nodiscard]] bool active() const { return m_active; }
     void setActive(bool active);
     [[nodiscard]] bool running() const { return m_priceRequest != 0 || !m_rateRequests.isEmpty(); }
@@ -86,11 +101,17 @@ private:
     void showOnlinePrices();
     // The prices that the app has, with the reason.
     void showSavedPrices(const QString& note);
-    // `prices`: oldest first.
-    void show(const QVector<Data::DatedPrice>& prices);
+    // `prices` of the period, and `earlier` of the period before: oldest first.
+    void show(const QVector<Data::DatedPrice>& prices, const QVector<Data::DatedPrice>& earlier = {});
+    // The first day of the period before; not valid for the whole history.
+    [[nodiscard]] QDate comparedStart() const;
 
     int m_assetId = -1;
-    int m_months = 24;
+    int m_months = Periods::kThisYear;
+    bool m_compare = true;
+    QVariantList m_comparedPoints;
+    QString m_comparedText;
+    QString m_comparedChangeText;
     bool m_active = false;
 
     Data::InvestmentAsset m_asset;

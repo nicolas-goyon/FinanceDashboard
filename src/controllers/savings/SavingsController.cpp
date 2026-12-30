@@ -5,6 +5,7 @@
 #include "calc/SavingsCalc.h"
 #include "calc/SavingsForecast.h"
 #include "controllers/common/KpiHelp.h"
+#include "controllers/common/PeriodText.h"
 #include "controllers/common/NetWorthScope.h"
 #include "controllers/savings/SavingsText.h"
 #include "db/Database.h"
@@ -64,6 +65,11 @@ QDate monthEnd(const QDate& firstMonth, int month, const QDate& today)
 {
     return std::min(firstMonth.addMonths(month + 1).addDays(-1), today);
 }
+int monthsBetween(const QDate& first, const QDate& last)
+{
+    constexpr int kMonthsPerYear = 12;
+    return ((last.year() - first.year()) * kMonthsPerYear) + last.month() - first.month();
+}
 const QString kKpiText = QStringLiteral("#cdd6f4");
 const QString kGreen = QStringLiteral("#a6e3a1");
 const QString kRed = QStringLiteral("#f38ba8");
@@ -73,6 +79,37 @@ SavingsController::SavingsController(QObject* parent)
     : QObject(parent)
 {
     reload();
+}
+
+void SavingsController::setMonths(int months)
+{
+    months = std::max(Periods::bounded(months, kMaxMonths), Periods::kThisYear); // one point a month: no "this month"
+    if (months != m_months) {
+        m_months = months;
+        reload();
+    }
+}
+
+void SavingsController::setCompare(bool compare)
+{
+    if (compare != m_compare) {
+        m_compare = compare;
+        reload();
+    }
+}
+
+QDate SavingsController::firstMonth(const QVector<NetWorthScope::ScopeAccount>& accounts, const QDate& today) const
+{
+    const QDate thisMonth(today.year(), today.month(), 1);
+    if (m_months == Periods::kThisYear) {
+        return {today.year() - 1, 12, 1}; // NOLINT(readability-magic-numbers) — the year starts from the end of December
+    }
+    if (m_months != Periods::kAll) {
+        return thisMonth.addMonths(-m_months);
+    }
+    const QDate first = NetWorthCalc::firstDate(NetWorthScope::histories(accounts));
+    return first.isValid() ? std::clamp(QDate(first.year(), first.month(), 1), thisMonth.addMonths(-kMaxMonths), thisMonth.addMonths(-1))
+                           : thisMonth.addMonths(-1);
 }
 
 void SavingsController::reload()
@@ -104,15 +141,23 @@ void SavingsController::reload()
     qint64 addedThisYear = 0;
     qint64 gain = 0;
     qint64 gainThisYear = 0;
+    // The same dates of last year.
+    qint64 addedBefore = 0;
+    qint64 gainBefore = 0;
     QVector<InvestmentCalc::CashFlow> flows;
     QVector<SavingsCalc::PaidIn> paidIn;
     const QDate yearStart(today.year(), 1, 1);
+    const QDate startBefore = Periods::before(Periods::kThisYear, yearStart);
+    const QDate todayBefore = Periods::before(Periods::kThisYear, today);
+    const QDate firstData = NetWorthCalc::firstDate(NetWorthScope::histories(savings));
     for (const NetWorthScope::ScopeAccount& account : savings) {
         const NetWorthCalc::AccountHistory& history = account.history;
         const SavingsCalc::PaidIn paid = SavingsCalc::paidIn(history);
         totalCents += NetWorthCalc::valueCentsAt(history, today);
         paidCents += NetWorthCalc::converted(history, paid.centsAt(today));
         addedThisYear += NetWorthCalc::converted(history, paid.addedCents(yearStart, today));
+        addedBefore += NetWorthCalc::converted(history, paid.addedCents(startBefore, todayBefore));
+        gainBefore += NetWorthCalc::converted(history, SavingsCalc::gainCents(history, paid, startBefore, todayBefore));
         gain += NetWorthCalc::converted(history, SavingsCalc::gainCents(history, paid, QDate(), today));
         gainThisYear += NetWorthCalc::converted(history, SavingsCalc::gainCents(history, paid, yearStart, today));
         for (const InvestmentCalc::CashFlow& flow : paid.flows(today)) {
@@ -125,22 +170,28 @@ void SavingsController::reload()
     const QString gainColor = gain > 0 ? kGreen : (gain < 0 ? kRed : kKpiText);
     const QString gainThisYearText = tr("%1 this year").arg(Fmt::money(Money::fromCents(gainThisYear), gainThisYear != 0));
     const qint64 changeThisYear = addedThisYear + gainThisYear;
+    const bool hasYearBefore = firstData.isValid() && firstData < todayBefore;
+    const QString yearBefore = hasYearBefore ? PeriodText::before(Periods::kThisYear, today) : QString();
+    const auto signedText = [](qint64 cents) { return Fmt::money(Money::fromCents(cents), cents != 0); };
     m_total = explained(
         QVariantMap{{"valueText", Fmt::money(Money::fromCents(totalCents))},
                     {"changeText", Fmt::money(Money::fromCents(changeThisYear), changeThisYear != 0)},
                     {"changeTone", toneOf(changeThisYear)},
+                    {"comparedText", PeriodText::figure(yearBefore, signedText(addedBefore + gainBefore))},
                     {"sub", tr("this year, of which %1 of gains").arg(Fmt::money(Money::fromCents(gainThisYear), gainThisYear != 0))}},
         tr("What the savings accounts of your net worth hold today, with what they earned."),
         tr("the sum of the balances. A balance is the last valuation of the account, plus the operations after it."));
     m_kpis = {
         explained(QVariantMap{{"label", tr("Money Paid In")}, {"value", Fmt::money(Money::fromCents(paidCents))},
-                    {"sub", tr("%1 this year").arg(Fmt::money(Money::fromCents(addedThisYear), true))},
+                    {"sub", PeriodText::withFigure(tr("%1 this year").arg(Fmt::money(Money::fromCents(addedThisYear), true)),
+                                                   yearBefore, signedText(addedBefore))},
                     {"color", kKpiText}},
                   tr("The money that you put in your savings and that is still there, without what it earned."),
                   tr("deposits − withdrawals, without the interest. The money already on an account when its data begins counts as paid in.")),
         explained(QVariantMap{{"label", tr("Gains")}, {"value", Fmt::money(Money::fromCents(gain), gain != 0)},
-                    {"sub", std::isfinite(gainPct) ? tr("%1 · %2").arg(SavingsText::percent(gainPct), gainThisYearText)
-                                                   : gainThisYearText},
+                    {"sub", PeriodText::withFigure(std::isfinite(gainPct) ? tr("%1 · %2").arg(SavingsText::percent(gainPct), gainThisYearText)
+                                                                          : gainThisYearText,
+                                                   yearBefore, signedText(gainBefore))},
                     {"color", gainColor}},
                   tr("What your savings earned (or lost) since their first data: the interest, and the part of the valuations that no operation explains."),
                   tr("total savings − money paid in. In %: gains ÷ money paid in.")),
@@ -153,11 +204,12 @@ void SavingsController::reload()
     };
 
     // ── Slots: balance lines ─────────────────────────────────────────────────
-    const QDate firstMonth = QDate(today.year(), today.month(), 1).addMonths(-(kMonths - 1));
+    const QDate firstMonth = this->firstMonth(savings, today);
+    const int count = monthsBetween(firstMonth, today) + 1;
     m_timestamps.clear();
     // The third day of each month: the axis puts its labels at equal times, and
     // from the first day a label of September can fall on August 31.
-    for (int m = 0; m < kMonths; ++m) {
+    for (int m = 0; m < count; ++m) {
         m_timestamps.append(static_cast<double>(firstMonth.addMonths(m).addDays(2).startOfDay().toMSecsSinceEpoch()));
     }
     m_minTimeMs = m_timestamps.first().toDouble();
@@ -166,7 +218,7 @@ void SavingsController::reload()
     m_slices.clear();
     m_balances = QVector<QVariantList>(kSlots);
     m_balanceMax = 0;
-    QVector<qint64> totals(kMonths, 0);
+    QVector<qint64> totals(count, 0);
     for (qsizetype i = 0; i < savings.size(); ++i) {
         const NetWorthScope::ScopeAccount& account = savings.at(i);
         const auto [color, shade] = colors.value(account.account.id);
@@ -178,7 +230,7 @@ void SavingsController::reload()
         if (i < kSlots) {
             m_slots.append(QVariantMap{{"name", account.account.name}, {"color", color}, {"shade", shade}});
         }
-        for (int m = 0; m < kMonths; ++m) {
+        for (int m = 0; m < count; ++m) {
             const qint64 cents = NetWorthCalc::valueCentsAt(account.history, monthEnd(firstMonth, m, today));
             totals[m] += cents;
             if (i < kSlots) {
@@ -193,6 +245,24 @@ void SavingsController::reload()
     m_totalValues.clear();
     for (const qint64 cents : std::as_const(totals)) {
         m_totalValues.append(Money::fromCents(cents));
+    }
+    // The total of the period before, at the same points.
+    m_comparedPoints.clear();
+    const QDate comparedToday = Periods::before(m_months, today);
+    const bool compared = comparedToday.isValid() && firstData.isValid() && firstData < comparedToday;
+    m_comparedText = compared ? PeriodText::before(m_months, today) : QString();
+    for (int m = 0; compared && m_compare && m < count; ++m) {
+        const QDate end = monthEnd(Periods::before(m_months, firstMonth), m, comparedToday);
+        if (end < firstData) {
+            continue;
+        }
+        qint64 cents = 0;
+        for (const NetWorthScope::ScopeAccount& account : std::as_const(savings)) {
+            cents += NetWorthCalc::valueCentsAt(account.history, end);
+        }
+        m_comparedPoints.append(QVariantMap{{"t", m_timestamps.at(m)},
+                                            {"realT", static_cast<double>(end.startOfDay().toMSecsSinceEpoch())},
+                                            {"value", Money::fromCents(cents)}});
     }
     buildTotalAxis();
     m_balanceMax = m_balanceMax > 0 ? m_balanceMax * kBalanceAxisHeadroom : 1.0;
@@ -230,6 +300,11 @@ void SavingsController::buildTotalAxis()
         low = std::min(low, value.toDouble());
         high = std::max(high, value.toDouble());
     }
+    for (const QVariant& point : std::as_const(m_comparedPoints)) {
+        const double value = point.toMap().value(QStringLiteral("value")).toDouble();
+        low = std::min(low, value);
+        high = std::max(high, value);
+    }
     constexpr double kSteps = 3.0;
     constexpr double kFlatShare = 0.05; // a total that does not move: 5 % of it
     const double range = std::max({high - low, std::abs(high) * kFlatShare, 1.0});
@@ -252,7 +327,8 @@ void SavingsController::buildAccountRows(const QVector<NetWorthScope::ScopeAccou
 {
     m_accountRows.clear();
     const QHash<int, std::pair<QString, int>> colors = accountColors(accounts);
-    const QDate firstMonth = QDate(today.year(), today.month(), 1).addMonths(-(kMonths - 1));
+    const QDate firstMonth = this->firstMonth(accounts, today);
+    const int count = monthsBetween(firstMonth, today) + 1;
     const QDate yearStart(today.year(), 1, 1);
     for (const NetWorthScope::ScopeAccount& account : accounts) {
         const Fmt::Currency unit = Fmt::currencyFromCode(account.account.currency);
@@ -269,7 +345,7 @@ void SavingsController::buildAccountRows(const QVector<NetWorthScope::ScopeAccou
         const qint64 yearGain = SavingsCalc::gainCents(history, paid, yearStart, today);
         const auto [color, shade] = colors.value(account.account.id);
         QVariantList points;
-        for (int m = 0; m < kMonths; ++m) {
+        for (int m = 0; m < count; ++m) {
             points.append(Money::fromCents(NetWorthCalc::valueCentsAt(history, monthEnd(firstMonth, m, today))));
         }
         m_accountRows.append(QVariantMap{

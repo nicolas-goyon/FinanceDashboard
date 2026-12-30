@@ -33,13 +33,18 @@ Item {
     property int decimals: 0
     // The name of the level in the tooltip.
     property string totalLabel: qsTr("Since the start")
+    // The same months of the period before: a line through the level that each of
+    // them reached, and a line in the tooltip. Empty: no comparison.
+    property var comparedValues: []
+    property string comparedLabel: ""
     // The label format and the label delegate of the value axis.
     property string axisLabelFormat: "%.0f"
     property Component axisLabelDelegate: null
 
     // [{ from, to }] for each value.
     readonly property var levels: root.computeLevels(root.values, root.compounded)
-    readonly property var range: root.computeRange(root.levels)
+    readonly property var comparedLevels: root.computeLevels(root.comparedValues, root.compounded)
+    readonly property var range: root.computeRange(root.levels.concat(root.comparedLevels))
     readonly property real slotWidth: root.values.length > 0 ? graph.plotArea.width / root.values.length : 0
     // One label out of `labelStep`, so that the labels do not overlap.
     readonly property int labelStep: root.computeLabelStep(root.slotWidth)
@@ -93,8 +98,18 @@ Item {
         zeroLine.append(Math.max(1, root.values.length), 0)
     }
 
+    // In the middle of each bar.
+    function fillComparedLine() {
+        comparedLine.clear()
+        root.comparedLevels.forEach((level, i) => comparedLine.append(i + 0.5, level.to))
+    }
+
     onValuesChanged: root.fillZeroLine()
-    Component.onCompleted: root.fillZeroLine()
+    onComparedLevelsChanged: root.fillComparedLine()
+    Component.onCompleted: {
+        root.fillZeroLine()
+        root.fillComparedLine()
+    }
 
     GraphsView {
         id: graph
@@ -230,12 +245,29 @@ Item {
                                 font.pixelSize: 13
                                 color: Theme.text
                             }
+                            Text {
+                                objectName: "waterfallComparedText"
+                                visible: bar.barIndex >= 0 && bar.barIndex < root.comparedLevels.length
+                                text: visible ? qsTr("%1: %2, in all %3").arg(root.comparedLabel)
+                                                    .arg(root.changeText(Number(root.comparedValues[bar.barIndex])))
+                                                    .arg(root.changeText(root.comparedLevels[bar.barIndex].to))
+                                              : ""
+                                font.pixelSize: 13
+                                color: Theme.compared
+                            }
                         }
                     }
                 }
             }
 
             BarSet { values: root.levels.map(level => Math.max(level.from, level.to)) }
+        }
+
+        LineSeries {
+            id: comparedLine
+            objectName: "waterfallComparedLine"
+            color: Theme.compared
+            width: 1.5
         }
     }
 }

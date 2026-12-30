@@ -35,6 +35,7 @@ Item {
     // Fills the series from the controller. Also after a reload: the series
     // are cleared first.
     function fill() {
+        comparedLine.fill(controller.comparedPoints(), "value")
         savingsBound.clear()
         tradingBound.clear()
         hoverSavings.clear()
@@ -84,8 +85,8 @@ Item {
         function onDarkChanged() { allocation.setSlices(page.groupSlices()) }
     }
 
-    // The 4 KPIs of the controller: net worth, this month, 12 months, gains
-    // of the year. Empty texts until the controller has them.
+    // The 5 KPIs of the controller: net worth, this month, this year, 12
+    // months, gains of the year. Empty texts until the controller has them.
     function kpi(index) {
         return index < controller.kpis.length ? controller.kpis[index] : { label: "", value: "", sub: "", color: "", info: "", method: "" }
     }
@@ -110,6 +111,37 @@ Item {
             RateNote {
                 Layout.fillWidth: true
                 note: controller.rateNote
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                visible: controller.hasData
+                spacing: 12
+                ChipGroup {
+                    objectName: "periodChips"
+                    // In months; -1: this year, 0: since the first data (calc/Periods.h).
+                    model: [
+                        { value: -1, label: qsTr("This year") },
+                        { value: 12, label: qsTr("12 months") },
+                        { value: 36, label: qsTr("3 years") },
+                        { value: 60, label: qsTr("5 years") },
+                        { value: 0, label: qsTr("All") }
+                    ]
+                    current: controller.months
+                    onPicked: (value) => {
+                        controller.months = value
+                        page.fill()
+                    }
+                }
+                CompareChip {
+                    objectName: "compareChip"
+                    text: controller.comparedText
+                    checked: controller.compare
+                    onToggled: {
+                        controller.compare = !controller.compare
+                        page.fill()
+                    }
+                }
             }
 
             // ── The net worth, and its chart (Orbite) ─────────────────────────
@@ -146,39 +178,53 @@ Item {
                         font.family: Theme.displayFamily
                         color: Theme.text
                     }
-                    // This month, over 12 months: a chip with the change, then
+                    // This month, this year, over 12 months: a chip with the change, then
                     // its date.
                     Repeater {
-                        model: [1, 2]
-                        delegate: RowLayout {
+                        model: [1, 2, 3]
+                        delegate: ColumnLayout {
                             id: changeRow
                             required property int modelData
                             readonly property var kpiData: page.kpi(modelData)
                             readonly property bool negative: changeRow.kpiData.value.indexOf("-") === 0
                                 || changeRow.kpiData.value.indexOf("−") === 0
                             Layout.fillWidth: true
-                            spacing: 10
+                            spacing: 2
                             visible: changeRow.kpiData.value.length > 0
-                            Rectangle {
-                                Layout.preferredWidth: chipText.implicitWidth + 18
-                                Layout.preferredHeight: 26
-                                radius: 13
-                                color: changeRow.negative ? Theme.dangerBg : Theme.successBg
-                                Text {
-                                    id: chipText
-                                    anchors.centerIn: parent
-                                    text: changeRow.kpiData.value
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 10
+                                Rectangle {
+                                    Layout.preferredWidth: chipText.implicitWidth + 18
+                                    Layout.preferredHeight: 26
+                                    radius: 13
+                                    color: changeRow.negative ? Theme.dangerBg : Theme.successBg
+                                    Text {
+                                        id: chipText
+                                        anchors.centerIn: parent
+                                        text: changeRow.kpiData.value
+                                        font.pixelSize: 13
+                                        font.bold: true
+                                        color: changeRow.negative ? Theme.red : Theme.green
+                                    }
+                                }
+                                InfoLabel {
+                                    Layout.fillWidth: true
+                                    text: changeRow.kpiData.label.toLowerCase() + " · " + changeRow.kpiData.sub
+                                    info: changeRow.kpiData.info
+                                    method: changeRow.kpiData.method
+                                    // The date goes to a second line in a narrow column.
+                                    wrapMode: Text.WordWrap
                                     font.pixelSize: 13
-                                    font.bold: true
-                                    color: changeRow.negative ? Theme.red : Theme.green
+                                    color: Theme.overlay0
                                 }
                             }
-                            InfoLabel {
+                            Text {
+                                objectName: "changeCompared"
+                                visible: text.length > 0
                                 Layout.fillWidth: true
-                                text: changeRow.kpiData.label.toLowerCase() + " · " + changeRow.kpiData.sub
-                                info: changeRow.kpiData.info
-                                method: changeRow.kpiData.method
-                                // The date goes to a second line in a narrow column.
+                                Layout.leftMargin: 9
+                                text: changeRow.kpiData.compared || ""
                                 wrapMode: Text.WordWrap
                                 font.pixelSize: 13
                                 color: Theme.overlay0
@@ -188,12 +234,12 @@ Item {
                     KpiCard {
                         Layout.fillWidth: true
                         Layout.topMargin: 8
-                        label: page.kpi(3).label
-                        value: page.kpi(3).value
-                        sub: page.kpi(3).sub
-                        info: page.kpi(3).info
-                        method: page.kpi(3).method
-                        valueColor: page.kpi(3).color || Theme.text
+                        label: page.kpi(4).label
+                        value: page.kpi(4).value
+                        sub: page.kpi(4).sub
+                        info: page.kpi(4).info
+                        method: page.kpi(4).method
+                        valueColor: page.kpi(4).color || Theme.text
                     }
                 }
 
@@ -301,6 +347,11 @@ Item {
                                     }
                                 }
                             }
+                            // The total of the period before.
+                            ComparedLine {
+                                id: comparedLine
+                                label: controller.comparedText
+                            }
                         }
                     }
                 }
@@ -368,6 +419,8 @@ Item {
                         anchors.fill: parent
                         labels: controller.monthLabels
                         values: controller.netChanges
+                        comparedValues: controller.comparedChanges
+                        comparedLabel: controller.comparedText
                         axisLabelDelegate: Component { MoneyAxisLabel {} }
                     }
                 }

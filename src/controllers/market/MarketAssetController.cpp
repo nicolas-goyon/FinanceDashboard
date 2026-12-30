@@ -1,6 +1,8 @@
 #include "MarketAssetController.h"
 
+#include "calc/Periods.h"
 #include "controllers/common/KpiHelp.h"
+#include "controllers/common/PeriodText.h"
 #include "market/MarketDataProvider.h"
 #include "market/MarketFormat.h"
 #include "market/MarketStats.h"
@@ -31,6 +33,7 @@ MarketAssetController::MarketAssetController(QObject* parent)
     : QObject(parent)
 {
     connect(&Market::provider(), &Market::MarketDataProvider::historyReady, this, &MarketAssetController::onHistory);
+    connect(&Market::provider(), &Market::MarketDataProvider::dayPricesReady, this, &MarketAssetController::onDayPrices);
 }
 
 void MarketAssetController::setSymbol(const QString& symbol)
@@ -40,6 +43,7 @@ void MarketAssetController::setSymbol(const QString& symbol)
     }
     m_symbol = symbol.trimmed();
     m_history = Market::History{};
+    m_compared.clear();
     emit symbolChanged();
     reload();
 }
@@ -60,6 +64,7 @@ void MarketAssetController::setRange(const QString& key)
         return;
     }
     m_range = range;
+    m_compared.clear();
     reload();
 }
 
@@ -72,9 +77,58 @@ void MarketAssetController::setShowPercent(bool value)
     compute();
 }
 
+void MarketAssetController::setCompare(bool compare)
+{
+    if (compare != m_compare) {
+        m_compare = compare;
+        compute();
+    }
+}
+
+int MarketAssetController::comparedMonths() const
+{
+    constexpr int kQuarter = 3;
+    constexpr int kHalfYear = 6;
+    constexpr int kYear = 12;
+    switch (m_range) {
+    case Market::Range::YearToDate: return Periods::kThisYear;
+    case Market::Range::Month1: return 1;
+    case Market::Range::Month3: return kQuarter;
+    case Market::Range::Month6: return kHalfYear;
+    case Market::Range::Year1: return kYear;
+    case Market::Range::Year5:
+    case Market::Range::Max: break;
+    }
+    return Periods::kAll;
+}
+
+QString MarketAssetController::comparedText() const
+{
+    return m_compared.size() < 2 ? QString() : PeriodText::before(comparedMonths(), QDate::currentDate());
+}
+
+QVariantList MarketAssetController::comparedPoints() const
+{
+    QVariantList points;
+    if (!m_compare || m_compared.size() < 2 || m_history.times.isEmpty()) {
+        return points;
+    }
+    const double first = m_compared.first().price;
+    const auto from = static_cast<double>(m_history.times.first());
+    const auto to = static_cast<double>(m_history.times.last());
+    for (const Data::DatedPrice& day : m_compared) {
+        const auto shownAt = static_cast<double>(Periods::after(comparedMonths(), day.date).startOfDay().toMSecsSinceEpoch());
+        points.append(QVariantMap{{"t", std::clamp(shownAt, from, to)},
+                                  {"realT", static_cast<double>(day.date.startOfDay().toMSecsSinceEpoch())},
+                                  {"value", m_showPercent ? (day.price / first - 1.0) * kPercent : day.price}});
+    }
+    return points;
+}
+
 QVariantList MarketAssetController::ranges() const
 {
     return {
+        QVariantMap{{"key", QStringLiteral("ytd")}, {"label", tr("This year")}},
         QVariantMap{{"key", QStringLiteral("1mo")}, {"label", tr("1 M")}},
         QVariantMap{{"key", QStringLiteral("3mo")}, {"label", tr("3 M")}},
         QVariantMap{{"key", QStringLiteral("6mo")}, {"label", tr("6 M")}},
@@ -115,6 +169,7 @@ QString MarketAssetController::axisDateFormat() const
     switch (m_range) {
     case Market::Range::Month1:
     case Market::Range::Month3: return QStringLiteral("dd MMM");
+    case Market::Range::YearToDate:
     case Market::Range::Month6:
     case Market::Range::Year1: return QStringLiteral("MMM yy");
     case Market::Range::Year5:
@@ -165,8 +220,40 @@ void MarketAssetController::reload()
         return;
     }
     m_error.clear();
+    m_comparedRequestId = 0; // a late answer is ignored
     m_requestId = Market::provider().requestHistory(m_symbol, m_range);
     emit changed();
+}
+
+// The daily prices of the range before. No message when they do not come: the
+// chart shows the range alone.
+void MarketAssetController::requestCompared()
+{
+    m_compared.clear();
+    const int months = comparedMonths();
+    if (months == Periods::kAll || m_history.closes.isEmpty()) {
+        return;
+    }
+    const QDate today = QDate::currentDate();
+    m_comparedRequestId = Market::provider().requestDayPrices(
+        m_symbol, Periods::before(months, Periods::firstDay(months, today)), Periods::before(months, today));
+}
+
+void MarketAssetController::onDayPrices(int requestId, const Market::DayPrices& prices, const QString& error)
+{
+    if (m_comparedRequestId == 0 || requestId != m_comparedRequestId) {
+        return;
+    }
+    m_comparedRequestId = 0;
+    // The same currency, or the two lines have no common scale.
+    if (error.isEmpty() && prices.currency == m_history.currency) {
+        for (const Data::DatedPrice& day : prices.prices) {
+            if (Market::hasValue(day.price) && day.price > 0) {
+                m_compared.append(day);
+            }
+        }
+    }
+    compute();
 }
 
 void MarketAssetController::onHistory(int requestId, const Market::History& history, const QString& error)
@@ -184,6 +271,7 @@ void MarketAssetController::onHistory(int requestId, const Market::History& hist
         if (m_history.closes.isEmpty()) {
             m_error = tr("The source has no price for this range.");
         }
+        requestCompared();
     }
     compute();
 }
@@ -210,6 +298,11 @@ void MarketAssetController::compute()
         low = std::min(low, point.toDouble());
         high = std::max(high, point.toDouble());
     }
+    for (const QVariant& point : comparedPoints()) {
+        const double value = point.toMap().value(QStringLiteral("value")).toDouble();
+        low = std::min(low, value);
+        high = std::max(high, value);
+    }
     const double span = std::max(high - low, std::abs(high) * 0.01 + 0.01); // NOLINT(readability-magic-numbers) — a flat line still has a span
     m_minValue = low - span * kAxisMargin;
     m_maxValue = high + span * kAxisMargin;
@@ -223,10 +316,13 @@ void MarketAssetController::compute()
         MarketStats::summarize(times, closes, MarketStats::pointsPerYear(m_history.interval));
     const QString currency = m_history.currency;
     const QString dayFormat = tipDateFormat();
+    const QString comparedChange = m_compared.size() < 2 ? QString()
+        : MarketFormat::percent(MarketStats::changePercent(m_compared.first().price, m_compared.last().price));
     m_stats = {
         explained(QVariantMap{{"label", tr("Change over the range")}, {"value", MarketFormat::percent(summary.changePercent)},
-                    {"sub", tr("from %1 to %2").arg(MarketFormat::price(summary.first, currency),
-                                                     MarketFormat::price(summary.last, currency))},
+                    {"sub", PeriodText::withFigure(tr("from %1 to %2").arg(MarketFormat::price(summary.first, currency),
+                                                                           MarketFormat::price(summary.last, currency)),
+                                                   comparedText(), comparedChange)},
                     {"tone", MarketFormat::tone(summary.changePercent)}},
                   tr("How much the price changed between the start and the end of the range."),
                   tr("(last close − first close) ÷ first close.")),

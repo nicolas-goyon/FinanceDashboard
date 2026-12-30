@@ -3,6 +3,7 @@
 #include "calc/InvestmentCalc.h"
 #include "calc/InvestorProfile.h"
 #include "controllers/common/KpiHelp.h"
+#include "controllers/common/PeriodText.h"
 #include "db/Database.h"
 #include "models/Account.h"
 #include "utils/Formatter.h"
@@ -99,12 +100,20 @@ void InvestmentAnalysisController::setCategory(const QString& category)
 
 void InvestmentAnalysisController::setMonths(int months)
 {
-    months = std::clamp(months, 0, kAllMonthsCap);
+    months = std::max(Periods::bounded(months, kAllMonthsCap), Periods::kThisYear); // one point a month: no "this month"
     if (months == m_months) {
         return;
     }
     m_months = months;
     compute();
+}
+
+void InvestmentAnalysisController::setCompare(bool compare)
+{
+    if (compare != m_compare) {
+        m_compare = compare;
+        compute();
+    }
 }
 
 void InvestmentAnalysisController::reload()
@@ -203,13 +212,22 @@ void InvestmentAnalysisController::compute()
 {
     const QDate today = QDate::currentDate();
     const QDate thisMonth(today.year(), today.month(), 1);
-    QDate firstMonth = thisMonth.addMonths(-(m_months - 1));
+    QDate firstMonth = m_months == Periods::kThisYear ? Periods::firstDay(m_months, today)
+                                                      : thisMonth.addMonths(-(m_months - 1));
     if (m_months == 0) {
         const QDate first = InvestmentCalc::firstDate(m_filtered);
         firstMonth = first.isValid() ? QDate(first.year(), first.month(), 1) : thisMonth.addMonths(-(kDefaultMonths - 1));
         firstMonth = std::max(firstMonth, thisMonth.addMonths(-(kAllMonthsCap - 1)));
     }
-    firstMonth = std::min(firstMonth, thisMonth.addMonths(-1)); // two points at least
+    if (m_months != Periods::kThisYear) {
+        firstMonth = std::min(firstMonth, thisMonth.addMonths(-1)); // two points at least
+    }
+    const QDate firstData = InvestmentCalc::firstDate(m_filtered);
+    m_comparedToday = Periods::before(m_months, today);
+    if (!m_comparedToday.isValid() || !firstData.isValid() || firstData >= m_comparedToday) {
+        m_comparedToday = QDate();
+    }
+    m_comparedText = m_comparedToday.isValid() ? PeriodText::before(m_months, today) : QString();
 
     computePerformance(firstMonth, today);
     computeFlows(firstMonth, today);
@@ -225,25 +243,50 @@ void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, c
     m_gainValues.clear();
     m_monthlyGains.clear();
     m_performanceRows.clear();
+    m_comparedPoints.clear();
+    m_comparedMonthlyGains.clear();
     m_valueMax = 0;
     double gainMin = 0;
     double gainMax = 0;
     const QDate thisMonth(today.year(), today.month(), 1);
     const QLocale locale;
-    qint64 previousValue = InvestmentCalc::totalsAt(m_filtered, firstMonth.addDays(-1)).valueCents;
-    for (QDate month = firstMonth; month <= thisMonth; month = month.addMonths(1)) {
-        const QDate end = monthEnd(month, today);
-        const InvestmentCalc::Totals at = InvestmentCalc::totalsAt(m_filtered, end);
+    const QDate firstData = InvestmentCalc::firstDate(m_filtered);
+    const auto addPoint = [&](const QDate& end, const InvestmentCalc::Totals& at) {
+        m_timestamps.append(static_cast<double>(end.startOfDay().toMSecsSinceEpoch()));
         const double value = Money::fromCents(at.valueCents);
         const double invested = Money::fromCents(at.investedCents);
         const double gain = Money::fromCents(at.gainCents());
-        m_timestamps.append(static_cast<double>(end.startOfDay().toMSecsSinceEpoch()));
         m_portfolioValues.append(value);
         m_investedValues.append(invested);
         m_gainValues.append(gain);
         m_valueMax = qMax(m_valueMax, qMax(value, invested));
         gainMin = qMin(gainMin, gain);
         gainMax = qMax(gainMax, gain);
+        // The end of a month of the period before is the end of its own month.
+        const QDate day = Periods::before(m_months, end);
+        const QDate earlier = !m_comparedToday.isValid() || !m_compare ? QDate()
+            : end == today ? m_comparedToday : QDate(day.year(), day.month(), day.daysInMonth());
+        if (earlier.isValid() && earlier >= firstData) {
+            const InvestmentCalc::Totals then = InvestmentCalc::totalsAt(m_filtered, earlier);
+            const double thenValue = Money::fromCents(then.valueCents);
+            const double thenGain = Money::fromCents(then.gainCents());
+            m_comparedPoints.append(QVariantMap{{"t", m_timestamps.last()},
+                                                {"realT", static_cast<double>(earlier.startOfDay().toMSecsSinceEpoch())},
+                                                {"value", thenValue}, {"gain", thenGain}});
+            m_valueMax = qMax(m_valueMax, thenValue);
+            gainMin = qMin(gainMin, thenGain);
+            gainMax = qMax(gainMax, thenGain);
+        }
+    };
+    if (m_months == Periods::kThisYear) {
+        // The year starts from the evening of 31 December.
+        addPoint(firstMonth.addDays(-1), InvestmentCalc::totalsAt(m_filtered, firstMonth.addDays(-1)));
+    }
+    qint64 previousValue = InvestmentCalc::totalsAt(m_filtered, firstMonth.addDays(-1)).valueCents;
+    for (QDate month = firstMonth; month <= thisMonth; month = month.addMonths(1)) {
+        const QDate end = monthEnd(month, today);
+        const InvestmentCalc::Totals at = InvestmentCalc::totalsAt(m_filtered, end);
+        addPoint(end, at);
         m_performanceRows.prepend(QVariantMap{
             {"monthText", locale.toString(month, QStringLiteral("MMMM yyyy"))},
             {"valueText", money(at.valueCents)},
@@ -258,6 +301,11 @@ void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, c
     for (const qint64 cents : InvestmentCalc::monthlyGainCents(m_filtered, firstMonth, today)) {
         m_monthlyGains.append(Money::fromCents(cents));
     }
+    if (m_comparedToday.isValid() && m_compare) {
+        for (const qint64 cents : InvestmentCalc::monthlyGainCents(m_filtered, Periods::before(m_months, firstMonth), m_comparedToday)) {
+            m_comparedMonthlyGains.append(Money::fromCents(cents));
+        }
+    }
     m_valueMax = m_valueMax > 0 ? m_valueMax * kValueAxisHeadroom : 1.0;
     const double gainSpan = qMax(1.0, gainMax - gainMin);
     m_gainMax = gainMax + (gainSpan * (kAxisScale - 1.0));
@@ -269,6 +317,11 @@ void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, c
     const InvestmentCalc::Totals before = InvestmentCalc::totalsAt(m_filtered, firstMonth.addDays(-1));
     const qint64 periodGain = now.gainCents() - before.gainCents();
     const qint64 periodDeposits = now.investedCents - before.investedCents;
+    QString comparedGain;
+    if (m_comparedToday.isValid()) {
+        comparedGain = money(InvestmentCalc::totalsAt(m_filtered, m_comparedToday).gainCents()
+                             - InvestmentCalc::totalsAt(m_filtered, Periods::before(m_months, firstMonth).addDays(-1)).gainCents(), true);
+    }
     m_performanceKpis = {
         explained(kpi(tr("Current Value"), money(now.valueCents), tr("%1 asset(s)").arg(m_filtered.size()), 0),
                   tr("What the assets of these filters are worth today."),
@@ -282,7 +335,7 @@ void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, c
                   tr("What you gained or lost since the first buy, with the units already sold."),
                   tr("current value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.")),
         explained(kpi(tr("Gain over the period"), money(periodGain, true),
-            tr("new money in the period: %1").arg(money(periodDeposits, true)),
+            PeriodText::withFigure(tr("new money in the period: %1").arg(money(periodDeposits, true)), m_comparedText, comparedGain),
             toneOf(static_cast<double>(periodGain))),
                   tr("What the assets gained or lost during the period, without the money that you added."),
                   tr("change of the value over the period − new money of the period.")),
@@ -411,7 +464,10 @@ void InvestmentAnalysisController::computeMonthly(const QDate& firstMonth, const
     m_monthLabels.clear();
     m_monthlyPerformance.clear();
     m_monthlyRows.clear();
+    m_comparedPerformance.clear();
     const QDate thisMonth(today.year(), today.month(), 1);
+    double comparedChained = 1.0;
+    int comparedActive = 0;
     const bool longPeriod = firstMonth.addMonths(kMonthsPerYear) <= thisMonth;
     const QLocale locale;
     double chained = 1.0;
@@ -453,7 +509,27 @@ void InvestmentAnalysisController::computeMonthly(const QDate& firstMonth, const
                 worstMonth = longLabel;
             }
         }
+        // The same month of the period before, up to the same day for the current month.
+        double comparedPct = 0;
+        bool comparedAtWork = false;
+        if (m_comparedToday.isValid()) {
+            const QDate then = Periods::before(m_months, month);
+            const InvestmentCalc::Totals from = InvestmentCalc::totalsAt(m_filtered, then.addDays(-1));
+            const InvestmentCalc::Totals to = InvestmentCalc::totalsAt(m_filtered, monthEnd(then, m_comparedToday));
+            const qint64 thenFlow = to.investedCents - from.investedCents;
+            comparedPct = InvestmentCalc::performancePercent(from.valueCents, to.valueCents, thenFlow);
+            comparedAtWork = from.valueCents > 0 || thenFlow != 0;
+            if (comparedAtWork) {
+                ++comparedActive;
+                comparedChained *= 1.0 + (comparedPct / kPercent);
+            }
+            if (m_compare) {
+                m_comparedPerformance.append(comparedPct);
+            }
+        }
         m_monthlyRows.prepend(QVariantMap{
+            {"comparedText", comparedAtWork ? percentText(comparedPct) : QStringLiteral("—")},
+            {"comparedTone", comparedAtWork ? toneOf(comparedPct) : 0},
             {"monthText", longLabel},
             {"startText", money(start.valueCents)},
             {"flowText", money(flow, true)},
@@ -467,7 +543,9 @@ void InvestmentAnalysisController::computeMonthly(const QDate& firstMonth, const
     const double cumulative = (chained - 1.0) * kPercent;
     m_monthlyKpis = {
         explained(kpi(tr("Period performance"), active > 0 ? percentText(cumulative) : QStringLiteral("—"),
-            tr("%1 gained, without the new money").arg(money(periodGain, true)), active > 0 ? toneOf(cumulative) : 0),
+            PeriodText::withFigure(tr("%1 gained, without the new money").arg(money(periodGain, true)), m_comparedText,
+                                   comparedActive > 0 ? percentText((comparedChained - 1.0) * kPercent) : QString()),
+            active > 0 ? toneOf(cumulative) : 0),
                   tr("How your investments did over the period, whatever the money that you added or took out."),
                   tr("the performances of the months, chained one after the other.")),
         explained(kpi(tr("Average month"), active > 0 ? percentText(sum / active) : QStringLiteral("—"),

@@ -178,6 +178,8 @@ set(FD_CORE_SOURCES
     src/utils/AccountHashing.h
     src/calc/NetWorthCalc.h
     src/calc/NetWorthCalc.cpp
+    src/calc/Periods.h
+    src/calc/Periods.cpp
     src/calc/SavingsCalc.h
     src/calc/SavingsCalc.cpp
     src/calc/SavingsForecast.h
@@ -275,6 +277,8 @@ qt_add_qml_module(FinanceDashboard
         # PROJECT.md pages (mock data — UI pass)
         # One subfolder per page/domain under src/controllers/ (see ARCHITECTURE.MD § Directory map).
         src/controllers/common/KpiHelp.h
+        src/controllers/common/PeriodText.h
+        src/controllers/common/PeriodText.cpp
         src/controllers/common/NetWorthScope.h
         src/controllers/common/NetWorthScope.cpp
         src/controllers/overview/NetWorthController.h
@@ -441,6 +445,8 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ChartLegend.qml
         qml/components/ReferenceDialog.qml
         qml/components/WaterfallChart.qml
+        qml/components/CompareChip.qml
+        qml/components/ComparedLine.qml
         qml/components/CommandPalette.qml
         qml/components/AddOptionPopup.qml
         qml/components/AddOptionComboBox.qml

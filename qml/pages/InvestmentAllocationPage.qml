@@ -410,6 +410,7 @@ Item {
                                     objectName: "euroPeriodChips"
                                     anchors.verticalCenter: parent.verticalCenter
                                     model: [
+                                        { value: -1, label: qsTr("this year") },
                                         { value: 30, label: qsTr("1 month") },
                                         { value: 91, label: qsTr("3 months") },
                                         { value: 365, label: qsTr("1 year") }

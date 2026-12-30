@@ -31,7 +31,7 @@ ColumnLayout {
     }
 
     function fill() {
-        chart.fill(controller.timestamps(), controller.values(), controller.paidInValues(), controller.valuationPoints)
+        chart.fill(controller.timestamps(), controller.values(), controller.paidInValues(), controller.valuationPoints, controller.comparedPoints())
     }
     Component.onCompleted: root.fill()
 
@@ -70,6 +70,9 @@ ColumnLayout {
         valueMax: controller.valueMax
         months: controller.months
         onMonthsPicked: (months) => controller.months = months
+        comparedText: controller.comparedText
+        compare: controller.compare
+        onCompareToggled: controller.compare = !controller.compare
     }
 
     GridLayout {

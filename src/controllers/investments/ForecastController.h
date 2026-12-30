@@ -3,6 +3,7 @@
 
 #include "RetrospectiveController.h"
 #include "calc/Forecast.h"
+#include "calc/Periods.h"
 #include "market/MarketTypes.h"
 #include "models/InvestmentGoal.h"
 
@@ -43,6 +44,9 @@ class ForecastController : public QObject
     Q_PROPERTY(QVariantList periodOptions READ periodOptions NOTIFY changed)
     Q_PROPERTY(int period READ period WRITE setPeriod NOTIFY changed)
     Q_PROPERTY(QString headline READ headline NOTIFY changed)
+    // The same dates of the period before: "2025, same dates: you put in 1 200 €
+    // and gained 300 €"; empty when there is nothing to compare with.
+    Q_PROPERTY(QString comparedText READ comparedText NOTIFY changed)
     // At the start + put in + gained = today: [{ sign, label, value, sub, tone }]
     Q_PROPERTY(QVariantList recap READ recap NOTIFY changed)
 
@@ -100,8 +104,8 @@ class ForecastController : public QObject
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
 
 public:
-    static constexpr int kWholePeriod = 0;
-    static constexpr int kThisYear = -1;
+    static constexpr int kWholePeriod = Periods::kAll;
+    static constexpr int kThisYear = Periods::kThisYear;
     static constexpr int kMaxYears = 15;
     static constexpr double kInflationPercent = 2.0;
 
@@ -117,6 +121,7 @@ public:
     [[nodiscard]] int period() const;
     void setPeriod(int period);
     [[nodiscard]] QString headline() const;
+    [[nodiscard]] QString comparedText() const;
     [[nodiscard]] QVariantList recap() const;
 
     [[nodiscard]] bool running() const;
@@ -207,7 +212,7 @@ private:
 
     RetrospectiveController m_lookBack;
     QDate m_today;
-    int m_period = Forecast::kMonthsPerYear;
+    int m_period = kThisYear;
 
     int m_priceRequest = 0;
     QVector<double> m_prices; // of the MSCI World, one a month

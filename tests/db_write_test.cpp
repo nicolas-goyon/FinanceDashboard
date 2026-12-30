@@ -21,6 +21,7 @@
 
 #include "AccountController.h"
 #include "DatabaseManagementController.h"
+#include "calc/Periods.h"
 #include "controllers/common/NetWorthScope.h"
 #include "controllers/overview/NetWorthController.h"
 #include "import/AssetHistoryImport.h"
@@ -130,6 +131,7 @@ class DbWriteTest : public QObject
 
 private slots:
     void initTestCase();
+    void pagesCompareWithThePeriodBefore();
     void init();
     void cleanupTestCase();
 
@@ -618,10 +620,88 @@ void DbWriteTest::openingBalanceIsNotAChange()
     QCOMPARE(savings.accountRows().first().toMap().value(QStringLiteral("paidInText")).toString(), Fmt::money(8400.0));
     QCOMPARE(savings.accountRows().first().toMap().value(QStringLiteral("gainTone")).toInt(), 0);
     NetWorthController overview;
-    for (const int kpi : {1, 2}) { // this month, over 12 months
+    for (const int kpi : {1, 2, 3}) { // this month, this year, over 12 months
         QVERIFY2(overview.kpis().at(kpi).toMap().value(QStringLiteral("value")).toString().startsWith(Fmt::money(400.0, true)),
                  qPrintable(overview.kpis().at(kpi).toMap().value(QStringLiteral("value")).toString()));
     }
+}
+
+// This year by default, and the same dates of last year next to it.
+void DbWriteTest::pagesCompareWithThePeriodBefore()
+{
+    Database& db = Database::instance();
+    const QDate today = QDate::currentDate();
+    const QDate lastYear = Periods::before(Periods::kThisYear, today);
+    const int livret = db.addAccount(QStringLiteral("Livret"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                     Data::AccountKind::Savings);
+    QVERIFY(db.addBalanceCheckpoint(livret, today.addYears(-3), 1000.0, QString()) >= 0);
+    QVERIFY(db.addBalanceCheckpoint(livret, today, 1500.0, QString()) >= 0);
+    const int pea = db.addAccount(QStringLiteral("PEA"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    const int etf = db.addInvestmentAsset(pea, QStringLiteral("ETF"), buyOn(today.addYears(-3), 10, 100, 0));
+    QVERIFY(db.setAssetPrices(lastYear, {{etf, 110.0}}));
+    QVERIFY(db.setAssetPrices(today, {{etf, 132.0}}));
+    const auto last = [](const QVariantList& points, const char* role) { return points.last().toMap().value(QLatin1String(role)).toDouble(); };
+    const auto ms = [](const QDate& day) { return static_cast<double>(day.startOfDay().toMSecsSinceEpoch()); };
+
+    // One line at the place of today, with the real day and the value of last year.
+    InvestmentOverviewController overview;
+    overview.setAccountId(pea);
+    QCOMPARE(overview.months(), Periods::kThisYear);
+    QVERIFY(overview.comparedText().contains(QString::number(today.year() - 1)));
+    QCOMPARE(last(overview.comparedPoints(), "t"), ms(today));
+    QCOMPARE(last(overview.comparedPoints(), "realT"), ms(lastYear));
+    QCOMPARE(last(overview.comparedPoints(), "value"), 1100.0);
+    QCOMPARE(last(overview.comparedPoints(), "gain"), 100.0);
+    QVERIFY(overview.maxTimeMs() > overview.minTimeMs());
+    QVERIFY(overview.valueMax() >= 1320.0);
+    // From 100 to 110 last year.
+    QVERIFY(overview.kpis().at(3).toMap().value(QStringLiteral("sub")).toString().contains(QLocale().toString(10.0, 'f', 1)));
+    overview.setCompare(false);
+    QVERIFY(overview.comparedPoints().isEmpty() && !overview.comparedText().isEmpty());
+    overview.setCompare(true);
+    // The other periods stay, each with the one before it; everything has none.
+    overview.setMonths(Periods::kThisMonth);
+    QCOMPARE(last(overview.comparedPoints(), "realT"), ms(today.addMonths(-1)));
+    QVERIFY(overview.shortPeriod());
+    overview.setDays(7);
+    QCOMPARE(last(overview.comparedPoints(), "realT"), ms(today.addDays(-7)));
+    overview.setMonths(12);
+    QCOMPARE(last(overview.comparedPoints(), "realT"), ms(today.addMonths(-12)));
+    overview.setMonths(Periods::kAll);
+    QVERIFY(overview.comparedPoints().isEmpty() && overview.comparedText().isEmpty());
+
+    AssetDetailController detail;
+    detail.setAssetId(etf);
+    QCOMPARE(last(detail.comparedPoints(), "value"), 1100.0);
+    QCOMPARE(last(detail.comparedPoints(), "price"), 110.0);
+
+    SavingsAccountController account;
+    account.setAccountId(livret);
+    QCOMPARE(last(account.comparedPoints(), "t"), ms(today));
+    QCOMPARE(last(account.comparedPoints(), "realT"), ms(lastYear));
+    QCOMPARE(last(account.comparedPoints(), "value"), 1000.0);
+
+    // The pages with one point a month: December, then each month of the year.
+    SavingsController savings;
+    QCOMPARE(savings.monthCount(), today.month() + 1);
+    QCOMPARE(savings.comparedPoints().size(), qsizetype(today.month() + 1));
+    QCOMPARE(last(savings.comparedPoints(), "value"), 1000.0);
+    QVERIFY(!savings.total().value(QStringLiteral("comparedText")).toString().isEmpty());
+    savings.setMonths(12);
+    QCOMPARE(savings.monthCount(), 13);
+
+    NetWorthController worth;
+    QCOMPARE(worth.monthLabels().size(), qsizetype(today.month()));
+    QCOMPARE(worth.timestamps().size(), qsizetype(today.month() + 1));
+    QCOMPARE(worth.comparedChanges().size(), worth.netChanges().size());
+    QCOMPARE(last(worth.comparedPoints(), "value"), 2100.0);
+    QVERIFY(worth.kpis().at(2).toMap().value(QStringLiteral("compared")).toString().contains(QString::number(today.year() - 1)));
+    worth.setMonths(12);
+    QCOMPARE(worth.monthLabels().size(), qsizetype(12));
+    worth.setMonths(Periods::kAll);
+    QCOMPARE(worth.monthLabels().size(), qsizetype(37));
+    QVERIFY(worth.comparedPoints().isEmpty());
 }
 
 void DbWriteTest::prepareErrorIsLogged()
@@ -1045,6 +1125,7 @@ void DbWriteTest::assetPageShowsOneLine()
                                   QStringLiteral("ETF")) >= 0);
 
     AssetDetailController detail;
+    detail.setMonths(24);
     QVERIFY(!detail.exists());
     detail.setAssetId(world);
     QVERIFY(detail.exists());

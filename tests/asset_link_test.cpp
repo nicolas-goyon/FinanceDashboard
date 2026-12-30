@@ -590,6 +590,8 @@ void AssetLinkTest::allocationShowsTheRiskOfTheEuro()
     QCOMPARE(page.regionGroups().last().toMap().value(QStringLiteral("key")).toString(), Data::kProfileNone);
     QVERIFY(page.hasExposure() && page.fxSeries().isEmpty()); // no rate yet
 
+    QCOMPARE(page.fxDays(), -1); // this year (Periods::kThisYear)
+    page.setFxDays(91);
     page.refreshRates();
     QCOMPARE(source().ranges.size(), qsizetype(1)); // the dollar only
     QVERIFY(page.fxRunning());
@@ -810,6 +812,7 @@ void AssetLinkTest::priceOnlyIgnoresTheInvestment()
     // Nothing is read before the mode is chosen.
     AssetPriceController page;
     page.setAssetId(asset);
+    page.setCompare(false); // the period before is at the end
     page.setMonths(12);
     QVERIFY(page.points().isEmpty() && page.maxTimeMs() > page.minTimeMs());
 
@@ -869,6 +872,19 @@ void AssetLinkTest::priceOnlyIgnoresTheInvestment()
     QVERIFY(!page.running() && page.note().contains(QStringLiteral("offline")));
     QCOMPARE(page.points().size(), qsizetype(3));
     QCOMPARE(priceAt(page, 2), 120.0);
+
+    // With the 12 months before: read in the same request, and shown at the
+    // place of the days one year after.
+    page.setCompare(true);
+    QCOMPARE(source().ranges.last().date, start.addMonths(-12));
+    QVERIFY(source().answerRange(QStringLiteral("URTH"),
+                                 {{start.addMonths(-12), 40.0}, {start, 50.0}, {today, 100.0}}, QStringLiteral("EUR")));
+    QCOMPARE(page.points().size(), qsizetype(2));
+    QVERIFY(page.changeText().startsWith(QStringLiteral("+100")));
+    QCOMPARE(page.comparedPoints().size(), qsizetype(2));
+    QCOMPARE(page.comparedPoints().last().toMap().value(QStringLiteral("t")).toDouble(), page.maxTimeMs());
+    QCOMPARE(page.comparedPoints().last().toMap().value(QStringLiteral("price")).toDouble(), 50.0);
+    QVERIFY(page.comparedChangeText().contains(QStringLiteral("+25")));
 }
 
 void AssetLinkTest::retrospectiveComparesWithTheIndex()
@@ -1007,6 +1023,9 @@ void AssetLinkTest::forecastStartsFromTheAccount()
     QVERIFY(page.hasForecast() && page.errorText().isEmpty());
 
     // The last 12 months: 200 € + 1200 € + 700 € = 2100 €.
+    QCOMPARE(page.period(), ForecastController::kThisYear);
+    QVERIFY(page.comparedText().contains(QString::number(today.year() - 1)));
+    page.setPeriod(12);
     QCOMPARE(page.period(), 12);
     QCOMPARE(page.recap().size(), qsizetype(4));
     const auto recapValue = [&](int i) { return page.recap().at(i).toMap().value(QStringLiteral("value")).toString().remove(QRegularExpression(QStringLiteral("\\D"))); };

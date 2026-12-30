@@ -214,6 +214,15 @@ Item {
                 font.family: Theme.displayFamily
                 color: Theme.text
             }
+            Text {
+                objectName: "comparedText"
+                visible: controller.hasBuys && text.length > 0
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: controller.comparedText
+                font.pixelSize: 15
+                color: Theme.overlay0
+            }
             GridLayout {
                 visible: controller.hasBuys
                 Layout.fillWidth: true
