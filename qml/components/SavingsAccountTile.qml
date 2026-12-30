@@ -101,7 +101,7 @@ Rectangle {
                 : (tile.account.ceilingLeftText || "").length > 0
                     ? qsTr("%1 of the ceiling, %2 left").arg(tile.account.ceilingText).arg(tile.account.ceilingLeftText)
                     : qsTr("Ceiling reached")
-            elide: Text.ElideRight
+            wrapMode: Text.WordWrap
             font.pixelSize: 13
             color: Theme.overlay0
         }

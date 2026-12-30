@@ -60,7 +60,11 @@ Item {
             tile.account = Object.assign({}, root.account, { ceilingText: data.ceilingText, ceilingLeftText: data.left })
             const line = findChild(tile, "tileCeiling")
             verify(line.text.indexOf(data.contains) >= 0, line.text)
-            verify(!line.truncated)
+            // Not cut in a narrow tile, or with a wider font: it wraps.
+            tile.width = 150
+            tryVerify(() => !line.truncated)
+            verify(line.y + line.height <= tile.height)
+            tile.width = 235
         }
     }
 }
