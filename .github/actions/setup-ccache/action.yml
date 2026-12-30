@@ -1,0 +1,76 @@
+# ── setup-ccache ──────────────────────────────────────────────────────────────
+# A compiler cache for a job that compiles C++. Use it after setup-qt and
+# before CMake runs. CMake reads the launcher from the environment, so no
+# `cmake` command changes:
+# https://cmake.org/cmake/help/latest/envvar/CMAKE_LANG_COMPILER_LAUNCHER.html
+#
+# Who reads and who writes the saved cache (see CI-CD.md § The compiler cache):
+#   * a push (develop, main, release/**, hotfix/**) starts with an empty cache,
+#     so everything that is published is compiled from zero;
+#   * a push to develop saves its result (the "Save the compiler cache" step of
+#     each job: a composite action cannot do it after the build);
+#   * a pull request, or a run started by hand, restores the newest result of
+#     develop. It saves nothing.
+name: Set up ccache
+description: Installs ccache, and restores the cache of develop in a pull request.
+
+inputs:
+  name:
+    description: The name of the cache, one for each job (the jobs do not have the same compiler flags).
+    required: true
+
+outputs:
+  key:
+    description: The key to save the cache with.
+    value: ccache-${{ inputs.name }}-${{ github.sha }}
+  path:
+    description: The folder of the cache.
+    value: ${{ steps.folder.outputs.path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install ccache (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: sudo apt-get install -y --no-install-recommends ccache
+
+    # A fixed release, with its SHA-256.
+    - name: Install ccache (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        CCACHE_VERSION: 4.14.4
+        CCACHE_SHA256: e3084bd3660319dd27d561edb95e33a926b11ca1617985ea50ed8a2ec24fe80e
+      run: |
+        $name = "ccache-$env:CCACHE_VERSION-windows-x86_64"
+        $zip = "$env:RUNNER_TEMP\$name.zip"
+        Invoke-WebRequest "https://github.com/ccache/ccache/releases/download/v$env:CCACHE_VERSION/$name.zip" -OutFile $zip -MaximumRetryCount 3 -RetryIntervalSec 5
+        $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+        if ($actual -ne $env:CCACHE_SHA256) { throw "$name.zip has the SHA-256 $actual" }
+        Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP\ccache-bin"
+        "$env:RUNNER_TEMP\ccache-bin\$name" | Out-File $env:GITHUB_PATH -Append
+
+    - name: Configure ccache
+      id: folder
+      shell: bash
+      run: |
+        path="${RUNNER_TEMP//\\//}/ccache"
+        mkdir -p "$path"
+        echo "path=$path" >> "$GITHUB_OUTPUT"
+        {
+          echo "CCACHE_DIR=$path"
+          echo "CCACHE_MAXSIZE=500M"
+          echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+        } >> "$GITHUB_ENV"
+
+    # The key never matches exactly: the prefix finds the newest cache. A pull
+    # request sees the caches of its base branch and of the default branch.
+    - name: Restore the cache of develop
+      if: github.event_name != 'push'
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.folder.outputs.path }}
+        key: ccache-${{ inputs.name }}-${{ github.sha }}
+        restore-keys: ccache-${{ inputs.name }}-

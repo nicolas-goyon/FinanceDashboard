@@ -178,6 +178,11 @@ jobs:
           qt-version: ${{ env.QT_VERSION }}
           modules: ${{ env.QT_MODULES }}
 
+      - uses: ./.github/actions/setup-ccache
+        id: ccache
+        with:
+          name: tests
+
       - name: Configure
         run: >
           cmake -B build -G Ninja
@@ -187,6 +192,17 @@ jobs:
       - name: Build test targets
         # fd_tests (tests/CMakeLists.txt) depends on every test target.
         run: cmake --build build --target fd_tests --parallel
+
+      - name: Statistics of the compiler cache
+        run: ccache --show-stats
+
+      # Only develop saves: the pull requests restore it (setup-ccache).
+      - name: Save the compiler cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.ccache.outputs.path }}
+          key: ${{ steps.ccache.outputs.key }}
 
       - name: Run ctest
         working-directory: build
@@ -235,16 +251,47 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The merge commit of a pull request and its first parent, the base.
+          fetch-depth: 2
+
+      # A pull request checks only the files that it changes. A push, or a run
+      # started by hand, checks all of src/.
+      - name: Files to check
+        id: files
+        # bash with pipefail: a failure of git or of the script fails the step.
+        shell: bash
+        run: |
+          scope=all
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git diff --name-only --diff-filter=d HEAD^1 HEAD \
+              | python3 tools/changed_sources.py | tee "$RUNNER_TEMP/tidy-files.txt"
+            scope=changed
+            [ -s "$RUNNER_TEMP/tidy-files.txt" ] || scope=none
+          fi
+          echo "scope=$scope" | tee -a "$GITHUB_OUTPUT"
+          if [ "$scope" = none ]; then
+            echo "### clang-tidy: this pull request changes no C++ file of src/" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - uses: ./.github/actions/setup-qt
+        if: steps.files.outputs.scope != 'none'
         with:
           qt-version: ${{ env.QT_VERSION }}
           modules: ${{ env.QT_MODULES }}
 
+      - uses: ./.github/actions/setup-ccache
+        id: ccache
+        if: steps.files.outputs.scope != 'none'
+        with:
+          name: clang-tidy
+
       - name: Install clang-tidy
+        if: steps.files.outputs.scope != 'none'
         run: sudo apt-get install -y --no-install-recommends clang-tidy clang-tools
 
       - name: Configure
+        if: steps.files.outputs.scope != 'none'
         run: >
           cmake -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Debug
@@ -253,25 +300,40 @@ jobs:
       # AUTOMOC output and the generated QML type-registration sources have to
       # exist before clang-tidy can parse anything that includes them.
       - name: Build (generates moc / qml registration sources)
-        run: cmake --build build --parallel
+        if: steps.files.outputs.scope != 'none'
+        run: cmake --build build --parallel && ccache --show-stats
+
+      # Only develop saves: the pull requests restore it (setup-ccache).
+      - name: Save the compiler cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.ccache.outputs.path }}
+          key: ${{ steps.ccache.outputs.key }}
 
       # Only this project's own translation units — the file-name regex keeps
       # everything CMake and Qt generated inside build/ out of the report, which
       # is what the build-dir .clang-tidy trick in CMakeLists.txt does for the
       # in-build variant of this check.
       - name: Run clang-tidy over src/
+        if: steps.files.outputs.scope != 'none'
         run: |
           # Ubuntu ships the driver as run-clang-tidy or run-clang-tidy-<major>
           # depending on the release; resolve it instead of guessing.
           runner=$(command -v run-clang-tidy || ls /usr/bin/run-clang-tidy-* 2>/dev/null | head -1)
           test -n "$runner" || { echo "::error::run-clang-tidy not found"; exit 1; }
-          "$runner" -p build -quiet "$(pwd)/src/.*\.cpp" 2>&1 | tee clang-tidy.log || true
+          files=("$(pwd)/src/.*\.cpp")
+          if [ "${{ steps.files.outputs.scope }}" = changed ]; then
+            # The arguments are regular expressions: escape the dots.
+            mapfile -t files < <(sed -e 's/\./\\./g' -e "s|^|$(pwd)/|" -e 's/$/$/' "$RUNNER_TEMP/tidy-files.txt")
+          fi
+          "$runner" -p build -quiet "${files[@]}" 2>&1 | tee clang-tidy.log || true
           # grep -c prints the count (also "0") and exits 1 when nothing
           # matches, so ignore its exit code; "|| echo 0" would print a second 0.
           warnings=$(grep -c "warning:" clang-tidy.log || true)
           errors=$(grep -c "error:" clang-tidy.log || true)
           {
-            echo "### clang-tidy"
+            echo "### clang-tidy (${{ steps.files.outputs.scope }} files)"
             echo ""
             echo "| | count |"
             echo "|---|---|"
@@ -364,6 +426,11 @@ jobs:
           qt-version: ${{ env.QT_VERSION }}
           modules: ${{ env.QT_MODULES }}
 
+      - uses: ./.github/actions/setup-ccache
+        id: ccache
+        with:
+          name: package-windows
+
       # The windows-2025 image ships Inno Setup, and CPack finds ISCC on PATH or
       # in its default folder. Image updates can change its version, so write
       # the version that builds this setup to the log.
@@ -377,13 +444,44 @@ jobs:
           if (-not $iscc) { throw "ISCC.exe not found in Program Files (x86)\Inno Setup 6 or on PATH" }
           Write-Host "Inno Setup $((Get-Item $iscc).VersionInfo.ProductVersion) — $iscc"
 
-      # No -G: let CMake pick the runner's Visual Studio generator rather than
-      # naming a version that changes with the runner image.
+      # Ninja compiles the files of the app in parallel. MSBuild does not: it
+      # runs whole projects in parallel, and the app is one project. Ninja also
+      # is the generator that uses ccache on Windows.
+      #
+      # Ninja needs the environment of MSVC. Only the steps that compile call
+      # vcvars64.bat: with VCINSTALLDIR set, windeployqt would add the Visual
+      # C++ redistributable to the packages, and the compiler's folders on PATH
+      # could give the smoke test a DLL that the packages do not have.
+      - name: Find MSVC
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $vcvars = "$vs\VC\Auxiliary\Build\vcvars64.bat"
+          if (-not (Test-Path $vcvars)) { throw "vcvars64.bat not found: $vcvars" }
+          Write-Host $vcvars
+          "VCVARS=$vcvars" | Out-File $env:GITHUB_ENV -Append
+
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        shell: cmd
+        run: |
+          call "%VCVARS%" || exit /b 1
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl || exit /b 1
 
       - name: Build
-        run: cmake --build build --config Release --parallel
+        shell: cmd
+        run: |
+          call "%VCVARS%" || exit /b 1
+          cmake --build build --parallel || exit /b 1
+          ccache --show-stats
+
+      # Only develop saves: the pull requests restore it (setup-ccache).
+      - name: Save the compiler cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.ccache.outputs.path }}
+          key: ${{ steps.ccache.outputs.key }}
 
       # The self-contained tree everything else is cut from: the .exe, every Qt
       # DLL it actually uses, the plugins, the QML modules and a qt.conf.
@@ -682,11 +780,19 @@ jobs:
       # The Test app (#130): the same build directory, with the Test identity
       # (CMakeLists.txt § App identity). Only main.cpp, the icon resources and
       # the QML caches build again.
-      - name: Build the Test app (setup + portable)
+      - name: Build the Test app
+        shell: cmd
+        env:
+          SUFFIX: ${{ steps.channel.outputs.suffix }}
+        run: |
+          call "%VCVARS%" || exit /b 1
+          cmake -B build -DFD_APP_IDENTITY=test "-DFD_VERSION_SUFFIX=%SUFFIX%" || exit /b 1
+          cmake --build build --parallel || exit /b 1
+          ccache --show-stats
+
+      - name: Package the Test app (setup + portable)
         shell: bash
         run: |
-          cmake -B build -DFD_APP_IDENTITY=test -DFD_VERSION_SUFFIX="${{ steps.channel.outputs.suffix }}"
-          cmake --build build --config Release --parallel
           cmake --install build --config Release --prefix "${{ github.workspace }}/stage-test"
           (cd build && cpack -C Release -B "${{ github.workspace }}/dist-test")
           ls -la dist-test/*.exe dist-test/*.zip
@@ -792,11 +898,24 @@ jobs:
           qt-version: ${{ env.QT_VERSION }}
           modules: ${{ env.QT_MODULES }}
 
+      - uses: ./.github/actions/setup-ccache
+        id: ccache
+        with:
+          name: package-linux
+
       - name: Configure
         run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel && ccache --show-stats
+
+      # Only develop saves: the pull requests restore it (setup-ccache).
+      - name: Save the compiler cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.ccache.outputs.path }}
+          key: ${{ steps.ccache.outputs.key }}
 
       - name: Install (self-contained tree)
         run: cmake --install build --prefix "${{ github.workspace }}/stage"
