@@ -577,9 +577,17 @@ file on another computer. The user carries the file. The app sends nothing.
   in place of the heat map, the biggest expenses and the money flow.
 - The Savings page (#211) shows the accounts of the savings group. `SavingsCalc` gives the
   ceiling of an account (the one of the user, else the legal one of its type), and finds the rows of interest (a credit with
-  "interest" or "intérêts" in its category, name or description). A chart has 4 fixed series:
-  the 4 accounts with the highest balance. A series with no account has an empty name and is
+  "interest" or "intérêts" in its category, name or description). A chart has 6 fixed series:
+  the 6 accounts with the highest balance. A series with no account has an empty name and is
   hidden.
+- The Savings page is a grid of tiles. The first row has the total with its line, the donut of the
+  shares (`DonutChart`), and three figures. Then each account has a tile (`SavingsAccountTile.qml`),
+  and the last row has the balances and the gains of each year. The width of the page sets the
+  number of columns.
+  - The axis of the total does not start at 0 (`SavingsController::buildTotalAxis()`): the total
+    moves little in a year.
+  - An account has the same colour on its tile, on the donut and on its line. A second account with
+    this colour has another shade of it (`shade`).
 - The performance of the savings (`SavingsCalc::paidIn()`, `gainCents()`):
   - The money paid in = the balance when the data of the account starts + the deposits − the
     withdrawals. The interest is not in it.

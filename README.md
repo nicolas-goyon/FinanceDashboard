@@ -73,7 +73,8 @@ proposes to link it to the same money on another account. The import can mark th
 payments as internal transfers. The Categories tab also moves a database with the older, more
 detailed default categories to the shorter list, after a preview. The Category rules tab lists the
 rules that you made in an import: change their category, or remove them. Savings has an
-overview and one tab for each savings account: its value against the money paid in, its gains, its
+overview in tiles (the total, the share of each account in a donut, and a tile for each account with
+its rate, its gains of the year and its ceiling) and one tab for each savings account: its value against the money paid in, its gains, its
 return per year, its operations and its
 valuations (the balances that you read at your bank), to add, change or remove. Its "Rate and ceiling"
 button keeps the rate of the account, with its history, and its ceiling (the legal one of its type, or

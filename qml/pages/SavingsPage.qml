@@ -7,8 +7,8 @@ import QtGraphs
 import FinanceDashboard
 
 // ── Savings — PROJECT.md page 3 ───────────────────────────────────────────────
-// Value against money paid in, gains and return per year · balance lines per
-// account · ceiling progress bars · gains of each year.
+// Tiles of different sizes: the total and its line · the share of each account ·
+// the three other figures · a tile for each account · balances · gains per year.
 // From the savings accounts of the net worth (#211).
 
 Item {
@@ -21,24 +21,78 @@ Item {
 
     SavingsController { id: controller }
 
+    // The width of the tiles: three on the first row, or two with the figures
+    // under them, or one.
+    readonly property real contentWidth: scroll.availableWidth - 40
+    readonly property bool wide: contentWidth >= 1000
+    readonly property bool narrow: contentWidth < 620
+    readonly property real gap: 16
+
+    // The colour of an account. A second account with the same colour has it
+    // lighter (darker in the dark theme), so that the slices and the lines stay apart.
+    function accountColor(entry) {
+        if (!entry || !entry.color)
+            return Theme.overlay0
+        const factor = 1 + 0.35 * entry.shade
+        const color = Theme.adapt(entry.color)
+        return Theme.dark ? Qt.darker(color, factor) : Qt.lighter(color, factor)
+    }
     // The name and colour of slot i (controller.seriesSlots). An unused slot
     // has an empty name: its line is hidden.
     function slotName(i) {
         return i < controller.seriesSlots.length ? controller.seriesSlots[i].name : ""
     }
     function slotColor(i) {
-        return i < controller.seriesSlots.length ? Theme.adapt(controller.seriesSlots[i].color) : Theme.overlay0
+        return page.accountColor(controller.seriesSlots[i])
     }
 
     function fill() {
-        var lines = [line0, line1, line2, line3]
-        var t = controller.timestamps()
-        for (var k = 0; k < lines.length; k++) {
+        const t = controller.timestamps()
+        const lines = [line0, line1, line2, line3, line4, line5]
+        for (let k = 0; k < lines.length; k++) {
             lines[k].clear()
-            var v = controller.accountValues(k)
-            for (var i = 0; i < v.length; i++)
+            const v = controller.accountValues(k)
+            for (let i = 0; i < v.length; i++)
                 lines[k].append(t[i], v[i])
         }
+        for (const series of [totalLine, totalTop, totalBase])
+            series.clear()
+        const total = controller.totalValues()
+        for (let m = 0; m < total.length; m++) {
+            totalLine.append(t[m], total[m])
+            totalTop.append(t[m], total[m])
+            totalBase.append(t[m], controller.totalMin)
+        }
+        page.fillShares()
+    }
+    function fillShares() {
+        shares.setSlices(controller.slices.map(
+            (slice) => ({ label: slice.label, value: slice.value, color: page.accountColor(slice) })))
+    }
+    Connections {
+        target: Theme
+        function onDarkChanged() { page.fillShares() }
+    }
+
+    component MonthAxis: DateTimeAxis {
+        gridVisible: false
+        subGridVisible: false
+        min: new Date(controller.minTimeMs)
+        max: new Date(controller.maxTimeMs)
+        // One label for 3 months: in half a page, more labels overlap.
+        tickInterval: 4
+        // Month names in the language of the app (DateAxisLabel).
+        labelFormat: "yyyy-MM-dd"
+        labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
+    }
+    component AccountLine: LineSeries {
+        id: accountLine
+        required property int slot
+        name: page.slotName(slot)
+        visible: name.length > 0
+        color: page.slotColor(slot)
+        width: 2
+        pointDelegate: Component { HoverPoint { seriesName: accountLine.name; pointColor: accountLine.color } }
     }
 
     Component.onCompleted: page.fill()
@@ -64,6 +118,7 @@ Item {
 
 
     ScrollView {
+        id: scroll
         anchors.fill: parent
         contentWidth: availableWidth
         clip: true
@@ -96,309 +151,222 @@ Item {
                 note: controller.rateNote
             }
 
-            // ── KPI cards ─────────────────────────────────────────────────────
-            // A grid, not a row (v0.3.3): as many cards on a line as have 200 px
-            // or more, so a narrow window puts them on two lines instead of
-            // cutting their values.
+            // ── The total, the shares, the figures ────────────────────────────
             GridLayout {
+                visible: controller.hasData
                 Layout.fillWidth: true
-                columns: Math.max(1, Math.min(controller.kpis.length, Math.floor((width + columnSpacing) / (200 + columnSpacing))))
-                columnSpacing: 12
-                rowSpacing: 12
-                Repeater {
-                    model: controller.kpis
-                    delegate: KpiCard {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        label: modelData.label
-                        value: modelData.value
-                        sub: modelData.sub
-                        info: modelData.info
-                        method: modelData.method
-                        valueColor: modelData.color
+                columns: page.wide ? 3 : page.narrow ? 1 : 2
+                columnSpacing: page.gap
+                rowSpacing: page.gap
+
+                ChartCard {
+                    objectName: "savingsTotal"
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: page.contentWidth * 5 / 12
+                    implicitHeight: 310
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 2
+                        InfoLabel {
+                            Layout.fillWidth: true
+                            text: qsTr("Total Savings").toUpperCase()
+                            info: controller.total.info || ""
+                            method: controller.total.method || ""
+                            font.pixelSize: 12
+                            font.bold: true
+                            font.letterSpacing: 0.6
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: controller.total.valueText || ""
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: 20
+                            font.pixelSize: 38
+                            font.bold: true
+                            font.family: Theme.displayFamily
+                            color: Theme.text
+                        }
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            Text {
+                                text: controller.total.changeText || ""
+                                font.pixelSize: 13
+                                color: controller.total.changeTone > 0 ? Theme.green
+                                     : controller.total.changeTone < 0 ? Theme.red : Theme.overlay0
+                            }
+                            Text { text: controller.total.sub || ""; font.pixelSize: 13; color: Theme.overlay0 }
+                        }
+                        GraphsView {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            theme: ChartTheme {}
+                            axisX: MonthAxis {}
+                            axisY: ValueAxis {
+                                subGridVisible: false
+                                lineVisible: false
+                                min: controller.totalMin
+                                max: controller.totalMax
+                                tickInterval: controller.totalStep
+                                labelFormat: "%.0f"
+                                labelDelegate: Component { MoneyAxisLabel {} }
+                            }
+                            AreaSeries {
+                                color: Theme.blueArea
+                                borderWidth: 0
+                                upperSeries: LineSeries { id: totalTop }
+                                lowerSeries: LineSeries { id: totalBase }
+                            }
+                            LineSeries {
+                                id: totalLine
+                                color: Theme.groupDayToDay
+                                width: 2
+                                pointDelegate: Component { HoverPoint { seriesName: qsTr("Total Savings"); pointColor: Theme.groupDayToDay } }
+                            }
+                        }
+                    }
+                }
+
+                ChartCard {
+                    objectName: "savingsShares"
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: page.contentWidth * 4 / 12
+                    implicitHeight: 310
+                    title: qsTr("Distribution")
+                    info: qsTr("The part of each account in your savings. Click a part to see its balance.")
+                    method: qsTr("balance of the account ÷ total savings.")
+
+                    DonutChart { id: shares; anchors.fill: parent }
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: page.contentWidth * 3 / 12
+                    Layout.columnSpan: page.wide || page.narrow ? 1 : 2
+                    Layout.alignment: Qt.AlignTop
+                    columns: page.wide || page.narrow ? 1 : 3
+                    columnSpacing: page.gap
+                    rowSpacing: page.wide ? 11 : page.gap
+                    Repeater {
+                        model: controller.kpis
+                        delegate: KpiCard {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            Layout.preferredHeight: page.wide ? 96 : implicitHeight
+                            label: modelData.label
+                            value: modelData.value
+                            sub: modelData.sub
+                            info: modelData.info
+                            method: modelData.method
+                            valueColor: modelData.color
+                        }
                     }
                 }
             }
 
             // ── The accounts ──────────────────────────────────────────────────
-            // Every savings account, also outside the net worth.
-            ChartCard {
+            // Every savings account, also outside the net worth. As many tiles
+            // on a row as have 210 px. The rows are even: 6 tiles are 3 and 3,
+            // not 5 and 1.
+            GridLayout {
+                id: tiles
                 objectName: "savingsAccounts"
                 visible: controller.accountRows.length > 0
                 Layout.fillWidth: true
-                implicitHeight: accountsCol.implicitHeight + 50
-                title: qsTr("Accounts")
-
-                ColumnLayout {
-                    id: accountsCol
-                    anchors.fill: parent
-                    spacing: 0
-
-                    // A narrow window hides the ceiling, the rate, the money paid in
-                    // and the return per year.
-                    readonly property bool wide: width > 970
-
-                    RowLayout {
+                readonly property int fit: Math.max(1, Math.floor((page.contentWidth + page.gap) / (210 + page.gap)))
+                readonly property int count: controller.accountRows.length
+                columns: Math.max(1, Math.ceil(count / Math.max(1, Math.ceil(count / fit))))
+                columnSpacing: page.gap
+                rowSpacing: page.gap
+                uniformCellWidths: true
+                Repeater {
+                    model: controller.accountRows
+                    delegate: SavingsAccountTile {
+                        required property var modelData
+                        objectName: "savingsAccountRow_" + modelData.accountId
                         Layout.fillWidth: true
-                        Layout.leftMargin: 10
-                        Layout.rightMargin: 10
-                        Layout.bottomMargin: 6
-                        spacing: 10
-                        Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 200; text: qsTr("Account"); font.pixelSize: 13; color: Theme.overlay0 }
-                        InfoLabel {
-                            visible: accountsCol.wide
-                            Layout.preferredWidth: 80
-                            Layout.maximumWidth: 80
-                            alignRight: true
-                            text: qsTr("Ceiling")
-                            info: qsTr("How full the account is, when it has a ceiling (Livret A, LDDS…).")
-                            method: qsTr("balance ÷ ceiling of the account: yours, or else the legal one of its type.")
-                        }
-                        InfoLabel {
-                            visible: accountsCol.wide
-                            Layout.preferredWidth: 80
-                            Layout.maximumWidth: 80
-                            alignRight: true
-                            text: qsTr("Rate")
-                            info: qsTr("The rate that your bank pays today. Set it with \"Rate and ceiling\" on the page of the account.")
-                        }
-                        InfoLabel {
-                            visible: accountsCol.wide
-                            Layout.preferredWidth: 130
-                            Layout.maximumWidth: 130
-                            alignRight: true
-                            text: qsTr("Money paid in")
-                            info: qsTr("The money that you put in the account and that is still there, without what it earned.")
-                            method: qsTr("deposits − withdrawals, without the interest. The money already there when the data of the account begins counts as paid in.")
-                        }
-                        InfoLabel {
-                            visible: accountsCol.wide
-                            Layout.preferredWidth: 150
-                            Layout.maximumWidth: 150
-                            alignRight: true
-                            text: qsTr("Return per year")
-                            info: qsTr("The rate of a year that gives the same result, to compare with the rate of the bank. A dash: less than 90 days of data.")
-                            method: qsTr("the yearly rate at which each deposit, from its date to today, grows to the balance.")
-                        }
-                        InfoLabel {
-                            Layout.preferredWidth: 180
-                            Layout.maximumWidth: 180
-                            alignRight: true
-                            text: qsTr("Gains")
-                            info: qsTr("What the account earned (or lost) since its first data: the interest, and the part of the valuations that no operation explains.")
-                            method: qsTr("balance − money paid in. In %: gains ÷ money paid in.")
-                        }
-                        Text { Layout.preferredWidth: 120; horizontalAlignment: Text.AlignRight; text: qsTr("Balance"); font.pixelSize: 13; color: Theme.overlay0 }
-                        Item { Layout.preferredWidth: 16 }
+                        Layout.fillHeight: true
+                        account: modelData
+                        accent: page.accountColor(modelData)
+                        onClicked: page.accountRequested(modelData.accountId)
                     }
+                }
+            }
 
-                    Repeater {
-                        model: controller.accountRows
-                        delegate: TableRow {
-                            id: accountRow
-                            required property var modelData
-                            required property int index
-                            objectName: "savingsAccountRow_" + modelData.accountId
-                            rowIndex: index
+            // ── Balances over time, gains per year ────────────────────────────
+            GridLayout {
+                visible: controller.hasData
+                Layout.fillWidth: true
+                columns: page.contentWidth >= 760 ? 2 : 1
+                columnSpacing: page.gap
+                rowSpacing: page.gap
+                uniformCellWidths: true
+
+                ChartCard {
+                    Layout.fillWidth: true
+                    implicitHeight: 290
+                    title: qsTr("Balance over time — per account (€)")
+                    info: qsTr("The balance of the six savings accounts of your net worth that hold the most.")
+                    method: qsTr("the balance at the end of each month, and the balance of today for the current month.")
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 4
+                        ChartLegend {
+                            entries: controller.seriesSlots.filter((slot) => slot.name.length > 0)
+                                .map((slot) => ({ label: slot.name, color: page.accountColor(slot) }))
+                        }
+                        GraphsView {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 48
-
-                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                            TapHandler {
-                                gesturePolicy: TapHandler.ReleaseWithinBounds
-                                onTapped: page.accountRequested(accountRow.modelData.accountId)
+                            Layout.fillHeight: true
+                            theme: ChartTheme {}
+                            axisX: MonthAxis {}
+                            axisY: ValueAxis {
+                                subGridVisible: false
+                                lineVisible: false
+                                min: 0
+                                max: controller.balanceMax
+                                labelFormat: "%.0f"
+                                labelDelegate: Component { MoneyAxisLabel {} }
                             }
 
-                            RowLayout {
-                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                spacing: 10
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    Layout.minimumWidth: 0
-                                    Layout.preferredWidth: 200
-                                    spacing: 0
-                                    Text { Layout.fillWidth: true; text: accountRow.modelData.name; textFormat: Text.PlainText; elide: Text.ElideRight; font.pixelSize: 15; font.bold: true; color: Theme.text }
-                                    Text {
-                                        visible: text.length > 0
-                                        Layout.fillWidth: true
-                                        text: [accountRow.modelData.type,
-                                               accountRow.modelData.inNetWorth ? "" : qsTr("not in your net worth")]
-                                            .filter(function (t) { return t.length > 0 }).join(" · ")
-                                        textFormat: Text.PlainText
-                                        elide: Text.ElideRight
-                                        font.pixelSize: 12
-                                        color: Theme.overlay0
-                                    }
-                                }
-                                Text { visible: accountsCol.wide; Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.ceilingText.length > 0 ? accountRow.modelData.ceilingText : "—"; font.pixelSize: 14; color: Theme.subtext0 }
-                                Text { visible: accountsCol.wide; Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.rateText.length > 0 ? accountRow.modelData.rateText : "—"; font.pixelSize: 14; color: Theme.subtext0 }
-                                Text { visible: accountsCol.wide; Layout.preferredWidth: 130; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.paidInText; font.pixelSize: 14; color: Theme.subtext0 }
-                                Text { visible: accountsCol.wide; Layout.preferredWidth: 150; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.annualText; font.pixelSize: 14; color: Theme.subtext0 }
-                                Text {
-                                    Layout.preferredWidth: 180
-                                    horizontalAlignment: Text.AlignRight
-                                    text: [accountRow.modelData.gainText, accountRow.modelData.gainPctText]
-                                        .filter(function (t) { return t.length > 0 }).join(" · ")
-                                    font.pixelSize: 14
-                                    color: accountRow.modelData.gainTone > 0 ? Theme.green
-                                         : accountRow.modelData.gainTone < 0 ? Theme.red : Theme.subtext0
-                                }
-                                Text { Layout.preferredWidth: 120; horizontalAlignment: Text.AlignRight; text: accountRow.modelData.balanceText; font.pixelSize: 15; font.bold: true; color: Theme.text }
-                                Text { Layout.preferredWidth: 16; horizontalAlignment: Text.AlignRight; text: "›"; font.pixelSize: 18; color: Theme.overlay0 }
-                            }
+                            // Six static lines (the accounts with the highest
+                            // balance); filled by page.fill().
+                            AccountLine { id: line0; slot: 0 }
+                            AccountLine { id: line1; slot: 1 }
+                            AccountLine { id: line2; slot: 2 }
+                            AccountLine { id: line3; slot: 3 }
+                            AccountLine { id: line4; slot: 4 }
+                            AccountLine { id: line5; slot: 5 }
                         }
                     }
                 }
-            }
 
-            // ── Balances over time ────────────────────────────────────────────
-            ChartCard {
-                Layout.fillWidth: true
-                implicitHeight: 340
-                title: qsTr("Balance over time — per account (€)")
-                info: qsTr("The balance of the four savings accounts of your net worth that hold the most.")
-                method: qsTr("the balance at the end of each month, and the balance of today for the current month.")
+                ChartCard {
+                    Layout.fillWidth: true
+                    implicitHeight: 290
+                    title: qsTr("Gains per year (€)")
+                    info: qsTr("What all the savings accounts of your net worth earned (or lost) each year.")
+                    method: qsTr("Interest: the credits of the year whose category, name or description says \"interest\". Valuations: the part of the valuations that no operation explains, in the year of the valuation.")
 
-                GraphsView {
-                    anchors.fill: parent
-                    theme: ChartTheme {}
-
-                    axisX: DateTimeAxis {
-                        gridVisible: false
-                        subGridVisible: false
-                        min: new Date(controller.minTimeMs)
-                        max: new Date(controller.maxTimeMs)
-                        // Month names in the language of the app (DateAxisLabel).
-                        labelFormat: "yyyy-MM-dd"
-                        labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
+                    HistoryBarChart {
+                        id: gainsChart
+                        anchors.fill: parent
+                        labels: controller.yearLabels
+                        // The first series always keeps its place: with no row of
+                        // interest, the valuations are the first.
+                        readonly property bool hasInterest: controller.yearInterest.some(value => value !== 0)
+                        firstLabel: gainsChart.hasInterest ? qsTr("Interest") : qsTr("Valuations")
+                        firstValues: gainsChart.hasInterest ? controller.yearInterest : controller.yearValuationGains
+                        firstColor: gainsChart.hasInterest ? Theme.green : Theme.blue
+                        secondLabel: qsTr("Valuations")
+                        secondValues: gainsChart.hasInterest ? controller.yearValuationGains : []
+                        secondColor: Theme.blue
+                        signedValues: true
+                        decimals: 2
                     }
-                    axisY: ValueAxis {
-                        subGridVisible: false
-                        lineVisible: false
-                        min: 0
-                        max: controller.balanceMax
-                        labelFormat: "%.0f"
-                        labelDelegate: Component { MoneyAxisLabel {} }
-                    }
-
-                    // Four static lines (the four accounts with the highest
-                    // balance); filled by page.fill().
-                    LineSeries {
-                        id: line0
-                        name: page.slotName(0)
-                        visible: name.length > 0
-                        color: page.slotColor(0)
-                        width: 2
-                        pointDelegate: Component { HoverPoint { seriesName: page.slotName(0); pointColor: page.slotColor(0) } }
-                    }
-                    LineSeries {
-                        id: line1
-                        name: page.slotName(1)
-                        visible: name.length > 0
-                        color: page.slotColor(1)
-                        width: 2
-                        pointDelegate: Component { HoverPoint { seriesName: page.slotName(1); pointColor: page.slotColor(1) } }
-                    }
-                    LineSeries {
-                        id: line2
-                        name: page.slotName(2)
-                        visible: name.length > 0
-                        color: page.slotColor(2)
-                        width: 2
-                        pointDelegate: Component { HoverPoint { seriesName: page.slotName(2); pointColor: page.slotColor(2) } }
-                    }
-                    LineSeries {
-                        id: line3
-                        name: page.slotName(3)
-                        visible: name.length > 0
-                        color: page.slotColor(3)
-                        width: 2
-                        pointDelegate: Component { HoverPoint { seriesName: page.slotName(3); pointColor: page.slotColor(3) } }
-                    }
-                }
-            }
-
-            // ── Progress toward ceilings / goals ──────────────────────────────
-            ChartCard {
-                Layout.fillWidth: true
-                implicitHeight: goalsCol.implicitHeight + 50
-                title: qsTr("Progress toward the ceilings")
-                info: qsTr("How full each account with a ceiling is. The interest can take the balance above the ceiling.")
-                method: qsTr("balance ÷ ceiling of the account: yours, or else the legal one of its type.")
-
-                ColumnLayout {
-                    id: goalsCol
-                    anchors.fill: parent
-                    spacing: 14
-
-                    EmptyState {
-                        visible: controller.goals.length === 0
-                        message: qsTr("No savings account with a ceiling. Set one with \"Rate and ceiling\" on the page of an account.")
-                    }
-
-                    Repeater {
-                        model: controller.goals
-                        delegate: ColumnLayout {
-                            id: goalRow
-                            required property var modelData
-                            Layout.fillWidth: true
-                            spacing: 4
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: goalRow.modelData.label
-                                    font.pixelSize: 15
-                                    color: Theme.text
-                                }
-                                Text {
-                                    text: goalRow.modelData.currentText + "  /  " + goalRow.modelData.targetText
-                                    font.pixelSize: 14
-                                    color: Theme.overlay0
-                                }
-                            }
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 8
-                                radius: 4
-                                color: Theme.crust
-                                Rectangle {
-                                    width: parent.width * goalRow.modelData.pct
-                                    height: parent.height
-                                    radius: 4
-                                    color: Theme.adapt(goalRow.modelData.color)
-                                }
-                            }
-                        }
-                    }
-                    Item { Layout.fillHeight: true }
-                }
-            }
-
-            // ── Gains per year ────────────────────────────────────────────────
-            ChartCard {
-                Layout.fillWidth: true
-                implicitHeight: 320
-                title: qsTr("Gains per year (€)")
-                info: qsTr("What all the savings accounts of your net worth earned (or lost) each year.")
-                method: qsTr("Interest: the credits of the year whose category, name or description says \"interest\". Valuations: the part of the valuations that no operation explains, in the year of the valuation.")
-
-                HistoryBarChart {
-                    id: gainsChart
-                    anchors.fill: parent
-                    labels: controller.yearLabels
-                    // The first series always keeps its place: with no row of
-                    // interest, the valuations are the first.
-                    readonly property bool hasInterest: controller.yearInterest.some(value => value !== 0)
-                    firstLabel: gainsChart.hasInterest ? qsTr("Interest") : qsTr("Valuations")
-                    firstValues: gainsChart.hasInterest ? controller.yearInterest : controller.yearValuationGains
-                    firstColor: gainsChart.hasInterest ? Theme.green : Theme.blue
-                    secondLabel: qsTr("Valuations")
-                    secondValues: gainsChart.hasInterest ? controller.yearValuationGains : []
-                    secondColor: Theme.blue
-                    signedValues: true
-                    decimals: 2
                 }
             }
 

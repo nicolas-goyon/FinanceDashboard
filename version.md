@@ -444,6 +444,13 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - Import of statements from the newest to the oldest: the report compares the end balance of a
   statement with the next one that the account has, and tells when a statement between the two
   is missing. A payment of each month is also recognized when the known ones are later.
+- The overview of Savings is a grid of tiles of different sizes, in place of wide charts: the
+  total with its line over 12 months, a donut with the share of each account, the money paid
+  in, the gains and the return, then one tile for each account (balance, rate, line, gains of
+  the year, and what is left before its ceiling), and the balances next to the gains per year.
+  An account has the same colour on its tile, on the donut and on its line. The charts of the
+  balances show six accounts, not four (SavingsPage, SavingsAccountTile, SavingsController,
+  qml_test, db_write_test).
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the

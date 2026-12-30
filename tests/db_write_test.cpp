@@ -768,8 +768,15 @@ void DbWriteTest::openingBalanceIsNotAChange()
     // 8 000 were there before the first row of today.
     QVERIFY(db.insertTransactions(account, {booked(QDate::currentDate(), 400, 0, 8400)}));
     SavingsController savings;
-    const QVariantMap paidIn = savings.kpis().at(1).toMap();
+    const QVariantMap paidIn = savings.kpis().first().toMap();
     QCOMPARE(paidIn.value(QStringLiteral("value")).toString(), Fmt::money(8400.0));
+    // The tiles of the overview: the total and its axis, and the donut.
+    QCOMPARE(savings.total().value(QStringLiteral("valueText")).toString(), Fmt::money(8400.0));
+    QCOMPARE(savings.total().value(QStringLiteral("changeText")).toString(), Fmt::money(400.0, true));
+    QCOMPARE(savings.totalValues().size(), savings.timestamps().size());
+    QVERIFY(savings.totalMin() <= 0.0 && savings.totalMax() >= 8400.0 && savings.totalStep() > 0.0);
+    QCOMPARE(savings.slices().size(), 1);
+    QCOMPARE(savings.slices().first().toMap().value(QStringLiteral("value")).toDouble(), 8400.0);
     QVERIFY(paidIn.value(QStringLiteral("sub")).toString().contains(Fmt::money(400.0, true)));
     QCOMPARE(savings.accountRows().first().toMap().value(QStringLiteral("paidInText")).toString(), Fmt::money(8400.0));
     QCOMPARE(savings.accountRows().first().toMap().value(QStringLiteral("gainTone")).toInt(), 0);
@@ -2676,7 +2683,11 @@ void DbWriteTest::savingsRateAndCeilingDriveTheForecast()
     QCOMPARE(page.ceilingMode(), QStringLiteral("own"));
     QCOMPARE(page.kpis().last().toMap().value(QStringLiteral("value")).toString(), Fmt::money(100.0));
     SavingsController overview;
-    QCOMPARE(overview.goals().first().toMap().value(QStringLiteral("targetText")).toString(), Fmt::money(1600.0));
+    // 1 500 of 1 600: 100 left, and 93 % full.
+    const QVariantMap tile = overview.accountRows().first().toMap();
+    QCOMPARE(tile.value(QStringLiteral("ceilingLeftText")).toString(), Fmt::money(100.0).remove(QStringLiteral(",00")));
+    QCOMPARE(tile.value(QStringLiteral("ceilingShare")).toDouble(), 1500.0 / 1600.0);
+    QCOMPARE(tile.value(QStringLiteral("points")).toList().last().toDouble(), 1500.0);
 
     // The rates: one a day, a number. The one of tomorrow is not the one of today.
     QVERIFY(!page.saveRate(-1, today.toString(Qt::ISODate), QStringLiteral("abc")));
