@@ -306,6 +306,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   value minus the money invested, day by day, for the accounts and the period chosen: green
   above 0, red below. Money that you add or take out does not move the line
   (`InvestmentOverviewController::gainValues()`).
+- The tab of each savings account has an outline in the color of the type of the account. A
+  right click on the tab opens a menu: change the color of the type, rename the account,
+  rearrange the savings accounts, delete the account. The color of a type can also be changed
+  on the "Account types & categories" page. The order of the accounts is the same in every list
+  of accounts (schema step 25: columns account_types.color and accounts.position).
 
 ### Changed
 - The app is now a wealth management tool: savings, investments, projects and net worth. The
