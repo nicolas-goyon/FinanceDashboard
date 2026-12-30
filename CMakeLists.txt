@@ -501,6 +501,8 @@ qt_add_qml_module(FinanceDashboard
         qml/components/AccountKindBadge.qml
         qml/components/AccountCard.qml
         qml/components/AccountFormDialog.qml
+        qml/components/AccountOrderDialog.qml
+        qml/components/AccountTabMenu.qml
         qml/components/DateAxisLabel.qml
         qml/components/MoneyAxisLabel.qml
         qml/components/TableScrollView.qml

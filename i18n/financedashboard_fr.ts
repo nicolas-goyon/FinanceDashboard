@@ -147,6 +147,14 @@
             <source>⚠  Write the amount without a sign, in Debit or in Credit</source>
             <translation>⚠  Écrivez le montant sans signe, dans Débit ou dans Crédit</translation>
         </message>
+        <message>
+            <source>⚠  Could not save the order of the accounts</source>
+            <translation>⚠  Impossible d'enregistrer l'ordre des comptes</translation>
+        </message>
+        <message>
+            <source>⚠  Could not change the color of the account type</source>
+            <translation>⚠  Impossible de changer la couleur du type de compte</translation>
+        </message>
     </context>
     <context>
         <name>AccountFormDialog</name>
@@ -445,6 +453,10 @@
         <message>
             <source>This removes “%1” from the list. The assets of this category then have no category. This cannot be undone.</source>
             <translation>Cela retire « %1 » de la liste. Les actifs de cette catégorie n'ont alors plus de catégorie. Cette action est irréversible.</translation>
+        </message>
+        <message>
+            <source>Choose the color of the type</source>
+            <translation>Choisir la couleur du type</translation>
         </message>
     </context>
     <context>
@@ -3172,6 +3184,10 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
         <message>
             <source>Could not remove the project.</source>
             <translation>Impossible de supprimer le projet.</translation>
+        </message>
+        <message>
+            <source>Could not save the order of the accounts.</source>
+            <translation>Impossible d'enregistrer l'ordre des comptes.</translation>
         </message>
     </context>
     <context>
@@ -13451,6 +13467,76 @@ Les données d'avant l'import sont dans :
         <message>
             <source>The lines, the purchases and the loans of the script show here, with their results.</source>
             <translation>Les lignes, les achats et les prêts du script s'affichent ici, avec leurs résultats.</translation>
+        </message>
+    </context>
+    <context>
+        <name>AccountOrderDialog</name>
+        <message>
+            <source>Rearrange the accounts</source>
+            <translation>Réarranger les comptes</translation>
+        </message>
+    </context>
+    <context>
+        <name>AccountTabMenu</name>
+        <message>
+            <source>Color of “%1”…</source>
+            <translation>Couleur de « %1 »…</translation>
+        </message>
+        <message>
+            <source>Color (the account has no type)</source>
+            <translation>Couleur (le compte n'a pas de type)</translation>
+        </message>
+        <message>
+            <source>Rename…</source>
+            <translation>Renommer…</translation>
+        </message>
+        <message>
+            <source>Rearrange the accounts…</source>
+            <translation>Réarranger les comptes…</translation>
+        </message>
+        <message>
+            <source>Delete…</source>
+            <translation>Supprimer…</translation>
+        </message>
+        <message>
+            <source>Color of “%1”</source>
+            <translation>Couleur de « %1 »</translation>
+        </message>
+        <message>
+            <source>Every account of the type “%1” takes this color.</source>
+            <translation>Tous les comptes de type « %1 » prennent cette couleur.</translation>
+        </message>
+        <message>
+            <source>Choose the color of the type</source>
+            <translation>Choisir la couleur du type</translation>
+        </message>
+        <message>
+            <source>Default color</source>
+            <translation>Couleur par défaut</translation>
+        </message>
+        <message>
+            <source>Rename the account</source>
+            <translation>Renommer le compte</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Could not rename the account. Another account can have this name already.</source>
+            <translation>Impossible de renommer le compte. Un autre compte porte peut-être déjà ce nom.</translation>
+        </message>
+        <message>
+            <source>Delete account?</source>
+            <translation>Supprimer le compte ?</translation>
+        </message>
+        <message>
+            <source>This will remove “%1”, all of its stored hash links, and all of its saved transactions. This cannot be undone.</source>
+            <translation>Cela supprimera « %1 », toutes ses empreintes liées et toutes ses opérations enregistrées. Cette action est irréversible.</translation>
+        </message>
+        <message>
+            <source>Delete</source>
+            <translation>Supprimer</translation>
         </message>
     </context>
 </TS>

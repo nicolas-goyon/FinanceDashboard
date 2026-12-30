@@ -9,7 +9,8 @@ import FinanceDashboard
 // Manages the two classification lists accounts pick from (see
 // models/Account.h), and the list of the asset categories (ETF, Stocks,
 // Crypto, Metals, …) that the assets of the Investments page pick from:
-//   - Account types (CCP, Livret A, Assurance Vie, …) — plain name, no color.
+//   - Account types (CCP, Livret A, Assurance Vie, …) — name + color
+//     (the outline of the tabs of the savings accounts).
 //   - Account categories (Day-to-day, Savings, Investments, Urgent savings, …)
 //     — name + color (used for badges on AccountsManagePage.qml /
 //     TransactionsManagementPage.qml).
@@ -115,6 +116,11 @@ Item {
                                     id: typeChipRow
                                     anchors.centerIn: parent
                                     spacing: 6
+                                    Rectangle {
+                                        Layout.preferredWidth: 14; Layout.preferredHeight: 14; radius: 7
+                                        color: Theme.adapt(typeChip.modelData.color)
+                                        border.color: Theme.surface0
+                                    }
                                     Text { text: typeChip.modelData.name; font.pixelSize: 14; color: Theme.text }
                                     GhostButton {
                                         text: "✎"
@@ -333,9 +339,23 @@ Item {
 
         property int editIndex: -1
 
-        function openFor(idx, name) { editIndex = idx; typeNameRow.text = name; open() }
+        function openFor(idx, name) {
+            editIndex = idx
+            typeNameRow.text = name
+            if (idx >= 0)
+                typeColorRow.selectedColor = AccountController.accountTypes[idx].color
+            open()
+        }
 
         FormRow { id: typeNameRow; label: qsTr("Name"); labelWidth: 50; placeholderText: qsTr("e.g. PEA") }
+
+        // A new type gets a colour from its name.
+        ColumnLayout {
+            visible: typeDialog.editIndex >= 0
+            spacing: 8
+            Text { text: qsTr("Color"); font.pixelSize: 15; color: Theme.overlay0 }
+            ColorPickerRow { id: typeColorRow; dialogTitle: qsTr("Choose the color of the type") }
+        }
 
         onSaveClicked: {
             var trimmed = typeNameRow.text.trim()
@@ -345,6 +365,7 @@ Item {
                 AccountController.addAccountType(trimmed)
             } else {
                 AccountController.renameAccountType(editIndex, trimmed)
+                AccountController.setAccountTypeColor(editIndex, typeColorRow.selectedColor)
             }
             close()
         }

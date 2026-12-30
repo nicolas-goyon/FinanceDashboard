@@ -1,5 +1,6 @@
 #include "AccountTypesTable.h"
 #include "SqlPrepare.h"
+#include "SqlText.h"
 #include "models/Account.h"
 
 #include <QSqlDatabase>
@@ -69,6 +70,23 @@ bool AccountTypesTable::rename(int typeId, const QString& newName)
     return success;
 }
 
+bool AccountTypesTable::setColor(int typeId, const QString& color)
+{
+    QSqlQuery query(db());
+    if (!query.prepare(QStringLiteral("UPDATE account_types SET color = ? WHERE id = ?;"))) {
+        Sql::logPrepareError(query, "[AccountTypesTable] setColor");
+        return false;
+    }
+    query.addBindValue(Sql::text(color));
+    query.addBindValue(typeId);
+
+    const bool success = query.exec() && query.numRowsAffected() == 1;
+    if (!success) {
+        qWarning() << "[AccountTypesTable] setColor error:" << query.lastError().text();
+    }
+    return success;
+}
+
 bool AccountTypesTable::remove(int typeId)
 {
     QSqlQuery query(db());
@@ -89,7 +107,7 @@ QVector<Data::AccountType> AccountTypesTable::all() const
 {
     QVector<Data::AccountType> result;
     QSqlQuery query(db());
-    if (!query.exec(QStringLiteral("SELECT id, name FROM account_types ORDER BY id ASC;"))) {
+    if (!query.exec(QStringLiteral("SELECT id, name, color FROM account_types ORDER BY id ASC;"))) {
         qWarning() << "[AccountTypesTable] all error:" << query.lastError().text();
         return result;
     }
@@ -98,6 +116,7 @@ QVector<Data::AccountType> AccountTypesTable::all() const
         Data::AccountType type;
         type.id   = query.value(0).toInt();
         type.name = query.value(1).toString();
+        type.color = query.value(2).toString();
         result << type;
     }
     return result;

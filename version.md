@@ -346,6 +346,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   category is gone is marked (#249).
 - The review of an import can show only the rows to check: the rows with no category, and the
   suggestions that are not sure (#250).
+- The tab of each savings account has an outline in the color of the type of the account. A
+  right click on the tab opens a menu: change the color of the type, rename the account,
+  rearrange the savings accounts, delete the account. The color of a type can also be changed
+  on the "Account types & categories" page. The order of the accounts is the same in every list
+  of accounts (schema step 25: columns account_types.color and accounts.position).
 
 ### Changed
 - A new look for the dark and the light theme: the sidebar, the window and the cards are

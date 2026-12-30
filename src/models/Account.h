@@ -28,8 +28,8 @@
 //   - `type`     — the actual banking/financial product (CCP, Livret A, LDDS,
 //                  PEL, Assurance Vie, PEA, CTO, …) — `account_types` table.
 //   - `category` — the usage bucket (Day-to-day, Savings, Investments, Urgent
-//                  savings, …) — `account_categories` table (also has a
-//                  `color`, used for badges; `type` doesn't).
+//                  savings, …) — `account_categories` table (its `color` is
+//                  for the badges; the one of a type is for the account tabs).
 //
 // No iban/bic/account-number fields — deliberately removed (see Account
 // struct below): the app does not keep them. Accounts are matched to a
@@ -181,6 +181,9 @@ struct AccountCategory {
 struct AccountType {
     int     id = -1;
     QString name;
+    // The colour that the user chose ("#rrggbb"). Empty: the colour that the
+    // app gives to the name (Data::defaultAccountTypeColor()).
+    QString color;
 };
 
 // A user-entered "the balance of this account was X on this date" anchor

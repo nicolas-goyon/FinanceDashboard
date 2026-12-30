@@ -196,6 +196,7 @@ private slots:
     void renameIsAllOrNothing();
     void categoryControllerRefusesADuplicateName();
     void accountControllerRefusesADuplicateName();
+    void accountTabsColorNameAndOrder();
     void defaultsAreWrittenOncePerDatabase();
     void defaultsAreAllOrNothing();
     void defaultCategoriesAreAFullSet();
@@ -489,6 +490,62 @@ void DbWriteTest::categoryControllerRefusesADuplicateName()
     controller.renameCategory(leisure, QStringLiteral("LEISURE"));
     QCOMPARE(controller.statusLevel(), QStringLiteral("success"));
     QVERIFY(categoryId(QStringLiteral("LEISURE")) >= 0);
+}
+
+// The right click on the tab of a savings account: the colour of its type, its
+// name, the order of the accounts.
+void DbWriteTest::accountTabsColorNameAndOrder()
+{
+    Database& db = Database::instance();
+    QVERIFY(db.addAccountType(QStringLiteral("Livret A")) >= 0);
+    const auto add = [&db](const char* name, const char* type, Data::AccountKind kind) {
+        return db.addAccount(QLatin1String(name), QLatin1String(type), QString(), QStringLiteral("EUR"), QString(), kind);
+    };
+    const int mine = add("Mine", "Livret A", Data::AccountKind::Savings);
+    const int shares = add("Shares", "PEA", Data::AccountKind::Investment);
+    const int kids = add("Kids", "Livret A", Data::AccountKind::Savings);
+    const int none = add("No type", "", Data::AccountKind::Savings);
+    AccountController controller;    // not empty: no seed
+    const auto valueOf = [&controller](int accountId, const char* key) {
+        return controller.accounts().at(controller.indexOfAccount(accountId)).toMap().value(QLatin1String(key)).toString();
+    };
+    const auto order = [](const QVector<Data::Account>& accounts) {
+        QVector<int> ids;
+        for (const Data::Account& account : accounts) { ids.append(account.id); }
+        return ids;
+    };
+
+    // The default colour, then the one of the user, on each account of the type.
+    const QString automatic = controller.defaultAccountTypeColor(QStringLiteral("Livret A"));
+    QCOMPARE(valueOf(mine, "typeColor"), automatic);
+    QVERIFY(!valueOf(shares, "typeColor").isEmpty());   // a type out of the list
+    QVERIFY(valueOf(none, "typeColor").isEmpty());
+    QVERIFY(controller.setAccountTypeColor(0, QStringLiteral("#112233")));
+    QCOMPARE(valueOf(mine, "typeColor"), QStringLiteral("#112233"));
+    QCOMPARE(valueOf(kids, "typeColor"), QStringLiteral("#112233"));
+    QCOMPARE(db.loadAccountTypes().first().color, QStringLiteral("#112233"));
+    QVERIFY(controller.setAccountTypeColor(0, automatic));
+    QVERIFY(db.loadAccountTypes().first().color.isEmpty());
+
+    // The name: not the one of another account, and the rest stays.
+    QVERIFY(!controller.renameAccount(kids, QStringLiteral("mine")));
+    QVERIFY(!controller.renameAccount(kids, QStringLiteral("  ")));
+    QVERIFY(controller.renameAccount(kids, QStringLiteral("Children")));
+    QCOMPARE(valueOf(kids, "name"), QStringLiteral("Children"));
+    QCOMPARE(valueOf(kids, "type"), QStringLiteral("Livret A"));
+
+    // The savings accounts share their places: the investment one does not move.
+    QVERIFY(controller.reorderAccounts({none, kids, mine}));
+    const QVector<int> expected = {none, shares, kids, mine};
+    QCOMPARE(order(db.loadAccounts()), expected);
+    QCOMPARE(controller.indexOfAccount(mine), 3);
+    // A new account goes to the end.
+    const int added = add("New", "", Data::AccountKind::Savings);
+    QCOMPARE(db.loadAccounts().last().id, added);
+    // An unknown account, an account twice, a missing one: refused.
+    QVERIFY(!controller.reorderAccounts({mine, 9999}));
+    QVERIFY(!db.setAccountOrder({mine, mine, kids, none, added}));
+    QVERIFY(!db.setAccountOrder({mine}));
 }
 
 void DbWriteTest::accountControllerRefusesADuplicateName()

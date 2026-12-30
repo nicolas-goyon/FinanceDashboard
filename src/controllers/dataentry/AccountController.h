@@ -38,9 +38,9 @@
 //     once): AccountFormDialog.qml and AccountKindBadge.qml.
 //   - `type` (CCP, Livret A, Assurance Vie, …) and `category` (Day-to-day,
 //     Savings, Investments, Urgent savings, …) are BOTH DB-managed lists now
-//     (account_types / account_categories) — `category` also carries a
-//     `color` (used for badges), `type` doesn't. They are labels only: they
-//     change no behaviour.
+//     (account_types / account_categories). Each has a colour: the one of the
+//     category is for the badges, the one of the type for the outline of the
+//     account tabs. They are labels only: they change no behaviour.
 //   - No iban/bic/account-number fields are stored on an account — the app
 //     does not keep them (product decision). Matching a statement import
 //     to an account is purely via the account_hashes table (a tag of one
@@ -57,10 +57,10 @@
 // CategoryController — no separate QAbstractListModel):
 //   accounts: [{ id, name, type, category, currency, notes,
 //                hashes: [{ id, hash, source }, ...], hashCount,
-//                linked, inNetWorth, kind, isInvestment }, ...]
+//                linked, inNetWorth, kind, isInvestment, typeColor }, ...]
 //                (kind: "current", "investment" or "savings")
 //   accountCategories: [{ name, color }, ...]
-//   accountTypes: [{ name }, ...]
+//   accountTypes: [{ name, color }, ...] (color: its own, or the default one)
 //   assetCategories: [{ name }, ...]
 
 class AccountController : public QObject
@@ -106,6 +106,14 @@ public:
     // sentence for the form, or an empty text when it can.
     Q_INVOKABLE [[nodiscard]] QString kindChangeBlocker(int index, const QString& kind) const;
     Q_INVOKABLE void removeAccount(int index);
+    // The index of an account in accounts(), -1 when it is not there.
+    Q_INVOKABLE [[nodiscard]] int indexOfAccount(int accountId) const;
+    // Changes the name only. False, with the reason in statusText, when the
+    // name is empty or another account has it.
+    Q_INVOKABLE bool renameAccount(int accountId, const QString& newName);
+    // Puts some accounts (their ids) in this order. They share the places that
+    // they have now, so the other accounts do not move.
+    Q_INVOKABLE bool reorderAccounts(const QVariantList& accountIds);
     // Puts the account in the net worth, or takes it out (#206).
     Q_INVOKABLE void setInNetWorth(int index, bool inNetWorth);
 
@@ -119,11 +127,13 @@ public:
     // Convenience lookup for anywhere that only has the category as a string.
     Q_INVOKABLE [[nodiscard]] QString accountCategoryColor(const QString& categoryName) const;
 
-    // Account type CRUD (index into accountTypes()). No color — types are
-    // plain labels, unlike categories (see models/Account.h).
+    // Account type CRUD (index into accountTypes()).
     Q_INVOKABLE void addAccountType(const QString& name);
     Q_INVOKABLE void renameAccountType(int index, const QString& newName);
     Q_INVOKABLE void removeAccountType(int index);
+    // The default colour gives the type its automatic colour back.
+    Q_INVOKABLE bool setAccountTypeColor(int index, const QString& color);
+    Q_INVOKABLE [[nodiscard]] QString defaultAccountTypeColor(const QString& typeName) const;
 
     // Asset category CRUD (index into assetCategories()). A plain name list,
     // as the account types. The Investments page reads the list (the asset

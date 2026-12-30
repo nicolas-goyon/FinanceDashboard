@@ -23,6 +23,7 @@ Item {
         ]
     }
     SignalSpy { id: spy; target: tabs; signalName: "viewSelected" }
+    SignalSpy { id: menuSpy; target: tabs; signalName: "viewMenuRequested" }
 
     TestCase {
         name: "SectionTabs"
@@ -106,6 +107,23 @@ Item {
             tryCompare(spy, "count", 1)
             compare(spy.signalArguments[0][0], "d")
             tryVerify(() => !more.menu.visible)
+        }
+
+        // A right click opens the menu of a view that has one, and does not
+        // open its page.
+        function test_rightClick() {
+            const views = tabs.views
+            tabs.views = [{ id: "x", label: "One", outline: "#112233", hasMenu: true }, { id: "y", label: "Two" }]
+            const one = findChild(tabs, "sectionTab_x")
+            tryVerify(() => findChild(tabs, "sectionTab_y").x > one.x)
+            compare(one.border.color, "#112233")
+            compare(findChild(tabs, "sectionTab_y").border.width, 0)
+            mouseClick(one, one.width / 2, one.height / 2, Qt.RightButton)
+            mouseClick(findChild(tabs, "sectionTab_y"), 10, 10, Qt.RightButton)
+            compare(menuSpy.count, 1)
+            compare(menuSpy.signalArguments[0][0], "x")
+            compare(spy.count, 0)
+            tabs.views = views
         }
 
         function test_longNameIsCut() {
