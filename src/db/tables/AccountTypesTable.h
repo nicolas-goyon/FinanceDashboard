@@ -11,8 +11,9 @@
 //
 // Owns all SQL that touches the `account_types` table — the banking/
 // financial product list for accounts (CCP, Livret A, Assurance Vie, …),
-// user-manageable from AccountTypesCategoriesPage.qml. Same shape as AccountCategoriesTable, just without a
-// `color` column — types aren't used for badge coloring, categories are.
+// user-manageable from AccountTypesCategoriesPage.qml. Schema step 25 adds the
+// column `color` (TEXT NOT NULL DEFAULT ''): the outline of the account tabs.
+// Empty: the default colour of the name (Data::defaultAccountTypeColor()).
 //
 //   CREATE TABLE account_types (
 //     id    INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -30,6 +31,8 @@ public:
     // violation — callers check for duplicate names themselves first).
     int  insert(const QString& name);
     bool rename(int typeId, const QString& newName);
+    // An empty colour: back to the default one.
+    bool setColor(int typeId, const QString& color);
     bool remove(int typeId);
 
     // All types, oldest first (insertion order via row id).

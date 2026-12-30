@@ -13,11 +13,15 @@
 #include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QVector>
 #include <Qt>
 #include <QtLogging>
 #include <QtTypes>
 #include <qtmetamacros.h> // for the emit macro (misc-include-cleaner)
 
+#include <algorithm>
+#include <iterator>
+#include <utility>
 
 namespace {
 constexpr int kStatusClearDelayMs = 3000; // how long a status message stays visible
@@ -144,6 +148,7 @@ QVariantList AccountController::accounts() const
             { "inNetWorth", acc.inNetWorth },
             { "kind",      Data::kindToString(acc.kind) },
             { "isInvestment", Data::isInvestment(acc) },
+            { "typeColor", Data::accountTypeColor(m_accountTypes, acc.type) },
         });
     }
     return out;
@@ -175,9 +180,36 @@ QVariantList AccountController::accountTypes() const
     QVariantList out;
     out.reserve(m_accountTypes.size());
     for (const Data::AccountType& type : m_accountTypes) {
-        out.append(QVariantMap{ { "name", type.name } });
+        out.append(QVariantMap{ { "name", type.name }, { "color", Data::accountTypeColor(m_accountTypes, type.name) } });
     }
     return out;
+}
+
+QString AccountController::defaultAccountTypeColor(const QString& typeName) const
+{
+    return Data::defaultAccountTypeColor(typeName);
+}
+
+bool AccountController::setAccountTypeColor(int index, const QString& color)
+{
+    if (index < 0 || index >= m_accountTypes.size()) {
+        return false;
+    }
+    // index bounds-checked above; QList's at() is const-only, so mutating
+    // through operator[] is genuinely required here.
+    Data::AccountType& type = m_accountTypes[index]; // NOLINT(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    const QString stored = color == Data::defaultAccountTypeColor(type.name) ? QString() : color;
+    if (stored == type.color) {
+        return true;
+    }
+    if (!Database::instance().setAccountTypeColor(type.id, stored)) {
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not change the color of the account type"));
+        return false;
+    }
+    type.color = stored;
+    emit accountTypesChanged();
+    emit accountsChanged(); // typeColor
+    return true;
 }
 
 QVariantList AccountController::assetCategories() const
@@ -365,6 +397,54 @@ void AccountController::removeAccount(int index)
     setStatus(StatusMessage::Level::Success, tr("✓  Account removed"));
 }
 
+int AccountController::indexOfAccount(int accountId) const
+{
+    const auto account = std::find_if(m_accounts.cbegin(), m_accounts.cend(),
+                                      [accountId](const Data::Account& candidate) { return candidate.id == accountId; });
+    return account != m_accounts.cend() ? static_cast<int>(std::distance(m_accounts.cbegin(), account)) : -1;
+}
+
+bool AccountController::renameAccount(int accountId, const QString& newName)
+{
+    const int index = indexOfAccount(accountId);
+    const QString trimmed = newName.trimmed();
+    if (index < 0 || trimmed.isEmpty()) {
+        return false;
+    }
+    const Data::Account account = m_accounts.at(index);
+    if (account.name == trimmed) {
+        return true;
+    }
+    updateAccount(index, trimmed, account.type, account.category, account.currency, account.notes,
+                  Data::kindToString(account.kind));
+    return m_accounts.at(index).name == trimmed;
+}
+
+bool AccountController::reorderAccounts(const QVariantList& accountIds)
+{
+    QVector<int> wanted;
+    for (const QVariant& id : accountIds) {
+        wanted.append(id.toInt());
+    }
+    // The places of these accounts take their ids in the new order. The
+    // accounts that the app does not show (Data::isShown()) keep theirs.
+    QVector<int> order;
+    qsizetype next = 0;
+    for (const Data::Account& account : Database::instance().loadAccounts()) {
+        const bool moves = wanted.contains(account.id) && next < wanted.size();
+        order.append(moves ? wanted.at(next++) : account.id);
+    }
+    if (next != wanted.size() || !Database::instance().setAccountOrder(order)) {
+        setStatus(StatusMessage::Level::Danger, tr("⚠  Could not save the order of the accounts"));
+        return false;
+    }
+    std::sort(m_accounts.begin(), m_accounts.end(), [&order](const Data::Account& a, const Data::Account& b) {
+        return order.indexOf(a.id) < order.indexOf(b.id);
+    });
+    emit accountsChanged();
+    return true;
+}
+
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters) — Q_INVOKABLE, called
 // positionally from AccountTypesCategoriesPage.qml.
 void AccountController::setInNetWorth(int index, bool inNetWorth)
@@ -490,7 +570,7 @@ void AccountController::addAccountType(const QString& name)
         return;
     }
 
-    m_accountTypes.append(Data::AccountType{ typeId, trimmed });
+    m_accountTypes.append(Data::AccountType{ typeId, trimmed, QString() });
     emit accountTypesChanged();
 }
 
@@ -540,6 +620,7 @@ void AccountController::removeAccountType(int index)
     }
     m_accountTypes.removeAt(index);
     emit accountTypesChanged();
+    emit accountsChanged(); // typeColor
 }
 
 QVariantList AccountController::balanceCheckpoints(int accountIndex) const

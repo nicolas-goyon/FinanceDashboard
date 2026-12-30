@@ -1,6 +1,8 @@
 #ifndef FINANCEDASHBOARD_MODELS_DEFAULTACCOUNTS_H
 #define FINANCEDASHBOARD_MODELS_DEFAULTACCOUNTS_H
 
+#include "models/Account.h"
+
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -25,6 +27,13 @@ struct DefaultAccountCategory {
 };
 
 [[nodiscard]] QStringList defaultAccountTypes();
+// The colour of an account type that has none of its own: a fixed one for the
+// usual savings products, else one that depends on the name only. Empty for an
+// empty name.
+[[nodiscard]] QString defaultAccountTypeColor(const QString& typeName);
+// The colour of the accounts of a type: the one that the user chose for it in
+// `types` (Database::loadAccountTypes()), else the default one of its name.
+[[nodiscard]] QString accountTypeColor(const QVector<AccountType>& types, const QString& typeName);
 [[nodiscard]] QVector<DefaultAccountCategory> defaultAccountCategories();
 // The default categories of the investment assets (ETF, Stocks, Crypto,
 // Metals), translated with the language of the app at the time they are

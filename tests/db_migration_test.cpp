@@ -41,6 +41,7 @@
 //   - step 21 adds savings_rates and accounts.ceiling_cents (NULL: the legal ceiling).
 //   - step 22 adds the four tables of the projects.
 //   - step 23 adds projects.income_cents (NULL: the income of the app).
+//   - step 25 adds account_types.color and accounts.position, and changes no data.
 //   - step 12 gives each account its kind (accounts.kind), from its old names
 //     or its assets.
 
@@ -162,6 +163,7 @@ private slots:
     void version20GetsTheSavingsRates();
     void version21GetsTheProjects();
     void version22KeepsItsProjects();
+    void version24GetsTheColorsAndTheOrder();
     void version14OnlinePricesAreAdded();
 
 private:
@@ -1396,6 +1398,40 @@ void DbMigrationTest::version19GetsTheTransferSubcategories()
     QVERIFY2(db.open(path), qPrintable(db.lastError()));
     QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
     QCOMPARE(count(QStringLiteral("SELECT COUNT(*) FROM subcategories WHERE name = 'To my savings' AND is_transfer = 0;")), 1);
+}
+
+void DbMigrationTest::version24GetsTheColorsAndTheOrder()
+{
+    // A file of schema version 24: no account_types.color, no accounts.position.
+    Database& db = Database::instance();
+    const QString path = m_dir->filePath(QStringLiteral("v24.db"));
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    const int first = db.addAccount(QStringLiteral("Livret A"), QStringLiteral("Livret A"), QString(),
+                                    QStringLiteral("EUR"), QString(), Data::AccountKind::Savings);
+    const int second = db.addAccount(QStringLiteral("LDDS"), QStringLiteral("LDDS"), QString(),
+                                     QStringLiteral("EUR"), QString(), Data::AccountKind::Savings);
+    const int type = db.addAccountType(QStringLiteral("LDDS"));
+    QVERIFY(first >= 0 && second >= 0 && type >= 0);
+    const QByteArray digest = db.contentDigest();
+    db.close();
+    execOn(path, {
+        QStringLiteral("ALTER TABLE account_types DROP COLUMN color;"),
+        QStringLiteral("ALTER TABLE accounts DROP COLUMN position;"),
+        QStringLiteral("PRAGMA user_version = 24;"),
+    });
+    QVERIFY(!QTest::currentTestFailed());
+
+    QVERIFY2(db.open(path), qPrintable(db.lastError()));
+    QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
+    QCOMPARE(db.loadAccounts().first().id, first);
+    QVERIFY(db.loadAccountTypes().first().color.isEmpty());
+    // The sync still knows the data.
+    QCOMPARE(db.contentDigest(), digest);
+
+    QVERIFY(db.setAccountOrder({second, first}));
+    QVERIFY(db.setAccountTypeColor(type, QStringLiteral("#112233")));
+    QCOMPARE(db.loadAccounts().first().id, second);
+    QCOMPARE(db.loadAccountTypes().first().color, QStringLiteral("#112233"));
 }
 
 void DbMigrationTest::version18GetsTheRegularOperations()

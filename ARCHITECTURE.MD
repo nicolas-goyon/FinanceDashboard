@@ -624,6 +624,14 @@ file on another computer. The user carries the file. The app sends nothing.
 - Each savings account has a tab of Savings, also when it is outside the net worth
   (`SavingsAccountPage.qml`, `SavingsAccountController`). `Main.qml` makes the tabs from
   `AccountController.accounts`: the view id is `savingsAccount_<accounts.id>`.
+  - The outline of the tab has the colour of the type of the account (`account_types.color`, schema
+    step 25). An empty colour gives the default one of the name (`Data::accountTypeColor()`, in
+    `src/models/DefaultAccounts.h`). In QML it is `typeColor` of each account.
+  - A right click on the tab opens `AccountTabMenu.qml`: the colour of the type, the name, the order
+    (`AccountOrderDialog.qml`) and the removal of the account.
+  - The order is `accounts.position`: `Database::loadAccounts()` gives it to every list. NULL (an account that
+    the user did not move) goes after the others, by id. The savings accounts share the places that
+    they have (`AccountController::reorderAccounts()`), so the other accounts do not move.
   - Its operations are the rows of `transactions`. Its valuations are the balance checkpoints
     (one a day, none after today). The gap of a valuation (`SavingsCalc::expectedCents()`) is
     what no row explains.

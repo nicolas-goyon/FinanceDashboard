@@ -67,7 +67,9 @@ gains, its lines and its performance. The overview of Savings
 has tiles: the total, the share of each account in a donut, and one tile for each account. Savings also
 has one tab for each savings account: its value against the money paid in, its gains, its
 return per year, its operations and its
-valuations (the balances that you read at your bank), to add, change or remove. Its "Rate and ceiling"
+valuations (the balances that you read at your bank), to add, change or remove. The outline of the tab
+has the color of the type of the account. A right click on it changes this color, renames the account,
+rearranges the savings accounts or removes the account. Its "Rate and ceiling"
 button keeps the rate of the account, with its history, and its ceiling (the legal one of its type, or
 yours). The Forecast tab of Savings shows what each account becomes with a payment each month, until
 its ceiling. **Projects** answers "what will it cost, how much will I have, and how much must I

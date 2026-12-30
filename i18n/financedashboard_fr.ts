@@ -103,6 +103,14 @@
             <source>⚠  An old current account, not shown any more, has this name: choose another one</source>
             <translation>⚠  Un ancien compte courant, qui n'est plus affiché, a ce nom : choisissez-en un autre</translation>
         </message>
+        <message>
+            <source>⚠  Could not save the order of the accounts</source>
+            <translation>⚠  Impossible d'enregistrer l'ordre des comptes</translation>
+        </message>
+        <message>
+            <source>⚠  Could not change the color of the account type</source>
+            <translation>⚠  Impossible de changer la couleur du type de compte</translation>
+        </message>
     </context>
     <context>
         <name>AccountFormDialog</name>
@@ -370,6 +378,10 @@
         <message>
             <source>Types are the actual banking/financial products an account can be (Livret A, PEA, Assurance Vie, …). Categories are the usage bucket (Savings, Investments, Urgent savings, …) and drive the badge color shown on account rows. Both are picked per-account on Manage Accounts.</source>
             <translation>Les types sont les vrais produits bancaires ou financiers d'un compte (Livret A, PEA, Assurance Vie, …). Les catégories sont l'usage du compte (épargne, investissements, épargne de précaution, …) et donnent la couleur de son badge dans la liste des comptes. Les deux se choisissent pour chaque compte dans Gérer les comptes.</translation>
+        </message>
+        <message>
+            <source>Choose the color of the type</source>
+            <translation>Choisir la couleur du type</translation>
         </message>
     </context>
     <context>
@@ -2269,6 +2281,10 @@ Les libellés des règles de catégorie suivent les nouvelles règles des noms d
         <message>
             <source>Could not save the location, the sector and the currency of the assets.</source>
             <translation>Impossible d'enregistrer la localisation, le secteur et la monnaie des actifs.</translation>
+        </message>
+        <message>
+            <source>Could not save the order of the accounts.</source>
+            <translation>Impossible d'enregistrer l'ordre des comptes.</translation>
         </message>
     </context>
     <context>
@@ -10572,6 +10588,76 @@ Les données d'avant l'import sont dans :
         <message>
             <source>The lines, the purchases and the loans of the script show here, with their results.</source>
             <translation>Les lignes, les achats et les prêts du script s'affichent ici, avec leurs résultats.</translation>
+        </message>
+    </context>
+    <context>
+        <name>AccountOrderDialog</name>
+        <message>
+            <source>Rearrange the accounts</source>
+            <translation>Réarranger les comptes</translation>
+        </message>
+    </context>
+    <context>
+        <name>AccountTabMenu</name>
+        <message>
+            <source>Color of “%1”…</source>
+            <translation>Couleur de « %1 »…</translation>
+        </message>
+        <message>
+            <source>Color (the account has no type)</source>
+            <translation>Couleur (le compte n'a pas de type)</translation>
+        </message>
+        <message>
+            <source>Rename…</source>
+            <translation>Renommer…</translation>
+        </message>
+        <message>
+            <source>Rearrange the accounts…</source>
+            <translation>Réarranger les comptes…</translation>
+        </message>
+        <message>
+            <source>Delete…</source>
+            <translation>Supprimer…</translation>
+        </message>
+        <message>
+            <source>Color of “%1”</source>
+            <translation>Couleur de « %1 »</translation>
+        </message>
+        <message>
+            <source>Every account of the type “%1” takes this color.</source>
+            <translation>Tous les comptes de type « %1 » prennent cette couleur.</translation>
+        </message>
+        <message>
+            <source>Choose the color of the type</source>
+            <translation>Choisir la couleur du type</translation>
+        </message>
+        <message>
+            <source>Default color</source>
+            <translation>Couleur par défaut</translation>
+        </message>
+        <message>
+            <source>Rename the account</source>
+            <translation>Renommer le compte</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Nom</translation>
+        </message>
+        <message>
+            <source>Could not rename the account. Another account can have this name already.</source>
+            <translation>Impossible de renommer le compte. Un autre compte porte peut-être déjà ce nom.</translation>
+        </message>
+        <message>
+            <source>Delete account?</source>
+            <translation>Supprimer le compte ?</translation>
+        </message>
+        <message>
+            <source>This will remove “%1” and all of its saved operations. This cannot be undone.</source>
+            <translation>Ceci supprime « %1 » et toutes ses opérations enregistrées. C'est irréversible.</translation>
+        </message>
+        <message>
+            <source>Delete</source>
+            <translation>Supprimer</translation>
         </message>
     </context>
 </TS>
