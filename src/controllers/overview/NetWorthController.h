@@ -14,14 +14,13 @@
 //
 // Backs qml/pages/OverviewPage.qml (#209): "how am I doing overall?", from
 // the accounts of the net worth (#206). The values come from NetWorthCalc
-// (balances, valuations, #208); the savings leave out the internal transfers
-// (#207). Three groups of accounts (NetWorthScope::Group): day-to-day,
+// (balances, valuations, #208). Two groups of accounts (NetWorthScope::Group):
 // savings, investments.
 //
 // reload() reads the database again: the page calls it when it is shown.
 // The 12 points of the charts are the ends of the last 12 months (the last
-// one is today). The yearly summary (#212) answers "how much did I save
-// this year?" and "how did my net worth change since last year?".
+// one is today). The yearly summary (#212) answers "how much did I add, and how
+// much did it earn?".
 class NetWorthController : public QObject
 {
     Q_OBJECT
@@ -32,8 +31,8 @@ class NetWorthController : public QObject
     // [{ label, value, sub, color }] — 4 KPI cards
     Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
     // [{ label, value, color, group }] — allocation donut slices (today,
-    // values > 0); group: 0 day-to-day, 1 savings, 2 investments
-    // (Theme.groupDayToDay / groupSavings / groupInvestments)
+    // values > 0); group: 0 savings, 1 investments
+    // (Theme.groupSavings / groupInvestments)
     Q_PROPERTY(QVariantList allocation READ allocation NOTIFY changed)
     // Month labels for bar categories ("Jul 25", …)
     Q_PROPERTY(QStringList monthLabels READ monthLabels NOTIFY changed)
@@ -49,8 +48,8 @@ class NetWorthController : public QObject
     // yearRows: [{ label, values: [text, text, text], colors: [c, c, c] }]
     Q_PROPERTY(QStringList yearLabels READ yearLabels NOTIFY changed)
     Q_PROPERTY(QVariantList yearRows READ yearRows NOTIFY changed)
-    // The bars of the years: the savings, and the gains, losses and other changes.
-    Q_PROPERTY(QVariantList yearSavings READ yearSavings NOTIFY changed)
+    // The bars of the years: the money added, and the gains and losses.
+    Q_PROPERTY(QVariantList yearAdded READ yearAdded NOTIFY changed)
     Q_PROPERTY(QVariantList yearGains READ yearGains NOTIFY changed)
     // One card for each account of the net worth (Orbite overview), in the
     // order of the groups: [{ accountId, name, type, group, balanceText,
@@ -61,13 +60,6 @@ class NetWorthController : public QObject
     // What the page says about the accounts in another currency: { text,
     // warning } (NetWorthScope::note()).
     Q_PROPERTY(QVariantMap rateNote READ rateNote NOTIFY changed)
-    // Spending by category, this year (to date) against the same days of last
-    // year (1 January to today's date), and the names of the two columns:
-    // [{ category, thisYearText, lastYearText, diffText, diffColor }],
-    // the most spending first
-    Q_PROPERTY(QVariantList categoryComparison READ categoryComparison NOTIFY changed)
-    Q_PROPERTY(QString lastYearLabel READ lastYearLabel NOTIFY changed)
-    Q_PROPERTY(QString thisYearLabel READ thisYearLabel NOTIFY changed)
 
 public:
     explicit NetWorthController(QObject* parent = nullptr);
@@ -83,18 +75,14 @@ public:
     [[nodiscard]] double maxTimeMs() const { return m_maxTimeMs; }
     [[nodiscard]] QStringList yearLabels() const { return m_yearLabels; }
     [[nodiscard]] QVariantList yearRows() const { return m_yearRows; }
-    [[nodiscard]] QVariantList yearSavings() const { return m_yearSavings; }
+    [[nodiscard]] QVariantList yearAdded() const { return m_yearAdded; }
     [[nodiscard]] QVariantList yearGains() const { return m_yearGains; }
-    [[nodiscard]] QVariantList categoryComparison() const { return m_categoryComparison; }
-    [[nodiscard]] QString lastYearLabel() const { return m_lastYearLabel; }
-    [[nodiscard]] QString thisYearLabel() const { return m_thisYearLabel; }
     [[nodiscard]] QVariantMap rateNote() const { return m_rateNote; }
     [[nodiscard]] QVariantList accountCards() const { return m_accountCards; }
 
-    // Stacked area boundaries (cumulative, bottom → top: day-to-day,
-    // savings, investments).
+    // Stacked area boundaries (cumulative, bottom → top: savings,
+    // investments).
     Q_INVOKABLE [[nodiscard]] QVariantList timestamps()       const { return m_timestamps; }
-    Q_INVOKABLE [[nodiscard]] QVariantList dayToDayBound()    const { return m_dayToDayBound; }
     Q_INVOKABLE [[nodiscard]] QVariantList savingsBound()     const { return m_savingsBound; }
     Q_INVOKABLE [[nodiscard]] QVariantList investmentsBound() const { return m_investmentsBound; }
 
@@ -108,11 +96,10 @@ private:
 
     bool m_hasData = false;
     QVariantList m_kpis, m_allocation, m_netChanges;
-    QVariantList m_timestamps, m_dayToDayBound, m_savingsBound, m_investmentsBound;
+    QVariantList m_timestamps, m_savingsBound, m_investmentsBound;
     QStringList  m_monthLabels, m_yearLabels;
-    QString m_lastYearLabel, m_thisYearLabel;
+    QVariantList m_yearRows, m_yearAdded, m_yearGains, m_accountCards;
     QVariantMap m_rateNote;
-    QVariantList m_yearRows, m_yearSavings, m_yearGains, m_categoryComparison, m_accountCards;
     double m_minTotal = 0, m_maxTotal = 0, m_minTimeMs = 0, m_maxTimeMs = 0;
 };
 

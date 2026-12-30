@@ -381,47 +381,4 @@ NormalizedLabel normalize(const QString& name, const QString& description)
     return result;
 }
 
-QStringList charNgrams(const QString& key)
-{
-    QStringList grams;
-    if (key.isEmpty()) {
-        return grams;
-    }
-    // Spaces are kept on purpose: they carry the word boundary, so "R M" (the
-    // end of CARREFOUR + start of MARKET) is a real feature rather than noise.
-    if (key.size() <= kNgramSize) {
-        grams.append(key);
-        return grams;
-    }
-
-    const qsizetype last = key.size() - kNgramSize;
-    grams.reserve(last + 1);
-    for (qsizetype i = 0; i <= last; ++i) {
-        grams.append(key.mid(i, kNgramSize));
-    }
-    return grams;
-}
-
-double tokenJaccard(const QStringList& lhs, const QStringList& rhs)
-{
-    if (lhs.isEmpty() || rhs.isEmpty()) {
-        return 0.0; // "both had nothing" is not a match
-    }
-
-    const QSet<QString> left(lhs.cbegin(), lhs.cend());
-    const QSet<QString> right(rhs.cbegin(), rhs.cend());
-
-    qsizetype intersection = 0;
-    for (const QString& token : left) {
-        if (right.contains(token)) {
-            ++intersection;
-        }
-    }
-    const qsizetype unionSize = left.size() + right.size() - intersection;
-    if (unionSize <= 0) {
-        return 0.0;
-    }
-    return static_cast<double>(intersection) / static_cast<double>(unionSize);
-}
-
 } // namespace Predict::LabelNormalizer

@@ -9,14 +9,11 @@ import FinanceDashboard
 // Manages the two classification lists accounts pick from (see
 // models/Account.h), and the list of the asset categories (ETF, Stocks,
 // Crypto, Metals, …) that the assets of the Investments page pick from:
-//   - Account types (CCP, Livret A, Assurance Vie, …) — plain name, no color.
-//   - Account categories (Day-to-day, Savings, Investments, Urgent savings, …)
-//     — name + color (used for badges on AccountsManagePage.qml /
-//     TransactionsManagementPage.qml).
+//   - Account types (Livret A, PEA, Assurance Vie, …) — plain name, no color.
+//   - Account categories (Savings, Investments, Urgent savings, …)
+//     — name + color (used for badges on AccountsManagePage.qml).
 // Moved out of AccountsManagePage.qml so that page only deals with accounts
-// themselves, not the lists they're classified by — same separation as
-// CategoriesManagePage.qml (transaction categories) vs. this page (account
-// types/categories); unrelated lists despite the similar CRUD shape.
+// themselves, not the lists they're classified by.
 // Backed by AccountController (QML_SINGLETON) — same instance
 // AccountsManagePage.qml reads the lists from when populating its pickers.
 //
@@ -70,8 +67,8 @@ Item {
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Types are the actual banking/financial products an account can be (CCP, Livret A, "
-                    + "Assurance Vie, …). Categories are the usage bucket (Day-to-day, Savings, Investments, "
+                text: qsTr("Types are the actual banking/financial products an account can be (Livret A, PEA, "
+                    + "Assurance Vie, …). Categories are the usage bucket (Savings, Investments, "
                     + "Urgent savings, …) and drive the badge color shown on account rows. Both are picked "
                     + "per-account on Manage Accounts.")
                 font.pixelSize: 14

@@ -1,6 +1,7 @@
 #include "calc/NetWorthCalc.h"
 
 #include "calc/InvestmentCalc.h"
+#include "calc/SavingsCalc.h"
 #include "utils/Money.h"
 
 #include <algorithm>
@@ -95,62 +96,6 @@ qint64 openingCents(const QVector<Data::Transaction>& rows)
     return first == nullptr ? 0 : Money::toCents(first->balanceAfter) - netCents(*first);
 }
 
-QHash<int, qint64> balancesAfterChange(const QVector<Data::Transaction>& rows,
-                                       const QVector<Data::AccountBalanceCheckpoint>& checkpoints,
-                                       const Data::Transaction& before, const Data::Transaction& after)
-{
-    const QDate oldDate = Data::bookingDate(before);
-    const QDate newDate = Data::bookingDate(after);
-    // A checkpoint is between a change on `from` and a row booked on `date`.
-    const auto anchored = [&](const QDate& from, const QDate& date) {
-        return std::any_of(checkpoints.cbegin(), checkpoints.cend(), [&](const Data::AccountBalanceCheckpoint& checkpoint) {
-            if (!checkpoint.date.isValid()) {
-                return false;
-            }
-            return isBeforeItsDay(checkpoint, rows) ? checkpoint.date > from && date >= checkpoint.date
-                                                    : checkpoint.date >= from && date > checkpoint.date;
-        });
-    };
-    // The row booked on `date` comes after the changed row when that one is on `from`.
-    const auto moves = [&](const Data::Transaction& row, const QDate& date, const QDate& from) {
-        return from.isValid() && (date > from || (date == from && row.id > before.id)) && !anchored(from, date);
-    };
-
-    QHash<int, qint64> changed;
-    const Data::Transaction* previous = nullptr; // the row just before the new place of the changed row
-    for (const Data::Transaction& row : rows) {
-        const QDate date = Data::bookingDate(row);
-        if (row.id == before.id || !date.isValid()) {
-            continue;
-        }
-        const qint64 delta = (moves(row, date, newDate) ? netCents(after) : 0)
-            - (moves(row, date, oldDate) ? netCents(before) : 0);
-        if (delta != 0) {
-            changed.insert(row.id, Money::toCents(row.balanceAfter) + delta);
-        }
-        const bool isBefore = newDate.isValid() && (date < newDate || (date == newDate && row.id < before.id));
-        if (isBefore
-            && (previous == nullptr || date > Data::bookingDate(*previous)
-                || (date == Data::bookingDate(*previous) && row.id > previous->id))) {
-            previous = &row;
-        }
-    }
-
-    const qint64 oldBalance = Money::toCents(before.balanceAfter);
-    qint64 balance = oldBalance;
-    if (oldDate == newDate) {
-        balance += netCents(after) - netCents(before);
-    } else if (newDate.isValid()) {
-        balance = netCents(after)
-            + (previous == nullptr ? openingCents(rows)
-                                   : changed.value(previous->id, Money::toCents(previous->balanceAfter)));
-    }
-    if (balance != oldBalance) {
-        changed.insert(before.id, balance);
-    }
-    return changed;
-}
-
 qint64 converted(const AccountHistory& account, qint64 cents)
 {
     return account.rate == 1.0 ? cents : Money::toCents(Money::fromCents(cents) * account.rate);
@@ -196,33 +141,26 @@ qint64 startCents(const AccountHistory& account, const QDate& from, const QDate&
     return converted(account, opening + startingCents);
 }
 
-Flows flows(const QVector<AccountHistory>& accounts, const QDate& from, const QDate& to)
+qint64 gainsCents(const AccountHistory& account, const QDate& from, const QDate& to)
 {
-    Flows result;
-    for (const AccountHistory& account : accounts) {
-        qint64 incomeCents = 0;
-        qint64 spendingCents = 0;
-        for (const Data::Transaction& row : account.rows) {
-            const QDate booked = Data::bookingDate(row);
-            if (!booked.isValid() || booked < from || booked > to || !Data::isIncomeOrSpending(row)) {
-                continue;
-            }
-            incomeCents += Money::toCents(row.credit);
-            spendingCents += Money::toCents(row.debit);
-        }
-        result.incomeCents += converted(account, incomeCents);
-        result.spendingCents += converted(account, spendingCents);
+    if (account.assets.isEmpty()) {
+        return converted(account, SavingsCalc::gainCents(account, SavingsCalc::paidIn(account), from, to));
     }
-    return result;
+    // What the assets are worth, less the money put in them, fees included.
+    const auto gainAt = [&account](const QDate& date) {
+        const InvestmentCalc::Totals totals = InvestmentCalc::totalsAt(account.assets, date);
+        return totals.valueCents - totals.investedCents;
+    };
+    return converted(account, gainAt(to) - gainAt(from.addDays(-1)));
 }
 
 Period period(const QVector<AccountHistory>& accounts, const QDate& from, const QDate& to)
 {
     Period result;
-    result.flows = flows(accounts, from, to);
     for (const AccountHistory& account : accounts) {
         result.startValueCents += valueCentsAt(account, from.addDays(-1));
         result.endValueCents += valueCentsAt(account, to);
+        result.gainsCents += gainsCents(account, from, to);
     }
     return result;
 }

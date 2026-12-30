@@ -87,8 +87,7 @@ Item {
 
             EmptyState {
                 visible: !controller.hasData
-                message: qsTr("No savings account in your net worth yet. Give an account the category \"Savings\" "
-                    + "(or a type such as Livret A or LDDS) in Accounts → Manage Accounts.")
+                message: qsTr("No savings account in your net worth yet. Add one here, or in Accounts → Manage Accounts.")
             }
 
             RateNote {

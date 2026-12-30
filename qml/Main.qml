@@ -14,7 +14,7 @@ import QtQuick.Layouts
 //   SectionTabs   the pages of the current section, as pills (hidden when the
 //                 section has one page)
 //   the page
-//   Dock          one entry for each section, and "+" (import a statement)
+//   Dock          one entry for each section
 //
 // ── Navigation model — single source of truth ───────────────────────────────
 // `root.currentViewId` is the ONLY piece of state that says "what's on
@@ -79,20 +79,6 @@ ApplicationWindow {
 
     property string currentViewId: "overview"
 
-    // Which account (index into AccountController.accounts) the
-    // AccountTransactionsPage overlay should show — set right before
-    // currentViewId becomes "accountTransactions" (see the accountsPage
-    // Loader's onViewTransactionsRequested below, and openView()
-    // onActionTriggered handler). -1: every account, when the page is opened
-    // from its tab or Ctrl+K.
-    property int accountTransactionsIndex: -1
-
-    // Where the back arrow on AccountTransactionsPage returns to:
-    // "manageAccounts" when the page was opened from the "Transactions" button
-    // of an account there; empty (no back arrow) when it was opened from the
-    // tabs of Cash Flow or Ctrl+K (openView()).
-    property string accountTransactionsReturnViewId: ""
-
     // Set by main.cpp when this start upgraded the database
     // (Database::upgradeReport(): versions, backup copy, duplicates removed).
     // databaseNoticePopup below shows it once.
@@ -115,25 +101,20 @@ ApplicationWindow {
         UpdateController.startupCheck()
     }
 
-    // Overlay views: full-content pages reached from a tab (or,
-    // for "accountTransactions", from a button inside another overlay) that
-    // replace the StackLayout rather than living in it — see the Loaders
+    // Overlay views: full-content pages reached from a tab that replace the StackLayout rather than living in it — see the Loaders
     // below.
     readonly property var overlayViewIds: [
-        "importTransactions", "manageCategories", "categoryRules",
-        "manageAccounts", "accountTypes", "accountTransactions", "accountDetails", "internalTransfers", "regularOperations",
+        "manageAccounts", "accountTypes", "accountDetails",
         // The pages of the Investments sub-menu, and the market explorer.
         "investmentOverview", "investmentUpdate", "investmentHistory", "investmentAsset", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance",
         "investmentRetrospective", "investmentForecast", "exploreMarkets",
         "savingsForecast"
     ]
     readonly property bool isOverlayView: root.overlayViewIds.indexOf(root.currentViewId) !== -1
-                                          || root.savingsAccountId >= 0 || root.currentAccountId >= 0
+                                          || root.savingsAccountId >= 0
 
-    // The tabs of the current accounts (Cash Flow) and of the savings accounts
-    // (Savings): "currentAccount_<accounts.id>", "savingsAccount_<accounts.id>".
+    // The tabs of the savings accounts (Savings): "savingsAccount_<accounts.id>".
     // They follow the list of the accounts (a new one, a new name).
-    readonly property string currentAccountPrefix: "currentAccount_"
     readonly property string savingsAccountPrefix: "savingsAccount_"
     function accountViews(kind, prefix) {
         return AccountController.accounts
@@ -144,7 +125,6 @@ ApplicationWindow {
     function accountOfView(viewId, prefix) {
         return viewId.startsWith(prefix) ? Number(viewId.slice(prefix.length)) : -1
     }
-    readonly property int currentAccountId: root.accountOfView(root.currentViewId, root.currentAccountPrefix)
     readonly property int savingsAccountId: root.accountOfView(root.currentViewId, root.savingsAccountPrefix)
 
     // The sections of the dock, and the pages of each section (its tabs).
@@ -156,21 +136,6 @@ ApplicationWindow {
             { id: "overview", label: qsTr("Overview") },
             { id: "accountDetails", label: qsTr("Account Details") }
         ] },
-        // The overview, one tab for each current account, then the operations
-        // of every account (savings too), their categories and their import.
-        { id: "cashflow", label: qsTr("Cash Flow"), icon: "flow", views: [
-            { id: "cashflow", label: qsTr("Overview") }
-        ].concat(root.accountViews("current", root.currentAccountPrefix), [
-            { id: "accountTransactions", label: qsTr("All operations") },
-            // The subscriptions, bills, income and transfers that come back.
-            { id: "regularOperations", label: qsTr("Regular Operations") },
-            { id: "manageCategories", label: qsTr("Categories") },
-            // "Always put this merchant in this category", made in the import review.
-            { id: "categoryRules", label: qsTr("Category rules") },
-            // #207: the moves between two accounts of the net worth.
-            { id: "internalTransfers", label: qsTr("Internal Transfers") },
-            { id: "importTransactions", label: qsTr("Import a statement") }
-        ]) },
         // The overview, one tab for each savings account, and their forecast.
         { id: "savings", label: qsTr("Savings"), icon: "savings", views: [
             { id: "savings", label: qsTr("Overview") }
@@ -213,7 +178,7 @@ ApplicationWindow {
 
     // The pages of the StackLayout, in the order of its children below.
     readonly property var stackViewIds: [
-        "overview", "cashflow", "savings", "investments", "projects",
+        "overview", "savings", "investments", "projects",
         "databaseManagement", "updates", "settings"
     ]
     readonly property int stackIndex: Math.max(0, root.stackViewIds.indexOf(root.currentViewId))
@@ -246,26 +211,21 @@ ApplicationWindow {
         root.currentViewId = "investmentAsset"
     }
 
-    // Opens a page. "All operations" opened from the tabs or Ctrl+K shows
-    // every account, and no back arrow.
+    // Opens a page.
     function openView(viewId) {
-        if (viewId === "accountTransactions") {
-            root.accountTransactionsIndex = -1
-            root.accountTransactionsReturnViewId = ""
-        }
         root.currentViewId = viewId
     }
 
     // Opens the page of an account, from its card on the Overview: its tab of
-    // Cash Flow or Savings, or "My positions" with the lines of this account.
-    // group: 0 day-to-day, 1 savings, 2 investments.
+    // Savings, or "My positions" with the lines of this account.
+    // group: 0 savings, 1 investments.
     function openAccount(accountId, group) {
-        if (group === 2) {
+        if (group === 1) {
             // The page first: it reads the accounts again when it is shown.
             root.openView("investments")
             investmentsPage.showAccount(accountId)
         } else {
-            root.openView((group === 1 ? root.savingsAccountPrefix : root.currentAccountPrefix) + accountId)
+            root.openView(root.savingsAccountPrefix + accountId)
         }
     }
 
@@ -284,7 +244,7 @@ ApplicationWindow {
         onActivated: palette.open()
     }
 
-    // "+ … account" of Cash Flow, Savings and Investments: the form of Manage
+    // "+ … account" of Savings and Investments: the form of Manage
     // Accounts, with the kind of the section.
     AccountFormDialog { id: quickAccountDialog }
 
@@ -386,20 +346,15 @@ ApplicationWindow {
         currentViewId: root.currentViewId === "investmentAsset" ? root.investmentAssetReturnViewId : root.currentViewId
         onViewSelected: (viewId) => root.openView(viewId)
         // The lines whose price, typed by hand, is older than a week.
-        // The regular operations to confirm.
-        badges: ({ investmentUpdate: priceBadge.dueCount, regularOperations: regularBadge.suggestionCount })
+        badges: ({ investmentUpdate: priceBadge.dueCount })
     }
-    // Read again each time the user opens a page of Investments, or of Cash Flow.
+    // Read again each time the user opens a page of Investments.
     PriceUpdateController { id: priceBadge }
-    RegularOperationsController { id: regularBadge }
     Connections {
         target: root
         function onCurrentViewIdChanged() {
             if (root.currentSection.id === "investments")
                 priceBadge.reload()
-            // The page itself tells when it has read the data.
-            else if (root.currentSection.id === "cashflow" && root.currentViewId !== "regularOperations")
-                regularBadge.reload()
         }
     }
 
@@ -431,7 +386,6 @@ ApplicationWindow {
                     if (section.id === sectionId)
                         root.openView(section.views[0].id)
             }
-            onAddClicked: root.openView("importTransactions")
         }
     }
 
@@ -447,11 +401,6 @@ ApplicationWindow {
         OverviewPage {
             onAccountRequested: (accountId, group) => root.openAccount(accountId, group)
         }
-        CashFlowPage {
-            onImportRequested: root.openView("importTransactions")
-            onAccountRequested: (accountId) => root.openView(root.currentAccountPrefix + accountId)
-            onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
-        }
         SavingsPage {
             onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
             onAccountRequested: (accountId) => root.openView(root.savingsAccountPrefix + accountId)
@@ -465,67 +414,6 @@ ApplicationWindow {
         DatabaseManagementPage        { prodDatabasePath: root.prodDatabasePath }
         UpdatesPage                   {}
         SettingsPage                  {}
-    }
-
-    // ── Overlay — Import Transactions (a tab of `sections`). Loaded the first time it is shown, then kept: the
-    //    review of a statement survives a visit to another page, for example
-    //    to add a missing category (#64). "Done" on the report resets it. ────
-    Loader {
-        id: importPageLoader
-        property bool kept: false
-        anchors {
-            top: pageTop.bottom; bottom: dockStrip.top
-            left: parent.left; right: parent.right
-        }
-        active: kept || root.currentViewId === "importTransactions"
-        visible: root.currentViewId === "importTransactions"
-        sourceComponent: importPageComponent
-    }
-    // Sets `kept` after the view change, not in onLoaded: onLoaded runs while
-    // `active` is evaluated, and changing `kept` there is a binding loop.
-    Connections {
-        target: root
-        function onCurrentViewIdChanged() {
-            if (root.currentViewId === "importTransactions")
-                importPageLoader.kept = true
-        }
-    }
-
-    Component {
-        id: importPageComponent
-        ImportSnapshotPage {
-            // "Done" on the report: the saved transactions.
-            onCloseRequested: root.openView("accountTransactions")
-        }
-    }
-
-    // ── Overlay — Manage Categories (a tab of `sections`). Lazily loaded/unloaded via Loader.active. ──────────
-    Loader {
-        anchors {
-            top: pageTop.bottom; bottom: dockStrip.top
-            left: parent.left; right: parent.right
-        }
-        active: root.currentViewId === "manageCategories"
-        visible: active
-        sourceComponent: categoriesPageComponent
-    }
-
-    Component {
-        id: categoriesPageComponent
-        CategoriesManagePage {
-            onCloseRequested: root.openView("accountTransactions")
-        }
-    }
-
-    // ── Overlay — Category Rules (a tab of `sections`). Lazily loaded/unloaded via Loader.active. ──────────
-    Loader {
-        anchors {
-            top: pageTop.bottom; bottom: dockStrip.top
-            left: parent.left; right: parent.right
-        }
-        active: root.currentViewId === "categoryRules"
-        visible: active
-        sourceComponent: CategoryRulesPage {}
     }
 
     // ── Overlay — Manage Accounts (a tab of `sections`). Lazily loaded/unloaded via Loader.active. ──────────
@@ -543,70 +431,6 @@ ApplicationWindow {
         id: accountsPageComponent
         AccountsManagePage {
             onCloseRequested: root.currentViewId = "overview"
-            // "Transactions" on an account row routes to a full page, not a
-            // modal (product decision) — remember which account and that back should
-            // return here, then switch views.
-            onViewTransactionsRequested: (accountIndex) => {
-                root.accountTransactionsIndex = accountIndex
-                root.accountTransactionsReturnViewId = "manageAccounts"
-                root.currentViewId = "accountTransactions"
-            }
-        }
-    }
-
-    // ── Overlay — All operations (a tab of Cash Flow, and "Transactions" on a
-    //    row of Manage Accounts). Lazily loaded/unloaded via Loader.active. ──
-    Loader {
-        anchors {
-            top: pageTop.bottom; bottom: dockStrip.top
-            left: parent.left; right: parent.right
-        }
-        active: root.currentViewId === "accountTransactions"
-        visible: active
-        sourceComponent: accountTransactionsPageComponent
-    }
-
-    Component {
-        id: accountTransactionsPageComponent
-        AccountTransactionsPage {
-            accountIndex: root.accountTransactionsIndex
-            // Back arrow's target depends on how this page was reached — see
-            // accountTransactionsReturnViewId's own doc comment above.
-            showBackButton: root.accountTransactionsReturnViewId.length > 0
-            onCloseRequested: root.currentViewId = root.accountTransactionsReturnViewId
-        }
-    }
-
-    // ── Overlay — Internal Transfers (#207). Lazily loaded/unloaded via
-    //    Loader.active. ──────────────────────────────────────────────────────
-    Loader {
-        anchors {
-            top: pageTop.bottom; bottom: dockStrip.top
-            left: parent.left; right: parent.right
-        }
-        active: root.currentViewId === "internalTransfers"
-        visible: active
-        sourceComponent: internalTransfersPageComponent
-    }
-
-    Component {
-        id: internalTransfersPageComponent
-        InternalTransfersPage {
-            onCloseRequested: root.openView("accountTransactions")
-        }
-    }
-
-    // ── Overlay — Regular Operations (a tab of Cash Flow). Lazily
-    //    loaded/unloaded via Loader.active. ──────────────────────────────────
-    Loader {
-        anchors {
-            top: pageTop.bottom; bottom: dockStrip.top
-            left: parent.left; right: parent.right
-        }
-        active: root.currentViewId === "regularOperations"
-        visible: active
-        sourceComponent: RegularOperationsPage {
-            onEdited: regularBadge.reload()
         }
     }
 
@@ -625,21 +449,6 @@ ApplicationWindow {
         id: accountTypesPageComponent
         AccountTypesCategoriesPage {
             onCloseRequested: root.currentViewId = "manageAccounts"
-        }
-    }
-
-    // ── Overlay — one current account (a tab of Cash Flow): the Cash Flow
-    //    page of this account, with its operations. ──────────────────────────
-    Loader {
-        anchors {
-            top: pageTop.bottom; bottom: dockStrip.top
-            left: parent.left; right: parent.right
-        }
-        active: root.currentAccountId >= 0
-        visible: active
-        sourceComponent: CashFlowPage {
-            accountId: root.currentAccountId
-            onImportRequested: root.openView("importTransactions")
         }
     }
 
@@ -768,7 +577,7 @@ ApplicationWindow {
     }
 
     // ── Overlay — Explore the markets. Loaded the first time it is shown,
-    //    then kept, as Import Transactions: the list, the filters and the
+    //    then kept: the list, the filters and the
     //    asset that is open survive a visit to another page, and the market
     //    data is not read again. ──────────────────────────────────────────
     Loader {
@@ -784,7 +593,8 @@ ApplicationWindow {
             onCloseRequested: root.currentViewId = "investments"
         }
     }
-    // Sets `kept` after the view change (see importPageLoader above).
+    // Sets `kept` after the view change, not in onLoaded: onLoaded runs while
+    // `active` is evaluated, and changing `kept` there is a binding loop.
     Connections {
         target: root
         function onCurrentViewIdChanged() {
@@ -796,9 +606,7 @@ ApplicationWindow {
     // ── Overlay — Account Details (a tab of `sections`). Lazily loaded/unloaded via Loader.active. Own
     //    tab under Home (not Account Management — this is a
     //    read-only analysis view, not an admin/CRUD page).
-    //    Backing QML type/file is still AccountHistoryPage.qml — same
-    //    "label renamed, class name unchanged" precedent as
-    //    SnapshotImportController backing "Import Transactions". ──────────
+    //    The file is AccountHistoryPage.qml. ─────────────────────────────
     Loader {
         anchors {
             top: pageTop.bottom; bottom: dockStrip.top

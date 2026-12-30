@@ -101,7 +101,7 @@ set(CMAKE_INSTALL_BINDIR "${FD_APP_DIR}")
 set(CMAKE_INSTALL_LIBDIR "${FD_APP_DIR}/lib")
 
 # Qt Quick / QML + Qt Graphs (2D). Qt Charts and Widgets are no longer used.
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml Graphs Sql QuickControls2 Network Concurrent LinguistTools)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml Graphs Sql QuickControls2 Network LinguistTools)
 
 qt_standard_project_setup(REQUIRES 6.10)
 
@@ -120,24 +120,14 @@ set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
 # a file added here is in both. Absolute paths, because tests/ is another
 # source directory.
 set(FD_CORE_SOURCES
-    src/models/ImportedStatement.h
-    src/models/ImportLog.h
-    src/models/Category.h
     src/models/Account.h
-    src/models/DefaultCategories.h
-    src/models/DefaultCategories.cpp
-    src/models/CategoryUpgrade.h
-    src/models/CategoryUpgrade.cpp
     src/models/DefaultAccounts.h
     src/models/DefaultAccounts.cpp
     src/models/Transaction.h
-    src/models/CategoryRule.h
     src/models/AssetProfile.h
     src/models/InvestmentGoal.h
     src/models/Project.h
-    src/models/RegularOperation.h
     src/models/SavingsRate.h
-    src/models/Transfer.h
     src/models/Investment.h
     src/db/tables/CategoriesTable.h
     src/db/tables/CategoriesTable.cpp
@@ -186,16 +176,8 @@ set(FD_CORE_SOURCES
     src/utils/Formatter.h
     src/utils/Money.h
     src/utils/AccountHashing.h
-    src/calc/TransferMatcher.h
-    src/calc/TransferMatcher.cpp
-    src/calc/RegularCalc.h
-    src/calc/RegularCalc.cpp
-    src/calc/RoundUps.h
-    src/calc/RoundUps.cpp
     src/calc/NetWorthCalc.h
     src/calc/NetWorthCalc.cpp
-    src/calc/CashFlowCalc.h
-    src/calc/CashFlowCalc.cpp
     src/calc/SavingsCalc.h
     src/calc/SavingsCalc.cpp
     src/calc/SavingsForecast.h
@@ -220,21 +202,11 @@ set(FD_CORE_SOURCES
     src/calc/Forecast.cpp
     src/utils/StatusMessage.h
     src/utils/StatusMessage.cpp
-    # Category prediction. UI-independent
-    # and Qt-Core-only — no QML_ELEMENT, no QObject; SnapshotImportController
-    # below owns an instance and does the QML plumbing.
+    # The key of a bank label: schema step 6 computes the saved category rules
+    # again with it. Qt Core only.
     src/predict/LabelNormalizer.h
     src/predict/LabelNormalizer.cpp
-    src/predict/CategoryPredictor.h
-    src/predict/CategoryPredictor.cpp
-    # Statement-import template system.
-    # UI-independent — no QML_ELEMENT here, that's SnapshotImportController below.
-    src/import/ImportTemplate.h
-    src/import/ImportTemplateRegistry.h
-    src/import/ImportTemplateRegistry.cpp
-    src/import/SumeriaCcpCsvExtractionTemplate.h
-    src/import/SumeriaCcpCsvExtractionTemplate.cpp
-    # Removes the bank identifiers of every imported row (#202).
+    # Removes the bank identifiers of a text (#202): schema step 7 uses it.
     src/import/StatementSanitizer.h
     src/import/StatementSanitizer.cpp
     # Bulk import of the history of an investment account.
@@ -307,13 +279,7 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/common/NetWorthScope.cpp
         src/controllers/overview/NetWorthController.h
         src/controllers/overview/NetWorthController.cpp
-        src/controllers/cashflow/CashFlowController.h
-        src/controllers/cashflow/CashFlowController.cpp
         # The payments that come back: subscriptions, rents, salaries.
-        src/controllers/cashflow/RegularOperationsController.h
-        src/controllers/cashflow/RegularOperationsController.cpp
-        src/controllers/cashflow/CurrentAccountController.h
-        src/controllers/cashflow/CurrentAccountController.cpp
         src/controllers/savings/SavingsText.h
         src/controllers/savings/SavingsController.h
         src/controllers/savings/SavingsController.cpp
@@ -406,16 +372,8 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/projects/ProjectScriptColors.cpp
         src/controllers/projects/ProjectController.h
         src/controllers/projects/ProjectController.cpp
-        src/controllers/dataentry/SnapshotImportController.h
-        src/controllers/dataentry/SnapshotImportController.cpp
-        src/controllers/dataentry/CategoryController.h
-        src/controllers/dataentry/CategoryController.cpp
-        src/controllers/dataentry/CategoryRulesController.h
-        src/controllers/dataentry/CategoryRulesController.cpp
         src/controllers/dataentry/AccountController.h
         src/controllers/dataentry/AccountController.cpp
-        src/controllers/dataentry/TransfersController.h
-        src/controllers/dataentry/TransfersController.cpp
         src/controllers/database/DatabaseManagementController.h
         src/controllers/database/DatabaseManagementController.cpp
         # "Sync two computers" of the same page.
@@ -448,11 +406,9 @@ qt_add_qml_module(FinanceDashboard
         qml/components/HistoryTotals.qml
         qml/components/HistoryBarChart.qml
         qml/components/PaidInChart.qml
-        qml/components/CategoryDonutCard.qml
         qml/components/DonutChart.qml
         qml/components/HoverPoint.qml
         qml/components/HoverBar.qml
-        qml/components/MoneyFlow.qml
         qml/components/Icon.qml
         qml/components/Dock.qml
         qml/components/SectionTabs.qml
@@ -484,8 +440,6 @@ qt_add_qml_module(FinanceDashboard
         qml/components/ReferenceDialog.qml
         qml/components/WaterfallChart.qml
         qml/components/CommandPalette.qml
-        qml/components/ColorComboBox.qml
-        qml/components/CategoryUpgradeDialog.qml
         qml/components/AddOptionPopup.qml
         qml/components/AddOptionComboBox.qml
         qml/components/SelectBox.qml
@@ -504,7 +458,6 @@ qt_add_qml_module(FinanceDashboard
         qml/components/DateAxisLabel.qml
         qml/components/MoneyAxisLabel.qml
         qml/components/TableScrollView.qml
-        qml/components/ColumnHeaderCell.qml
         qml/components/FormRow.qml
         qml/components/DateField.qml
         qml/components/ColorPickerRow.qml
@@ -525,21 +478,15 @@ qt_add_qml_module(FinanceDashboard
         qml/components/InvestmentFilterBar.qml
         qml/components/DataTable.qml
         qml/components/TableRow.qml
-        qml/components/PeriodStepper.qml
         qml/components/OperationEditDialog.qml
-        qml/components/TransactionTable.qml
         qml/components/Sparkline.qml
         qml/components/TradeAmountFields.qml
         qml/components/SavingsOperationDialog.qml
-        qml/components/TransferLinkDialog.qml
-        qml/components/TransferSuggestions.qml
         qml/components/SavingsValuationDialog.qml
         qml/components/SavingsTermsDialog.qml
         qml/components/TextSelectionLayer.qml
         qml/components/Theme.qml
         qml/pages/OverviewPage.qml
-        qml/pages/CashFlowPage.qml
-        qml/pages/RegularOperationsPage.qml
         qml/pages/SavingsPage.qml
         qml/pages/SavingsAccountPage.qml
         qml/pages/SavingsForecastPage.qml
@@ -563,17 +510,11 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/ProjectResourcesPage.qml
         qml/pages/DatabaseManagementPage.qml
         qml/pages/UpdatesPage.qml
-        qml/pages/ImportSnapshotPage.qml
-        qml/pages/CategoriesManagePage.qml
-        qml/pages/CategoryRulesPage.qml
         qml/pages/AccountsManagePage.qml
         qml/pages/AccountTypesCategoriesPage.qml
-        qml/pages/AccountTransactionsPage.qml
         qml/pages/AccountHistoryPage.qml
-        qml/pages/CurrentAccountDetails.qml
         qml/pages/SavingsAccountDetails.qml
         qml/pages/InvestmentAccountDetails.qml
-        qml/pages/InternalTransfersPage.qml
         qml/pages/SettingsPage.qml
 )
 
@@ -609,7 +550,6 @@ qt_add_translations(FinanceDashboard
 target_include_directories(FinanceDashboard PRIVATE
     src
     src/controllers/overview
-    src/controllers/cashflow
     src/controllers/savings
     src/controllers/investments
     src/controllers/market
@@ -632,7 +572,6 @@ target_link_libraries(FinanceDashboard PRIVATE
     # The update check (#117): QNetworkAccessManager, HTTPS to api.github.com.
     Qt6::Network
     # The category prediction of the import runs in a worker thread (#52).
-    Qt6::Concurrent
 )
 
 target_compile_definitions(FinanceDashboard PRIVATE
@@ -853,7 +792,7 @@ set(CPACK_PACKAGE_CONTACT           "Nicolas Goyon <https://github.com/nicolas-g
 # names below.
 set(CPACK_PACKAGE_VERSION           "${FD_FULL_VERSION}")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
-    "Local-first personal finance dashboard — import statements, categorize, track net worth")
+    "Local-first personal finance dashboard — savings, investments, projects and net worth")
 set(CPACK_PACKAGE_HOMEPAGE_URL      "https://github.com/nicolas-goyon/FinanceDashboard")
 set(CPACK_PACKAGE_INSTALL_DIRECTORY "${FD_APP_NAME}")
 # The setup's licence page needs a .txt or a .rtf; the repo's LICENSE has no

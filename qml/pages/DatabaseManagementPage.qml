@@ -16,8 +16,7 @@ import FinanceDashboard
 // (Reset to Mock Data's trigger is blue/primary, its confirm step is still
 // red, deliberately, since it's just as irreversible as a full reset).
 //
-// After either action, CategoryController.reload() and
-// AccountController.reload() are called here (not by the controller itself
+// After either action, AccountController.reload() is called here (not by the controller itself
 // — see DatabaseManagementController's class comment) so those singletons'
 // cached lists pick up the wipe/reseed immediately instead of only on next
 // app launch.
@@ -42,7 +41,6 @@ Item {
         id: controller
         prodDatabasePath: page.prodDatabasePath
         onDatabaseReset: {
-            CategoryController.reload()
             AccountController.reload()
         }
     }
@@ -83,7 +81,6 @@ Item {
             DatabaseSyncCard {
                 Layout.fillWidth: true
                 onDatabaseReset: {
-                    CategoryController.reload()
                     AccountController.reload()
                 }
             }
@@ -176,7 +173,7 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
-                                text: qsTr("Clears everything — accounts, categories, hashes, transactions. Starts from a "
+                                text: qsTr("Clears everything: accounts, assets, operations, projects. Starts from a "
                                     + "completely blank database.")
                                 font.pixelSize: 13
                                 color: Theme.overlay0
@@ -202,8 +199,8 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
-                                text: qsTr("Clears everything, then reseeds the default categories, account categories, "
-                                    + "account types, demo accounts, and a few sample transactions.")
+                                text: qsTr("Clears everything, then writes the default account categories and types, "
+                                    + "demo accounts, and a few sample operations.")
                                 font.pixelSize: 13
                                 color: Theme.overlay0
                             }
@@ -213,71 +210,6 @@ Item {
                             variant: "primary"
                             Layout.preferredHeight: 32
                             onClicked: confirmDialog.openFor("mock")
-                        }
-                    }
-                }
-            }
-
-            // ── Category resets — the categories only; the accounts and the
-            //    transactions stay (DatabaseManagementController::
-            //    resetCategories(), Database::replaceCategories()).
-            ChartCard {
-                Layout.fillWidth: true
-                implicitHeight: categoryActionsCol.implicitHeight + 50
-                title: qsTr("Categories")
-
-                ColumnLayout {
-                    id: categoryActionsCol
-                    anchors.fill: parent
-                    spacing: 16
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 16
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            Text { text: qsTr("Reset categories to the defaults"); font.pixelSize: 16; font.bold: true; color: Theme.text }
-                            Text {
-                                Layout.fillWidth: true
-                                wrapMode: Text.WordWrap
-                                text: qsTr("Removes every category and subcategory, then adds back the default ones "
-                                    + "(income, housing, subscriptions, investments…). Accounts and transactions stay.")
-                                font.pixelSize: 13
-                                color: Theme.overlay0
-                            }
-                        }
-                        PillButton {
-                            text: qsTr("Reset to defaults")
-                            variant: "primary"
-                            Layout.preferredHeight: 32
-                            onClicked: confirmDialog.openFor("categoryDefaults")
-                        }
-                    }
-
-                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.surface0 }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 16
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            Text { text: qsTr("Remove all categories"); font.pixelSize: 16; font.bold: true; color: Theme.text }
-                            Text {
-                                Layout.fillWidth: true
-                                wrapMode: Text.WordWrap
-                                text: qsTr("Removes every category and subcategory, to build your own list. Accounts "
-                                    + "and transactions stay; the transactions become uncategorized.")
-                                font.pixelSize: 13
-                                color: Theme.overlay0
-                            }
-                        }
-                        PillButton {
-                            text: qsTr("Remove all")
-                            variant: "danger"
-                            Layout.preferredHeight: 32
-                            onClicked: confirmDialog.openFor("categories")
                         }
                     }
                 }
@@ -301,7 +233,7 @@ Item {
                     Repeater {
                         model: [
                             { title: qsTr("Reset account types to the defaults"),
-                              text: qsTr("Removes every account type, then adds back the default ones (CCP, Livret A, "
+                              text: qsTr("Removes every account type, then adds back the default ones (Livret A, "
                                   + "LDDS, PEL, Assurance Vie, PEA, CTO, Other). An account whose type is not "
                                   + "in this list gets no type."),
                               button: qsTr("Reset to defaults"), variant: "primary", mode: "accountTypeDefaults" },
@@ -310,8 +242,8 @@ Item {
                                   + "with no type."),
                               button: qsTr("Remove all"), variant: "danger", mode: "accountTypes" },
                             { title: qsTr("Reset account categories to the defaults"),
-                              text: qsTr("Removes every account category, then adds back the default ones (day-to-day, "
-                                  + "savings, investments, urgent savings). An account whose category is not in "
+                              text: qsTr("Removes every account category, then adds back the default ones "
+                                  + "(savings, investments, urgent savings). An account whose category is not in "
                                   + "this list gets no category."),
                               button: qsTr("Reset to defaults"), variant: "primary", mode: "accountCategoryDefaults" },
                             { title: qsTr("Remove all account categories"),
@@ -362,7 +294,7 @@ Item {
 
             // ── Per-account cleanup — remove specific data instead of wiping
             //    everything. "Clear
-            //    transactions" leaves the account/hashes/checkpoints in place;
+            //    transactions" leaves the account and its valuations in place;
             //    "Delete account" reuses AccountController.removeAccount()'s
             //    existing cascade (hashes + transactions + balance checkpoints —
             //    see Database::removeAccount()), same action as the "×" button
@@ -445,7 +377,7 @@ Item {
                 return
             accountId = acc.id
             message = qsTr("This permanently deletes every saved transaction for “%1”. "
-                + "The account itself, its hashes, and its balance checkpoints are kept. "
+                + "The account itself and its valuations are kept. "
                 + "This cannot be undone.").arg(acc.name)
             open()
         }
@@ -473,8 +405,8 @@ Item {
             if (!acc)
                 return
             accountId = acc.id
-            message = qsTr("This permanently deletes “%1”, all of its stored hash links, "
-                + "balance checkpoints, and saved transactions. This cannot be undone.").arg(acc.name)
+            message = qsTr("This permanently deletes “%1”, "
+                + "its valuations, and its saved operations. This cannot be undone.").arg(acc.name)
             open()
         }
 
@@ -502,31 +434,25 @@ Item {
         onConfirmed: controller.copyProdDatabase()
     }
 
-    // ── Confirmation dialog (shared by the eight actions) ────────────────────
+    // ── Confirmation dialog (shared by the six actions) ────────────────────
     ConfirmDialog {
         id: confirmDialog
         preferredWidth: 380
 
-        // "reset" | "mock" | "categories" | "categoryDefaults" | "accountTypes"
-        // | "accountTypeDefaults" | "accountCategories" | "accountCategoryDefaults"
+        // "reset" | "mock" | "accountTypes" | "accountTypeDefaults"
+        | "accountCategories" | "accountCategoryDefaults"
         property string mode: "reset"
 
         function openFor(m) {
             mode = m
             if (m === "reset") {
                 dialogTitle = qsTr("Reset the database?")
-                message = qsTr("This permanently deletes every account, category, hash, and transaction. This cannot be undone.")
+                message = qsTr("This permanently deletes every account, asset, operation and project. This cannot be undone.")
                 confirmText = qsTr("Reset")
             } else if (m === "mock") {
                 dialogTitle = qsTr("Reset to mock data?")
                 message = qsTr("This permanently deletes everything currently stored, then reloads the default demo data. This cannot be undone.")
                 confirmText = qsTr("Reset to mock")
-            } else if (m === "categoryDefaults") {
-                dialogTitle = qsTr("Reset the categories to the defaults?")
-                message = qsTr("Every category and subcategory is replaced with the default ones. A transaction keeps its "
-                    + "category when a default category has the same name; the others become uncategorized. "
-                    + "The learned rules of a removed category are deleted. This cannot be undone.")
-                confirmText = qsTr("Reset to defaults")
             } else if (m === "accountTypeDefaults") {
                 dialogTitle = qsTr("Reset the account types to the defaults?")
                 message = qsTr("Every account type is replaced with the default ones. An account keeps its type when "
@@ -543,15 +469,10 @@ Item {
                     + "category when a default category has the same name; the others get no category. This "
                     + "cannot be undone.")
                 confirmText = qsTr("Reset to defaults")
-            } else if (m === "accountCategories") {
+            } else {
                 dialogTitle = qsTr("Remove all account categories?")
                 message = qsTr("Every account category is deleted, and no account has a category after that. "
                     + "Accounts and transactions stay. This cannot be undone.")
-                confirmText = qsTr("Remove all")
-            } else {
-                dialogTitle = qsTr("Remove all categories?")
-                message = qsTr("Every category and subcategory is deleted. All transactions become uncategorized, and the "
-                    + "learned category rules are deleted. Accounts and transactions stay. This cannot be undone.")
                 confirmText = qsTr("Remove all")
             }
             open()
@@ -562,18 +483,14 @@ Item {
                 controller.resetDatabase()
             else if (mode === "mock")
                 controller.resetToMock()
-            else if (mode === "categoryDefaults")
-                controller.resetCategoriesToDefaults()
             else if (mode === "accountTypeDefaults")
                 controller.resetAccountTypesToDefaults()
             else if (mode === "accountTypes")
                 controller.resetAccountTypes()
             else if (mode === "accountCategoryDefaults")
                 controller.resetAccountCategoriesToDefaults()
-            else if (mode === "accountCategories")
-                controller.resetAccountCategories()
             else
-                controller.resetCategories()
+                controller.resetAccountCategories()
         }
     }
 }

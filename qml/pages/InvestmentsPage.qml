@@ -866,20 +866,16 @@ Item {
         }
 
         onSaveClicked: {
-            transferLinkDialog.begin()
             if (controller.addAsset(assetNameRow.text, assetFields.dateText, assetFields.unitsText,
                                     assetFields.price(), assetFields.fees(),
                                     page.assetCategoryName(assetCategoryBox.currentIndex))) {
                 close()
                 onlineHistory.refresh()
-                transferLinkDialog.propose()
             } else {
                 message = controller.error
             }
         }
     }
-
-    TransferLinkDialog { id: transferLinkDialog }
 
     // ── Buy or sell units of a line ───────────────────────────────────────────
     FormDialog {
@@ -957,12 +953,10 @@ Item {
         }
 
         onSaveClicked: {
-            transferLinkDialog.begin()
             if (controller.addTrade(tradeAssetBox.currentIndex, tradeKindBox.currentIndex === 1, tradeFields.dateText,
                                     tradeFields.unitsText, tradeFields.price(), tradeFields.fees())) {
                 close()
                 onlineHistory.refresh()
-                transferLinkDialog.propose()
             } else {
                 message = controller.error
             }

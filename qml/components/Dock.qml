@@ -5,14 +5,14 @@ import QtQuick.Layouts
 
 // ── Dock ─────────────────────────────────────────────────────────────────────
 // The navigation of the app (Orbite, v0.3.3): a floating bar at the bottom of
-// the window, with one entry for each section and a round "+" button
-// (import a statement). The current section is filled with the accent.
+// the window, with one entry for each section. The current section is filled with
+// the accent.
 // When the labels do not fit in the window, the entries show their icon only
 // (`compact`), with the label as a tooltip.
 //
 //   sections: [{ id, label, icon }], from Main.qml
 //   currentSectionId: the id of the section on screen
-//   sectionSelected(id), addClicked()
+//   sectionSelected(id)
 Rectangle {
     id: root
 
@@ -22,7 +22,6 @@ Rectangle {
     property real availableWidth: 800
 
     signal sectionSelected(string sectionId)
-    signal addClicked()
 
     readonly property bool compact: fullRow.implicitWidth + 16 > root.availableWidth
 
@@ -41,7 +40,6 @@ Rectangle {
             model: root.sections
             delegate: DockEntry { required property var modelData; section: modelData; showLabel: true }
         }
-        Item { width: 52; height: 1 }
     }
     Row {
         id: compactRow
@@ -51,7 +49,6 @@ Rectangle {
             model: root.sections
             delegate: DockEntry { required property var modelData; section: modelData; showLabel: false }
         }
-        Item { width: 52; height: 1 }
     }
 
     RowLayout {
@@ -67,19 +64,6 @@ Rectangle {
                 current: modelData.id === root.currentSectionId
                 onClicked: root.sectionSelected(modelData.id)
             }
-        }
-
-        // The round "+" button: import a statement.
-        Rectangle {
-            objectName: "dockAdd"
-            Layout.leftMargin: 6
-            Layout.alignment: Qt.AlignVCenter
-            width: 40; height: 40; radius: 20
-            color: addHover.hovered ? Theme.accentHover : Theme.accent
-            Icon { anchors.centerIn: parent; name: "plus"; size: 20; color: Theme.textOnAccent }
-            HoverHandler { id: addHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.addClicked() }
-            ToolTipText { visible: addHover.hovered; text: qsTr("Import a statement") }
         }
     }
 

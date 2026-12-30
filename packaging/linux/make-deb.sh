@@ -158,8 +158,7 @@ Installed-Size: ${INSTALLED_SIZE_KB}
 Depends: ${DEPENDS}
 Homepage: https://github.com/nicolas-goyon/FinanceDashboard
 Description: Local-first personal finance dashboard
- Import bank statements, categorize transactions and track net worth, cash
- flow, savings and investments over time.
+ Follow your savings, investments, projects and net worth over time.
  .
  All data stays on this machine in a local SQLite file — there is no bank
  connectivity and no account linking. The only network call is the update

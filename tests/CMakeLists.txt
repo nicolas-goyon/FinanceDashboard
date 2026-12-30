@@ -10,9 +10,9 @@
 #   where it is (README and version.md point at that path); this file just
 #   gives it a build target and a test registration.
 #
-#   The two src/predict/*.cpp files are compiled a second time here rather than
-#   shared with the app target through a library. That is deliberate: two small,
-#   Qt-Core-only translation units cost nothing to recompile, and keeping the app
+#   src/predict/LabelNormalizer.cpp is compiled a second time here rather than
+#   shared with the app target through a library. That is deliberate: one small,
+#   Qt-Core-only translation unit costs nothing to recompile, and keeping the app
 #   target's structure untouched means enabling tests can't change how the
 #   shipped binary is built.
 #
@@ -22,7 +22,6 @@
 add_executable(predictor_selftest
     ${CMAKE_SOURCE_DIR}/tools/predictor_selftest.cpp
     ${CMAKE_SOURCE_DIR}/src/predict/LabelNormalizer.cpp
-    ${CMAKE_SOURCE_DIR}/src/predict/CategoryPredictor.cpp
 )
 
 target_include_directories(predictor_selftest PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -40,38 +39,11 @@ set_tests_properties(predictor_selftest PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
-# import_save_test
-#   The statement-import save path, end to end: the real SnapshotImportController
-#   and the real Database on a temporary SQLite file (#16, #17, #29). Qt Test,
-#   no GUI (QTEST_GUILESS_MAIN). It compiles the same core sources as the app
-#   (FD_CORE_SOURCES in the top-level CMakeLists.txt) plus the controller.
-
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
 if(NOT MSVC)
     set_source_files_properties("${FD_MONOCYPHER_SOURCE}" PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()
-
-qt_add_executable(import_save_test
-    import_save_test.cpp
-    ${FD_CORE_SOURCES}
-    ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/SnapshotImportController.h
-    ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/SnapshotImportController.cpp
-)
-target_include_directories(import_save_test PRIVATE
-    ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_SOURCE_DIR}/src/controllers/dataentry
-)
-# Qt6::Qml for the QML_ELEMENT macros in the controller header only.
-# Qt6::Concurrent: the controller predicts in a worker thread (#52).
-target_link_libraries(import_save_test PRIVATE Qt6::Core Qt6::Sql Qt6::Qml Qt6::Concurrent Qt6::Test)
-set_target_properties(import_save_test PROPERTIES WIN32_EXECUTABLE OFF)
-
-add_test(NAME import_save_test COMMAND import_save_test)
-set_tests_properties(import_save_test PROPERTIES
-    TIMEOUT 120
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-)
 
 # db_migration_test
 #   Schema versioning (PRAGMA user_version) and each migration step, on
@@ -98,11 +70,11 @@ set_tests_properties(db_migration_test PROPERTIES
 #   default data written once per database (#37), the mock data (#38), the
 #   order of the balance history (#36), the currency of an account (#48), and
 #   the checked results of prepare(), BEGIN and COMMIT (#49), the net worth
-#   flag (#206), the internal transfers (#207) and the investment assets (their
+#   flag (#206), and the investment assets (their
 #   writes, the checks of a sell, the value of the account in the net worth, the
 #   bulk import of their history: AssetHistoryImport and the controller), and
-#   the operations and valuations of a savings account (its page), and the
-#   cash flow of one current account, the regular operations, and the figures of the net worth: the
+#   the operations and valuations of a savings account (its page), the current
+#   accounts of an older database, and the figures of the net worth: the
 #   opening balances, the same period of last year, the accounts in another
 #   currency (SavedRates). It compiles the core sources plus the controllers
 #   below and NetWorthScope.
@@ -112,24 +84,12 @@ qt_add_executable(db_write_test
     ${FD_CORE_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/AccountController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/AccountController.cpp
-    ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/CategoryController.h
-    ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/CategoryController.cpp
-    ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/CategoryRulesController.h
-    ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/CategoryRulesController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/database/DatabaseManagementController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/database/DatabaseManagementController.cpp
-    ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/TransfersController.h
-    ${CMAKE_SOURCE_DIR}/src/controllers/dataentry/TransfersController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentsController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetDetailController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetDetailController.cpp
-    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CashFlowController.h
-    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CashFlowController.cpp
-    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/RegularOperationsController.h
-    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/RegularOperationsController.cpp
-    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CurrentAccountController.h
-    ${CMAKE_SOURCE_DIR}/src/controllers/cashflow/CurrentAccountController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PositionsController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/PositionsController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/InvestmentOverviewController.h
@@ -174,7 +134,7 @@ target_include_directories(db_write_test PRIVATE
     ${CMAKE_SOURCE_DIR}/src/controllers/database
 )
 # Qt6::Qml for the QML_ELEMENT macros in the controller headers; Qt6::Gui for
-# QColor in CategoryController.
+# QColor in the controllers.
 target_link_libraries(db_write_test PRIVATE Qt6::Core Qt6::Gui Qt6::Sql Qt6::Qml Qt6::Test)
 set_target_properties(db_write_test PROPERTIES WIN32_EXECUTABLE OFF)
 
@@ -281,12 +241,10 @@ set_tests_properties(update_test PROPERTIES
 
 # calc_test
 #   The calculations behind the texts and charts of the pages: the sheet, the loans and the
-#   savings of a project, the money flow, the rolling average and the figures of the Cash Flow page
-#   (#42, #56, #210), the units, costs, values and performance of the investment
+#   savings of a project, the units, costs, values and performance of the investment
 #   assets (InvestmentCalc), the allocation and the effect of the euro
 #   (Allocation), the money format
-#   (#48), the whole cents of Money (#33) and the internal transfers that
-#   TransferMatcher finds (#207), and the regular operations (RegularCalc). It opens
+#   (#48) and the whole cents of Money (#33). It opens
 #   no database. It compiles the core sources and the calculations that are
 #   not in them.
 
@@ -404,8 +362,8 @@ set_tests_properties(asset_link_test PROPERTIES
 
 # qml_test
 #   The QML tests of tests/qml (Qt Quick Test): TableScrollView lets a vertical
-#   wheel over a wide table scroll the page; AddOptionComboBox and
-#   ColorComboBox have a last row "＋ New…" (#237); the Dock shows its icons
+#   wheel over a wide table scroll the page; AddOptionComboBox
+#   has a last row "＋ New…" (#237); the Dock shows its icons
 #   only when its labels do not fit, and SectionTabs opens the clicked page
 #   and puts the tabs that do not fit in its "⋯" menu (Orbite, v0.3.3); DateField opens its calendar on the month
 #   of the field, writes the clicked day and keeps the calendar inside the
@@ -459,7 +417,7 @@ set_tests_properties(qml_test PROPERTIES
 
 # Every test target, so that CI and a local build need one target name:
 #   cmake --build build --target fd_tests
-add_custom_target(fd_tests DEPENDS predictor_selftest import_save_test db_migration_test db_write_test db_copy_test sync_test update_test calc_test market_test asset_link_test qml_test)
+add_custom_target(fd_tests DEPENDS predictor_selftest db_migration_test db_write_test db_copy_test sync_test update_test calc_test market_test asset_link_test qml_test)
 
 # translations_test
 #   Every text of the app has a French translation: lupdate reads the sources

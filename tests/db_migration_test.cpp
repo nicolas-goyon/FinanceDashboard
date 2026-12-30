@@ -171,6 +171,9 @@ private:
     void createOldDatabase(const QString& path);
     [[nodiscard]] QStringList backups() const;
     [[nodiscard]] static int count(const QString& sql);
+    // True when the settings record that the default categories of the
+    // operations were written (an app of before v0.3.3 reads it).
+    [[nodiscard]] static bool hasDefaultCategories();
     [[nodiscard]] static QStringList columns(const QString& table);
     // Fails when a message of the app since init() holds one of `values`
     // (with the same case).
@@ -309,6 +312,11 @@ QStringList DbMigrationTest::backups() const
     return QDir(m_dir->path()).entryList({QStringLiteral("*.backup-*")}, QDir::Files);
 }
 
+bool DbMigrationTest::hasDefaultCategories()
+{
+    return count(QStringLiteral("SELECT COUNT(*) FROM settings WHERE key = 'seeded.categories' AND value = '1';")) == 1;
+}
+
 int DbMigrationTest::count(const QString& sql)
 {
     QSqlQuery query(Database::instance().sqlDatabase());
@@ -344,7 +352,7 @@ void DbMigrationTest::newDatabaseGetsTheLatestSchema()
     // defaults.
     QVERIFY(columns(QStringLiteral("settings")).contains(QStringLiteral("value")));
     QCOMPARE(count(QStringLiteral("SELECT COUNT(*) FROM settings;")), 0);
-    QVERIFY(!db.defaultsWritten(Database::Defaults::Categories));
+    QVERIFY(!hasDefaultCategories());
     QVERIFY(!db.defaultsWritten(Database::Defaults::Accounts));
 }
 
@@ -397,9 +405,9 @@ void DbMigrationTest::oldDatabaseIsUpgraded()
     QVERIFY2(report.contains(QLatin1String(TransactionsTable::kReusedReferenceIssueUrl)), qPrintable(report));
     QVERIFY2(report.contains(QStringLiteral("IBAN, BIC and account numbers were removed")), qPrintable(report));
     // Step 3: the file has accounts, so their defaults count as written; it has
-    // no category, so the default categories come on the next start.
+    // no category, so nothing is recorded for them.
     QVERIFY(db.defaultsWritten(Database::Defaults::Accounts));
-    QVERIFY(!db.defaultsWritten(Database::Defaults::Categories));
+    QVERIFY(!hasDefaultCategories());
 
     // The backup is the database as it was before the upgrade.
     const QStringList copies = backups();
@@ -568,7 +576,6 @@ void DbMigrationTest::resetKeepsTheLatestSchema()
     QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
     QVERIFY(columns(QStringLiteral("transactions")).contains(QStringLiteral("fingerprint")));
     // After a reset, no default data comes back (#37).
-    QVERIFY(db.defaultsWritten(Database::Defaults::Categories));
     QVERIFY(db.defaultsWritten(Database::Defaults::Accounts));
 }
 
@@ -597,7 +604,7 @@ void DbMigrationTest::version2DatabaseIsUpgraded()
              qPrintable(db.upgradeReport()));
     QCOMPARE(backups().size(), qsizetype(1));
     // It has data: its defaults count as written, and its data stays.
-    QVERIFY(db.defaultsWritten(Database::Defaults::Categories));
+    QVERIFY(hasDefaultCategories());
     QVERIFY(db.defaultsWritten(Database::Defaults::Accounts));
     QCOMPARE(count(QStringLiteral("SELECT COUNT(*) FROM categories;")), 1);
     QCOMPARE(count(QStringLiteral("SELECT COUNT(*) FROM account_types;")), 1);
@@ -608,7 +615,7 @@ void DbMigrationTest::version2DatabaseIsUpgraded()
     // (the changelog says it).
     QVERIFY2(db.open(emptied), qPrintable(db.lastError()));
     QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
-    QVERIFY(!db.defaultsWritten(Database::Defaults::Categories));
+    QVERIFY(!hasDefaultCategories());
     QVERIFY(!db.defaultsWritten(Database::Defaults::Accounts));
 }
 
@@ -717,13 +724,6 @@ void DbMigrationTest::version4HashesAreRemoved()
                                              " AND name = 'idx_account_hashes_hash';");
     QCOMPARE(count(uniqueIndex), 0);
     QCOMPARE(count(hashIndex), 1);
-    // A tag can be on two accounts; an account has a tag once.
-    QVERIFY2(db.linkAccountHash(1, QStringLiteral("0c"), QStringLiteral("auto")), qPrintable(db.lastError()));
-    QVERIFY2(db.linkAccountHash(2, QStringLiteral("0C"), QStringLiteral("auto")), qPrintable(db.lastError()));
-    QVERIFY2(db.linkAccountHash(2, QStringLiteral("0c"), QStringLiteral("auto")), qPrintable(db.lastError()));
-    QCOMPARE(count(QStringLiteral("SELECT COUNT(*) FROM account_hashes WHERE hash = '0c';")), 2);
-    // A 64-character fingerprint is not a tag.
-    QVERIFY(!db.linkAccountHash(1, own, QStringLiteral("auto")));
     db.close();
 
     // A reset and a new file have the plain index too.
@@ -1149,13 +1149,11 @@ void DbMigrationTest::version17GetsTheLinksOfTheTrades()
 
     QVERIFY2(db.open(path), qPrintable(db.lastError()));
     QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
-    const QVector<Data::AssetTrade> trades = db.allAssetTrades();
-    QCOMPARE(trades.size(), qsizetype(1));
-    QCOMPARE(trades.first().operation.quantity, 2.0);
-    QCOMPARE(trades.first().operation.transferId, 0);
-    QVERIFY(db.loadTransferRefusals().isEmpty());
-    QVERIFY(db.refuseTransfer({Data::TransferSource::Transaction, 1}, {Data::TransferSource::AssetOperation, 1}));
-    QCOMPARE(db.loadTransferRefusals().size(), qsizetype(1));
+    const QVector<Data::InvestmentAsset> assets = db.loadInvestmentAssets(account);
+    QCOMPARE(assets.size(), qsizetype(1));
+    QCOMPARE(assets.first().operations.first().quantity, 2.0);
+    QCOMPARE(assets.first().operations.first().transferId, 0);
+    QCOMPARE(count(QStringLiteral("SELECT COUNT(*) FROM transfer_refusals;")), 0);
 }
 
 void DbMigrationTest::version20GetsTheSavingsRates()
@@ -1397,11 +1395,7 @@ void DbMigrationTest::version19GetsTheTransferSubcategories()
 
     QVERIFY2(db.open(path), qPrintable(db.lastError()));
     QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
-    const Data::Subcategory sub = db.loadCategories().first().subcategories.first();
-    QCOMPARE(sub.name, QStringLiteral("To my savings"));
-    QVERIFY(!sub.internalTransfer);
-    QVERIFY(db.setSubcategoryTransfer(sub.id, true));
-    QVERIFY(db.loadCategories().first().subcategories.first().internalTransfer);
+    QCOMPARE(count(QStringLiteral("SELECT COUNT(*) FROM subcategories WHERE name = 'To my savings' AND is_transfer = 0;")), 1);
 }
 
 void DbMigrationTest::version18GetsTheRegularOperations()
@@ -1419,43 +1413,23 @@ void DbMigrationTest::version18GetsTheRegularOperations()
 
     QVERIFY2(db.open(path), qPrintable(db.lastError()));
     QCOMPARE(db.schemaVersion(), Database::kSchemaVersion);
-    QVERIFY(db.loadRegularOperations().isEmpty());
-
-    // The new table works at once.
-    Data::RegularOperation operation;
-    operation.accountId = db.addAccount(QStringLiteral("Main"), QString(), QString(), QStringLiteral("EUR"), QString());
-    operation.name = QStringLiteral("Netflix");
-    operation.pattern = QStringLiteral("NETFLIX COM");
-    operation.amountCents = 1349;
-    operation.date = QDate(2026, 11, 14);
-    operation.kind = Data::RegularKind::Subscription;
-    operation.id = db.addRegularOperation(operation);
-    QVERIFY2(operation.id >= 0, qPrintable(db.lastError()));
-    operation.periodMonths = 12;
-    operation.refused = true;
-    QVERIFY(db.updateRegularOperation(operation));
-    const Data::RegularOperation saved = db.loadRegularOperations().first();
-    QCOMPARE(saved.name, operation.name);
-    QCOMPARE(saved.pattern, operation.pattern);
-    QCOMPARE(saved.amountCents, operation.amountCents);
-    QCOMPARE(saved.date, operation.date);
-    QCOMPARE(saved.periodMonths, 12);
-    QVERIFY(saved.kind == Data::RegularKind::Subscription && saved.refused && !saved.credit);
-
-    // Refused: a rhythm that the app does not know, and a cost for money received.
-    Data::RegularOperation wrong = operation;
-    wrong.periodMonths = 5;
-    QCOMPARE(db.addRegularOperation(wrong), -1);
-    wrong = operation;
-    wrong.credit = true;
-    QVERIFY(!db.updateRegularOperation(wrong));
+    const QString rows = QStringLiteral("SELECT COUNT(*) FROM regular_operations;");
+    QCOMPARE(count(rows), 0);
 
     // The removal of the account and the reset remove the operations.
-    QVERIFY(db.removeAccount(operation.accountId));
-    QVERIFY(db.loadRegularOperations().isEmpty());
-    QVERIFY(db.addRegularOperation(operation) >= 0);
+    const int account = db.addAccount(QStringLiteral("Main"), QString(), QString(), QStringLiteral("EUR"), QString());
+    const auto add = [&db, account]() {
+        return QSqlQuery(db.sqlDatabase()).exec(
+            QStringLiteral("INSERT INTO regular_operations (account_id, name, pattern, amount_cents, date, period_months, kind)"
+                           " VALUES (%1, 'Netflix', 'NETFLIX COM', 1349, '2026-11-14', 1, 'subscription');").arg(account));
+    };
+    QVERIFY(add());
+    QCOMPARE(count(rows), 1);
+    QVERIFY(db.removeAccount(account));
+    QCOMPARE(count(rows), 0);
+    QVERIFY(add());
     QVERIFY2(db.resetAll(), qPrintable(db.lastError()));
-    QVERIFY(db.loadRegularOperations().isEmpty());
+    QCOMPARE(count(rows), 0);
 }
 
 QTEST_GUILESS_MAIN(DbMigrationTest)

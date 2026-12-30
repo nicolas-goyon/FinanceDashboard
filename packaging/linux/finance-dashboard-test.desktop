@@ -8,6 +8,6 @@ Exec=FinanceDashboard %f
 Icon=finance-dashboard-test
 Terminal=false
 Categories=Office;Finance;
-Keywords=finance;budget;bank;statement;transactions;accounting;net worth;
+Keywords=finance;savings;investment;portfolio;wealth;net worth;
 StartupNotify=true
 StartupWMClass=FinanceDashboardTest

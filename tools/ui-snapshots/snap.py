@@ -28,10 +28,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PAGES = {
     "overview": "overview",
     "accountDetails": "accountDetails",
-    "cashflow": "cashflow",
-    # The tab of a current account: its id has the id of the account, so its
-    # name (seed.py).
-    "currentAccount": "Compte joint",
     "savings": "savings",
     # The tab of a savings account: its id has the id of the account, so its
     # name (seed.py).
@@ -46,12 +42,6 @@ PAGES = {
     "monthlyPerformance": "monthlyPerformance",
     # Not "Explore the markets", "Look back" and "Forecast": they call Yahoo Finance.
     "projects": "projects",
-    "viewEditTransactions": "accountTransactions",
-    "import": "importTransactions",
-    "categories": "manageCategories",
-    "categoryRules": "categoryRules",
-    "internalTransfers": "internalTransfers",
-    "regularOperations": "regularOperations",
     "manageAccounts": "manageAccounts",
     "accountTypes": "accountTypes",
     "database": "databaseManagement",

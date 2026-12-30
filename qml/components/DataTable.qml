@@ -65,7 +65,7 @@ Item {
 
         Column {
             id: table
-            // Delayed: see txTable in AccountTransactionsPage.qml.
+            // Delayed: the width follows the columns, whose widths follow the table.
             Binding on width { value: Math.max(scroll.availableWidth, root.columnsWidth); delayed: true }
 
             // Header
