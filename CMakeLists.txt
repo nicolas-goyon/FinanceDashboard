@@ -410,7 +410,9 @@ qt_add_qml_module(FinanceDashboard
         qml/components/HoverPoint.qml
         qml/components/HoverBar.qml
         qml/components/Icon.qml
+        qml/components/CountBadge.qml
         qml/components/Dock.qml
+        qml/components/DockMenu.qml
         qml/components/SectionTabs.qml
         qml/components/SectionCard.qml
         qml/components/NoteBox.qml

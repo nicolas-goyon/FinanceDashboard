@@ -60,20 +60,24 @@ Landing page — "how am I doing overall?"
 
 "Am I actually making money, or just depositing it?"
 
-The tabs: Overview, My positions, Update, History, and the analysis pages.
+The entry of the dock opens a menu of the pages, in three groups:
+
+- Direct access: Overview, Explore the markets
+- Portfolio: My positions, Update, History, Portfolio vs Deposits, Asset Allocation
+- Performance: Monthly Performance, Look back, Forecast
 
 - **My positions**: the lines held in every investment account. They are in groups by account, by category, or in one list. In a group by account, the lines of each category have a sub-group when the account holds more than one category. A search and two filters (account, category) select them. The view "Gains of the year" splits the gain of a year, in total and for each line. One part is for the units held at its start, the other for the units bought during it.
 - Each line shows its units, cost of a unit, last price and price over 12 months. It also shows its value, share of the portfolio and unrealized gain.
 - A typed price older than 7 days is orange. Under the cursor: Buy and Sell. A click opens the page of the line.
 - **Update**: the linked lines and their last online price. "Read the prices" reads them again.
 - The other lines have two fields: the price of a unit and the value of the line. The new value of the portfolio shows before the save.
-- The tab shows the number of typed prices older than a week.
+- The dock and its menu show the number of typed prices older than a week.
 - Assets: each asset has a free name. The first buy creates it.
 - **Link**: links an asset to the matching asset of Yahoo Finance. Its value then follows the online price of each day since the first buy, converted to the currency of the account. The prices of the user stay stored, and count again with no link.
 - Euro rate in dollars: a one-line banner at the top of the Overview. It shows the rate, a small line, the change over 7 days (or 1 or 3 months), the low and the high.
 - **Buy / sell**: date, units with up to 8 decimals, unit price, fees. A button next to the price sets the price and the fees in dollars (in euros for an account in dollars). The app then converts them with the exchange rate of the date. With no rate, the form does not save. The total of the operation shows next to the title.
-- **Update the values** (Overview) opens the Update tab: one date, and one price for each line held that has no online prices.
-- The app keeps every price with its date, so the value has a history. The History tab lists every operation of the account. The page of a line shows its value, gains, chart, share of the portfolio, price changes and operations. The chart shows the value of the line, or the price of a unit and the cost of a unit held. A button opens the price history. The user can change or remove each operation there.
+- **Update the values** (Overview) opens the Update page: one date, and one price for each line held that has no online prices.
+- The app keeps every price with its date, so the value has a history. The History page lists every operation of the account. The page of a line shows its value, gains, chart, share of the portfolio, price changes and operations. The chart shows the value of the line, or the price of a unit and the cost of a unit held. A button opens the price history. The user can change or remove each operation there.
 - Table of the assets: units, average cost (PRU), latest price and its date, value, unrealized gain (€ and %).
 - Line chart, two series: **value vs money invested** (buys and fees, minus sells). The gap is the real gain.
 - Gain chart: the total gain as a line, or the gain of each month as a waterfall.

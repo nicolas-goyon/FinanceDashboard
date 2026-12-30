@@ -161,6 +161,7 @@ Item {
             spacing: 18
 
             PageHeader {
+                group: qsTr("Performance")
                 title: qsTr("Forecast")
             }
 
@@ -198,7 +199,7 @@ Item {
                 visible: controller.accountNames.length > 0 && !controller.hasBuys
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                message: qsTr("No buy yet. Add the buys of the account on the My positions tab.")
+                message: qsTr("No buy yet. Add the buys of the account on the My positions page.")
             }
 
             // ── What was done ────────────────────────────────────────────────
