@@ -40,7 +40,12 @@ qml/components/Theme.qml  Every colour of the QML (a singleton, `Theme.<name>`),
                       § Theme rule.
 qml/components/Dock.qml  The navigation (Orbite, v0.3.3): a floating bar at the bottom, one entry
                       for each section and "+" (import a statement). Icons only when the labels do
-                      not fit. SectionTabs.qml: the pages of the current section, as pills under
+                      not fit. An entry has a number (`badges`), or a dot when the dock shows icons only.
+                      DockMenu.qml: the menu of a section that has `groups` in `Main.qml`
+                      (Investments), in place of its tabs. It has one column for each group, or one
+                      column in all in a narrow window. The group of a page also shows above its
+                      title (`PageHeader.group`). CountBadge.qml: the number in a ring of the dock,
+                      its menu and the tabs. SectionTabs.qml: the pages of the current section, as pills under
                       the top bar. The tabs that do not fit go to the menu of a round "⋯" button
                       at the right end (a RowActionsMenu), and the current tab always stays in the
                       row (updateOverflow()). TopBar.qml: the name of the app, the search (Ctrl+K) and
@@ -247,7 +252,8 @@ A list of things that are simple to make (a name, and sometimes a colour) has a 
    `CMakeLists.txt`.
 6. Add the page to the navigation in `qml/Main.qml`:
    - Add `{ id, label }` to the `views` of its section in `sections` (a tab of that section,
-     and an entry of Ctrl+K). A new section also gets an `icon` (a name of `Icon.qml`) and an
+     and an entry of Ctrl+K). In Investments, also give the `group` of its column in the
+     menu of the dock. A new section also gets an `icon` (a name of `Icon.qml`) and an
      entry in the dock.
    - A page that stays loaded: add its id to `stackViewIds` and the page to the `StackLayout`
      at the same position. A page loaded when it is shown: add its id to `overlayViewIds`,
@@ -779,7 +785,7 @@ file on another computer. The user carries the file. The app sends nothing.
   day before, so a marker is on the line. The last 30 prices open in a dialog ("Price history"). The changes (buy, sell, edit, link,
   rename, removal) go through `InvestmentsController`, set to the account of the line
   (`indexOfAccount()`, `indexOfAsset()`). The back arrow returns to the tab that opened it.
-- The My positions tab (`InvestmentsPage.qml`, `PositionsController`) lists the lines held in
+- The My positions page (`InvestmentsPage.qml`, `PositionsController`) lists the lines held in
   every investment account, in groups (by account, by category, or none), with filters. In a
   group by account, an account with lines of more than one category has a `subgroup` row for
   each category, the biggest first. The weight
@@ -797,14 +803,15 @@ file on another computer. The user carries the file. The app sends nothing.
     (`reinvestedCents`). In the percent of the buys, it counts as a buy.
   - A line sold out during the year is in the table. There is one total for each currency.
   - A warning names the lines whose price at the start is more than 7 days old.
-- The Update tab (`InvestmentUpdatePage.qml`, `PriceUpdateController`) shows the linked lines and
+- The Update page (`InvestmentUpdatePage.qml`, `PriceUpdateController`) shows the linked lines and
   their last online price (`OnlineHistoryController` reads and saves them), and the other lines with
   two fields: the price of a unit and the value of the line. `preview()` gives the new value of the
-  portfolio, and `save()` writes one price a line on one date (`setAssetPrices()`). The tab shows
-  `dueCount` (typed prices older than 7 days) as a badge: `SectionTabs.badges` in `Main.qml`.
+  portfolio, and `save()` writes one price a line on one date (`setAssetPrices()`). The dock and its
+  menu show `dueCount` (typed prices older than 7 days) as a badge: `Dock.badges` and
+  `DockMenu.badges` in `Main.qml`.
 - The euro in dollars is a one-line banner at the top of the Overview (`EuroHistoryController`,
   7 days, 1 month or 3 months, with a `Sparkline`).
-- The History tab (`InvestmentHistoryPage.qml`) lists every operation of the account
+- The History page (`InvestmentHistoryPage.qml`) lists every operation of the account
   (`InvestmentsController::accountOperations()`). Its form changes one operation
   (`updateOperation()`, `Database::updateAssetOperation()`): a trade stays a trade, a price stays
   a price, and a sell of more units than held is refused. The page then reads the online prices
@@ -835,7 +842,7 @@ file on another computer. The user carries the file. The app sends nothing.
   page gives the numbers as the user types them. `InvestmentsController::parseNumber()` reads
   "," and "." as the decimal separator and ignores the spaces. The numbers that it shows in a
   field have no group separator.
-- The Overview tab of Investments (`InvestmentOverviewPage.qml`, `InvestmentOverviewController`)
+- The Overview page of Investments (`InvestmentOverviewPage.qml`, `InvestmentOverviewController`)
   is the first page of the section, read only. Its scope is all the investment accounts (one
   currency) or one account, and its period is for the chart and the gain of the period. The
   period is 1 week, 1 month or 3 months (`days`), or 6 months to all (`months`). The chart has
@@ -1456,7 +1463,7 @@ reason.
 
 | Topic | Where |
 |---|---|
-| Navigation (`currentViewId`, dock, tabs, Ctrl+K, overlay pages) | `qml/Main.qml` (comments at the top), `qml/components/Dock.qml`, `SectionTabs.qml`, `CommandPalette.qml` |
+| Navigation (`currentViewId`, dock, tabs, Ctrl+K, overlay pages) | `qml/Main.qml` (comments at the top), `qml/components/Dock.qml`, `DockMenu.qml`, `SectionTabs.qml`, `CommandPalette.qml` |
 | Statement import, review and report | `src/controllers/dataentry/SnapshotImportController.h`, `qml/pages/ImportSnapshotPage.qml`, `src/import/` |
 | Category prediction, category rules | `src/predict/CategoryPredictor.h`, `src/predict/LabelNormalizer.h`, `src/controllers/dataentry/CategoryRulesController.h`, `qml/pages/CategoryRulesPage.qml` |
 | Categories, accounts, account types | `src/controllers/dataentry/CategoryController.h`, `AccountController.h` |
@@ -1464,7 +1471,7 @@ reason.
 | Regular operations | `src/calc/RegularCalc.h`, `src/models/RegularOperation.h`, `src/controllers/cashflow/RegularOperationsController.h`, `qml/pages/RegularOperationsPage.qml` |
 | Database, schema, upgrades | `src/db/Database.h`, `src/db/tables/` |
 | Investment assets (buys, sells, prices, the Investments page) | `src/models/Investment.h`, `src/calc/InvestmentCalc.h`, `src/db/tables/InvestmentAssetsTable.h`, `AssetOperationsTable.h`, `AssetOnlinePricesTable.h`, `src/controllers/investments/InvestmentsController.h`, `OnlineHistoryController.h`, `qml/pages/InvestmentsPage.qml`, bulk import: `src/import/AssetHistoryImport.h`, `qml/components/AssetHistoryImportDialog.qml` |
-| My positions, Update tabs | `src/calc/YearGains.h`, `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
+| My positions, Update pages | `src/calc/YearGains.h`, `src/controllers/investments/PositionsController.h`, `PriceUpdateController.h`, `qml/pages/InvestmentsPage.qml`, `InvestmentUpdatePage.qml`, `qml/components/Sparkline.qml` |
 | Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `AssetPriceController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Account Details (one dashboard for each kind of account) | `qml/pages/AccountHistoryPage.qml`, `CurrentAccountDetails.qml`, `SavingsAccountDetails.qml`, `InvestmentAccountDetails.qml`, `src/controllers/cashflow/CurrentAccountController.h` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |

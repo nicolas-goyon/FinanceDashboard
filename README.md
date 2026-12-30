@@ -52,7 +52,11 @@ figure means and how the app computes it.
 The pages are in sections: the dock at the bottom of the window opens a section (Home, Cash
 Flow, Savings, Investments, Projects, Accounts, Settings), its "+" button imports a statement,
 and the tabs under the top bar open the other pages of the section. In a narrow window, the tabs
-that do not fit are in the menu of the round "⋯" button at the right. **Ctrl+K** (or the search
+that do not fit are in the menu of the round "⋯" button at the right. **Investments** has no tabs:
+its entry in the dock opens a menu of its pages. Portfolio has My positions, Update, History,
+Portfolio vs Deposits and Asset Allocation. Performance has Monthly Performance, Look back and
+Forecast. The Overview and Explore the markets are apart. The number on the entry counts the typed
+prices older than a week. **Ctrl+K** (or the search
 field at the top) opens any page by its name. **Accounts** holds the accounts, the account types
 and the asset categories. **Settings** holds the language,
 the updates and the database. Cash Flow, Savings and the Investments Overview have a button that
@@ -92,9 +96,9 @@ your net worth at a date. The script can also add its own graphs, and its commen
 Calculations tab is a small sheet: each line is an amount or a formula (`8 % * [Price]`), with the
 savings of each account (its return, its payment a month), the loans (the app finds the payment, the
 duration, the rate or the amount, and checks your maximum) and the same purchase at other prices and
-other dates. Its Presentation tab shows the result on one page. Its Resources tab lists pages of trusted sources, most of them public. They explain the notary fees, the taxes, the prices, the loans and the costs of a car. A click opens the page in your browser. A right click on a project duplicates, renames or removes it. Investments opens on its Overview: the value of
+other dates. Its Presentation tab shows the result on one page. Its Resources tab lists pages of trusted sources, most of them public. They explain the notary fees, the taxes, the prices, the loans and the costs of a car. A click opens the page in your browser. A right click on a project duplicates, renames or removes it. The Overview of Investments shows the value of
 each account against the money invested, or the gain and loss alone over time, where the gain comes from, the composition (click a box
-to see what is in it), the performance of each month and the accounts. Its My positions tab lists the lines of every account, grouped by account, and by category in each account. Each line shows its last price, its price over 12 months, its weight and its gain. Its view "Gains of the year" splits the gain of a year in two, in total and for each line. One part comes from what you held on 1 January, the other from the buys of the year. Its Update tab reads the online prices and takes the prices that you type for the other lines. A banner at the top of the Overview shows the euro in dollars and its change. Its History tab lists every buy, sell and price of an account, and changes or removes each one. Its "＋ Operation" button adds one, with the asset and the kind of the filters already chosen. In the form of a buy or a sell, a button next to the price sets the amounts in dollars. The app converts them to the currency of the account with the rate of the date, and shows the total next to the title.
+to see what is in it), the performance of each month and the accounts. Its My positions page lists the lines of every account, grouped by account, and by category in each account. Each line shows its last price, its price over 12 months, its weight and its gain. Its view "Gains of the year" splits the gain of a year in two, in total and for each line. One part comes from what you held on 1 January, the other from the buys of the year. Its Update page reads the online prices and takes the prices that you type for the other lines. A banner at the top of the Overview shows the euro in dollars and its change. Its History page lists every buy, sell and price of an account, and changes or removes each one. Its "＋ Operation" button adds one, with the asset and the kind of the filters already chosen. In the form of a buy or a sell, a button next to the price sets the amounts in dollars. The app converts them to the currency of the account with the rate of the date, and shows the total next to the title.
 A click on a line (My positions or History) opens the page of the line: its value, its
 gains, its chart with the buys and sells (the value of the line, or the price of a unit), its
 share of the portfolio, the change of its price, its operations, a button for its price history,
@@ -263,7 +267,7 @@ work.
 
 ### Import the history of an investment account
 
-On the **History** tab of **Investments**, **Import the history** adds many buys, sells and prices at once.
+On the **History** page of **Investments**, **Import the history** adds many buys, sells and prices at once.
 Open a CSV file (save it as CSV from your spreadsheet). Put one operation on each line:
 
 ```
@@ -393,7 +397,7 @@ price history, with no network) and `asset_link_test` (the online link of an inv
 conversion of its price, the euro rate and its history, with a test source instead of Yahoo Finance).
 `qml_test` tests the QML components with Qt Quick Test: the wheel over a wide table, the
 "＋ New…" row of a drop-down list and its dialog, and the calendar of a date field. It also tests
-the dock, the tabs of a section, the dialogs in a small window, the contrast of the two
+the dock and its menu, the tabs of a section, the dialogs in a small window, the contrast of the two
 palettes, and the selection of the texts.
 `translations_test` checks that every text has a French translation.
 `cmake --build build --target fd_tests` builds only the tests. The release tools have their own
