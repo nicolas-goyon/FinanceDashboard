@@ -1639,8 +1639,8 @@
             <translation>PRU</translation>
         </message>
         <message>
-            <source>No price yet: link the line, or type a price on the Update tab.</source>
-            <translation>Pas encore de cours : liez la ligne, ou saisissez un cours dans l&apos;onglet Mettre à jour.</translation>
+            <source>No price yet: link the line, or type a price on the Update page.</source>
+            <translation>Pas encore de cours : liez la ligne, ou saisissez un cours dans la page Mettre à jour.</translation>
         </message>
         <message>
             <source>Price history (%1)</source>
@@ -1661,6 +1661,10 @@
     </context>
     <context>
         <name>InvestmentHistoryPage</name>
+        <message>
+            <source>Portfolio</source>
+            <translation>Portefeuille</translation>
+        </message>
         <message>
             <source>All</source>
             <translation>Tout</translation>
@@ -1810,8 +1814,8 @@
             <translation>＋ Vente</translation>
         </message>
         <message>
-            <source>No operation yet: add a line on the My positions tab, or import the history.</source>
-            <translation>Aucune opération : ajoutez une ligne dans l&apos;onglet Mes positions, ou importez l&apos;historique.</translation>
+            <source>No operation yet: add a line on the My positions page, or import the history.</source>
+            <translation>Aucune opération : ajoutez une ligne dans la page Mes positions, ou importez l&apos;historique.</translation>
         </message>
         <message>
             <source>Total: %1</source>
@@ -1820,6 +1824,10 @@
     </context>
     <context>
         <name>InvestmentUpdatePage</name>
+        <message>
+            <source>Portfolio</source>
+            <translation>Portefeuille</translation>
+        </message>
         <message>
             <source>%1 of %2</source>
             <translation>%1 sur %2</translation>
@@ -1881,8 +1889,8 @@
             <translation>Aucun compte d&apos;investissement. Donnez la nature « Investissement » à un compte dans Comptes → Gérer les comptes.</translation>
         </message>
         <message>
-            <source>No line held yet. Add one on the My positions tab.</source>
-            <translation>Aucune ligne détenue. Ajoutez-en une dans l&apos;onglet Mes positions.</translation>
+            <source>No line held yet. Add one on the My positions page.</source>
+            <translation>Aucune ligne détenue. Ajoutez-en une dans la page Mes positions.</translation>
         </message>
         <message>
             <source>ONLINE CODE</source>
@@ -4851,6 +4859,10 @@ Les données d'avant l'import sont dans :
     <context>
         <name>InvestmentAllocationPage</name>
         <message>
+            <source>Portfolio</source>
+            <translation>Portefeuille</translation>
+        </message>
+        <message>
             <source>Asset Allocation</source>
             <translation>Répartition des actifs</translation>
         </message>
@@ -5634,6 +5646,10 @@ Les données d'avant l'import sont dans :
     <context>
         <name>InvestmentOverviewPage</name>
         <message>
+            <source>Overview</source>
+            <translation>Vue d'ensemble</translation>
+        </message>
+        <message>
             <source>Gain / loss</source>
             <translation>Gain ou perte</translation>
         </message>
@@ -5842,12 +5858,16 @@ Les données d'avant l'import sont dans :
             <translation>&lt;b&gt;%1&lt;/b&gt; sur %2 jours</translation>
         </message>
         <message>
-            <source>No asset held. Add the lines of the account on the My positions tab.</source>
-            <translation>Aucune ligne détenue. Ajoutez les lignes du compte dans l&apos;onglet Mes positions.</translation>
+            <source>No asset held. Add the lines of the account on the My positions page.</source>
+            <translation>Aucune ligne détenue. Ajoutez les lignes du compte dans la page Mes positions.</translation>
         </message>
     </context>
     <context>
         <name>InvestmentPerformancePage</name>
+        <message>
+            <source>Portfolio</source>
+            <translation>Portefeuille</translation>
+        </message>
         <message>
             <source>Portfolio vs Deposits</source>
             <translation>Portefeuille et versements</translation>
@@ -6131,6 +6151,10 @@ Les données d'avant l'import sont dans :
     <context>
         <name>InvestmentsPage</name>
         <message>
+            <source>Portfolio</source>
+            <translation>Portefeuille</translation>
+        </message>
+        <message>
             <source>Asset</source>
             <translation>Actif</translation>
         </message>
@@ -6404,6 +6428,18 @@ Les données d'avant l'import sont dans :
     </context>
     <context>
         <name>Main</name>
+        <message>
+            <source>Performance</source>
+            <translation>Performance</translation>
+        </message>
+        <message>
+            <source>Portfolio</source>
+            <translation>Portefeuille</translation>
+        </message>
+        <message>
+            <source>Direct access</source>
+            <translation>Accès direct</translation>
+        </message>
         <message>
             <source>Overview</source>
             <translation>Vue d'ensemble</translation>
@@ -9507,6 +9543,10 @@ Les données d'avant l'import sont dans :
     <context>
         <name>InvestmentRetrospectivePage</name>
         <message>
+            <source>Performance</source>
+            <translation>Performance</translation>
+        </message>
+        <message>
             <source>Look back</source>
             <translation>Rétrospective</translation>
         </message>
@@ -9519,8 +9559,8 @@ Les données d'avant l'import sont dans :
             <translation>Aucun compte d'investissement. Donnez la nature « Investissement » à un compte dans Comptes → Gérer les comptes.</translation>
         </message>
         <message>
-            <source>No buy yet. Add the buys of the account on the My positions tab.</source>
-            <translation>Aucun achat pour l'instant. Ajoutez les achats du compte dans l'onglet Mes positions.</translation>
+            <source>No buy yet. Add the buys of the account on the My positions page.</source>
+            <translation>Aucun achat pour l'instant. Ajoutez les achats du compte dans la page Mes positions.</translation>
         </message>
         <message>
             <source>Reading the prices of the index…</source>
@@ -10219,6 +10259,10 @@ Les données d'avant l'import sont dans :
     <context>
         <name>InvestmentForecastPage</name>
         <message>
+            <source>Performance</source>
+            <translation>Performance</translation>
+        </message>
+        <message>
             <source>Forecast</source>
             <translation>Prévisions</translation>
         </message>
@@ -10227,8 +10271,8 @@ Les données d'avant l'import sont dans :
             <translation>Aucun compte d&apos;investissement. Donnez à un compte la nature « Investissement » dans Comptes → Gérer les comptes.</translation>
         </message>
         <message>
-            <source>No buy yet. Add the buys of the account on the My positions tab.</source>
-            <translation>Aucun achat pour l'instant. Ajoutez les achats du compte dans l'onglet Mes positions.</translation>
+            <source>No buy yet. Add the buys of the account on the My positions page.</source>
+            <translation>Aucun achat pour l'instant. Ajoutez les achats du compte dans la page Mes positions.</translation>
         </message>
         <message>
             <source>Reading the past prices of the MSCI World…</source>
@@ -10868,8 +10912,8 @@ Les données d'avant l'import sont dans :
             <translation>L'argent neuf de chaque année civile, sur tous vos comptes d'investissement. L'argent que vous retirez est déduit.</translation>
         </message>
         <message>
-            <source>Your return a year against the same money in the index, at the same dates, as on the Look back tab.</source>
-            <translation>Votre rendement par an face au même argent dans l'indice, aux mêmes dates, comme dans l'onglet Rétrospective.</translation>
+            <source>Your return a year against the same money in the index, at the same dates, as on the Look back page.</source>
+            <translation>Votre rendement par an face au même argent dans l'indice, aux mêmes dates, comme dans la page Rétrospective.</translation>
         </message>
     </context>
     <context>

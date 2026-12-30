@@ -12,15 +12,17 @@ import QtQuick.Layouts
 //   TopBar        the name of the app, the search (Ctrl+K), dark ↔ light
 //   update banner when a newer version exists (#117)
 //   SectionTabs   the pages of the current section, as pills (hidden when the
-//                 section has one page)
+//                 section has one page, or a menu)
 //   the page
-//   Dock          one entry for each section, and "+" (import a statement)
+//   Dock          one entry for each section, and "+" (import a statement). The
+//                 entry of a section with `groups` opens a menu of its
+//                 pages (DockMenu)
 //
 // ── Navigation model — single source of truth ───────────────────────────────
 // `root.currentViewId` is the ONLY piece of state that says "what's on
 // screen". Every page has an id in `sections` below. The StackLayout page,
 // the active overlay, the current dock entry and the current tab are all
-// derived from this one property: set it from any entry point (dock, tab,
+// derived from this one property: set it from any entry point (dock, menu, tab,
 // Ctrl+K, a button inside a page) and everything else follows.
 ApplicationWindow {
     id: root
@@ -161,6 +163,8 @@ ApplicationWindow {
     // The first page of a section opens when its dock entry is clicked. The
     // id of a page is the id of a StackLayout page (`stackViewIds`) or of an
     // overlay (`overlayViewIds`).
+    // A section with `groups` has no tabs: its dock entry opens the menu of its
+    // pages (DockMenu), and each page has the `group` of its column.
     readonly property var sections: [
         { id: "overview", label: qsTr("Home"), icon: "home", views: [
             { id: "overview", label: qsTr("Overview") },
@@ -187,22 +191,28 @@ ApplicationWindow {
         ].concat(root.savingsViews(), [
             { id: "savingsForecast", label: qsTr("Forecast") }
         ]) },
-        { id: "investments", label: qsTr("Investments"), icon: "invest", views: [
-            { id: "investmentOverview", label: qsTr("Overview") },
+        // Its pages are in the menu of its dock entry (DockMenu), by group, and
+        // it has no tabs.
+        { id: "investments", label: qsTr("Investments"), icon: "invest", groups: [
+            { id: "direct", label: qsTr("Direct access") },
+            { id: "portfolio", label: qsTr("Portfolio") },
+            { id: "performance", label: qsTr("Performance") }
+        ], views: [
+            { id: "investmentOverview", group: "direct", label: qsTr("Overview") },
             // The lines of every account, by account (InvestmentsPage).
-            { id: "investments", label: qsTr("My positions") },
+            { id: "investments", group: "portfolio", label: qsTr("My positions") },
             // The prices: online, and typed by hand (InvestmentUpdatePage).
-            { id: "investmentUpdate", label: qsTr("Update") },
+            { id: "investmentUpdate", group: "portfolio", label: qsTr("Update") },
             // Every buy, sell and price of an account, to change; the import.
-            { id: "investmentHistory", label: qsTr("History") },
-            // The page of one line: opened from a line, not a tab (hidden).
+            { id: "investmentHistory", group: "portfolio", label: qsTr("History") },
+            // The page of one line: opened from a line, not in the menu (hidden).
             { id: "investmentAsset", label: qsTr("Line"), hidden: true },
-            { id: "portfolioVsDeposits", label: qsTr("Portfolio vs Deposits (P&L)") },
-            { id: "assetAllocation", label: qsTr("Asset Allocation") },
-            { id: "monthlyPerformance", label: qsTr("Monthly Performance") },
-            { id: "investmentRetrospective", label: qsTr("Look back") },
-            { id: "investmentForecast", label: qsTr("Forecast") },
-            { id: "exploreMarkets", label: qsTr("Explore the markets") }
+            { id: "portfolioVsDeposits", group: "portfolio", label: qsTr("Portfolio vs Deposits (P&L)") },
+            { id: "assetAllocation", group: "portfolio", label: qsTr("Asset Allocation") },
+            { id: "monthlyPerformance", group: "performance", label: qsTr("Monthly Performance") },
+            { id: "investmentRetrospective", group: "performance", label: qsTr("Look back") },
+            { id: "investmentForecast", group: "performance", label: qsTr("Forecast") },
+            { id: "exploreMarkets", group: "direct", label: qsTr("Explore the markets") }
         ] },
         { id: "projects", label: qsTr("Projects"), icon: "projects", views: [
             { id: "projects", label: qsTr("Projects") }
@@ -302,6 +312,8 @@ ApplicationWindow {
         id: palette
         parent: Overlay.overlay
         entries: root.paletteEntries
+        // Ctrl+K works while the menu of the dock is open.
+        onAboutToShow: dockMenu.close()
         onViewChosen: (viewId) => root.openView(viewId)
     }
 
@@ -390,15 +402,13 @@ ApplicationWindow {
             topMargin: visible ? 12 : 0; leftMargin: 20; rightMargin: 20
         }
         height: visible ? implicitHeight : 0
-        visible: root.currentSection.views.length > 1
+        visible: root.currentSection.views.length > 1 && root.currentSection.groups === undefined
         views: root.currentSection.views.filter((v) => !v.hidden)
-        // The page of a line keeps the tab that opened it.
-        currentViewId: root.currentViewId === "investmentAsset" ? root.investmentAssetReturnViewId : root.currentViewId
+        currentViewId: root.currentViewId
         onViewSelected: (viewId) => root.openView(viewId)
         onViewMenuRequested: (viewId) => accountTabMenu.openFor(root.accountOfView(viewId, root.savingsAccountPrefix))
-        // The lines whose price, typed by hand, is older than a week.
         // The regular operations to confirm.
-        badges: ({ investmentUpdate: priceBadge.dueCount, regularOperations: regularBadge.suggestionCount })
+        badges: ({ regularOperations: regularBadge.suggestionCount })
     }
     // The right click on the tab of a savings account.
     AccountTabMenu {
@@ -408,16 +418,16 @@ ApplicationWindow {
                 root.openView("savings")
         }
     }
-    // Read again each time the user opens a page of Investments, or of Cash Flow.
+    // The number of prices is on the dock, so on every page: read again each time
+    // a page opens. The regular operations: each time a page of Cash Flow opens.
     PriceUpdateController { id: priceBadge }
     RegularOperationsController { id: regularBadge }
     Connections {
         target: root
         function onCurrentViewIdChanged() {
-            if (root.currentSection.id === "investments")
-                priceBadge.reload()
+            priceBadge.reload()
             // The page itself tells when it has read the data.
-            else if (root.currentSection.id === "cashflow" && root.currentViewId !== "regularOperations")
+            if (root.currentSection.id === "cashflow" && root.currentViewId !== "regularOperations")
                 regularBadge.reload()
         }
     }
@@ -445,12 +455,32 @@ ApplicationWindow {
             availableWidth: root.width - 24
             sections: root.sections
             currentSectionId: root.currentSection.id
+            openMenuId: dockMenu.visible ? dockMenu.section.id : ""
+            // The lines whose price, typed by hand, is older than a week.
+            badges: ({ investments: priceBadge.dueCount })
             onSectionSelected: (sectionId) => {
-                for (const section of root.sections)
-                    if (section.id === sectionId)
-                        root.openView(section.views[0].id)
+                const section = root.sections.find((s) => s.id === sectionId)
+                if (section.groups !== undefined) {
+                    dockMenu.section = section
+                    dockMenu.open()
+                } else {
+                    root.openView(section.views[0].id)
+                }
             }
             onAddClicked: root.openView("importTransactions")
+
+            DockMenu {
+                id: dockMenu
+                property var section: ({ id: "", groups: [], views: [] })
+                groups: section.groups
+                views: section.views.filter((v) => !v.hidden)
+                // The page of a line keeps the page that opened it.
+                currentViewId: root.currentViewId === "investmentAsset" ? root.investmentAssetReturnViewId : root.currentViewId
+                badges: ({ investmentUpdate: priceBadge.dueCount })
+                roomWidth: root.width - 40
+                roomHeight: root.height - dockStrip.height - topBar.height
+                onViewSelected: (viewId) => root.openView(viewId)
+            }
         }
     }
 

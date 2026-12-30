@@ -17,7 +17,7 @@ import QtQml.Models
 //   savings account: the colour of its type), and `hasMenu: true`: a right
 //   click on its tab then sends viewMenuRequested(id).
 //   badges: { <view id>: number }: a number after the label (0: none), the
-//   prices to type on the Update tab of Investments. In the menu, the number is
+//   operations to confirm on the Regular Operations tab. In the menu, the number is
 //   in parentheses, and the "⋯" button has a dot.
 Item {
     id: root
@@ -164,26 +164,17 @@ Item {
             font.bold: tab.current
             color: tab.current ? Theme.textOnAccent : Theme.subtext0
         }
-        Rectangle {
+        CountBadge {
             id: badgeBox
             objectName: "sectionTabBadge"
             visible: tab.badge > 0
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: tabLabel.right
             anchors.leftMargin: 6
-            width: Math.max(18, badgeText.implicitWidth + 8)
-            height: 18
-            radius: 9
-            color: "transparent"
-            border.color: tab.current ? Theme.textOnAccent : Theme.peach
-            Text {
-                id: badgeText
-                anchors.centerIn: parent
-                text: tab.badge
-                font.pixelSize: 11
-                font.bold: true
-                color: tab.current ? Theme.textOnAccent : Theme.peach
-            }
+            width: implicitWidth
+            height: implicitHeight
+            count: tab.badge
+            ringColor: tab.current ? Theme.textOnAccent : Theme.peach
         }
         HoverHandler { id: tabHover; cursorShape: Qt.PointingHandCursor }
         TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.viewSelected(tab.modelData.id) }

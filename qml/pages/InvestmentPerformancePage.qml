@@ -79,7 +79,8 @@ Item {
             spacing: 16
 
             PageHeader {
-                // No back arrow: the tabs under the top bar lead to the other pages of the section.
+                // No back arrow: the menu of the dock leads to the other pages of the section.
+                group: qsTr("Portfolio")
                 title: qsTr("Portfolio vs Deposits")
                 onBackClicked: page.closeRequested()
             }

@@ -406,7 +406,7 @@ set_tests_properties(asset_link_test PROPERTIES
 #   The QML tests of tests/qml (Qt Quick Test): TableScrollView lets a vertical
 #   wheel over a wide table scroll the page; AddOptionComboBox and
 #   ColorComboBox have a last row "＋ New…" (#237); the Dock shows its icons
-#   only when its labels do not fit, and SectionTabs opens the clicked page
+#   only when its labels do not fit, DockMenu opens the pages of a section in columns, and SectionTabs opens the clicked page
 #   and puts the tabs that do not fit in its "⋯" menu (Orbite, v0.3.3); DateField opens its calendar on the month
 #   of the field, writes the clicked day and keeps the calendar inside the
 #   window; FormDialog and ConfirmDialog stay inside a small window; the two

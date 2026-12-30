@@ -74,7 +74,7 @@ FormDialog {
         wrapMode: Text.WordWrap
         text: root.kind === "value" ? qsTr("The value of all your investment accounts at the end of this year, without a correction for inflation.")
             : root.kind === "payment" ? qsTr("The new money of each calendar year, in all your investment accounts. The money that you take out is subtracted.")
-            : qsTr("Your return a year against the same money in the index, at the same dates, as on the Look back tab.")
+            : qsTr("Your return a year against the same money in the index, at the same dates, as on the Look back page.")
         font.pixelSize: 13
         color: Theme.overlay0
     }
