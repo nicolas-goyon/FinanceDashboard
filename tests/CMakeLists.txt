@@ -364,6 +364,27 @@ set_tests_properties(asset_link_test PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
+# window_placement_test
+#   The place of the window at start: whole on a screen, with its title bar, at
+#   several scales and positions of the screen. The offscreen platform of Qt reads
+#   two screens from tests/data/screens/two-screens.json. The path is relative:
+#   a ":" in it (C:/) would end the argument of the platform.
+qt_add_executable(window_placement_test
+    window_placement_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/startup/WindowPlacement.h
+    ${CMAKE_SOURCE_DIR}/src/startup/WindowPlacement.cpp
+)
+target_include_directories(window_placement_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(window_placement_test PRIVATE Qt6::Core Qt6::Gui Qt6::Test)
+set_target_properties(window_placement_test PROPERTIES WIN32_EXECUTABLE OFF)
+add_test(NAME window_placement_test
+    COMMAND window_placement_test
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/data/screens)
+set_tests_properties(window_placement_test PROPERTIES
+    TIMEOUT 120
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen:configfile=two-screens.json;QT_SCALE_FACTOR=1.25"
+)
+
 # qml_test
 #   The QML tests of tests/qml (Qt Quick Test): TableScrollView lets a vertical
 #   wheel over a wide table scroll the page; AddOptionComboBox

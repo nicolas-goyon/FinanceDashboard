@@ -126,7 +126,9 @@ src/market/           The market data of "Explore the markets" (see § Market da
 src/sync/             The encrypted file of "Sync two computers" (SyncFile), with no database and no UI.
 src/third_party/      Code of other projects, not changed, each with its licence and its source
                       (monocypher: the encryption of SyncFile).
-src/startup/          Start-up checks (StartupChecks) and the QML network block (LocalOnlyNetwork).
+src/startup/          Start-up checks (StartupChecks), the QML network block (LocalOnlyNetwork) and the
+                      place of the window at start (WindowPlacement): whole on the screen of the
+                      mouse. main.cpp loads the window hidden, and WindowPlacement::show() shows it.
 src/utils/            Money and other helpers.
 tests/                The CTest suites. tests/CMakeLists.txt has one comment for each test.
 tests/qml/            The QML tests (Qt Quick Test, run by qml_test). A test imports the components

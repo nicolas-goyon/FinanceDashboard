@@ -56,7 +56,9 @@ its entry in the dock opens a menu of its pages. Portfolio has My positions, Upd
 Portfolio vs Deposits and Asset Allocation. Performance has Monthly Performance, Look back and
 Forecast. The Overview and Explore the markets are apart. The number on the entry counts the typed
 prices older than a week. **Ctrl+K** (or the search
-field at the top) opens any page by its name. **Accounts** holds the accounts, the account types
+field at the top) opens any page by its name. **Alt+Enter** enlarges the window to the edges of its
+screen (the taskbar stays visible), and a second Alt+Enter gives it back its size. The app opens
+on the screen of the mouse. **Accounts** holds the accounts, the account types
 and the asset categories. **Settings** holds the language,
 the updates and the database. Savings and the Investments Overview have a button that
 adds an account of their kind. On the Home page, a click on the card of an account opens the account:
