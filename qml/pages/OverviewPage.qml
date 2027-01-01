@@ -164,8 +164,10 @@ Item {
                         text: page.kpi(0).label + (page.kpi(0).sub.length > 0 ? "  ·  " + page.kpi(0).sub : "")
                         info: page.kpi(0).info
                         method: page.kpi(0).method
-                        font.pixelSize: 13
-                        color: Theme.overlay0
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: 16
+                        font.bold: true
+                        color: Theme.text
                     }
                     Text {
                         objectName: "netWorthValue"
@@ -178,8 +180,8 @@ Item {
                         font.family: Theme.displayFamily
                         color: Theme.text
                     }
-                    // The changes, the one of the period first: a chip with the change,
-                    // then its date.
+                    // The changes, the one of the period first. Each one has its period as
+                    // a title, then a chip with the change and its date, then the period before.
                     Repeater {
                         model: Array.from({ length: Math.max(0, controller.kpis.length - 2) }, (_, i) => i + 2)
                         delegate: ColumnLayout {
@@ -188,8 +190,20 @@ Item {
                             readonly property var kpiData: page.kpi(modelData)
                             readonly property int tone: changeRow.kpiData.tone ?? 0
                             Layout.fillWidth: true
-                            spacing: 2
+                            Layout.topMargin: 6
+                            spacing: 4
                             visible: changeRow.kpiData.value.length > 0
+                            InfoLabel {
+                                objectName: "changeTitle"
+                                Layout.fillWidth: true
+                                text: changeRow.kpiData.label
+                                info: changeRow.kpiData.info
+                                method: changeRow.kpiData.method
+                                wrapMode: Text.WordWrap
+                                font.pixelSize: 16
+                                font.bold: true
+                                color: Theme.text
+                            }
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
@@ -207,11 +221,9 @@ Item {
                                         color: changeRow.tone < 0 ? Theme.red : changeRow.tone > 0 ? Theme.green : Theme.text
                                     }
                                 }
-                                InfoLabel {
+                                Text {
                                     Layout.fillWidth: true
-                                    text: changeRow.kpiData.label + " · " + changeRow.kpiData.sub
-                                    info: changeRow.kpiData.info
-                                    method: changeRow.kpiData.method
+                                    text: changeRow.kpiData.sub
                                     // The date goes to a second line in a narrow column.
                                     wrapMode: Text.WordWrap
                                     font.pixelSize: 13
@@ -233,6 +245,7 @@ Item {
                     KpiCard {
                         Layout.fillWidth: true
                         Layout.topMargin: 8
+                        largeLabel: true
                         label: page.kpi(1).label
                         value: page.kpi(1).value
                         sub: page.kpi(1).sub

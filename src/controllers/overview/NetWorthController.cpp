@@ -307,7 +307,10 @@ void NetWorthController::buildKpis(const QVector<NetWorthScope::ScopeAccount>& s
         }
     }
     for (const int months : std::as_const(changes)) {
-        m_kpis.append(card(months, months == Periods::kAll ? tr("in all") : PeriodText::during(months)));
+        // The name of the period is the title of the figure: "This year".
+        QString title = months == Periods::kAll ? tr("in all") : PeriodText::during(months);
+        title.replace(0, 1, title.left(1).toUpper());
+        m_kpis.append(card(months, title));
     }
 }
 

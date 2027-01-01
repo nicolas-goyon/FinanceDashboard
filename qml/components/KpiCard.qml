@@ -12,6 +12,8 @@ Rectangle {
     property string value: ""
     property string sub: ""
     property color valueColor: Theme.text
+    // The label as a title, next to other large titles (Overview).
+    property bool largeLabel: false
     property string info: ""
     property string method: ""
 
@@ -45,11 +47,11 @@ Rectangle {
             wrapMode: Text.WordWrap
             info: root.info
             method: root.method
-            text: root.label.toUpperCase()
-            font.pixelSize: 12
+            text: root.largeLabel ? root.label : root.label.toUpperCase()
+            font.pixelSize: root.largeLabel ? 16 : 12
             font.bold: true
-            font.letterSpacing: 0.6
-            color: Theme.overlay0
+            font.letterSpacing: root.largeLabel ? 0 : 0.6
+            color: root.largeLabel ? Theme.text : Theme.overlay0
         }
         Text {
             objectName: "kpiValue"
