@@ -368,7 +368,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   12 months, the gains of the year, the net worth chart by group of accounts (each group in its
   own colour), a card for each account of the net worth (balance, change this month and a small
   line of its last 12 months right after the balance: NetWorthController.accountCards), then
-  the allocation, the change of each month and the years side by side.
+  the allocation, the change of each month and the years side by side. Each figure of the
+  Overview has its name above it in larger text: the period of the change (This year, This
+  month, Over 12 months), then the change and its date, then the period before.
 - The drop-down lists (new component SelectBox), the text fields, the check boxes, the scroll
   bars and the menus take the colours of the theme: before, the lists stayed dark grey in the
   light theme too (Investments account list, asset dialogs…). The dialogs put a veil on the

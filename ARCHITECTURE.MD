@@ -1053,6 +1053,8 @@ few words. For a plain ratio, `method` is the formula.
 - The texts of a figure that C++ gives are next to the code that computes it:
   `KpiHelp::explained(kpi(...), tr("info"), tr("method"))` (`src/controllers/common/KpiHelp.h`). The
   texts of a figure of QML are in the page.
+- The main figures of the Overview have their name above them in 16 px (`InfoLabel`, and
+  `KpiCard.largeLabel` for the gains). The name of a change is its period ("This year").
 - A text describes the code, not a general definition. Change it when the calculation changes.
 - Do not put an "i" on every line of a table: one on the header of the column is enough.
 - `tst_infotip.qml` checks the tool tip.

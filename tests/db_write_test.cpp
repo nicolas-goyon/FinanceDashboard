@@ -743,6 +743,10 @@ void DbWriteTest::figuresFollowThePeriod()
     NetWorthController home;
     QCOMPARE(text(home.kpis(), 1, "value"), Fmt::money(0.0));
     QCOMPARE(home.kpis().size(), qsizetype(5));
+    // The name of the period is the title of its change.
+    QCOMPARE(text(home.kpis(), 2, "label"), QStringLiteral("This year"));
+    QCOMPARE(text(home.kpis(), 3, "label"), QStringLiteral("This month"));
+    QCOMPARE(text(home.kpis(), 4, "label"), QStringLiteral("Over 12 month(s)")); // no translation in the test
     home.setMonths(Periods::kAll);
     QCOMPARE(text(home.kpis(), 1, "value"), Fmt::money(600.0, true));
     QCOMPARE(home.kpis().size(), qsizetype(6));
