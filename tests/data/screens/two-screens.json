@@ -1,0 +1,7 @@
+{
+  "windowFrameMargins": true,
+  "screens": [
+    { "name": "above", "x": 0, "y": 0, "width": 1920, "height": 1080 },
+    { "name": "below", "x": 0, "y": 1080, "width": 1920, "height": 1080 }
+  ]
+}

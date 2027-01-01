@@ -26,6 +26,8 @@ import QtQuick.Layouts
 // Ctrl+K, a button inside a page) and everything else follows.
 ApplicationWindow {
     id: root
+    // main.cpp loads the window hidden, then puts it on a screen and shows it
+    // (src/startup/WindowPlacement.h).
     visible: true
     width: 1280
     height: 780
@@ -263,6 +265,22 @@ ApplicationWindow {
         sequence: "Ctrl+K"
         context: Qt.ApplicationShortcut
         onActivated: palette.open()
+    }
+
+    // Alt+Enter: the window takes the whole screen it is on, without the taskbar
+    // (maximized, not full screen). Again: its size of before. Return is the
+    // main key, Enter the one of the keypad.
+    // https://doc.qt.io/qt-6/qml-qtquick-window.html#visibility-prop
+    Shortcut {
+        sequences: ["Alt+Return", "Alt+Enter"]
+        context: Qt.ApplicationShortcut
+        autoRepeat: false
+        onActivated: {
+            if (root.visibility === Window.Maximized)
+                root.showNormal()
+            else
+                root.showMaximized()
+        }
     }
 
     // "+ … account" of Savings and Investments: the form of Manage

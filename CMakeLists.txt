@@ -255,6 +255,9 @@ qt_add_executable(FinanceDashboard
     # (#117, ARCHITECTURE.MD § Network rule).
     src/startup/LocalOnlyNetwork.h
     src/startup/LocalOnlyNetwork.cpp
+    # The place of the window at start: whole on the screen of the mouse.
+    src/startup/WindowPlacement.h
+    src/startup/WindowPlacement.cpp
     ${FD_CORE_SOURCES}
 )
 
