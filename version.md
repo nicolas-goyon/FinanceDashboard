@@ -191,11 +191,12 @@ builds, source archives). Then CI opens a pull request that merges the release b
   line to another is not new money. The page also shows the average of the market. It gives the
   gap for 100 € invested, the value and the gain over time, each calendar year, what comes from
   your lines and from your dates, and each buy against the index. The page opens on this year;
-  you can choose everything, 1, 2 or 3 years, or a date. A click on the regular investor opens
-  a dashboard that compares it with you: key figures, the two values over time, your lead or
-  your delay, the dates of the payments, and the list of its buys. There is no verdict for a
-  period of less than 6 months, and a careful one when the lead is recent or comes from one
-  line only. The prices of the index come from Yahoo Finance when the page opens.
+  you can choose everything, 1, 2 or 3 years, last year, or a custom period with its first and
+  last day. A click on the regular investor opens a dashboard that compares it with you: key
+  figures, the two values over time, your lead or your delay, the dates of the payments, and
+  the list of its buys. There is no verdict for a period of less than 6 months, and a careful
+  one when the lead is recent or comes from one line only. The prices of the index come from
+  Yahoo Finance when the page opens.
 - Investments → Asset Allocation: a full dashboard. Every line is in one bar, by weight and by
   type. Four cards show the shares by type, location, sector and currency (the currency of the
   risk or of the price, by value or by number of lines), with the gain of each group: a click
@@ -311,6 +312,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   rearrange the savings accounts, delete the account. The color of a type can also be changed
   on the "Account types & categories" page. The order of the accounts is the same in every list
   of accounts (schema step 25: columns account_types.color and accounts.position).
+- Home → "Look back": a period of all your accounts, savings and investments together. It shows
+  how much your net worth changed, the money that you added, what your accounts earned, the
+  best and the worst month, and the detail of each account, next to the period before. You
+  choose everything, 1, 2 or 3 years, this year, last year, or a custom period with its first
+  and last day (NetWorthReview, calc_test).
 - Alt+Enter enlarges the window to the edges of its screen (maximized, not full screen: the
   taskbar stays visible). A second Alt+Enter gives the window back its size.
 

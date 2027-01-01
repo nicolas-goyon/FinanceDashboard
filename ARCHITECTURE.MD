@@ -91,6 +91,7 @@ qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms
 qml/components/SavingsTermsDialog.qml  The rate (with its history) and the ceiling of a savings account.
 qml/components/PaidInChart.qml  The value of an account over time against the money paid in, with its
                       valuations as diamonds and its periods.
+qml/components/LookBackPeriodBar.qml  The choice of the period of the two Look back pages.
 qml/components/CompareChip.qml, ComparedLine.qml  The chip that names, shows and hides the period
                       before, and its line in a chart (see § The period of a page).
 qml/components/InfoTip.qml, InfoLabel.qml  The "i" that explains a figure, and the name of a figure
@@ -110,7 +111,7 @@ src/import/           The import of the history of an investment account (AssetH
 src/predict/          LabelNormalizer: the merchant key of a label. Only schema step 6 uses it.
 src/calc/             Calculations with no database and no Qt Quick (NetWorthCalc, SavingsCalc,
                       SavingsForecast, InvestmentCalc, InvestorProfile,
-                      YearGains, Retrospective,
+                      YearGains, Retrospective, LookBackPeriod, NetWorthReview,
                       Allocation, Forecast, and for a project ProjectScript, ProjectSheet, ProjectSavings,
                       LoanCalc).
                       calc_test checks them.
@@ -843,8 +844,10 @@ file on another computer. The user carries the file. The app sends nothing.
 - New money: a buy takes the money of the earlier sells first. Money moved from a line to another
   counts once in the money invested, in the average age and in the regular investor.
 - The user can choose the period (asked by the maintainer on 2026-12-23): the last 1, 2 or 3 years,
-  this year, or from a date. The page opens on this year, or on the last 12 months when the year is
-  younger than 6 months (`usualPeriod()`). `compare()` then starts on the evening before. The value held on that evening
+  this year, last year, or two dates (the last two asked on 2027-01-01). `LookBackPeriod`
+  (`src/calc/`) gives the dates, and `LookBackPeriodBar.qml` shows the choice. A period can end before
+  today (`RetrospectiveController::ended()`): the texts are then in the past. The page opens on this year, or on the last 12 months when the year is
+  younger than 6 months (`LookBackPeriod::usual()`). `compare()` then starts on the evening before. The value held on that evening
   (`openingCents`) counts as money invested on that day, for the three ways. The regular investor
   spreads only the new money of the period. Another period sends no request.
 - "You, the regular investor and the market over time" (`Point::you`, `regular`, `market`) shows the
@@ -1289,6 +1292,20 @@ Asked by the maintainer on 2026-12-30: a page opens on the current year, next to
 - The price of an online asset compares up to 1 year (`MarketAssetController`). The euro banner
   (7 days) and the map of 12 months of the Investments overview keep their own period.
 
+### Look back on all the accounts
+
+Asked by the maintainer on 2027-01-01. Home → Look back (`NetWorthReviewPage.qml`,
+`NetWorthReviewController`) reviews a period of the savings and the investments together.
+
+- `NetWorthReview` (`src/calc/`) splits the change of each account: start + money added + gains = end.
+  The money that an account already had when its data begins is in the start
+  (`NetWorthCalc::startCents()`). "Year by year" of the Overview counts it as money added.
+- The bars are months up to 24 months, then years. The return is the gains divided by the start and
+  the money added. It is not a return a year.
+- The period before shows only when the data covers it from its first day.
+- The page has no index: the comparison with the market stays on Investments → Look back. It sends
+  nothing.
+
 ### Hover or click feedback
 
 Each chart must let the user read the exact values. A new chart without feedback needs a
@@ -1368,7 +1385,8 @@ reason.
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
 | Asset Allocation (groups, concentration, risk of the euro, classification of the lines) | `src/calc/Allocation.h`, `src/models/AssetProfile.h`, `src/controllers/investments/AllocationController.h`, `AssetProfileController.h`, `qml/pages/InvestmentAllocationPage.qml`, `qml/components/AllocationCard.qml`, `AssetProfileDialog.qml` |
 | Investments sub-pages (Portfolio vs Deposits, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
-| Look back (the investments against an index) | `src/calc/Retrospective.h`, `src/controllers/investments/RetrospectiveController.h`, `qml/pages/InvestmentRetrospectivePage.qml` |
+| Look back on all the accounts (Home) | `src/calc/NetWorthReview.h`, `LookBackPeriod.h`, `src/controllers/overview/NetWorthReviewController.h`, `qml/pages/NetWorthReviewPage.qml`, `qml/components/LookBackPeriodBar.qml` |
+| Look back (the investments against an index) | `src/calc/Retrospective.h`, `LookBackPeriod.h`, `src/controllers/investments/RetrospectiveController.h`, `qml/pages/InvestmentRetrospectivePage.qml` |
 | Forecast (scenarios for the next years) | `src/calc/Forecast.h`, `src/controllers/investments/ForecastController.h`, `qml/pages/InvestmentForecastPage.qml`, `qml/components/SliderField.qml`, goals: `src/models/InvestmentGoal.h`, `src/db/tables/InvestmentGoalsTable.h`, `qml/components/GoalDialog.qml` |
 | Projects (sheet, savings, loans) | `src/models/Project.h`, `src/calc/ProjectScript.h`, `ProjectSheet.h`, `ProjectSavings.h`, `LoanCalc.h`, `src/db/tables/ProjectsTable.h`, `src/controllers/projects/`, `qml/pages/ProjectsPage.qml`, `ProjectHomePage.qml`, `ProjectCalculationsPage.qml`, `ProjectPresentationPage.qml`, `ProjectScriptPage.qml`, `ProjectResourcesPage.qml` (links: `ProjectResources.h`), `qml/components/Project*.qml` |
 | Market explorer (Yahoo Finance, watchlist) | `src/market/`, `src/controllers/market/`, `qml/pages/MarketExplorerPage.qml`, `MarketAssetView.qml`, § Market data, § Network rule |

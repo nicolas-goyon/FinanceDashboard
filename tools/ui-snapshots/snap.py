@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # page name -> view id (Main.qml `sections`)
 PAGES = {
     "overview": "overview",
+    "netWorthReview": "netWorthReview",
     "accountDetails": "accountDetails",
     "savings": "savings",
     # The tab of a savings account: its id has the id of the account, so its

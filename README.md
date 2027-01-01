@@ -16,8 +16,11 @@ sets the location, the sector and the risk currency of each line: the app propos
 stocks with an online link, and you choose them for the ETFs.
 **Look back** compares your investments with a regular investor. This investor has the same start as
 you on the 1st of January, then invests your new money of the year in equal parts each month, in one
-ETF of the market (MSCI World, S&P 500 or CAC 40). You choose the period. Charts show you, the
-regular investor and the market over time.
+ETF of the market (MSCI World, S&P 500 or CAC 40). You choose the period: the last years, this year,
+last year, or two dates. Charts show you, the regular investor and the market over time.
+Home also has a **Look back** page for all your accounts, savings and investments together. For the
+same choice of periods, it shows how much your net worth changed, the money that you added, what
+your accounts earned, and the detail by month and by account.
 **Forecast** shows what you put in and gained over the last
 months, then what your portfolio can become in 1 to 15 years: the same, worse or better, with sliders
 for the monthly payment, the return and the time. You can save goals there: an amount to put in each

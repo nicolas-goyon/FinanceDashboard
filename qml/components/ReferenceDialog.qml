@@ -328,7 +328,7 @@ FormDialog {
             { title: qsTr("Date"), role: "dateText", width: 0 },
             { title: qsTr("Amount"), role: "amountText", width: 120, align: "right" },
             { title: qsTr("Price of the index"), role: "priceText", width: 140, align: "right", muted: true },
-            { title: qsTr("Worth today"), role: "todayText", width: 130, align: "right" }
+            { title: root.lookBack.ended ? qsTr("Worth at the end") : qsTr("Worth today"), role: "todayText", width: 130, align: "right" }
         ]
         fillMinimum: 100
     }

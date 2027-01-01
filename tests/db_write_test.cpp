@@ -24,6 +24,7 @@
 #include "calc/Periods.h"
 #include "controllers/common/NetWorthScope.h"
 #include "controllers/overview/NetWorthController.h"
+#include "controllers/overview/NetWorthReviewController.h"
 #include "import/AssetHistoryImport.h"
 #include "controllers/investments/InvestmentsController.h"
 #include "controllers/investments/AssetDetailController.h"
@@ -132,6 +133,7 @@ class DbWriteTest : public QObject
 private slots:
     void initTestCase();
     void pagesCompareWithThePeriodBefore();
+    void lookBackCoversEveryAccount();
     void init();
     void cleanupTestCase();
 
@@ -624,6 +626,62 @@ void DbWriteTest::openingBalanceIsNotAChange()
         QVERIFY2(overview.kpis().at(kpi).toMap().value(QStringLiteral("value")).toString().startsWith(Fmt::money(400.0, true)),
                  qPrintable(overview.kpis().at(kpi).toMap().value(QStringLiteral("value")).toString()));
     }
+}
+
+// Savings and investments together, over a period that the user chooses.
+void DbWriteTest::lookBackCoversEveryAccount()
+{
+    Database& db = Database::instance();
+    NetWorthReviewController empty;
+    QVERIFY(!empty.hasData() && !empty.hasResult() && empty.errorText().isEmpty());
+    QVERIFY(empty.maxTimeMs() > empty.minTimeMs()); // Qt Graphs divides by it
+
+    const int thisYear = QDate::currentDate().year();
+    const int livret = db.addAccount(QStringLiteral("Livret"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                     Data::AccountKind::Savings);
+    QVERIFY(db.addBalanceCheckpoint(livret, QDate(thisYear - 4, 1, 1), 1000.0, QString()) >= 0);
+    QVERIFY(db.addBalanceCheckpoint(livret, QDate(thisYear - 1, 12, 31), 1020.0, QString()) >= 0);
+    const int pea = db.addAccount(QStringLiteral("PEA"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    QVERIFY(db.addInvestmentAsset(pea, QStringLiteral("World"),
+                                  {0, 0, QDate(thisYear - 1, 3, 1), Data::AssetOperationKind::Buy, 2, 100.0, 0}) >= 0);
+
+    NetWorthReviewController page;
+    page.setPeriod(LookBackPeriod::kLastYear);
+    QVERIFY(page.hasResult());
+    QCOMPARE(page.startText(), QDate(thisYear - 1, 1, 1).toString(Qt::ISODate));
+    QCOMPARE(page.endText(), QDate(thisYear - 1, 12, 31).toString(Qt::ISODate));
+    QVERIFY(page.headline().contains(Fmt::money(220.0)));
+    QCOMPARE(page.kpis().at(0).toMap().value(QStringLiteral("value")).toString(), Fmt::money(200.0, true));
+    QCOMPARE(page.kpis().at(1).toMap().value(QStringLiteral("value")).toString(), Fmt::money(20.0, true));
+    QCOMPARE(page.stepLabels().size(), qsizetype(12));
+    QCOMPARE(page.stepAdded().at(2).toDouble(), 200.0);
+    QCOMPARE(page.points().last().toMap().value(QStringLiteral("value")).toDouble(), 1220.0);
+    // The two accounts, then the total. One account in a group has no total.
+    QCOMPARE(page.accountRows().size(), qsizetype(3));
+    QCOMPARE(page.accountRows().first().toMap().value(QStringLiteral("accountId")).toInt(), livret);
+    QCOMPARE(page.accountRows().last().toMap().value(QStringLiteral("endText")).toString(), Fmt::money(1220.0));
+    // The year before has data: nothing moved.
+    QVERIFY(page.comparedText().startsWith(QString::number(thisYear - 2)));
+
+    // A custom period starts from the dates on the page. The order is checked.
+    page.setPeriod(LookBackPeriod::kOwn);
+    QCOMPARE(page.startText(), QDate(thisYear - 1, 1, 1).toString(Qt::ISODate));
+    page.setEndText(QStringLiteral("2026-"));
+    QCOMPARE(page.endText(), QDate(thisYear - 1, 12, 31).toString(Qt::ISODate));
+    page.setEndText(QDate(thisYear - 2, 6, 30).toString(Qt::ISODate));
+    QVERIFY(!page.hasResult() && !page.errorText().isEmpty());
+    page.setStartText(QDate(thisYear - 2, 1, 1).toString(Qt::ISODate));
+    QVERIFY(page.hasResult() && page.errorText().isEmpty());
+    QCOMPARE(page.accountRows().size(), qsizetype(1)); // the PEA has nothing yet
+    page.setStartText(QDate(thisYear - 6, 1, 1).toString(Qt::ISODate));
+    page.setEndText(QDate(thisYear - 5, 1, 1).toString(Qt::ISODate)); // before the first data
+    QVERIFY(!page.hasResult() && !page.errorText().isEmpty());
+    page.reload(); // the choice of the user stays
+    QCOMPARE(page.period(), LookBackPeriod::kOwn);
+    page.setPeriod(LookBackPeriod::kWhole);
+    QVERIFY(page.hasResult());
+    QVERIFY(!page.stepsAreMonths() && page.comparedText().isEmpty());
 }
 
 // This year by default, and the same dates of last year next to it.

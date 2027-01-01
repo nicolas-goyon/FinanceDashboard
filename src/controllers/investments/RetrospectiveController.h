@@ -1,6 +1,7 @@
 #ifndef FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_RETROSPECTIVECONTROLLER_H
 #define FINANCEDASHBOARD_CONTROLLERS_INVESTMENTS_RETROSPECTIVECONTROLLER_H
 
+#include "calc/LookBackPeriod.h"
 #include "calc/Retrospective.h"
 #include "market/MarketTypes.h"
 #include "models/Investment.h"
@@ -41,14 +42,17 @@ class RetrospectiveController : public QObject
     Q_PROPERTY(QVariantList indexOptions READ indexOptions CONSTANT)
     Q_PROPERTY(int indexIndex READ indexIndex WRITE setIndexIndex NOTIFY changed)
     Q_PROPERTY(QString indexName READ indexName NOTIFY changed)
-    // The period: { value, label } for a ChipGroup. The value is a number of
-    // years, kWholePeriod, kThisYear (since the 1st of January, the default) or
-    // kOwnPeriod. Only the ones shorter than the history.
+    // The period (calc/LookBackPeriod.h): { value, label } for a ChipGroup. Only
+    // the ones shorter than the history, and two dates of the user.
     Q_PROPERTY(QVariantList periodOptions READ periodOptions NOTIFY changed)
     Q_PROPERTY(int period READ period WRITE setPeriod NOTIFY changed)
     Q_PROPERTY(bool ownPeriod READ ownPeriod NOTIFY changed)
-    // The first day of the period, "yyyy-MM-dd". A write chooses kOwnPeriod.
+    // The first and the last day of the period, "yyyy-MM-dd". A write chooses
+    // kOwnPeriod.
     Q_PROPERTY(QString startText READ startText WRITE setStartText NOTIFY changed)
+    Q_PROPERTY(QString endText READ endText WRITE setEndText NOTIFY changed)
+    // The period ends before today: the texts are in the past.
+    Q_PROPERTY(bool ended READ ended NOTIFY changed)
     // "Since the first buy, on …", or what the start of a chosen period means.
     Q_PROPERTY(QString periodText READ periodText NOTIFY changed)
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
@@ -119,9 +123,10 @@ class RetrospectiveController : public QObject
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
 
 public:
-    static constexpr int kWholePeriod = 0;
-    static constexpr int kOwnPeriod = -1;
-    static constexpr int kThisYear = -2;
+    static constexpr int kWholePeriod = LookBackPeriod::kWhole;
+    static constexpr int kOwnPeriod = LookBackPeriod::kOwn;
+    static constexpr int kThisYear = LookBackPeriod::kThisYear;
+    static constexpr int kLastYear = LookBackPeriod::kLastYear;
 
     explicit RetrospectiveController(QObject* parent = nullptr);
 
@@ -138,6 +143,9 @@ public:
     [[nodiscard]] bool ownPeriod() const { return m_period == kOwnPeriod; }
     [[nodiscard]] QString startText() const;
     void setStartText(const QString& text);
+    [[nodiscard]] QString endText() const { return endDate().toString(Qt::ISODate); }
+    void setEndText(const QString& text);
+    [[nodiscard]] bool ended() const { return endDate() < QDate::currentDate(); }
     [[nodiscard]] QString periodText() const;
     [[nodiscard]] QString currencySymbol() const;
 
@@ -201,8 +209,11 @@ private:
     void onDayPrices(int requestId, const Market::DayPrices& prices, const QString& error);
     void compare();
     void compareAgain();
-    [[nodiscard]] QDate startDate() const;
-    [[nodiscard]] int usualPeriod() const;
+    void setOwnRange(const LookBackPeriod::Range& own);
+    [[nodiscard]] LookBackPeriod::Range range() const;
+    [[nodiscard]] QDate startDate() const { return range().from; }
+    [[nodiscard]] QDate endDate() const { return range().to; }
+    [[nodiscard]] QString pastHeadline() const;
     // What a reference adds to its entry of ways().
     [[nodiscard]] QVariantMap referenceDetail(const Retrospective::Outcome& outcome, const Retrospective::Return& last,
                                               int ageDays, int aheadPercent,
@@ -219,7 +230,7 @@ private:
     int m_indexIndex = 0;
     int m_period = kWholePeriod;
     bool m_periodChosen = false; // by the user: a reload keeps it
-    QDate m_ownStart; // the first day of kOwnPeriod
+    LookBackPeriod::Range m_own; // the two dates of kOwnPeriod
     bool m_annualReturns = false;
 
     QVector<Data::InvestmentAsset> m_assets;

@@ -31,7 +31,9 @@
 #include "calc/InvestmentCalc.h"
 #include "calc/InvestorProfile.h"
 #include "calc/Retrospective.h"
+#include "calc/LookBackPeriod.h"
 #include "calc/NetWorthCalc.h"
+#include "calc/NetWorthReview.h"
 #include "calc/SavingsCalc.h"
 #include "calc/SavingsForecast.h"
 #include "calc/YearGains.h"
@@ -130,6 +132,9 @@ private slots:
     void movedMoneyCountsOnce();
     void yearsAndFragilityOfTheVerdict();
     void aPeriodStartsWithTheValueHeld();
+    void aPeriodCanEndBeforeToday();
+    void lookBackPeriodsHaveTheirDates();
+    void reviewSplitsTheChangeOfTheNetWorth();
     void theGainsOfAYearHaveTwoParts();
     void aSellTakesTheUnitsOfTheStartFirst();
     void returnsOverTimeEndOnTheResult();
@@ -2150,6 +2155,111 @@ void CalcTest::aPeriodStartsWithTheValueHeld()
     const Data::InvestmentAsset sold = assetWith({trade(Kind::Buy, QDate(2022, 1, 3), 100),
                                                   trade(Kind::Sell, QDate(2023, 1, 3), 100)});
     QVERIFY(!Retrospective::compare({sold}, index, end, start));
+}
+
+void CalcTest::aPeriodCanEndBeforeToday()
+{
+    using Kind = Data::AssetOperationKind;
+    // The year 2025. What comes after it changes nothing.
+    const QVector<Data::AssetOperation> operations{trade(Kind::Buy, QDate(2024, 3, 1), 100), trade(Kind::Price, QDate(2025, 12, 1), 150)};
+    QVector<Data::AssetOperation> later = operations;
+    later.append({trade(Kind::Buy, QDate(2026, 2, 1), 400), trade(Kind::Price, QDate(2026, 6, 1), 10)});
+    const QVector<Data::DatedPrice> index = {{QDate(2024, 3, 1), 50}, {QDate(2025, 7, 1), 60}, {QDate(2026, 3, 1), 500}};
+    const QDate evening(2024, 12, 31);
+    const QDate end(2025, 12, 31);
+    const auto result = Retrospective::compare({assetWith(later)}, index, end, evening);
+    const auto alone = Retrospective::compare({assetWith(operations)}, index, end, evening);
+    QVERIFY(result.has_value() && alone.has_value());
+    QCOMPARE(result->points.last().date, end);
+    QCOMPARE(result->you.gainCents, qint64(5000));
+    QCOMPARE(result->index.gainCents, qint64(2000));
+    QCOMPARE(result->regular.gainCents, alone->regular.gainCents);
+    QCOMPARE(result->gapPoints, alone->gapPoints);
+    QCOMPARE(result->buys.size(), qsizetype(0));
+    QCOMPARE(result->years.size(), qsizetype(1));
+}
+
+void CalcTest::lookBackPeriodsHaveTheirDates()
+{
+    using LookBackPeriod::Range;
+    const QDate today(2027, 1, 1);
+    const auto range = [&today](int period) { return LookBackPeriod::rangeOf(period, {}, today); };
+    const Range lastYear = range(LookBackPeriod::kLastYear);
+    QVERIFY(lastYear == (Range{QDate(2026, 1, 1), QDate(2026, 12, 31)}));
+    QVERIFY(range(LookBackPeriod::kThisYear) == (Range{today, today}));
+    QVERIFY(!range(LookBackPeriod::kWhole).from.isValid());
+    QVERIFY(range(2) == (Range{QDate(2025, 1, 1), today}));
+    // The dates of the user: never after today.
+    const Range own{QDate(2026, 3, 1), QDate(2026, 3, 31)};
+    QVERIFY(LookBackPeriod::rangeOf(LookBackPeriod::kOwn, own, today) == own);
+    QCOMPARE(LookBackPeriod::rangeOf(LookBackPeriod::kOwn, {own.from, QDate(2030, 1, 1)}, today).to, today);
+
+    // The period to compare with.
+    QVERIFY(LookBackPeriod::before(LookBackPeriod::kLastYear, lastYear) == (Range{QDate(2025, 1, 1), QDate(2025, 12, 31)}));
+    QVERIFY(LookBackPeriod::before(LookBackPeriod::kOwn, own) == (Range{QDate(2026, 1, 29), QDate(2026, 2, 28)}));
+    QCOMPARE(LookBackPeriod::before(1, range(1)).to, QDate(2025, 12, 31));
+    QVERIFY(!LookBackPeriod::before(LookBackPeriod::kWhole, {QDate(2020, 1, 1), today}).from.isValid());
+
+    // Only the periods that the history fills.
+    QCOMPARE(LookBackPeriod::choices(QDate(2025, 6, 1), today),
+             (QVector<int>{LookBackPeriod::kWhole, 1, LookBackPeriod::kThisYear, LookBackPeriod::kLastYear, LookBackPeriod::kOwn}));
+    QCOMPARE(LookBackPeriod::choices(today, today), (QVector<int>{LookBackPeriod::kWhole, LookBackPeriod::kOwn}));
+    QCOMPARE(LookBackPeriod::usual(QDate(2020, 1, 1), today, 183), 1);
+    QCOMPARE(LookBackPeriod::usual(QDate(2020, 1, 1), QDate(2027, 9, 1), 183), LookBackPeriod::kThisYear);
+    QCOMPARE(LookBackPeriod::usual(QDate(2026, 9, 1), today, 183), LookBackPeriod::kWhole);
+}
+
+void CalcTest::reviewSplitsTheChangeOfTheNetWorth()
+{
+    using Kind = Data::AssetOperationKind;
+    // 900 € were there before the first row of 2026. Then 100 € + 50 € added, and
+    // a valuation with 30 € that no row explains.
+    NetWorthCalc::AccountHistory livret;
+    livret.rows = {bookedRow(1, QDate(2026, 2, 5), 100, 0, 1000), bookedRow(2, QDate(2026, 5, 5), 50, 0, 1050)};
+    livret.checkpoints = {{1, 1, QDate(2026, 12, 31), 1080.0, QString()}};
+    // 200 € at the start, worth 300 € at the end, and a buy of 2027.
+    NetWorthCalc::AccountHistory pea;
+    pea.assets = {assetWith({trade(Kind::Buy, QDate(2025, 3, 1), 200), trade(Kind::Price, QDate(2026, 6, 1), 300),
+                             trade(Kind::Buy, QDate(2027, 1, 1), 300)})};
+    const QDate from(2026, 1, 1);
+    const QDate to(2026, 12, 31);
+
+    const NetWorthReview::Part savings = NetWorthReview::partOf(livret, from, to);
+    QCOMPARE(savings.startCents, qint64(90000));
+    QCOMPARE(savings.addedCents, qint64(15000));
+    QCOMPARE(savings.gainsCents, qint64(3000));
+    QVERIFY(std::abs(savings.returnPercent() - 3000.0 / 1050.0) < 1e-9);
+    const NetWorthReview::Part total = NetWorthReview::totalOf({livret, pea}, from, to);
+    QCOMPARE(total.startCents, qint64(110000));
+    QCOMPARE(total.addedCents, qint64(15000));
+    QCOMPARE(total.gainsCents, qint64(13000));
+    QCOMPARE(total.endCents(), qint64(138000));
+    QVERIFY(std::isnan(NetWorthReview::partOf(pea, QDate(2024, 1, 1), QDate(2024, 12, 31)).returnPercent()));
+
+    // The months add up to the year, and the chart ends on its figures.
+    const QVector<NetWorthReview::Step> months = NetWorthReview::steps({livret, pea}, from, to);
+    QCOMPARE(months.size(), qsizetype(12));
+    qint64 added = 0;
+    qint64 gains = 0;
+    for (const NetWorthReview::Step& month : months) {
+        added += month.part.addedCents;
+        gains += month.part.gainsCents;
+    }
+    QCOMPARE(added, total.addedCents);
+    QCOMPARE(gains, total.gainsCents);
+    QCOMPARE(months.at(5).part.gainsCents, qint64(10000));
+    const QVector<NetWorthReview::Point> points = NetWorthReview::points({livret, pea}, from, to);
+    QCOMPARE(points.first().date, QDate(2025, 12, 31));
+    QCOMPARE(points.last().date, to);
+    QCOMPARE(points.last().valueCents, total.endCents());
+    QCOMPARE(points.last().valueCents - points.last().withoutGainsCents, total.gainsCents);
+
+    // Over two years: a step is a year, cut at the limits of the period.
+    const QVector<NetWorthReview::Step> years = NetWorthReview::steps({livret, pea}, QDate(2025, 1, 15), QDate(2027, 1, 1));
+    QCOMPARE(years.size(), qsizetype(3));
+    QCOMPARE(years.first().from, QDate(2025, 1, 15));
+    QCOMPARE(years.at(1).part.gainsCents, total.gainsCents);
+    QCOMPARE(years.last().to, QDate(2027, 1, 1));
 }
 
 void CalcTest::returnsOverTimeEndOnTheResult()

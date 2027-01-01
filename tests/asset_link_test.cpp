@@ -956,6 +956,30 @@ void AssetLinkTest::retrospectiveComparesWithTheIndex()
     page.setStartText(today.addDays(-3).toString(Qt::ISODate));
     QVERIFY(page.hasResult() && page.tooEarly() && !page.hasAnnualReturns());
     QVERIFY(page.maxTimeMs() - page.returnMinTimeMs() >= 6 * 86'400'000.0);
+    // Last year: it ends on 31 December, and the page speaks in the past.
+    const QDate yearEnd(today.year() - 1, 12, 31);
+    page.setPeriod(RetrospectiveController::kLastYear);
+    QVERIFY(page.hasResult() && page.ended());
+    QCOMPARE(page.startText(), QDate(today.year() - 1, 1, 1).toString(Qt::ISODate));
+    QCOMPARE(page.endText(), yearEnd.toString(Qt::ISODate));
+    QCOMPARE(page.maxTimeMs(), static_cast<double>(yearEnd.startOfDay().toMSecsSinceEpoch()));
+    // Two dates of the user start from the ones on the page. No new request.
+    page.setPeriod(RetrospectiveController::kOwnPeriod);
+    QCOMPARE(page.endText(), yearEnd.toString(Qt::ISODate));
+    page.setEndText(QStringLiteral("2026-"));
+    QCOMPARE(page.endText(), yearEnd.toString(Qt::ISODate));
+    page.setEndText(buy.addDays(200).toString(Qt::ISODate));
+    page.setStartText(buy.addDays(100).toString(Qt::ISODate));
+    QVERIFY(page.hasResult() && page.ended() && page.errorText().isEmpty());
+    QCOMPARE(page.startText(), buy.addDays(100).toString(Qt::ISODate));
+    page.setStartText(buy.addDays(300).toString(Qt::ISODate)); // after the last date
+    QVERIFY(!page.hasResult() && !page.errorText().isEmpty());
+    page.setEndText(buy.addDays(400).toString(Qt::ISODate));
+    QVERIFY(page.hasResult() && page.errorText().isEmpty());
+    page.setStartText(buy.addDays(-20).toString(Qt::ISODate));
+    page.setEndText(buy.addDays(-10).toString(Qt::ISODate)); // before the first buy
+    QVERIFY(!page.hasResult() && !page.errorText().isEmpty());
+    QCOMPARE(source().ranges.size(), asked);
     page.setPeriod(RetrospectiveController::kWholePeriod);
     // The market alone doubled. The return a year is the second view.
     QVERIFY(page.market().value(QStringLiteral("value")).toString().contains(QStringLiteral("100")));
