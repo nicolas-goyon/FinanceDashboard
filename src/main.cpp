@@ -2,6 +2,7 @@
 #include "db/Database.h"
 #include "startup/LocalOnlyNetwork.h"
 #include "startup/StartupChecks.h"
+#include "startup/WindowPlacement.h"
 
 #include <QCoreApplication>
 #include <QGuiApplication>
@@ -12,6 +13,7 @@
 #include <QQuickStyle>
 #include <QString>
 #include <QVariantMap>
+#include <QWindow>
 #include <Qt>
 #include <QtLogging>
 
@@ -100,9 +102,13 @@ int main(int argc, char* argv[]) // NOLINT(cppcoreguidelines-avoid-c-arrays,mode
         Qt::QueuedConnection
     );
 
+    // Both windows load hidden: WindowPlacement::show() below gives them a
+    // position on a screen first.
     if (Startup::StartupChecks::hasFatalFailure(steps)) {
-        engine.setInitialProperties(
-            {{QStringLiteral("steps"), Startup::StartupChecks::toVariantList(steps)}});
+        engine.setInitialProperties({
+            {QStringLiteral("steps"), Startup::StartupChecks::toVariantList(steps)},
+            {QStringLiteral("visible"), false},
+        });
         engine.loadFromModule("FinanceDashboard", "StartupErrorWindow");
     } else {
         // Main.qml shows the notice once when this start upgraded the
@@ -112,8 +118,16 @@ int main(int argc, char* argv[]) // NOLINT(cppcoreguidelines-avoid-c-arrays,mode
             {QStringLiteral("databaseNotice"), Database::instance().upgradeReport()},
             {QStringLiteral("prodDatabasePath"), prodDatabasePath},
             {QStringLiteral("isTestApp"), FD_APP_IS_TEST != 0},
+            {QStringLiteral("visible"), false},
         });
         engine.loadFromModule("FinanceDashboard", "Main");
+    }
+
+    // No root object: the load failed, and objectCreationFailed ends the app.
+    if (!engine.rootObjects().isEmpty()) {
+        if (auto* window = qobject_cast<QWindow*>(engine.rootObjects().constFirst())) {
+            Startup::WindowPlacement::show(*window);
+        }
     }
 
     return QGuiApplication::exec();

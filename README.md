@@ -56,7 +56,9 @@ its entry in the dock opens a menu of its pages. Portfolio has My positions, Upd
 Portfolio vs Deposits and Asset Allocation. Performance has Monthly Performance, Look back and
 Forecast. The Overview and Explore the markets are apart. The number on the entry counts the typed
 prices older than a week. **Ctrl+K** (or the search
-field at the top) opens any page by its name. **Accounts** holds the accounts, the account types
+field at the top) opens any page by its name. **Alt+Enter** enlarges the window to the edges of its
+screen (the taskbar stays visible), and a second Alt+Enter gives it back its size. The app opens
+on the screen of the mouse. **Accounts** holds the accounts, the account types
 and the asset categories. **Settings** holds the language,
 the updates and the database. Savings and the Investments Overview have a button that
 adds an account of their kind. On the Home page, a click on the card of an account opens the account:
@@ -372,7 +374,8 @@ the units, costs and values of the investment assets, the money format and the w
 `Money`), `market_test` (the addresses and the saved answers of Yahoo Finance, and the figures of a
 price history, with no network) and `asset_link_test` (the online link of an investment asset, the
 conversion of its price, the euro rate and its history, with a test source instead of Yahoo Finance).
-`qml_test` tests the QML components with Qt Quick Test: the wheel over a wide table, the
+`window_placement_test` checks that the window opens whole on the screen of the mouse, with two
+screens. `qml_test` tests the QML components with Qt Quick Test: the wheel over a wide table, the
 "＋ New…" row of a drop-down list and its dialog, and the calendar of a date field. It also tests
 the dock and its menu, the tabs of a section, the dialogs in a small window, the contrast of the two
 palettes, and the selection of the texts.

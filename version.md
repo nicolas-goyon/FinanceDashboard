@@ -311,6 +311,8 @@ builds, source archives). Then CI opens a pull request that merges the release b
   rearrange the savings accounts, delete the account. The color of a type can also be changed
   on the "Account types & categories" page. The order of the accounts is the same in every list
   of accounts (schema step 25: columns account_types.color and accounts.position).
+- Alt+Enter enlarges the window to the edges of its screen (maximized, not full screen: the
+  taskbar stays visible). A second Alt+Enter gives the window back its size.
 
 ### Changed
 - The app is now a wealth management tool: savings, investments, projects and net worth. The
@@ -458,6 +460,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - A change of the amount or the date of a saved operation now moves its balance and the
   balances of the next operations, up to the next balance checkpoint. The balance before the
   first operation of the account does not change any more (#256).
+- The window opens whole on the screen of the mouse. With several screens and a scale such as
+  125 %, its top could be above the screen, with no title bar to move it. A window that is too
+  big for the screen opens smaller (WindowPlacement, window_placement_test).
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.
