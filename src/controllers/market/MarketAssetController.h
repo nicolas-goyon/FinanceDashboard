@@ -51,8 +51,7 @@ class MarketAssetController : public QObject
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
     Q_PROPERTY(double minValue READ minValue NOTIFY changed)
     Q_PROPERTY(double maxValue READ maxValue NOTIFY changed)
-    // The date format of the axis and of the tool tips for the range.
-    Q_PROPERTY(QString axisDateFormat READ axisDateFormat NOTIFY changed)
+    // The date format of the tool tips for the range.
     Q_PROPERTY(QString tipDateFormat READ tipDateFormat NOTIFY changed)
     Q_PROPERTY(bool watched READ watched NOTIFY changed)
     Q_PROPERTY(QString sourceName READ sourceName CONSTANT)
@@ -87,7 +86,6 @@ public:
     [[nodiscard]] double maxTimeMs() const { return m_maxTimeMs; }
     [[nodiscard]] double minValue() const { return m_minValue; }
     [[nodiscard]] double maxValue() const { return m_maxValue; }
-    [[nodiscard]] QString axisDateFormat() const;
     [[nodiscard]] QString tipDateFormat() const;
     [[nodiscard]] bool watched() const;
     [[nodiscard]] QString sourceName() const;

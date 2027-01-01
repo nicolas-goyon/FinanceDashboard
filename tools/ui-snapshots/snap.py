@@ -123,6 +123,8 @@ class App:
         self.proc = None
 
     def resize(self, w, h):
+        # The app opens in the middle of the screen: the crop of shot() starts at 0,0.
+        xdo("windowmove", self.win, "0", "0")
         xdo("windowsize", self.win, str(w), str(h))
         time.sleep(1.5)
 

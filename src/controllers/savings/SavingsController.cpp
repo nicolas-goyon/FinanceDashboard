@@ -138,69 +138,87 @@ void SavingsController::reload()
     // ── KPIs ──────────────────────────────────────────────────────────────────
     qint64 totalCents = 0;
     qint64 paidCents = 0;
-    qint64 addedThisYear = 0;
     qint64 gain = 0;
-    qint64 gainThisYear = 0;
-    // The same dates of last year.
+    // The period. It can hold all the data: the figures are then those since the
+    // first data, with the money that was already there.
+    const QDate firstData = NetWorthCalc::firstDate(NetWorthScope::histories(savings));
+    const QDate eve = Periods::eve(m_months, today);
+    const bool whole = !eve.isValid() || (firstData.isValid() && eve < firstData);
+    const QDate from = whole ? QDate() : eve.addDays(1);
+    qint64 periodAdded = 0;
+    qint64 opening = 0; // already there when the data of each account begins
+    qint64 periodGain = 0;
+    // The same dates of the period before.
+    const QDate todayBefore = Periods::before(m_months, today);
+    const bool hasBefore = !whole && firstData.isValid() && firstData < todayBefore;
+    const QDate fromBefore = hasBefore ? Periods::eve(m_months, todayBefore).addDays(1) : QDate();
+    qint64 totalBefore = 0;
     qint64 addedBefore = 0;
     qint64 gainBefore = 0;
     QVector<InvestmentCalc::CashFlow> flows;
     QVector<SavingsCalc::PaidIn> paidIn;
-    const QDate yearStart(today.year(), 1, 1);
-    const QDate startBefore = Periods::before(Periods::kThisYear, yearStart);
-    const QDate todayBefore = Periods::before(Periods::kThisYear, today);
-    const QDate firstData = NetWorthCalc::firstDate(NetWorthScope::histories(savings));
     for (const NetWorthScope::ScopeAccount& account : savings) {
         const NetWorthCalc::AccountHistory& history = account.history;
         const SavingsCalc::PaidIn paid = SavingsCalc::paidIn(history);
+        const auto converted = [&history](qint64 cents) { return NetWorthCalc::converted(history, cents); };
         totalCents += NetWorthCalc::valueCentsAt(history, today);
-        paidCents += NetWorthCalc::converted(history, paid.centsAt(today));
-        addedThisYear += NetWorthCalc::converted(history, paid.addedCents(yearStart, today));
-        addedBefore += NetWorthCalc::converted(history, paid.addedCents(startBefore, todayBefore));
-        gainBefore += NetWorthCalc::converted(history, SavingsCalc::gainCents(history, paid, startBefore, todayBefore));
-        gain += NetWorthCalc::converted(history, SavingsCalc::gainCents(history, paid, QDate(), today));
-        gainThisYear += NetWorthCalc::converted(history, SavingsCalc::gainCents(history, paid, yearStart, today));
+        paidCents += converted(paid.centsAt(today));
+        gain += converted(SavingsCalc::gainCents(history, paid, QDate(), today));
+        opening += converted(paid.centsAt(today) - paid.addedCents(QDate(), today));
+        periodAdded += converted(whole ? paid.centsAt(today) : paid.addedCents(from, today));
+        periodGain += converted(SavingsCalc::gainCents(history, paid, from, today));
+        if (hasBefore) {
+            totalBefore += NetWorthCalc::valueCentsAt(history, todayBefore);
+            addedBefore += converted(paid.addedCents(fromBefore, todayBefore));
+            gainBefore += converted(SavingsCalc::gainCents(history, paid, fromBefore, todayBefore));
+        }
         for (const InvestmentCalc::CashFlow& flow : paid.flows(today)) {
-            flows.append({flow.date, NetWorthCalc::converted(history, flow.cents)});
+            flows.append({flow.date, converted(flow.cents)});
         }
         paidIn.append(paid);
     }
-    const double gainPct = InvestmentCalc::gainPercent(gain, paidCents);
+    const double periodPct = SavingsCalc::returnPercent(totalCents, periodGain, periodAdded);
     const double annualPct = InvestmentCalc::annualizedReturnPercent(flows, today, totalCents);
-    const QString gainColor = gain > 0 ? kGreen : (gain < 0 ? kRed : kKpiText);
-    const QString gainThisYearText = tr("%1 this year").arg(Fmt::money(Money::fromCents(gainThisYear), gainThisYear != 0));
-    const qint64 changeThisYear = addedThisYear + gainThisYear;
-    const bool hasYearBefore = firstData.isValid() && firstData < todayBefore;
-    const QString yearBefore = hasYearBefore ? PeriodText::before(Periods::kThisYear, today) : QString();
+    const QString gainColor = periodGain > 0 ? kGreen : (periodGain < 0 ? kRed : kKpiText);
+    // The money that was already there is not a change.
+    const qint64 change = periodAdded + periodGain - (whole ? opening : 0);
+    const QString before = hasBefore ? PeriodText::before(m_months, today) : QString();
     const auto signedText = [](qint64 cents) { return Fmt::money(Money::fromCents(cents), cents != 0); };
+    const QString period = whole ? PeriodText::since(firstData) : PeriodText::during(m_months);
+    const auto sub = [&](const QString& total) { return whole ? period : PeriodText::withTotal(period, total); };
+    const QString paidSub = whole
+        ? PeriodText::sinceWithOpening(firstData, opening != 0 ? Fmt::money(Money::fromCents(opening)) : QString())
+        : sub(Fmt::money(Money::fromCents(paidCents)));
     m_total = explained(
         QVariantMap{{"valueText", Fmt::money(Money::fromCents(totalCents))},
-                    {"changeText", Fmt::money(Money::fromCents(changeThisYear), changeThisYear != 0)},
-                    {"changeTone", toneOf(changeThisYear)},
-                    {"comparedText", PeriodText::figure(yearBefore, signedText(addedBefore + gainBefore))},
-                    {"sub", tr("this year, of which %1 of gains").arg(Fmt::money(Money::fromCents(gainThisYear), gainThisYear != 0))}},
+                    {"changeText", signedText(change)},
+                    {"changeTone", toneOf(change)},
+                    {"comparedText", PeriodText::figure(before, signedText(addedBefore + gainBefore))},
+                    {"sub", tr("%1, of which %2 of gains").arg(period, signedText(periodGain))}},
         tr("What the savings accounts of your net worth hold today, with what they earned."),
         tr("the sum of the balances. A balance is the last valuation of the account, plus the operations after it."));
+    const QString annual = std::isfinite(annualPct)
+        ? tr("%1 a year since %2").arg(SavingsText::percent(annualPct), Fmt::dateOrDash(firstData))
+        : tr("a year: after %1 days of data").arg(InvestmentCalc::kMinAnnualizedDays);
     m_kpis = {
-        explained(QVariantMap{{"label", tr("Money Paid In")}, {"value", Fmt::money(Money::fromCents(paidCents))},
-                    {"sub", PeriodText::withFigure(tr("%1 this year").arg(Fmt::money(Money::fromCents(addedThisYear), true)),
-                                                   yearBefore, signedText(addedBefore))},
+        explained(QVariantMap{{"label", tr("Money Paid In")},
+                    {"value", Fmt::money(Money::fromCents(periodAdded), !whole && periodAdded != 0)},
+                    {"sub", PeriodText::withFigure(paidSub, before, signedText(addedBefore))},
                     {"color", kKpiText}},
-                  tr("The money that you put in your savings and that is still there, without what it earned."),
-                  tr("deposits − withdrawals, without the interest. The money already on an account when its data begins counts as paid in.")),
-        explained(QVariantMap{{"label", tr("Gains")}, {"value", Fmt::money(Money::fromCents(gain), gain != 0)},
-                    {"sub", PeriodText::withFigure(std::isfinite(gainPct) ? tr("%1 · %2").arg(SavingsText::percent(gainPct), gainThisYearText)
-                                                                          : gainThisYearText,
-                                                   yearBefore, signedText(gainBefore))},
+                  tr("The money that you put in your savings during the period chosen above, and below it the money that is still there since the first data."),
+                  tr("deposits − withdrawals, without the interest. The money already on an account when its data begins counts only in the figure since the first data.")),
+        explained(QVariantMap{{"label", tr("Gains")}, {"value", signedText(periodGain)},
+                    {"sub", PeriodText::withFigure(sub(signedText(gain)), before, signedText(gainBefore))},
                     {"color", gainColor}},
-                  tr("What your savings earned (or lost) since their first data: the interest, and the part of the valuations that no operation explains."),
-                  tr("total savings − money paid in. In %: gains ÷ money paid in.")),
-        explained(QVariantMap{{"label", tr("Return per Year")}, {"value", SavingsText::percent(annualPct)},
-                    {"sub", tr("all the accounts together")},
-                    {"color", std::isfinite(annualPct) ? gainColor : kKpiText}},
-                  tr("The rate of a year that gives the same result. It shows after %1 days of data.")
-                      .arg(InvestmentCalc::kMinAnnualizedDays),
-                  tr("the yearly rate at which each deposit, from its date to today, grows to the total savings (money-weighted return).")),
+                  tr("What your savings earned (or lost) during the period: the interest, and the part of the valuations that no operation explains."),
+                  tr("change of the total savings over the period − money paid in during the period.")),
+        explained(QVariantMap{{"label", tr("Return")}, {"value", SavingsText::percent(periodPct)},
+                    {"sub", PeriodText::withFigure(whole ? annual : tr("%1 · %2").arg(period, annual), before,
+                                                   hasBefore ? SavingsText::percent(SavingsCalc::returnPercent(totalBefore, gainBefore, addedBefore))
+                                                             : QString())},
+                    {"color", std::isfinite(periodPct) ? gainColor : kKpiText}},
+                  tr("What your savings earned during the period, in percent, all the accounts together. Below it, the rate of a year since the first data."),
+                  tr("gains of the period ÷ (total at its start + money paid in during it, when it is above 0). A year: the yearly rate at which each deposit, from its date to today, grows to the total savings (money-weighted return).")),
     };
 
     // ── Slots: balance lines ─────────────────────────────────────────────────
@@ -329,7 +347,7 @@ void SavingsController::buildAccountRows(const QVector<NetWorthScope::ScopeAccou
     const QHash<int, std::pair<QString, int>> colors = accountColors(accounts);
     const QDate firstMonth = this->firstMonth(accounts, today);
     const int count = monthsBetween(firstMonth, today) + 1;
-    const QDate yearStart(today.year(), 1, 1);
+    const QDate eve = Periods::eve(m_months, today);
     for (const NetWorthScope::ScopeAccount& account : accounts) {
         const Fmt::Currency unit = Fmt::currencyFromCode(account.account.currency);
         const NetWorthCalc::AccountHistory history = account.ownHistory();
@@ -342,7 +360,9 @@ void SavingsController::buildAccountRows(const QVector<NetWorthScope::ScopeAccou
         const double pct = ceiling > 0 ? static_cast<double>(value) / static_cast<double>(ceiling) * kPercent : 0.0;
         const std::optional<double> rate =
             SavingsForecast::percentAt(Database::instance().loadSavingsRates(account.account.id), today);
-        const qint64 yearGain = SavingsCalc::gainCents(history, paid, yearStart, today);
+        const bool whole = !eve.isValid() || (paid.firstDate.isValid() && eve < paid.firstDate);
+        const qint64 periodGain = whole ? gain : SavingsCalc::gainCents(history, paid, eve.addDays(1), today);
+        const QString period = whole ? PeriodText::since(paid.firstDate) : PeriodText::during(m_months);
         const auto [color, shade] = colors.value(account.account.id);
         QVariantList points;
         for (int m = 0; m < count; ++m) {
@@ -357,8 +377,8 @@ void SavingsController::buildAccountRows(const QVector<NetWorthScope::ScopeAccou
             {"gainText", Fmt::money(Money::fromCents(gain), unit, gain != 0)},
             {"gainPctText", std::isfinite(gainPct) ? SavingsText::percent(gainPct) : QString()},
             {"gainTone", toneOf(gain)},
-            {"yearGainText", Fmt::money(Money::fromCents(yearGain), unit, yearGain != 0)},
-            {"yearGainTone", toneOf(yearGain)},
+            {"periodGainText", tr("%1 of gains %2").arg(Fmt::money(Money::fromCents(periodGain), unit, periodGain != 0), period)},
+            {"periodGainTone", toneOf(periodGain)},
             {"points", points},
             {"color", color},
             {"shade", shade},

@@ -468,13 +468,9 @@ Item {
                                 Layout.fillHeight: true
                                 theme: ChartTheme {}
 
-                                axisX: DateTimeAxis {
-                                    gridVisible: false
-                                    subGridVisible: false
-                                    min: new Date(page.priceOnlyMode ? priceOnly.minTimeMs : detail.minTimeMs)
-                                    max: new Date(page.priceOnlyMode ? priceOnly.maxTimeMs : detail.maxTimeMs)
-                                    labelFormat: "yyyy-MM-dd"
-                                    labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
+                                axisX: DateAxis {
+                                    fromMs: page.priceOnlyMode ? priceOnly.minTimeMs : detail.minTimeMs
+                                    toMs: page.priceOnlyMode ? priceOnly.maxTimeMs : detail.maxTimeMs
                                 }
                                 axisY: ValueAxis {
                                     subGridVisible: false

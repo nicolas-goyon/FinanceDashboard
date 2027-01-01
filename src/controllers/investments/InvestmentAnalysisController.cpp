@@ -41,7 +41,7 @@ QString percentText(double pct)
     if (!std::isfinite(pct)) {
         return QStringLiteral("—");
     }
-    return QStringLiteral("%1%2 %").arg(pct >= 0 ? QStringLiteral("+") : QString(), QLocale().toString(pct, 'f', 1));
+    return QStringLiteral("%1%2 %").arg(pct > 0 ? QStringLiteral("+") : QString(), QLocale().toString(pct, 'f', 1));
 }
 
 QString shareText(double share)
@@ -317,28 +317,31 @@ void InvestmentAnalysisController::computePerformance(const QDate& firstMonth, c
     const InvestmentCalc::Totals before = InvestmentCalc::totalsAt(m_filtered, firstMonth.addDays(-1));
     const qint64 periodGain = now.gainCents() - before.gainCents();
     const qint64 periodDeposits = now.investedCents - before.investedCents;
+    const bool whole = m_months == Periods::kAll || (firstData.isValid() && firstMonth <= firstData);
+    const auto sub = [&](const QString& total) {
+        return whole ? PeriodText::since(firstData) : PeriodText::withTotal(PeriodText::during(m_months), total);
+    };
     QString comparedGain;
+    QString comparedDeposits;
     if (m_comparedToday.isValid()) {
-        comparedGain = money(InvestmentCalc::totalsAt(m_filtered, m_comparedToday).gainCents()
-                             - InvestmentCalc::totalsAt(m_filtered, Periods::before(m_months, firstMonth).addDays(-1)).gainCents(), true);
+        const InvestmentCalc::Totals end = InvestmentCalc::totalsAt(m_filtered, m_comparedToday);
+        const InvestmentCalc::Totals start = InvestmentCalc::totalsAt(m_filtered, Periods::before(m_months, firstMonth).addDays(-1));
+        comparedGain = money(end.gainCents() - start.gainCents(), true);
+        comparedDeposits = money(end.investedCents - start.investedCents, true);
     }
     m_performanceKpis = {
         explained(kpi(tr("Current Value"), money(now.valueCents), tr("%1 asset(s)").arg(m_filtered.size()), 0),
                   tr("What the assets of these filters are worth today."),
                   tr("units held × last known price, for each asset.")),
-        explained(kpi(tr("Invested"), money(now.investedCents), tr("buys and fees, minus sells"), 0),
-                  tr("The money that you put in and did not take back."),
+        explained(kpi(tr("Invested"), money(periodDeposits, !whole),
+            PeriodText::withFigure(sub(money(now.investedCents)), m_comparedText, comparedDeposits), 0),
+                  tr("The money that you put in during the period chosen above, less the money that you took back. Below it, the same since the first buy."),
                   tr("buys with their fees − what the sells gave after their fees.")),
-        explained(kpi(tr("Gain / Loss"), money(now.gainCents(), true),
-            tr("%1 of the money invested").arg(percentText(InvestmentCalc::gainPercent(now.gainCents(), now.investedCents))),
-            toneOf(static_cast<double>(now.gainCents()))),
-                  tr("What you gained or lost since the first buy, with the units already sold."),
-                  tr("current value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.")),
-        explained(kpi(tr("Gain over the period"), money(periodGain, true),
-            PeriodText::withFigure(tr("new money in the period: %1").arg(money(periodDeposits, true)), m_comparedText, comparedGain),
+        explained(kpi(tr("Gain / Loss"), money(periodGain, true),
+            PeriodText::withFigure(sub(money(now.gainCents(), true)), m_comparedText, comparedGain),
             toneOf(static_cast<double>(periodGain))),
-                  tr("What the assets gained or lost during the period, without the money that you added."),
-                  tr("change of the value over the period − new money of the period.")),
+                  tr("What the assets gained or lost during the period, without the money that you added. Below it, the same since the first buy, with the units already sold."),
+                  tr("change of the value over the period − money invested during the period.")),
     };
 }
 

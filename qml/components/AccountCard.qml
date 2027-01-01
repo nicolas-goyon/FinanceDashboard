@@ -3,7 +3,7 @@ import QtQuick.Layouts
 
 // ── AccountCard ──────────────────────────────────────────────────────────────
 // A card of an account on the Overview: its name and type, its balance, its
-// change this month, and a small line of its last 12 months in the colour of
+// change over the period, and a small line of the period in the colour of
 // its group. Under the cursor, its border (dark) or its rule (light) takes the
 // accent colour. A click emits clicked().
 //   account: { name, type, group, balanceText, changeText, changeColor, points }

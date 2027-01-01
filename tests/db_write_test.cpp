@@ -152,6 +152,7 @@ private slots:
     void currentBalanceFollowsTheValuations();
     void netWorthConvertsTheAccountsInDollars();
     void openingBalanceIsNotAChange();
+    void figuresFollowThePeriod();
     void prepareErrorIsLogged();
     void writeWithoutItsTransactionFails();
     void amountsAreWrittenToTheCent();
@@ -618,11 +619,13 @@ void DbWriteTest::openingBalanceIsNotAChange()
     QVERIFY(savings.totalMin() <= 0.0 && savings.totalMax() >= 8400.0 && savings.totalStep() > 0.0);
     QCOMPARE(savings.slices().size(), 1);
     QCOMPARE(savings.slices().first().toMap().value(QStringLiteral("value")).toDouble(), 8400.0);
-    QVERIFY(paidIn.value(QStringLiteral("sub")).toString().contains(Fmt::money(400.0, true)));
+    QVERIFY(paidIn.value(QStringLiteral("sub")).toString().contains(Fmt::money(8000.0))); // already there
     QCOMPARE(savings.accountRows().first().toMap().value(QStringLiteral("paidInText")).toString(), Fmt::money(8400.0));
     QCOMPARE(savings.accountRows().first().toMap().value(QStringLiteral("gainTone")).toInt(), 0);
     NetWorthController overview;
-    for (const int kpi : {1, 2, 3}) { // this month, this year, over 12 months
+    // The change = the money added + the gains: the 8 000 are in neither.
+    QVERIFY(overview.kpis().at(1).toMap().value(QStringLiteral("sub")).toString().contains(Fmt::money(400.0, true)));
+    for (const int kpi : {2, 3, 4}) { // this year (the period), this month, over 12 months
         QVERIFY2(overview.kpis().at(kpi).toMap().value(QStringLiteral("value")).toString().startsWith(Fmt::money(400.0, true)),
                  qPrintable(overview.kpis().at(kpi).toMap().value(QStringLiteral("value")).toString()));
     }
@@ -684,6 +687,67 @@ void DbWriteTest::lookBackCoversEveryAccount()
     QVERIFY(!page.stepsAreMonths() && page.comparedText().isEmpty());
 }
 
+// The large figures are those of the period; the totals are under them. On 1
+// January, nothing was paid in and nothing was earned this year yet.
+void DbWriteTest::figuresFollowThePeriod()
+{
+    Database& db = Database::instance();
+    const QDate today = QDate::currentDate();
+    const QDate lastYear = QDate(today.year(), 1, 1).addDays(-2);
+    const int fund = db.addAccount(QStringLiteral("Fund"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                   Data::AccountKind::Savings);
+    QVERIFY(db.addBalanceCheckpoint(fund, lastYear.addYears(-1), 1000.0, QString()) >= 0);
+    QVERIFY(db.addBalanceCheckpoint(fund, lastYear, 1100.0, QString()) >= 0);
+    const int pea = db.addAccount(QStringLiteral("PEA"), QString(), QString(), QStringLiteral("EUR"), QString(),
+                                  Data::AccountKind::Investment);
+    const int etf = db.addInvestmentAsset(pea, QStringLiteral("ETF"), buyOn(lastYear.addYears(-1), 10, 100, 0));
+    QVERIFY(db.setAssetPrices(lastYear, {{etf, 150.0}}));
+    const auto text = [](const QVariantList& kpis, int i, const char* role) { return kpis.at(i).toMap().value(QLatin1String(role)).toString(); };
+
+    SavingsAccountController account;
+    account.setAccountId(fund);
+    for (const int kpi : {1, 2}) { // paid in, gains
+        QCOMPARE(text(account.kpis(), kpi, "value"), Fmt::money(0.0));
+        QVERIFY(text(account.kpis(), kpi, "sub").contains(Fmt::money(kpi == 1 ? 1000.0 : 100.0, kpi == 2)));
+    }
+    QVERIFY(account.gainNote().isEmpty());
+    account.setMonths(Periods::kAll);
+    QCOMPARE(text(account.kpis(), 1, "value"), Fmt::money(1000.0));
+    QCOMPARE(text(account.kpis(), 2, "value"), Fmt::money(100.0, true));
+    QVERIFY(text(account.kpis(), 3, "value").contains(QLocale().toString(10.0, 'f', 2)));
+
+    SavingsController savings;
+    QCOMPARE(text(savings.kpis(), 0, "value"), Fmt::money(0.0));
+    QCOMPARE(text(savings.kpis(), 1, "value"), Fmt::money(0.0));
+    savings.setMonths(Periods::kAll);
+    QCOMPARE(text(savings.kpis(), 0, "value"), Fmt::money(1000.0));
+    QCOMPARE(text(savings.kpis(), 1, "value"), Fmt::money(100.0, true));
+
+    InvestmentOverviewController invested;
+    for (const int kpi : {1, 2}) {
+        QCOMPARE(text(invested.kpis(), kpi, "value"), Fmt::money(0.0));
+    }
+    QCOMPARE(invested.contributions().first().toMap().value(QStringLiteral("gain")).toDouble(), 0.0);
+    invested.setMonths(Periods::kAll);
+    QCOMPARE(text(invested.kpis(), 1, "value"), Fmt::money(1000.0));
+    QCOMPARE(text(invested.kpis(), 2, "value"), Fmt::money(500.0, true));
+    QCOMPARE(invested.contributions().first().toMap().value(QStringLiteral("gain")).toDouble(), 500.0);
+
+    AssetDetailController line;
+    line.setAssetId(etf);
+    QCOMPARE(text(line.kpis(), 1, "value"), Fmt::money(0.0));
+    line.setMonths(Periods::kAll);
+    QCOMPARE(text(line.kpis(), 1, "value"), Fmt::money(500.0, true));
+
+    // Home: the gains of the period, and its change first, each period once.
+    NetWorthController home;
+    QCOMPARE(text(home.kpis(), 1, "value"), Fmt::money(0.0));
+    QCOMPARE(home.kpis().size(), qsizetype(5));
+    home.setMonths(Periods::kAll);
+    QCOMPARE(text(home.kpis(), 1, "value"), Fmt::money(600.0, true));
+    QCOMPARE(home.kpis().size(), qsizetype(6));
+}
+
 // This year by default, and the same dates of last year next to it.
 void DbWriteTest::pagesCompareWithThePeriodBefore()
 {
@@ -721,7 +785,7 @@ void DbWriteTest::pagesCompareWithThePeriodBefore()
     // The other periods stay, each with the one before it; everything has none.
     overview.setMonths(Periods::kThisMonth);
     QCOMPARE(last(overview.comparedPoints(), "realT"), ms(today.addMonths(-1)));
-    QVERIFY(overview.shortPeriod());
+    QVERIFY(overview.valueMin() > 0.0); // a short period: the axis starts near the lowest value
     overview.setDays(7);
     QCOMPARE(last(overview.comparedPoints(), "realT"), ms(today.addDays(-7)));
     overview.setMonths(12);
@@ -1198,8 +1262,10 @@ void DbWriteTest::assetPageShowsOneLine()
     const QVariantList kpis = detail.kpis();
     QCOMPARE(kpis.size(), qsizetype(5));
     QCOMPARE(kpis.at(0).toMap().value(QStringLiteral("value")).toString(), Fmt::money(900.0, Fmt::Currency::EUR));
-    QCOMPARE(kpis.at(1).toMap().value(QStringLiteral("value")).toString(), Fmt::money(298.8, Fmt::Currency::EUR, true));
-    QCOMPARE(kpis.at(3).toMap().value(QStringLiteral("value")).toString(), Fmt::money(79.2, Fmt::Currency::EUR, true));
+    // The gain of the period, here since the first buy: both of them.
+    QCOMPARE(kpis.at(1).toMap().value(QStringLiteral("value")).toString(), Fmt::money(378.0, Fmt::Currency::EUR, true));
+    QVERIFY(kpis.at(3).toMap().value(QStringLiteral("sub")).toString().contains(Fmt::money(298.8, Fmt::Currency::EUR, true)));
+    QCOMPARE(kpis.at(4).toMap().value(QStringLiteral("value")).toString(), Fmt::money(79.2, Fmt::Currency::EUR, true));
 
     // Weights: 900 of 1200 in the PEA, 900 of 1500 ETF, 900 of 1800 in all.
     const QVariantList weights = detail.weights();
@@ -1887,6 +1953,7 @@ void DbWriteTest::investmentAccountDetails()
     // One account by its id, not the total of the two.
     InvestmentOverviewController page;
     page.setAccountId(pea);
+    page.setMonths(Periods::kAll);
     QVERIFY(page.hasAssets());
     QCOMPARE(page.kpis().at(0).toMap().value(QStringLiteral("value")).toString(), Fmt::money(1260.0));
     QCOMPARE(page.kpis().at(1).toMap().value(QStringLiteral("value")).toString(), Fmt::money(1052.0));
@@ -2529,6 +2596,7 @@ void DbWriteTest::savingsValuationsAreChecked()
                                    QString(), Data::AccountKind::Savings);
     SavingsAccountController page;
     page.setAccountId(ldds);
+    page.setMonths(Periods::kAll);
     QVERIFY2(page.saveValuation(-1, QStringLiteral("2026-01-01"), QStringLiteral("8 000"), QStringLiteral("statement")),
              qPrintable(page.error()));
     QVERIFY(page.saveOperation(-1, QStringLiteral("deposit"), QStringLiteral("2026-02-01"), QStringLiteral("300"),

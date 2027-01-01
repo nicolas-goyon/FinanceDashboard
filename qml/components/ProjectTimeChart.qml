@@ -58,7 +58,7 @@ ColumnLayout {
             // The number of dates: no more than there is room for.
             tickInterval: Math.max(2, Math.floor(root.width / 100))
             // Month names in the language of the app (DateAxisLabel).
-            labelFormat: "yyyy-MM-dd"
+            labelFormat: "yyyy-MM-dd HH:mm"
             labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
         }
         axisY: ValueAxis {

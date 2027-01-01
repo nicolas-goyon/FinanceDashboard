@@ -153,13 +153,9 @@ Item {
                     anchors.fill: parent
                     theme: ChartTheme {}
 
-                    axisX: DateTimeAxis {
-                        gridVisible: false
-                        subGridVisible: false
-                        min: new Date(asset.minTimeMs)
-                        max: new Date(asset.maxTimeMs)
-                        labelFormat: "yyyy-MM-dd"
-                        labelDelegate: Component { DateAxisLabel { displayFormat: asset.axisDateFormat } }
+                    axisX: DateAxis {
+                        fromMs: asset.minTimeMs
+                        toMs: asset.maxTimeMs
                     }
                     axisY: ValueAxis {
                         subGridVisible: false

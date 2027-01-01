@@ -39,7 +39,7 @@ QString percentText(double pct)
     if (!std::isfinite(pct)) {
         return QStringLiteral("—");
     }
-    return QStringLiteral("%1%2 %").arg(pct >= 0 ? QStringLiteral("+") : QString(), QLocale().toString(pct, 'f', 1));
+    return QStringLiteral("%1%2 %").arg(pct > 0 ? QStringLiteral("+") : QString(), QLocale().toString(pct, 'f', 1));
 }
 
 double ratioPercent(qint64 part, qint64 whole)
@@ -224,24 +224,14 @@ void InvestmentOverviewController::compute()
     m_currencySymbol = Fmt::currencySymbol(Fmt::currencyFromCode(m_currency));
 
     const QDate firstData = InvestmentCalc::firstDate(assets);
-    const bool toDate = m_days == 0 && (m_months == Periods::kThisYear || m_months == Periods::kThisMonth);
-    QDate firstMonth = toDate ? Periods::firstDay(m_months, today) : thisMonth.addMonths(-std::max(m_months, 0));
-    if (m_months == 0) {
-        const QDate& first = firstData;
-        firstMonth = first.isValid() ? QDate(first.year(), first.month(), 1) : thisMonth.addMonths(-kDefaultMonths);
-        firstMonth = std::max(firstMonth, thisMonth.addMonths(-kAllMonthsCap));
-    }
-    if (!toDate) {
-        firstMonth = std::min(firstMonth, thisMonth.addMonths(-1)); // two points at least
-    }
-    // The first day of the chart and of the gain of the period.
-    QDate start = firstMonth;
-    if (m_days > 0) {
-        start = today.addDays(-m_days);
-    } else if (m_months == 0) {
-        if (firstData.isValid() && firstData > start) {
-            start = firstData;
-        }
+    // The evening that the period starts from: the figures and the chart count
+    // what comes after it. All: the evening before the first operation.
+    const auto eveOf = [this](const QDate& day) { return m_days > 0 ? day.addDays(-m_days) : Periods::eve(m_months, day); };
+    QDate eve = eveOf(today);
+    const bool whole = !eve.isValid() || (firstData.isValid() && eve < firstData);
+    if (whole) {
+        eve = firstData.isValid() ? firstData.addDays(-1) : thisMonth.addMonths(-kDefaultMonths);
+        eve = std::max(eve, thisMonth.addMonths(-kAllMonthsCap));
     }
     // The day of the period before that a day is compared with.
     const auto dayBefore = [this](const QDate& day) {
@@ -253,24 +243,29 @@ void InvestmentOverviewController::compute()
 
     // ── KPIs ─────────────────────────────────────────────────────────────────
     const InvestmentCalc::Totals now = InvestmentCalc::totalsAt(assets, today);
-    const InvestmentCalc::Totals before = InvestmentCalc::totalsAt(assets, start.addDays(-1));
-    const auto performance = [&](const QDate& first, const QDate& last) {
-        double pct = 0;
-        if (m_days > 0 || m_months == Periods::kThisMonth) {
-            // A short period: one step, without the new money of the period.
-            const InvestmentCalc::Totals from = InvestmentCalc::totalsAt(assets, first.addDays(-1));
-            const InvestmentCalc::Totals to = InvestmentCalc::totalsAt(assets, last);
-            pct = InvestmentCalc::performancePercent(from.valueCents, to.valueCents, to.investedCents - from.investedCents);
-        } else {
-            monthlyPerformance(assets, first, last, pct);
-        }
-        return pct;
-    };
-    const double periodPct = performance(m_days > 0 ? start : firstMonth, today);
-    const QString comparedPct = compared
-        ? percentText(performance(dayBefore(m_days > 0 ? start : firstMonth), comparedToday)) : QString();
+    const InvestmentCalc::Totals before = InvestmentCalc::totalsAt(assets, eve);
     const qint64 periodGain = now.gainCents() - before.gainCents();
+    const qint64 periodInvested = now.investedCents - before.investedCents;
+    const double periodPct = InvestmentCalc::performancePercent(assets, eve, today);
+    QString comparedInvested;
+    QString comparedGain;
+    QString comparedPct;
+    if (compared) {
+        const QDate comparedEve = eveOf(comparedToday);
+        const InvestmentCalc::Totals end = InvestmentCalc::totalsAt(assets, comparedToday);
+        const InvestmentCalc::Totals start = InvestmentCalc::totalsAt(assets, comparedEve);
+        comparedInvested = money(end.investedCents - start.investedCents, true);
+        comparedGain = money(end.gainCents() - start.gainCents(), true);
+        comparedPct = percentText(InvestmentCalc::performancePercent(assets, comparedEve, comparedToday));
+    }
+    const QString period = m_days > 0 ? PeriodText::duringDays(m_days) : PeriodText::during(m_months);
+    const auto sub = [&](const QString& total) {
+        return whole ? PeriodText::since(firstData) : PeriodText::withTotal(period, total);
+    };
     const double yearly = InvestmentCalc::annualizedReturnPercent(InvestmentCalc::cashFlows(assets), today, now.valueCents);
+    const QString yearlyText = std::isfinite(yearly)
+        ? tr("%1 a year since %2").arg(percentText(yearly), Fmt::dateOrDash(firstData))
+        : tr("a year: after %1 days of data").arg(InvestmentCalc::kMinAnnualizedDays);
     int held = 0;
     for (const Data::InvestmentAsset& asset : std::as_const(assets)) {
         held += InvestmentCalc::positionAt(asset, today).units > 0 ? 1 : 0;
@@ -279,25 +274,20 @@ void InvestmentOverviewController::compute()
         explained(kpi(tr("Portfolio value"), money(now.valueCents), tr("accounts: %1 · lines held: %2").arg(accounts.size()).arg(held), 0),
                   tr("What the lines of the accounts shown are worth today."),
                   tr("units held × last known price, for each line.")),
-        explained(kpi(tr("Money invested"), money(now.investedCents), tr("buys and fees, minus sells"), 0),
-                  tr("The money that you put in and did not take back."),
+        explained(kpi(tr("Money invested"), money(periodInvested, !whole),
+            PeriodText::withFigure(sub(money(now.investedCents)), m_comparedText, comparedInvested), 0),
+                  tr("The money that you put in during the period chosen above, less the money that you took back. Below it, the same since the first buy."),
                   tr("buys with their fees − what the sells gave after their fees.")),
-        explained(kpi(tr("Total gain"), money(now.gainCents(), true),
-            tr("%1 · %2 realized").arg(percentText(InvestmentCalc::gainPercent(now.gainCents(), now.investedCents)),
-                                       money(now.realizedCents, true)),
-            toneOf(static_cast<double>(now.gainCents()))),
-                  tr("What you gained or lost since the first buy, with the units already sold. \"Realized\" is the part made by selling."),
-                  tr("portfolio value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.")),
-        explained(kpi(tr("Performance of the period"), percentText(periodPct),
-            PeriodText::withFigure(tr("%1 of gain, new money left out").arg(money(periodGain, true)), m_comparedText, comparedPct),
+        explained(kpi(tr("Gain"), money(periodGain, true),
+            PeriodText::withFigure(sub(money(now.gainCents(), true)), m_comparedText, comparedGain),
+            toneOf(static_cast<double>(periodGain))),
+                  tr("What you gained or lost during the period, with the units already sold. Below it, the same since the first buy."),
+                  tr("change of the portfolio value over the period − money invested during the period.")),
+        explained(kpi(tr("Performance"), percentText(periodPct),
+            PeriodText::withFigure(whole ? yearlyText : tr("%1 · %2").arg(period, yearlyText), m_comparedText, comparedPct),
             toneOf(periodPct)),
-                  tr("How your investments did over the chosen period, whatever the money that you added or took out."),
-                  tr("the performances of the months, chained one after the other. This month, or up to 3 months: gain ÷ (value at the start + new money, when it is above 0).")),
-        explained(kpi(tr("Return a year"), std::isfinite(yearly) ? QStringLiteral("%1 %").arg(locale.toString(yearly, 'f', 1)) : QStringLiteral("—"),
-            std::isfinite(yearly) ? tr("from the dates of your buys and sells") : tr("needs 3 months of history"),
-            std::isfinite(yearly) ? toneOf(yearly) : 0),
-                  tr("The rate of a savings account that would have given the same result, with the same payments on the same dates. It lets you compare with a savings account."),
-                  tr("the yearly rate that takes each buy and each sell, from its date, to the value of today. It needs 90 days of history.")),
+                  tr("How your investments did over the period, whatever the money that you added or took out. Below it, the rate of a savings account that would have given the same result since the first buy, with the same payments on the same dates."),
+                  tr("for each month of the period: gain ÷ (value at the start + new money, when it is above 0), then the months chained one after the other. A year: the yearly rate that takes each buy and each sell, from its date, to the value of today.")),
     };
 
     // ── Freshness of the prices ──────────────────────────────────────────────
@@ -326,9 +316,9 @@ void InvestmentOverviewController::compute()
     m_valueMax = 0;
     m_valueMin = 0;
     double lowest = -1;
-    if (start >= today) {
-        start = today.addDays(-1); // the first day of the year or of the month: an axis needs a width
-    }
+    // From the eve: the last point less the first one is the change of the
+    // period. All: from the first operation. An axis needs a width.
+    const QDate start = std::min(whole && firstData.isValid() ? std::max(firstData, eve) : eve, today.addDays(-1));
     m_shortPeriod = start.daysTo(today) <= kShortSpan;
     m_comparedPoints.clear();
     // One point a day; a long period takes one point every `step` days.
@@ -421,14 +411,32 @@ void InvestmentOverviewController::compute()
         }
     }
     std::sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) { return a.value - a.cost > b.value - b.cost; });
-    m_contributions.clear();
     m_holdings.clear();
+    m_contributions.clear();
     m_contributionMax = 0;
+    // What each line gained over the period, with its units sold: the sum is the
+    // gain of the period. A line sold before the period is not in it.
+    struct Part {
+        QString name;
+        qint64 gain = 0;
+    };
+    QVector<Part> parts;
+    for (const Data::InvestmentAsset& asset : std::as_const(assets)) {
+        const InvestmentCalc::Position end = InvestmentCalc::positionAt(asset, today);
+        const InvestmentCalc::Position start = InvestmentCalc::positionAt(asset, eve);
+        const qint64 gain = (end.valueCents - end.investedCents) - (start.valueCents - start.investedCents);
+        if (end.units > 0 || gain != 0) {
+            parts.append(Part{asset.name, gain});
+        }
+    }
+    std::stable_sort(parts.begin(), parts.end(), [](const Part& a, const Part& b) { return a.gain > b.gain; });
+    for (const Part& part : std::as_const(parts)) {
+        m_contributionMax = qMax(m_contributionMax, std::abs(Money::fromCents(part.gain)));
+        m_contributions.append(QVariantMap{{"name", part.name}, {"gain", Money::fromCents(part.gain)},
+                                           {"gainText", money(part.gain, true)}, {"tone", toneOf(static_cast<double>(part.gain))}});
+    }
     for (const Line& line : std::as_const(lines)) {
         const qint64 gain = line.value - line.cost;
-        m_contributionMax = qMax(m_contributionMax, std::abs(Money::fromCents(gain)));
-        m_contributions.append(QVariantMap{{"name", line.name}, {"gain", Money::fromCents(gain)},
-                                           {"gainText", money(gain, true)}, {"tone", toneOf(static_cast<double>(gain))}});
         m_holdings.append(QVariantMap{{"name", line.name}, {"account", line.account},
                                       {"category", line.category.isEmpty() ? tr("No category") : line.category},
                                       {"value", Money::fromCents(line.value)}, {"invested", Money::fromCents(line.cost)},
@@ -440,7 +448,7 @@ void InvestmentOverviewController::compute()
                                       {"tone", toneOf(static_cast<double>(gain))},
                                       {"shareText", QStringLiteral("%1 %").arg(locale.toString(ratioPercent(line.value, now.valueCents), 'f', 0))}});
     }
-    m_realizedText = money(now.realizedCents, true);
+    m_realizedText = money(now.realizedCents - before.realizedCents, true);
 
     // ── Monthly performance (heat map) ───────────────────────────────────────
     const QDate heatFirst = thisMonth.addMonths(-(kHeatMonths - 1));

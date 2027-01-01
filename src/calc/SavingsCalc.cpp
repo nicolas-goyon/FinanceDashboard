@@ -229,4 +229,10 @@ qint64 gainCents(const NetWorthCalc::AccountHistory& account, const PaidIn& paid
     return gainAt(to) - (from.isValid() ? gainAt(from.addDays(-1)) : 0);
 }
 
+double returnPercent(qint64 endValueCents, qint64 gainCents, qint64 addedCents)
+{
+    const qint64 startCents = endValueCents - gainCents - addedCents;
+    return InvestmentCalc::gainPercent(gainCents, startCents + std::max<qint64>(addedCents, 0));
+}
+
 } // namespace SavingsCalc

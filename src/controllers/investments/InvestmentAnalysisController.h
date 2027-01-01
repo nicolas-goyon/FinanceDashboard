@@ -47,7 +47,8 @@ class InvestmentAnalysisController : public QObject
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
 
     // ── Portfolio vs deposits ─────────────────────────────────────────────────
-    // [{ label, value, sub, tone }] — tone: 1 gain, -1 loss, 0 neutral
+    // [{ label, value, sub, tone }] — tone: 1 gain, -1 loss, 0 neutral. The money
+    // invested and the gain are those of the period; `sub` has the totals.
     Q_PROPERTY(QVariantList performanceKpis READ performanceKpis NOTIFY changed)
     // One row a month, newest first: [{ monthText, valueText, investedText,
     // gainText, gainPctText, changeText, tone }]

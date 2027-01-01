@@ -440,7 +440,7 @@ add_test(NAME qml_test
     COMMAND qml_test -input ${CMAKE_CURRENT_SOURCE_DIR}/qml -import ${FD_TEST_QML_MODULES})
 set_tests_properties(qml_test PROPERTIES
     TIMEOUT 120
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Basic"
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_CONTROLS_STYLE=Basic;TZ=Europe/Paris;LC_ALL=C"
 )
 
 # Every test target, so that CI and a local build need one target name:

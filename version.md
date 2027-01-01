@@ -421,6 +421,11 @@ builds, source archives). Then CI opens a pull request that merges the release b
   Studio generator), the pull requests reuse the files that develop compiled (ccache; each push
   to develop still compiles from zero), and clang-tidy checks only the C++ files that a pull
   request changes.
+- The main figures of Home, Savings, the account pages and Investments are those of the
+  **period that you choose**: money paid in, gain, return. With "This year" on 1 January they
+  are 0. The totals since the start and the return per year are smaller, under them. The gains
+  of each account and "Where the gain comes from" follow the period too. A period of 7 days or
+  3 months now has exactly this length, and a figure of 0 has no "+" and no colour.
 
 ### Fixed
 - Nothing goes past the edge of a dialog or a card any more: the dialogs are centred on the
@@ -469,6 +474,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
 - The window opens whole on the screen of the mouse. With several screens and a scale such as
   125 %, its top could be above the screen, with no title bar to move it. A window that is too
   big for the screen opens smaller (WindowPlacement, window_placement_test).
+- The date axis of a short period showed the same date many times, and one day too early in
+  France. It now shows whole days or months, each once (DateAxis, tst_dateaxis). The axis of
+  "Change of the net worth each month" no longer shows "2" twice.
 
 ### Docs
 - ARCHITECTURE.MD § Account kinds; README.md says what the kind of an account is.

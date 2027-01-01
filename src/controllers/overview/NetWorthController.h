@@ -30,16 +30,16 @@ class NetWorthController : public QObject
 
     // False when no account is in the net worth.
     Q_PROPERTY(bool hasData READ hasData NOTIFY changed)
-    // The period of the charts, in months; Periods::kThisYear by default, 0: all.
+    // The period of the charts and of the figures, in months; Periods::kThisYear by default, 0: all.
     Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
     // The period before, on the charts. Its name is empty when there is nothing
     // to compare with.
     Q_PROPERTY(bool compare READ compare WRITE setCompare NOTIFY changed)
     Q_PROPERTY(QString comparedText READ comparedText NOTIFY changed)
-    // [{ label, value, sub, color }] — the net worth, this month, this year,
-    // over 12 months, the gains of the year. `compared` of the three changes
-    // (and the end of the sub of the gains): the figure of the same dates one
-    // month or one year before, or empty.
+    // [{ label, value, sub, color }] — the net worth, the gains of the period,
+    // then the changes: of the period, this month, this year, over 12 months
+    // (each period once). `compared` of the changes (and the end of the sub of
+    // the gains): the figure of the same dates of the period before, or empty.
     Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
     // [{ label, value, color, group }] — allocation donut slices (today,
     // values > 0); group: 0 savings, 1 investments
@@ -67,7 +67,7 @@ class NetWorthController : public QObject
     // One card for each account of the net worth (Orbite overview), in the
     // order of the groups: [{ accountId, name, type, group, balanceText,
     // changeText, changeColor, points }], in the currency of the account.
-    // changeText: the change since the end of last month; points: the value at the end of each of the months shown
+    // changeText: the change of the period; points: the value at the end of each of the months shown
     // (the last one today), for the small line of the card.
     Q_PROPERTY(QVariantList accountCards READ accountCards NOTIFY changed)
     // What the page says about the accounts in another currency: { text,

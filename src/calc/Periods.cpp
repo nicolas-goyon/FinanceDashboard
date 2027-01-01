@@ -34,6 +34,12 @@ QDate firstDay(int months, const QDate& today)
     }
 }
 
+QDate eve(int months, const QDate& today)
+{
+    const QDate first = firstDay(months, today);
+    return months == kThisYear || months == kThisMonth ? first.addDays(-1) : first;
+}
+
 QDate before(int months, const QDate& day)
 {
     return months == kAll ? QDate() : day.addMonths(-shift(months));

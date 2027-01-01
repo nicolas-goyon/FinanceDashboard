@@ -38,7 +38,7 @@ class SavingsAccountController : public QObject
 
     // The account to show (accounts.id). -1: none.
     Q_PROPERTY(int accountId READ accountId WRITE setAccountId NOTIFY changed)
-    // The period of the chart, in months; Periods::kThisYear by default. 0:
+    // The period of the chart and of the figures, in months; Periods::kThisYear by default. 0:
     // since the first data.
     Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
     // The value of the period before, on the chart. Its name is empty when
@@ -51,7 +51,8 @@ class SavingsAccountController : public QObject
     Q_PROPERTY(QString details READ details NOTIFY changed)
     Q_PROPERTY(bool inNetWorth READ inNetWorth NOTIFY changed)
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
-    // [{ label, value, sub, tone }] (KpiGrid)
+    // [{ label, value, sub, tone }] (KpiGrid). The money paid in, the gains and
+    // the return are those of the period; the sub gives them since the first data.
     Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
 
     // Where the gains come from, when a part comes from the valuations; or empty.

@@ -11,7 +11,7 @@ Item {
     height: 300
 
     readonly property var account: ({ name: "Livret A", rateText: "1,70 %", balanceText: "8 900,00 €",
-                                      points: [1, 2, 3], yearGainText: "+30,00 €", yearGainTone: 1,
+                                      points: [1, 2, 3], periodGainText: "+30,00 € of gains this year", periodGainTone: 1,
                                       ceilingText: "38 %", ceilingShare: 0.38, ceilingLeftText: "14 050 €",
                                       inNetWorth: true })
 

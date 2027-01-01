@@ -36,7 +36,7 @@ The user thinks in **net worth** ("patrimoine"): a set of accounts (savings, inv
 
 Landing page — "how am I doing overall?"
 
-- KPI cards: total net worth, change this month, this year and over 12 months (€ and %), gains this year. Each one next to the period before
+- KPI cards: total net worth, change over the chosen period, this month, this year and over 12 months (€ and %), gains of the period. Each one next to the period before
 - Stacked area chart: net worth over time, split by group of accounts (savings / investments)
 - Donut: current allocation across account types
 - Bar chart: monthly net change over last 12 months (green/red bars)
@@ -50,14 +50,14 @@ Landing page — "how am I doing overall?"
 "Is my safety net growing?"
 
 - A grid of tiles: the total and its line over this year (or another period), a donut with the share of each account, the KPIs
-- One tile for each account: balance, rate, line, gains of the year, ceiling
+- One tile for each account: balance, rate, line, gains of the period, ceiling
 - Line per account: balance over time
 - Progress bars toward livret ceilings (Livret A 22 950 €, LDDS 12 000 €, or the ceiling of the user) and personal goals
 - For each account: its rate, with the history, and its ceiling
 - Forecast tab: the balance to come of each account, with a payment each month, its rate and its ceiling
 - Line per account: the value against the money paid in (deposits − withdrawals)
 - Bar: gains of each year, from the interest and from the valuations
-- KPIs: total, money paid in, gains (€ and % of the money paid in), return per year across all savings and for each account
+- KPIs: total, then money paid in, gains and return of the chosen period, with the totals and the return per year under them, across all savings and for each account
 
 ### 3. Investments (trading account)
 
@@ -92,7 +92,7 @@ The entry of the dock opens a menu of the pages, in three groups:
 - Forecast: what was put in and gained over the last months, this year or since the start. Then the value in 1 to 15 years, with three scenarios (worse, the same, better) and three sliders (payment a month, return a year, time). The amounts can be in the money of today. Each year has its own line, next year first. The page is not a promise, and says it
   - Saved goals: a payment each year, an amount at the end of a year, or a better return than the MSCI World. Each goal says where the user is, how many past periods reached it, and which payment reaches it
 - Waterfall: monthly performance % (the change of the value without the new money of the month). Each bar starts at the level of the month before.
-- KPIs: current value, money invested, gain / loss (€ and % of the money invested), unrealized gain
+- KPIs: current value, then money invested, gain / loss and performance of the chosen period, with the totals under them
 - Dividends are not entered here: they arrive on another account as a transaction.
 - Later: the content of the ETFs (countries, sectors, currencies), when a source gives it.
 

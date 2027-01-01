@@ -38,19 +38,17 @@ class InvestmentOverviewController : public QObject
     Q_PROPERTY(int months READ months WRITE setMonths NOTIFY changed)
     // A short period in days (1 week, 1 month, 3 months); 0: `months` counts.
     Q_PROPERTY(int days READ days WRITE setDays NOTIFY changed)
-    // The period shown has kShortSpan days or less: the axis shows the days, and
-    // starts near the lowest value.
-    Q_PROPERTY(bool shortPeriod READ shortPeriod NOTIFY changed)
     // The period before (calc/Periods.h), on the chart: comparedPoints(). Its
-    // name is empty when there is nothing to compare with. The figure of the
-    // period in `kpis` has its comparison in both cases.
+    // name is empty when there is nothing to compare with. The figures of the
+    // period in `kpis` have their comparison in both cases.
     Q_PROPERTY(bool compare READ compare WRITE setCompare NOTIFY changed)
     Q_PROPERTY(QString comparedText READ comparedText NOTIFY changed)
     Q_PROPERTY(bool hasAssets READ hasAssets NOTIFY changed)
     Q_PROPERTY(QString currencySymbol READ currencySymbol NOTIFY changed)
 
-    // [{ label, value, sub, tone }]: value, invested, gain, gain of the
-    // period, return a year. tone: 1 gain, -1 loss, 0 neutral.
+    // [{ label, value, sub, tone }]: the value of today; the money invested, the
+    // gain and the performance of the period, with the same since the first buy
+    // (or the return a year) in `sub`. tone: 1 gain, -1 loss, 0 neutral.
     Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
     // The date of the newest price, and how many assets held have a price
     // older than kStalePriceDays.
@@ -63,19 +61,19 @@ class InvestmentOverviewController : public QObject
     // this layer and the layers under it), one value a point of timestamps().
     Q_PROPERTY(QVariantList layers READ layers NOTIFY changed)
     Q_PROPERTY(double valueMax READ valueMax NOTIFY changed)
-    // 0, but a short period (`shortPeriod`) starts the axis near its lowest value,
+    // 0, but a short period (kShortSpan) starts the axis near its lowest value,
     // so that the change of a few days shows.
     Q_PROPERTY(double valueMin READ valueMin NOTIFY changed)
     // The axis of the gain chart (gainValues()): 0 is always in it, but for a
-    // short period (`shortPeriod`), which shows only the range of its values.
+    // short period (kShortSpan), which shows only the range of its values.
     Q_PROPERTY(double gainMin READ gainMin NOTIFY changed)
     Q_PROPERTY(double gainMax READ gainMax NOTIFY changed)
     Q_PROPERTY(double minTimeMs READ minTimeMs NOTIFY changed)
     Q_PROPERTY(double maxTimeMs READ maxTimeMs NOTIFY changed)
 
     // Where the gain comes from: [{ name, gain, gainText, tone }], one row an
-    // asset held, by unrealized gain, largest first. realizedText: the
-    // gains of the sells.
+    // asset, by its gain over the period, largest first: their sum is the gain of
+    // `kpis`. realizedText: the gains of the sells of the period.
     Q_PROPERTY(QVariantList contributions READ contributions NOTIFY changed)
     Q_PROPERTY(double contributionMax READ contributionMax NOTIFY changed)
     Q_PROPERTY(QString realizedText READ realizedText NOTIFY changed)
@@ -118,7 +116,6 @@ public:
     void setMonths(int months);
     [[nodiscard]] int days() const { return m_days; }
     void setDays(int days);
-    [[nodiscard]] bool shortPeriod() const { return m_shortPeriod; }
     [[nodiscard]] bool compare() const { return m_compare; }
     void setCompare(bool compare);
     [[nodiscard]] QString comparedText() const { return m_comparedText; }
@@ -185,6 +182,7 @@ private:
     int m_accountId = -1;
     int m_months = Periods::kThisYear;
     int m_days = 0;
+    // The period shown has kShortSpan days or less.
     bool m_shortPeriod = false;
     bool m_compare = true;
     QString m_comparedText;

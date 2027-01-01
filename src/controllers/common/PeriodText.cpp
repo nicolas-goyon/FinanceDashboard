@@ -27,6 +27,41 @@ QString daysBefore(int days)
     return QCoreApplication::translate("PeriodText", "%n day(s) before", nullptr, days);
 }
 
+QString during(int months)
+{
+    constexpr int kMonthsPerYear = 12;
+    switch (months) {
+    case Periods::kAll: return {};
+    case Periods::kThisYear: return QCoreApplication::translate("PeriodText", "this year");
+    case Periods::kThisMonth: return QCoreApplication::translate("PeriodText", "this month");
+    default:
+        return months > kMonthsPerYear && months % kMonthsPerYear == 0
+            ? QCoreApplication::translate("PeriodText", "over %n year(s)", nullptr, months / kMonthsPerYear)
+            : QCoreApplication::translate("PeriodText", "over %n month(s)", nullptr, months);
+    }
+}
+
+QString duringDays(int days)
+{
+    return QCoreApplication::translate("PeriodText", "over %n day(s)", nullptr, days);
+}
+
+QString since(const QDate& day)
+{
+    return QCoreApplication::translate("PeriodText", "since %1").arg(Fmt::dateOrDash(day));
+}
+
+QString sinceWithOpening(const QDate& day, const QString& opening)
+{
+    return opening.isEmpty() ? since(day)
+                             : QCoreApplication::translate("PeriodText", "%1 · %2 already there").arg(since(day), opening);
+}
+
+QString withTotal(const QString& period, const QString& total)
+{
+    return QCoreApplication::translate("PeriodText", "%1 · %2 in all").arg(period, total);
+}
+
 QString figure(const QString& name, const QString& value)
 {
     return name.isEmpty() || value.isEmpty() ? QString()

@@ -102,7 +102,7 @@ FormDialog {
         subGridVisible: false
         min: new Date(root.lookBack.minTimeMs)
         max: new Date(root.lookBack.maxTimeMs)
-        labelFormat: "yyyy-MM-dd"
+        labelFormat: "yyyy-MM-dd HH:mm"
         labelDelegate: Component {
             DateAxisLabel {
                 displayFormat: root.lookBack.maxTimeMs - root.lookBack.minTimeMs < 90 * 86400000 ? "d MMM" : "MMM yy"

@@ -87,6 +87,11 @@ struct PaidIn {
 [[nodiscard]] qint64 gainCents(const NetWorthCalc::AccountHistory& account, const PaidIn& paid, const QDate& from,
                                const QDate& to);
 
+// The return of a period, in percent: its gain against the money at work (the
+// value at its start and the money added during it, when it is above 0). NaN when
+// there was no money at work.
+[[nodiscard]] double returnPercent(qint64 endValueCents, qint64 gainCents, qint64 addedCents);
+
 } // namespace SavingsCalc
 
 #endif // FINANCEDASHBOARD_CALC_SAVINGSCALC_H

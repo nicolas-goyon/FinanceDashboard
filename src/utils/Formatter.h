@@ -69,7 +69,7 @@ inline QString currencySymbol(Currency unit)
 /// @param value    Amount to format (negative → minus sign prepended).
 /// @param unit     The currency of the amount (the account's, for an amount
 ///                 of one account).
-/// @param showPlus Prepend '+' for zero / positive values when true.
+/// @param showPlus Prepend '+' to a value above 0 when true (0 has no sign).
 inline QString money(double value, Currency unit, bool showPlus = false)
 {
     if (!std::isfinite(value) || std::abs(value) > detail::kMaxAmount) {
@@ -100,7 +100,7 @@ inline QString money(double value, Currency unit, bool showPlus = false)
     // Sign prefix
     QString sign;
     if (negative)      { sign = QStringLiteral("-"); }
-    else if (showPlus) { sign = QStringLiteral("+"); }
+    else if (showPlus && totalCents > 0) { sign = QStringLiteral("+"); }
 
     // Currency symbol (after the amount, French convention), after a narrow
     // no-break space (U+202F)

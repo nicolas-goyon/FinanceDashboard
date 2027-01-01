@@ -50,7 +50,8 @@ class AssetDetailController : public QObject
     Q_PROPERTY(QString lastPriceText READ lastPriceText NOTIFY changed)
     Q_PROPERTY(bool stalePrice READ stalePrice NOTIFY changed)
 
-    // [{ label, value, sub, tone }] (KpiGrid)
+    // [{ label, value, sub, tone }] (KpiGrid). The gain, the performance and the
+    // realized gain are those of the period; `sub` has them since the first buy.
     Q_PROPERTY(QVariantList kpis READ kpis NOTIFY changed)
     // The chart: the axes, and the buys and sells [{ t, value, sell, unitsText }].
     Q_PROPERTY(double valueMax READ valueMax NOTIFY changed)
