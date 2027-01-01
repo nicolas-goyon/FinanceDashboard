@@ -33,9 +33,6 @@ Item {
     property string groupBy: "account"
     property var path: []
 
-    // A period of 3 months or less: the axis shows the days.
-    readonly property bool shortPeriod: controller.shortPeriod
-
     // The chart shows the gain (value − money invested) in place of the value.
     property bool gainMode: false
     onGainModeChanged: page.fill()
@@ -484,19 +481,16 @@ Item {
                             Layout.fillHeight: true
                             theme: ChartTheme {}
 
-                            axisX: DateTimeAxis {
-                                gridVisible: false
-                                subGridVisible: false
-                                min: new Date(controller.minTimeMs)
-                                max: new Date(controller.maxTimeMs)
-                                labelFormat: "yyyy-MM-dd"
-                                labelDelegate: Component { DateAxisLabel { displayFormat: page.shortPeriod ? "d MMM" : "MMM yy" } }
+                            axisX: DateAxis {
+                                fromMs: controller.minTimeMs
+                                toMs: controller.maxTimeMs
                             }
                             axisY: ValueAxis {
                                 subGridVisible: false
                                 lineVisible: false
                                 min: controller.gainMin
                                 max: controller.gainMax
+                                tickInterval: ChartFill.wholeStep(min, max)
                                 labelFormat: "%.0f"
                                 labelDelegate: Component { MoneyAxisLabel {} }
                             }
@@ -543,19 +537,16 @@ Item {
                             Layout.fillHeight: true
                             theme: ChartTheme {}
 
-                            axisX: DateTimeAxis {
-                                gridVisible: false
-                                subGridVisible: false
-                                min: new Date(controller.minTimeMs)
-                                max: new Date(controller.maxTimeMs)
-                                labelFormat: "yyyy-MM-dd"
-                                labelDelegate: Component { DateAxisLabel { displayFormat: page.shortPeriod ? "d MMM" : "MMM yy" } }
+                            axisX: DateAxis {
+                                fromMs: controller.minTimeMs
+                                toMs: controller.maxTimeMs
                             }
                             axisY: ValueAxis {
                                 subGridVisible: false
                                 lineVisible: false
                                 min: controller.valueMin
                                 max: controller.valueMax
+                                tickInterval: ChartFill.wholeStep(min, max)
                                 labelFormat: "%.0f"
                                 labelDelegate: Component { MoneyAxisLabel {} }
                             }
@@ -644,8 +635,8 @@ Item {
                     Layout.fillHeight: true
                     implicitHeight: Math.max(360, contributionList.implicitHeight + 70)
                     title: qsTr("Where the gain comes from")
-                    info: qsTr("What each line held adds to your gain, or takes from it, if you sold it at the last known price.")
-                    method: qsTr("value of the line − cost of the units held, with the buying fees.")
+                    info: qsTr("What each line added to the gain of the period, or took from it, with the units already sold.")
+                    method: qsTr("change of the value of the line over the period − its buys with their fees + its sells after their fees. The sum is the gain of the period.")
 
                     ColumnLayout {
                         id: contributionList
@@ -689,7 +680,8 @@ Item {
                                         text: contribution.modelData.gainText
                                         font.pixelSize: 13
                                         font.bold: true
-                                        color: contribution.modelData.tone < 0 ? Theme.red : Theme.green
+                                        color: contribution.modelData.tone < 0 ? Theme.red
+                                             : contribution.modelData.tone > 0 ? Theme.green : Theme.overlay0
                                     }
                                 }
                             }
@@ -697,7 +689,7 @@ Item {
                         Text {
                             Layout.topMargin: 8
                             visible: controller.contributions.length > 0
-                            text: qsTr("Gains not sold yet. Already made by selling: %1").arg(controller.realizedText)
+                            text: qsTr("Of which made by selling: %1").arg(controller.realizedText)
                             font.pixelSize: 12
                             color: Theme.overlay0
                         }

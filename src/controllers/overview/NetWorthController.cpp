@@ -37,13 +37,19 @@ const QString kGreen = QStringLiteral("#a6e3a1"); // Theme.green
 const QString kRed = QStringLiteral("#f38ba8");   // Theme.red
 const QString kMauve = QStringLiteral("#cba6f7"); // Theme.mauve
 
+// Green above 0, red below; the colour of the text for no change.
+QString colorOf(qint64 cents)
+{
+    return cents > 0 ? kGreen : cents < 0 ? kRed : QStringLiteral("#cdd6f4");
+}
+
 QString signedPercent(qint64 change, qint64 base)
 {
     if (base <= 0) {
         return QString();
     }
     const double pct = static_cast<double>(change) / static_cast<double>(base) * kPercent;
-    return QStringLiteral("%1%2 %").arg(pct >= 0 ? QStringLiteral("+") : QString()).arg(QLocale().toString(pct, 'f', 1));
+    return QStringLiteral("%1%2 %").arg(pct > 0 ? QStringLiteral("+") : QString()).arg(QLocale().toString(pct, 'f', 1));
 }
 
 QString changeText(qint64 change, qint64 base)
@@ -118,6 +124,7 @@ void NetWorthController::reload()
 
     // ── One card for each account, savings first, then investments ───────────
     m_accountCards.clear();
+    const QDate eve = Periods::eve(m_months, today);
     for (const NetWorthScope::Group group : {NetWorthScope::Group::Savings, NetWorthScope::Group::Investments}) {
         for (const NetWorthScope::ScopeAccount& account : all) {
             if (account.group != group) {
@@ -130,15 +137,18 @@ void NetWorthController::reload()
                 points.append(Money::fromCents(NetWorthCalc::valueCentsAt(history, ends.at(p))));
             }
             const qint64 now = NetWorthCalc::valueCentsAt(history, ends.last());
-            const qint64 change = now - NetWorthCalc::startCents(history, thisMonth, today);
+            const QDate first = NetWorthCalc::firstDate({history});
+            const bool whole = !eve.isValid() || (first.isValid() && eve < first);
+            const qint64 change = now - NetWorthCalc::startCents(history, whole ? first : eve.addDays(1), today);
             m_accountCards.append(QVariantMap{
                 {"accountId", account.account.id},
                 {"name", account.account.name},
                 {"type", account.account.type},
                 {"group", static_cast<int>(group)},
                 {"balanceText", Fmt::money(Money::fromCents(now), unit)},
-                {"changeText", tr("%1 this month").arg(Fmt::money(Money::fromCents(change), unit, true))},
-                {"changeColor", change >= 0 ? kGreen : kRed},
+                {"changeText", QStringLiteral("%1 %2").arg(Fmt::money(Money::fromCents(change), unit, true),
+                                              whole ? PeriodText::since(first) : PeriodText::during(m_months))},
+                {"changeColor", colorOf(change)},
                 {"points", points},
             });
         }
@@ -239,30 +249,39 @@ void NetWorthController::buildKpis(const QVector<NetWorthScope::ScopeAccount>& s
         return change;
     };
     const QDate firstData = NetWorthCalc::firstDate(histories);
+    // The period, from the day after its eve. One that begins before the data
+    // begins with it.
+    const auto isWhole = [&](const QDate& eve) { return !eve.isValid() || (firstData.isValid() && eve < firstData); };
     // The change of a period, and of the same dates of the period before.
-    const auto card = [&](int months, const QDate& from, const QString& label, const QString& info, const QString& method) {
-        const Change change = changeOf(from, today);
+    const auto card = [&](int months, const QString& label) {
+        const QDate eve = Periods::eve(months, today);
+        const bool whole = isWhole(eve);
+        const Change change = changeOf(whole ? firstData : eve.addDays(1), today);
         const QDate earlier = Periods::before(months, today);
         QString compared;
-        if (firstData.isValid() && firstData < earlier) {
-            const Change then = changeOf(Periods::before(months, from), earlier);
+        if (!whole && firstData.isValid() && firstData < earlier) {
+            const Change then = changeOf(Periods::eve(months, earlier).addDays(1), earlier);
             compared = changeText(then.cents, then.start);
         }
         QVariantMap entry = explained(kpi(label, changeText(change.cents, change.start),
-                                          tr("since %1").arg(Fmt::dateOrDash(from.addDays(-1))),
-                                          change.cents >= 0 ? kGreen : kRed),
-                                      info, method);
+                                          PeriodText::since(whole ? firstData : eve),
+                                          colorOf(change.cents)),
+            tr("How much your net worth changed since this date. The money already on an account when its data begins does not count as a gain."),
+            tr("net worth today − net worth on the evening of this date (or the first balance of an account that starts later). In %: this change ÷ that start value."));
+        entry.insert(QStringLiteral("tone"), change.cents > 0 ? 1 : change.cents < 0 ? -1 : 0);
         entry.insert(QStringLiteral("compared"), PeriodText::figure(PeriodText::before(months, today), compared));
         return entry;
     };
-    constexpr int kYear = 12;
-    const QDate yearStart = Periods::firstDay(Periods::kThisYear, today);
-    const QDate yearAgo = Periods::before(Periods::kThisYear, today);
-    const NetWorthCalc::Period year = NetWorthCalc::period(histories, yearStart, today);
+    const QDate eve = Periods::eve(m_months, today);
+    const bool whole = isWhole(eve);
+    const QDate from = whole ? firstData : eve.addDays(1);
+    const qint64 gains = NetWorthCalc::period(histories, from, today).gainsCents;
+    const qint64 added = changeOf(from, today).cents - gains;
+    const QDate earlier = Periods::before(m_months, today);
     QString gainsBefore;
-    if (firstData.isValid() && firstData < yearAgo) {
+    if (!whole && firstData.isValid() && firstData < earlier) {
         const NetWorthCalc::Period then =
-            NetWorthCalc::period(histories, Periods::before(Periods::kThisYear, yearStart), yearAgo);
+            NetWorthCalc::period(histories, Periods::eve(m_months, earlier).addDays(1), earlier);
         gainsBefore = Fmt::money(Money::fromCents(then.gainsCents), true);
     }
 
@@ -271,22 +290,25 @@ void NetWorthController::buildKpis(const QVector<NetWorthScope::ScopeAccount>& s
             tr("%1 account(s)").arg(scope.size())),
                   tr("What the accounts of your net worth are worth today, all together."),
                   tr("the balances of the savings accounts, plus the value of the investments. An account in another currency is converted at the last known rate.")),
-        card(Periods::kThisMonth, Periods::firstDay(Periods::kThisMonth, today), tr("This Month"),
-             tr("How much your net worth changed since the end of last month. The money already on an account when its data begins does not count as a gain."),
-             tr("net worth today − net worth at the end of last month (or the first balance of an account that starts this month). In %: this change ÷ that start value.")),
-        card(Periods::kThisYear, yearStart, tr("This Year"),
-             tr("How much your net worth changed since the end of last year. The money already on an account when its data begins does not count as a gain."),
-             tr("net worth today − net worth on 31 December (or the first balance of an account that starts this year). In %: this change ÷ that start value.")),
-        card(kYear, today.addYears(-1).addDays(1), tr("Over 12 Months"),
-             tr("How much your net worth changed in one year. The money already on an account when its data begins does not count as a gain."),
-             tr("net worth today − net worth one year ago (or the first balance of an account that starts later). In %: this change ÷ that start value.")),
-        explained(kpi(tr("Gains This Year"), Fmt::money(Money::fromCents(year.gainsCents), true),
-            PeriodText::withFigure(tr("%1 added this year").arg(Fmt::money(Money::fromCents(year.addedCents()), true)),
-                                   PeriodText::before(Periods::kThisYear, today), gainsBefore),
-            year.gainsCents >= 0 ? kGreen : kRed),
-                  tr("What your savings and your investments earned (or lost) since 1 January, without the money that you put in."),
-                  tr("change of the net worth since 1 January − money added. The money already on an account when its data begins counts as added.")),
+        explained(kpi(tr("Gains of the period"), Fmt::money(Money::fromCents(gains), true),
+            PeriodText::withFigure(tr("%1 · %2 added").arg(whole ? PeriodText::since(firstData) : PeriodText::during(m_months),
+                                                           Fmt::money(Money::fromCents(added), true)),
+                                   PeriodText::before(m_months, today), gainsBefore),
+            colorOf(gains)),
+                  tr("What your savings and your investments earned (or lost) during the period chosen above, without the money that you put in."),
+                  tr("change of the net worth over the period − money added. The money already on an account when its data begins does not count as added.")),
     };
+    // The chosen period first, then the usual ones.
+    constexpr int kYear = 12;
+    QVector<int> changes = {m_months};
+    for (const int months : {Periods::kThisMonth, Periods::kThisYear, kYear}) {
+        if (months != m_months) {
+            changes.append(months);
+        }
+    }
+    for (const int months : std::as_const(changes)) {
+        m_kpis.append(card(months, months == Periods::kAll ? tr("in all") : PeriodText::during(months)));
+    }
 }
 
 void NetWorthController::buildYearSummary(const QVector<NetWorthScope::ScopeAccount>& scope, const QDate& today)
@@ -315,7 +337,7 @@ void NetWorthController::buildYearSummary(const QVector<NetWorthScope::ScopeAcco
         for (const NetWorthCalc::Period& period : periods) {
             const qint64 cents = valueOf(period);
             texts.append(Fmt::money(Money::fromCents(cents), signedColors));
-            colors.append(!signedColors ? QStringLiteral("#cdd6f4") : (cents >= 0 ? kGreen : kRed));
+            colors.append(!signedColors ? QStringLiteral("#cdd6f4") : colorOf(cents));
         }
         return QVariantMap{{"label", label}, {"values", texts}, {"colors", colors}};
     };

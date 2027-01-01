@@ -85,8 +85,8 @@ Item {
         function onDarkChanged() { allocation.setSlices(page.groupSlices()) }
     }
 
-    // The 5 KPIs of the controller: net worth, this month, this year, 12
-    // months, gains of the year. Empty texts until the controller has them.
+    // The KPIs of the controller: net worth, gains of the period, then the
+    // changes, the one of the period first. Empty texts until the controller has them.
     function kpi(index) {
         return index < controller.kpis.length ? controller.kpis[index] : { label: "", value: "", sub: "", color: "", info: "", method: "" }
     }
@@ -178,16 +178,15 @@ Item {
                         font.family: Theme.displayFamily
                         color: Theme.text
                     }
-                    // This month, this year, over 12 months: a chip with the change, then
-                    // its date.
+                    // The changes, the one of the period first: a chip with the change,
+                    // then its date.
                     Repeater {
-                        model: [1, 2, 3]
+                        model: Array.from({ length: Math.max(0, controller.kpis.length - 2) }, (_, i) => i + 2)
                         delegate: ColumnLayout {
                             id: changeRow
                             required property int modelData
                             readonly property var kpiData: page.kpi(modelData)
-                            readonly property bool negative: changeRow.kpiData.value.indexOf("-") === 0
-                                || changeRow.kpiData.value.indexOf("−") === 0
+                            readonly property int tone: changeRow.kpiData.tone ?? 0
                             Layout.fillWidth: true
                             spacing: 2
                             visible: changeRow.kpiData.value.length > 0
@@ -198,19 +197,19 @@ Item {
                                     Layout.preferredWidth: chipText.implicitWidth + 18
                                     Layout.preferredHeight: 26
                                     radius: 13
-                                    color: changeRow.negative ? Theme.dangerBg : Theme.successBg
+                                    color: changeRow.tone < 0 ? Theme.dangerBg : changeRow.tone > 0 ? Theme.successBg : Theme.surface0
                                     Text {
                                         id: chipText
                                         anchors.centerIn: parent
                                         text: changeRow.kpiData.value
                                         font.pixelSize: 13
                                         font.bold: true
-                                        color: changeRow.negative ? Theme.red : Theme.green
+                                        color: changeRow.tone < 0 ? Theme.red : changeRow.tone > 0 ? Theme.green : Theme.text
                                     }
                                 }
                                 InfoLabel {
                                     Layout.fillWidth: true
-                                    text: changeRow.kpiData.label.toLowerCase() + " · " + changeRow.kpiData.sub
+                                    text: changeRow.kpiData.label + " · " + changeRow.kpiData.sub
                                     info: changeRow.kpiData.info
                                     method: changeRow.kpiData.method
                                     // The date goes to a second line in a narrow column.
@@ -234,12 +233,12 @@ Item {
                     KpiCard {
                         Layout.fillWidth: true
                         Layout.topMargin: 8
-                        label: page.kpi(4).label
-                        value: page.kpi(4).value
-                        sub: page.kpi(4).sub
-                        info: page.kpi(4).info
-                        method: page.kpi(4).method
-                        valueColor: page.kpi(4).color || Theme.text
+                        label: page.kpi(1).label
+                        value: page.kpi(1).value
+                        sub: page.kpi(1).sub
+                        info: page.kpi(1).info
+                        method: page.kpi(1).method
+                        valueColor: page.kpi(1).color || Theme.text
                     }
                 }
 
@@ -283,14 +282,10 @@ Item {
 
                             theme: ChartTheme {}
 
-                            axisX: DateTimeAxis {
-                                gridVisible: false
-                                subGridVisible: false
-                                min: new Date(controller.minTimeMs)
-                                max: new Date(controller.maxTimeMs)
-                                // Month names in the language of the app (DateAxisLabel).
-                                labelFormat: "yyyy-MM-dd"
-                                labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
+                            axisX: DateAxis {
+                                fromMs: controller.minTimeMs
+                                toMs: controller.maxTimeMs
+                                monthly: true
                             }
                             axisY: ValueAxis {
                                 subGridVisible: false

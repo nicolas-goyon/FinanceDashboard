@@ -101,7 +101,9 @@ and the buttons to buy, sell, link, rename or remove it. "Price only" on this ch
 the price of a unit alone, over the whole period, also before your first buy. The light theme shows the big numbers and the titles in Caladea, a
 font that the app carries (SIL Open Font License 1.1, `assets/fonts/caladea/OFL.txt`).
 
-The charts and the figures open on **this year**, next to the same dates of the year before: a thin
+The charts and the figures open on **this year**. The main figures (money paid in, gains, return) are
+those of the period that you choose: on 1 January they start again at 0. The total since the start and
+the return per year are under them, in small. They come next to the same dates of the year before: a thin
 line in the charts, and a line of text under the figures. The chips above a chart choose another
 period: this month (next to the month before), the last months or years, or all. The last chip, such
 as "2025, same dates", hides the line of the period before.

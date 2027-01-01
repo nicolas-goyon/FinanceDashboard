@@ -125,6 +125,10 @@ struct Totals {
 // not new money, against the money at work (the value at the start plus the
 // new money of the period). 0 when there was no money at work.
 [[nodiscard]] double performancePercent(qint64 startValueCents, qint64 endValueCents, qint64 netInvestedCents);
+// The performance from the evening of `eve` to the evening of `end`, in percent:
+// those of its months (counted from `eve`), one after the other. So money added
+// at the end does not lower the performance of the months before it.
+[[nodiscard]] double performancePercent(const QVector<Data::InvestmentAsset>& assets, const QDate& eve, const QDate& end);
 
 // The gain of each month from the month of `first` to the month of `today`, in
 // cents: the change of the gain since the end of the month before. The new

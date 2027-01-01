@@ -171,17 +171,9 @@ ChartCard {
                 visible: root.emptyText.length === 0
                 theme: ChartTheme {}
 
-                axisX: DateTimeAxis {
-                    gridVisible: false
-                    subGridVisible: false
-                    min: new Date(root.minTimeMs)
-                    max: new Date(root.maxTimeMs)
-                    labelFormat: "yyyy-MM-dd"
-                    labelDelegate: Component {
-                        DateAxisLabel {
-                            displayFormat: root.maxTimeMs - root.minTimeMs <= 100 * 86400000 ? "d MMM" : "MMM yy"
-                        }
-                    }
+                axisX: DateAxis {
+                    fromMs: root.minTimeMs
+                    toMs: root.maxTimeMs
                 }
                 axisY: ValueAxis {
                     subGridVisible: false

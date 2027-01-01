@@ -904,10 +904,6 @@
     <context>
         <name>AssetDetailController</name>
         <message>
-            <source>%1 in all, with the fees</source>
-            <translation>%1 au total, frais compris</translation>
-        </message>
-        <message>
             <source>%1 on %2</source>
             <translation>%1 le %2</translation>
         </message>
@@ -952,10 +948,6 @@
             <translation>Gain réalisé</translation>
         </message>
         <message>
-            <source>Return a year</source>
-            <translation>Rendement annualisé</translation>
-        </message>
-        <message>
             <source>Sell</source>
             <translation>Vente</translation>
         </message>
@@ -988,20 +980,12 @@
             <translation>Parts détenues</translation>
         </message>
         <message>
-            <source>Unrealized gain</source>
-            <translation>Plus-value latente</translation>
-        </message>
-        <message>
             <source>Value of the line</source>
             <translation>Valeur de la ligne</translation>
         </message>
         <message>
             <source>Your biggest line: %1 of the portfolio.</source>
             <translation>Votre plus grosse ligne : %1 du portefeuille.</translation>
-        </message>
-        <message>
-            <source>after 90 days of history</source>
-            <translation>après 90 jours d'historique</translation>
         </message>
         <message>
             <source>no price yet</source>
@@ -1020,36 +1004,8 @@
             <translation>aucune part détenue</translation>
         </message>
         <message>
-            <source>What you would gain or lose if you sold the line at the last known price, before fees and taxes.</source>
-            <translation>Ce que vous gagneriez ou perdriez en vendant la ligne au dernier prix connu, avant frais et impôts.</translation>
-        </message>
-        <message>
-            <source>value − cost of the units held, with the buying fees. In %: gain ÷ this cost.</source>
-            <translation>valeur − prix de revient des parts détenues, frais d'achat compris. En % : gain ÷ ce prix de revient.</translation>
-        </message>
-        <message>
-            <source>What a unit cost you on average. You gain when the price is above it.</source>
-            <translation>Ce que vous a coûté une part en moyenne. Vous êtes gagnant quand le prix est au-dessus.</translation>
-        </message>
-        <message>
-            <source>cost of the units held, with the buying fees ÷ units held. A sell does not change it.</source>
-            <translation>coût des parts détenues, frais d'achat compris ÷ parts détenues. Une vente ne le change pas.</translation>
-        </message>
-        <message>
-            <source>What the sells already made you gain or lose.</source>
-            <translation>Ce que les ventes vous ont déjà fait gagner ou perdre.</translation>
-        </message>
-        <message>
             <source>for each sell: amount received after the fees − average cost of the units sold.</source>
             <translation>pour chaque vente : montant reçu après frais − prix de revient moyen des parts vendues.</translation>
-        </message>
-        <message>
-            <source>The rate of a savings account that would have given the same result, with the same payments on the same dates. It lets you compare with a savings account.</source>
-            <translation>Le taux d'un livret qui aurait donné le même résultat, avec les mêmes versements aux mêmes dates. Il permet de comparer avec un livret.</translation>
-        </message>
-        <message>
-            <source>the yearly rate that takes each buy and each sell, from its date, to the value of today. It needs 90 days of history.</source>
-            <translation>le taux annuel qui mène chaque achat et chaque vente, depuis sa date, à la valeur d'aujourd'hui. Il faut 90 jours d'historique.</translation>
         </message>
         <message>
             <source>of %1</source>
@@ -1076,8 +1032,56 @@
             <translation>ventes : %1</translation>
         </message>
         <message>
-            <source>since the first buy (%1)</source>
-            <translation>depuis le 1er achat (%1)</translation>
+            <source>%1 a year since %2</source>
+            <translation>%1 par an depuis le %2</translation>
+        </message>
+        <message>
+            <source>a year: after %1 days of data</source>
+            <translation>par an : après %1 jours de données</translation>
+        </message>
+        <message>
+            <source>Gain</source>
+            <translation>Gain</translation>
+        </message>
+        <message>
+            <source>What the line gained or lost during the period of the chart, with the units already sold. Below it, the same since the first buy.</source>
+            <translation>Ce que la ligne a gagné ou perdu pendant la période du graphique, avec les parts déjà vendues. Dessous, la même chose depuis le premier achat.</translation>
+        </message>
+        <message>
+            <source>change of the value over the period − the buys with their fees + the sells after their fees.</source>
+            <translation>variation de la valeur sur la période − les achats avec leurs frais + les ventes après leurs frais.</translation>
+        </message>
+        <message>
+            <source>Performance</source>
+            <translation>Performance</translation>
+        </message>
+        <message>
+            <source>%1 · %2</source>
+            <translation>%1 · %2</translation>
+        </message>
+        <message>
+            <source>How the line did over the period, whatever the money that you added or took out. Below it, the rate of a savings account that would have given the same result since the first buy, with the same payments on the same dates.</source>
+            <translation>Le résultat de la ligne sur la période, quel que soit l'argent ajouté ou retiré. Dessous, le taux d'un livret qui aurait donné le même résultat depuis le premier achat, avec les mêmes versements aux mêmes dates.</translation>
+        </message>
+        <message>
+            <source>for each month of the period: gain ÷ (value at the start + new money, when it is above 0), then the months chained one after the other. A year: the yearly rate that takes each buy and each sell, from its date, to the value of today.</source>
+            <translation>pour chaque mois de la période : gain ÷ (valeur au début + argent ajouté, s'il est au-dessus de 0), puis les mois enchaînés les uns après les autres. Par an : le taux annuel qui mène chaque achat et chaque vente, depuis sa date, à la valeur d'aujourd'hui.</translation>
+        </message>
+        <message>
+            <source>%1 in all · unrealized gain: %2 (%3)</source>
+            <translation>%1 en tout · plus-value latente : %2 (%3)</translation>
+        </message>
+        <message>
+            <source>What a unit cost you on average. You gain when the price is above it. The unrealized gain is what you would gain or lose if you sold the line at the last known price, before fees and taxes.</source>
+            <translation>Ce qu'une part vous a coûté en moyenne. Vous gagnez quand le cours est au-dessus. La plus-value latente est ce que vous gagneriez ou perdriez en vendant la ligne au dernier cours connu, avant frais et impôts.</translation>
+        </message>
+        <message>
+            <source>cost of the units held, with the buying fees ÷ units held. A sell does not change it. Unrealized gain: value − this cost.</source>
+            <translation>coût des parts détenues, frais d'achat compris ÷ parts détenues. Une vente ne le change pas. Plus-value latente : valeur − ce coût.</translation>
+        </message>
+        <message>
+            <source>What the sells of the period made you gain or lose.</source>
+            <translation>Ce que les ventes de la période vous ont fait gagner ou perdre.</translation>
         </message>
     </context>
     <context>
@@ -3270,48 +3274,12 @@ Les données d'avant l'import sont dans :
             <translation>Investi</translation>
         </message>
         <message>
-            <source>buys and fees, minus sells</source>
-            <translation>achats et frais, moins les ventes</translation>
-        </message>
-        <message>
-            <source>The money that you put in and did not take back.</source>
-            <translation>L'argent que vous avez mis et pas encore repris.</translation>
-        </message>
-        <message>
             <source>buys with their fees − what the sells gave after their fees.</source>
             <translation>achats avec leurs frais − ce que les ventes ont rapporté après leurs frais.</translation>
         </message>
         <message>
             <source>Gain / Loss</source>
             <translation>Gain / Perte</translation>
-        </message>
-        <message>
-            <source>%1 of the money invested</source>
-            <translation>%1 de l'argent investi</translation>
-        </message>
-        <message>
-            <source>What you gained or lost since the first buy, with the units already sold.</source>
-            <translation>Ce que vous avez gagné ou perdu depuis le premier achat, parts déjà vendues comprises.</translation>
-        </message>
-        <message>
-            <source>current value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.</source>
-            <translation>valeur actuelle − argent investi. En % : gain ÷ argent investi ; pas de % quand les ventes ont rendu plus que le coût des achats.</translation>
-        </message>
-        <message>
-            <source>Gain over the period</source>
-            <translation>Gain sur la période</translation>
-        </message>
-        <message>
-            <source>new money in the period: %1</source>
-            <translation>argent nouveau sur la période : %1</translation>
-        </message>
-        <message>
-            <source>What the assets gained or lost during the period, without the money that you added.</source>
-            <translation>Ce que les actifs ont gagné ou perdu pendant la période, sans l'argent que vous avez ajouté.</translation>
-        </message>
-        <message>
-            <source>change of the value over the period − new money of the period.</source>
-            <translation>variation de la valeur sur la période − argent ajouté pendant la période.</translation>
         </message>
         <message>
             <source>Period performance</source>
@@ -3570,6 +3538,18 @@ Les données d'avant l'import sont dans :
             <source>value of the largest line ÷ value of all the lines. From 40 %: concentrated. Up to 20 %: spread out.</source>
             <translation>valeur de la plus grosse ligne ÷ valeur de toutes les lignes. À partir de 40 % : concentré. Jusqu'à 20 % : réparti.</translation>
         </message>
+        <message>
+            <source>The money that you put in during the period chosen above, less the money that you took back. Below it, the same since the first buy.</source>
+            <translation>L'argent investi pendant la période choisie au-dessus, moins l'argent repris. Dessous, la même chose depuis le premier achat.</translation>
+        </message>
+        <message>
+            <source>What the assets gained or lost during the period, without the money that you added. Below it, the same since the first buy, with the units already sold.</source>
+            <translation>Ce que les actifs ont gagné ou perdu pendant la période, sans l'argent ajouté. Dessous, la même chose depuis le premier achat, avec les parts déjà vendues.</translation>
+        </message>
+        <message>
+            <source>change of the value over the period − money invested during the period.</source>
+            <translation>variation de la valeur sur la période − argent investi pendant la période.</translation>
+        </message>
     </context>
     <context>
         <name>InvestmentFilterBar</name>
@@ -3692,32 +3672,12 @@ Les données d'avant l'import sont dans :
     <context>
         <name>InvestmentOverviewController</name>
         <message>
-            <source>%1 of gain, new money left out</source>
-            <translation>%1 de gain, sans l'argent ajouté</translation>
-        </message>
-        <message>
-            <source>%1 · %2 realized</source>
-            <translation>%1 · %2 réalisés</translation>
-        </message>
-        <message>
             <source>All accounts</source>
             <translation>Tous les comptes</translation>
         </message>
         <message>
             <source>Money invested</source>
             <translation>Argent investi</translation>
-        </message>
-        <message>
-            <source>portfolio value − money invested. In %: gain ÷ money invested; no % when the sells gave back more than the buys cost.</source>
-            <translation>valeur du portefeuille − argent investi. En % : gain ÷ argent investi ; pas de % quand les ventes ont rendu plus que le coût des achats.</translation>
-        </message>
-        <message>
-            <source>The rate of a savings account that would have given the same result, with the same payments on the same dates. It lets you compare with a savings account.</source>
-            <translation>Le taux d'un livret qui aurait donné le même résultat, avec les mêmes versements aux mêmes dates. Il permet de comparer avec un livret.</translation>
-        </message>
-        <message>
-            <source>the yearly rate that takes each buy and each sell, from its date, to the value of today. It needs 90 days of history.</source>
-            <translation>le taux annuel qui mène chaque achat et chaque vente, depuis sa date, à la valeur d'aujourd'hui. Il faut 90 jours d'historique.</translation>
         </message>
         <message>
             <source>No category</source>
@@ -3728,24 +3688,12 @@ Les données d'avant l'import sont dans :
             <translation>Autres comptes</translation>
         </message>
         <message>
-            <source>Performance of the period</source>
-            <translation>Performance de la période</translation>
-        </message>
-        <message>
             <source>Portfolio</source>
             <translation>Portefeuille</translation>
         </message>
         <message>
             <source>Portfolio value</source>
             <translation>Valeur du portefeuille</translation>
-        </message>
-        <message>
-            <source>Return a year</source>
-            <translation>Rendement annualisé</translation>
-        </message>
-        <message>
-            <source>Total gain</source>
-            <translation>Gain total</translation>
         </message>
         <message>
             <source>accounts: %1 · lines held: %2</source>
@@ -3760,32 +3708,8 @@ Les données d'avant l'import sont dans :
             <translation>parts détenues × dernier prix connu, pour chaque ligne.</translation>
         </message>
         <message>
-            <source>buys and fees, minus sells</source>
-            <translation>achats et frais, moins les ventes</translation>
-        </message>
-        <message>
-            <source>The money that you put in and did not take back.</source>
-            <translation>L'argent que vous avez mis et pas encore repris.</translation>
-        </message>
-        <message>
             <source>buys with their fees − what the sells gave after their fees.</source>
             <translation>achats avec leurs frais − ce que les ventes ont rapporté après leurs frais.</translation>
-        </message>
-        <message>
-            <source>What you gained or lost since the first buy, with the units already sold. &quot;Realized&quot; is the part made by selling.</source>
-            <translation>Ce que vous avez gagné ou perdu depuis le premier achat, parts déjà vendues comprises. « Réalisés » est la part obtenue en vendant.</translation>
-        </message>
-        <message>
-            <source>How your investments did over the chosen period, whatever the money that you added or took out.</source>
-            <translation>Comment vos investissements se sont comportés sur la période choisie, quel que soit l'argent ajouté ou retiré.</translation>
-        </message>
-        <message>
-            <source>from the dates of your buys and sells</source>
-            <translation>selon les dates de vos achats et ventes</translation>
-        </message>
-        <message>
-            <source>needs 3 months of history</source>
-            <translation>demande 3 mois d'historique</translation>
         </message>
         <message>
             <source>Buy</source>
@@ -3796,8 +3720,44 @@ Les données d'avant l'import sont dans :
             <translation>Vente</translation>
         </message>
         <message>
-            <source>the performances of the months, chained one after the other. This month, or up to 3 months: gain ÷ (value at the start + new money, when it is above 0).</source>
-            <translation>les performances des mois, enchaînées les unes après les autres. Ce mois, ou jusqu'à 3 mois : gain ÷ (valeur au début + argent ajouté, s'il est au-dessus de 0).</translation>
+            <source>%1 a year since %2</source>
+            <translation>%1 par an depuis le %2</translation>
+        </message>
+        <message>
+            <source>a year: after %1 days of data</source>
+            <translation>par an : après %1 jours de données</translation>
+        </message>
+        <message>
+            <source>The money that you put in during the period chosen above, less the money that you took back. Below it, the same since the first buy.</source>
+            <translation>L'argent investi pendant la période choisie au-dessus, moins l'argent repris. Dessous, la même chose depuis le premier achat.</translation>
+        </message>
+        <message>
+            <source>Gain</source>
+            <translation>Gain</translation>
+        </message>
+        <message>
+            <source>What you gained or lost during the period, with the units already sold. Below it, the same since the first buy.</source>
+            <translation>Ce que vous avez gagné ou perdu pendant la période, avec les parts déjà vendues. Dessous, la même chose depuis le premier achat.</translation>
+        </message>
+        <message>
+            <source>change of the portfolio value over the period − money invested during the period.</source>
+            <translation>variation de la valeur du portefeuille sur la période − argent investi pendant la période.</translation>
+        </message>
+        <message>
+            <source>Performance</source>
+            <translation>Performance</translation>
+        </message>
+        <message>
+            <source>%1 · %2</source>
+            <translation>%1 · %2</translation>
+        </message>
+        <message>
+            <source>How your investments did over the period, whatever the money that you added or took out. Below it, the rate of a savings account that would have given the same result since the first buy, with the same payments on the same dates.</source>
+            <translation>Le résultat de vos investissements sur la période, quel que soit l'argent ajouté ou retiré. Dessous, le taux d'un livret qui aurait donné le même résultat depuis le premier achat, avec les mêmes versements aux mêmes dates.</translation>
+        </message>
+        <message>
+            <source>for each month of the period: gain ÷ (value at the start + new money, when it is above 0), then the months chained one after the other. A year: the yearly rate that takes each buy and each sell, from its date, to the value of today.</source>
+            <translation>pour chaque mois de la période : gain ÷ (valeur au début + argent ajouté, s'il est au-dessus de 0), puis les mois enchaînés les uns après les autres. Par an : le taux annuel qui mène chaque achat et chaque vente, depuis sa date, à la valeur d'aujourd'hui.</translation>
         </message>
     </context>
     <context>
@@ -3855,14 +3815,6 @@ Les données d'avant l'import sont dans :
             <translation>Tout</translation>
         </message>
         <message>
-            <source>What each line held adds to your gain, or takes from it, if you sold it at the last known price.</source>
-            <translation>Ce que chaque ligne détenue ajoute à votre gain, ou lui retire, si vous la vendiez au dernier prix connu.</translation>
-        </message>
-        <message>
-            <source>value of the line − cost of the units held, with the buying fees.</source>
-            <translation>valeur de la ligne − coût des parts détenues, frais d'achat compris.</translation>
-        </message>
-        <message>
             <source>How each month went, whatever the money that you added or took out. &quot;12 M&quot; chains the 12 months.</source>
             <translation>Comment s'est passé chaque mois, quel que soit l'argent ajouté ou retiré. « 12 M » enchaîne les 12 mois.</translation>
         </message>
@@ -3901,10 +3853,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Gain</source>
             <translation>Gain</translation>
-        </message>
-        <message>
-            <source>Gains not sold yet. Already made by selling: %1</source>
-            <translation>Gains pas encore vendus. Déjà réalisés en vendant : %1</translation>
         </message>
         <message>
             <source>Money invested</source>
@@ -4025,6 +3973,18 @@ Les données d'avant l'import sont dans :
         <message>
             <source>This month</source>
             <translation>Ce mois</translation>
+        </message>
+        <message>
+            <source>What each line added to the gain of the period, or took from it, with the units already sold.</source>
+            <translation>Ce que chaque ligne a ajouté au gain de la période, ou lui a retiré, avec les parts déjà vendues.</translation>
+        </message>
+        <message>
+            <source>change of the value of the line over the period − its buys with their fees + its sells after their fees. The sum is the gain of the period.</source>
+            <translation>variation de la valeur de la ligne sur la période − ses achats avec leurs frais + ses ventes après leurs frais. La somme est le gain de la période.</translation>
+        </message>
+        <message>
+            <source>Of which made by selling: %1</source>
+            <translation>Dont réalisé en vendant : %1</translation>
         </message>
     </context>
     <context>
@@ -5275,34 +5235,6 @@ Les données d'avant l'import sont dans :
             <translation>Ce que valent aujourd'hui tous les comptes de votre patrimoine réunis.</translation>
         </message>
         <message>
-            <source>This Month</source>
-            <translation>Ce mois-ci</translation>
-        </message>
-        <message>
-            <source>since %1</source>
-            <translation>depuis le %1</translation>
-        </message>
-        <message>
-            <source>Over 12 Months</source>
-            <translation>Sur 12 mois</translation>
-        </message>
-        <message>
-            <source>How much your net worth changed since the end of last month. The money already on an account when its data begins does not count as a gain.</source>
-            <translation>De combien votre patrimoine a changé depuis la fin du mois dernier. L'argent déjà présent sur un compte quand ses données commencent ne compte pas comme un gain.</translation>
-        </message>
-        <message>
-            <source>net worth today − net worth at the end of last month (or the first balance of an account that starts this month). In %: this change ÷ that start value.</source>
-            <translation>patrimoine aujourd'hui − patrimoine à la fin du mois dernier (ou premier solde d'un compte qui commence ce mois-ci). En % : cette variation ÷ cette valeur de départ.</translation>
-        </message>
-        <message>
-            <source>How much your net worth changed in one year. The money already on an account when its data begins does not count as a gain.</source>
-            <translation>De combien votre patrimoine a changé en un an. L'argent déjà présent sur un compte quand ses données commencent ne compte pas comme un gain.</translation>
-        </message>
-        <message>
-            <source>net worth today − net worth one year ago (or the first balance of an account that starts later). In %: this change ÷ that start value.</source>
-            <translation>patrimoine aujourd'hui − patrimoine il y a un an (ou premier solde d'un compte qui commence plus tard). En % : cette variation ÷ cette valeur de départ.</translation>
-        </message>
-        <message>
             <source>Savings</source>
             <translation>Épargne</translation>
         </message>
@@ -5323,28 +5255,8 @@ Les données d'avant l'import sont dans :
             <translation>Patrimoine final</translation>
         </message>
         <message>
-            <source>%1 this month</source>
-            <translation>%1 ce mois-ci</translation>
-        </message>
-        <message>
             <source>the balances of the savings accounts, plus the value of the investments. An account in another currency is converted at the last known rate.</source>
             <translation>les soldes des comptes d'épargne, plus la valeur des investissements. Un compte dans une autre devise est converti au dernier taux connu.</translation>
-        </message>
-        <message>
-            <source>Gains This Year</source>
-            <translation>Gains de l'année</translation>
-        </message>
-        <message>
-            <source>%1 added this year</source>
-            <translation>%1 ajoutés cette année</translation>
-        </message>
-        <message>
-            <source>What your savings and your investments earned (or lost) since 1 January, without the money that you put in.</source>
-            <translation>Ce que votre épargne et vos investissements ont rapporté (ou perdu) depuis le 1er janvier, sans l'argent que vous avez versé.</translation>
-        </message>
-        <message>
-            <source>change of the net worth since 1 January − money added. The money already on an account when its data begins counts as added.</source>
-            <translation>variation du patrimoine depuis le 1er janvier − argent ajouté. L'argent déjà présent sur un compte quand ses données commencent compte comme ajouté.</translation>
         </message>
         <message>
             <source>Money added</source>
@@ -5355,16 +5267,32 @@ Les données d'avant l'import sont dans :
             <translation>Gains et pertes</translation>
         </message>
         <message>
-            <source>This Year</source>
-            <translation>Cette année</translation>
+            <source>How much your net worth changed since this date. The money already on an account when its data begins does not count as a gain.</source>
+            <translation>La variation de votre patrimoine depuis cette date. L'argent déjà sur un compte quand ses données commencent ne compte pas comme un gain.</translation>
         </message>
         <message>
-            <source>How much your net worth changed since the end of last year. The money already on an account when its data begins does not count as a gain.</source>
-            <translation>De combien votre patrimoine a changé depuis la fin de l'année dernière. L'argent déjà présent sur un compte quand ses données commencent ne compte pas comme un gain.</translation>
+            <source>net worth today − net worth on the evening of this date (or the first balance of an account that starts later). In %: this change ÷ that start value.</source>
+            <translation>patrimoine aujourd'hui − patrimoine au soir de cette date (ou premier solde d'un compte qui commence plus tard). En % : cette variation ÷ cette valeur de départ.</translation>
         </message>
         <message>
-            <source>net worth today − net worth on 31 December (or the first balance of an account that starts this year). In %: this change ÷ that start value.</source>
-            <translation>patrimoine d'aujourd'hui − patrimoine au 31 décembre (ou le premier solde d'un compte qui commence cette année). En % : cette variation ÷ cette valeur de départ.</translation>
+            <source>Gains of the period</source>
+            <translation>Gains de la période</translation>
+        </message>
+        <message>
+            <source>%1 · %2 added</source>
+            <translation>%1 · %2 ajoutés</translation>
+        </message>
+        <message>
+            <source>What your savings and your investments earned (or lost) during the period chosen above, without the money that you put in.</source>
+            <translation>Ce que votre épargne et vos investissements ont rapporté (ou perdu) pendant la période choisie au-dessus, sans l'argent que vous avez versé.</translation>
+        </message>
+        <message>
+            <source>change of the net worth over the period − money added. The money already on an account when its data begins does not count as added.</source>
+            <translation>variation du patrimoine sur la période − argent ajouté. L'argent déjà sur un compte quand ses données commencent ne compte pas comme ajouté.</translation>
+        </message>
+        <message>
+            <source>in all</source>
+            <translation>en tout</translation>
         </message>
     </context>
     <context>
@@ -5934,52 +5862,12 @@ Les données d'avant l'import sont dans :
             <translation>Montant versé</translation>
         </message>
         <message>
-            <source>%1 this year</source>
-            <translation>%1 cette année</translation>
-        </message>
-        <message>
-            <source>The money that you put in the account and that is still there, without what it earned.</source>
-            <translation>L'argent que vous avez mis sur le compte et qui y est encore, sans ce qu'il a rapporté.</translation>
-        </message>
-        <message>
-            <source>deposits − withdrawals, without the interest. The money already there when the data of the account begins counts as paid in.</source>
-            <translation>versements − retraits, sans les intérêts. L'argent déjà présent quand les données du compte commencent compte comme versé.</translation>
-        </message>
-        <message>
             <source>Gains</source>
             <translation>Gains</translation>
         </message>
         <message>
             <source>%1 · %2</source>
             <translation>%1 · %2</translation>
-        </message>
-        <message>
-            <source>What the account earned (or lost) since its first data: the interest, and the part of the valuations that no operation explains.</source>
-            <translation>Ce que le compte a rapporté (ou perdu) depuis ses premières données : les intérêts, et la part des valorisations qu'aucune opération n'explique.</translation>
-        </message>
-        <message>
-            <source>valuation − money paid in. In %: gains ÷ money paid in.</source>
-            <translation>valorisation − montant versé. En % : gains ÷ montant versé.</translation>
-        </message>
-        <message>
-            <source>Return per Year</source>
-            <translation>Rendement annuel</translation>
-        </message>
-        <message>
-            <source>since %1</source>
-            <translation>depuis le %1</translation>
-        </message>
-        <message>
-            <source>after %1 days of data</source>
-            <translation>après %1 jours de données</translation>
-        </message>
-        <message>
-            <source>The rate of a year that gives the same result, to compare with the rate that your bank announces. Interest that is not paid yet and not in a valuation does not count.</source>
-            <translation>Le taux annuel qui donne le même résultat, à comparer au taux annoncé par votre banque. Les intérêts qui ne sont ni versés ni dans une valorisation ne comptent pas encore.</translation>
-        </message>
-        <message>
-            <source>the yearly rate at which each deposit, from its date to today, grows to the valuation (money-weighted return).</source>
-            <translation>le taux annuel auquel chaque versement, de sa date à aujourd'hui, atteint la valorisation (rendement pondéré par les versements).</translation>
         </message>
         <message>
             <source>The gains come from the valuations: the part that no operation explains.</source>
@@ -6085,13 +5973,45 @@ Les données d'avant l'import sont dans :
             <source>The name of this operation says "interest": change it, or choose Interest.</source>
             <translation>Le nom de cette opération dit « intérêt » : changez-le, ou choisissez Intérêts.</translation>
         </message>
+        <message>
+            <source>The money that you put in the account during the period chosen under these figures, and below it the money that is still there since the first data.</source>
+            <translation>L'argent versé sur le compte pendant la période choisie sous ces chiffres, et dessous l'argent versé qui s'y trouve encore depuis les premières données.</translation>
+        </message>
+        <message>
+            <source>deposits − withdrawals, without the interest. The money already there when the data of the account begins counts only in the figure since the first data.</source>
+            <translation>versements − retraits, sans les intérêts. L'argent déjà là quand les données du compte commencent ne compte que dans le chiffre depuis les premières données.</translation>
+        </message>
+        <message>
+            <source>What the account earned (or lost) during the period: the interest, and the part of the valuations that no operation explains.</source>
+            <translation>Ce que le compte a rapporté (ou perdu) pendant la période : les intérêts, et la part des valorisations qu'aucune opération n'explique.</translation>
+        </message>
+        <message>
+            <source>change of the valuation over the period − money paid in during the period.</source>
+            <translation>variation de la valorisation sur la période − montant versé pendant la période.</translation>
+        </message>
+        <message>
+            <source>%1 a year since %2</source>
+            <translation>%1 par an depuis le %2</translation>
+        </message>
+        <message>
+            <source>a year: after %1 days of data</source>
+            <translation>par an : après %1 jours de données</translation>
+        </message>
+        <message>
+            <source>Return</source>
+            <translation>Rendement</translation>
+        </message>
+        <message>
+            <source>What the account earned during the period, in percent. Below it, the rate of a year since the first data, to compare with the rate that your bank announces. Interest that is not paid yet and not in a valuation does not count.</source>
+            <translation>Ce que le compte a rapporté pendant la période, en pourcentage. Dessous, le taux annuel depuis les premières données, à comparer avec le taux annoncé par votre banque. Les intérêts pas encore versés et absents des valorisations ne comptent pas.</translation>
+        </message>
+        <message>
+            <source>gains of the period ÷ (valuation at its start + money paid in during it, when it is above 0). A year: the yearly rate at which each deposit, from its date to today, grows to the valuation (money-weighted return).</source>
+            <translation>gains de la période ÷ (valorisation à son début + montant versé pendant celle-ci, s'il est au-dessus de 0). Par an : le taux annuel auquel chaque versement, de sa date à aujourd'hui, mène à la valorisation (rendement pondéré par l'argent investi).</translation>
+        </message>
     </context>
     <context>
         <name>SavingsController</name>
-        <message>
-            <source>%1 this year</source>
-            <translation>%1 cette année</translation>
-        </message>
         <message>
             <source>What the savings accounts of your net worth hold today, with what they earned.</source>
             <translation>Ce que contiennent aujourd'hui les comptes d'épargne de votre patrimoine, avec ce qu'ils ont rapporté.</translation>
@@ -6099,14 +6019,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Money Paid In</source>
             <translation>Montant versé</translation>
-        </message>
-        <message>
-            <source>The money that you put in your savings and that is still there, without what it earned.</source>
-            <translation>L'argent que vous avez mis dans votre épargne et qui y est encore, sans ce qu'il a rapporté.</translation>
-        </message>
-        <message>
-            <source>deposits − withdrawals, without the interest. The money already on an account when its data begins counts as paid in.</source>
-            <translation>versements − retraits, sans les intérêts. L'argent déjà présent sur un compte quand ses données commencent compte comme versé.</translation>
         </message>
         <message>
             <source>Gains</source>
@@ -6117,36 +6029,52 @@ Les données d'avant l'import sont dans :
             <translation>%1 · %2</translation>
         </message>
         <message>
-            <source>What your savings earned (or lost) since their first data: the interest, and the part of the valuations that no operation explains.</source>
-            <translation>Ce que votre épargne a rapporté (ou perdu) depuis ses premières données : les intérêts, et la part des valorisations qu'aucune opération n'explique.</translation>
-        </message>
-        <message>
-            <source>total savings − money paid in. In %: gains ÷ money paid in.</source>
-            <translation>épargne totale − montant versé. En % : gains ÷ montant versé.</translation>
-        </message>
-        <message>
-            <source>Return per Year</source>
-            <translation>Rendement annuel</translation>
-        </message>
-        <message>
-            <source>all the accounts together</source>
-            <translation>tous les comptes ensemble</translation>
-        </message>
-        <message>
-            <source>The rate of a year that gives the same result. It shows after %1 days of data.</source>
-            <translation>Le taux annuel qui donne le même résultat. Il s'affiche après %1 jours de données.</translation>
-        </message>
-        <message>
-            <source>the yearly rate at which each deposit, from its date to today, grows to the total savings (money-weighted return).</source>
-            <translation>le taux annuel auquel chaque versement, de sa date à aujourd'hui, atteint l'épargne totale (rendement pondéré par les versements).</translation>
-        </message>
-        <message>
             <source>the sum of the balances. A balance is the last valuation of the account, plus the operations after it.</source>
             <translation>la somme des soldes. Un solde est la dernière valorisation du compte, plus les opérations qui la suivent.</translation>
         </message>
         <message>
-            <source>this year, of which %1 of gains</source>
-            <translation>cette année, dont %1 de gains</translation>
+            <source>%1, of which %2 of gains</source>
+            <translation>%1, dont %2 de gains</translation>
+        </message>
+        <message>
+            <source>%1 a year since %2</source>
+            <translation>%1 par an depuis le %2</translation>
+        </message>
+        <message>
+            <source>a year: after %1 days of data</source>
+            <translation>par an : après %1 jours de données</translation>
+        </message>
+        <message>
+            <source>The money that you put in your savings during the period chosen above, and below it the money that is still there since the first data.</source>
+            <translation>L'argent versé sur votre épargne pendant la période choisie au-dessus, et dessous l'argent versé qui s'y trouve encore depuis les premières données.</translation>
+        </message>
+        <message>
+            <source>deposits − withdrawals, without the interest. The money already on an account when its data begins counts only in the figure since the first data.</source>
+            <translation>versements − retraits, sans les intérêts. L'argent déjà sur un compte quand ses données commencent ne compte que dans le chiffre depuis les premières données.</translation>
+        </message>
+        <message>
+            <source>What your savings earned during the period, in percent, all the accounts together. Below it, the rate of a year since the first data.</source>
+            <translation>Ce que votre épargne a rapporté pendant la période, en pourcentage, tous comptes réunis. Dessous, le taux annuel depuis les premières données.</translation>
+        </message>
+        <message>
+            <source>gains of the period ÷ (total at its start + money paid in during it, when it is above 0). A year: the yearly rate at which each deposit, from its date to today, grows to the total savings (money-weighted return).</source>
+            <translation>gains de la période ÷ (total au début + montant versé pendant celle-ci, s'il est au-dessus de 0). Par an : le taux annuel auquel chaque versement, de sa date à aujourd'hui, mène au total de l'épargne (rendement pondéré par l'argent investi).</translation>
+        </message>
+        <message>
+            <source>%1 of gains %2</source>
+            <translation>%1 de gains %2</translation>
+        </message>
+        <message>
+            <source>What your savings earned (or lost) during the period: the interest, and the part of the valuations that no operation explains.</source>
+            <translation>Ce que votre épargne a rapporté (ou perdu) pendant la période : les intérêts, et la part des valorisations qu'aucune opération n'explique.</translation>
+        </message>
+        <message>
+            <source>change of the total savings over the period − money paid in during the period.</source>
+            <translation>variation du total de l'épargne sur la période − montant versé pendant la période.</translation>
+        </message>
+        <message>
+            <source>Return</source>
+            <translation>Rendement</translation>
         </message>
     </context>
     <context>
@@ -6377,10 +6305,6 @@ Les données d'avant l'import sont dans :
     </context>
     <context>
         <name>SavingsAccountTile</name>
-        <message>
-            <source>%1 of gains this year</source>
-            <translation>%1 de gains cette année</translation>
-        </message>
         <message>
             <source>No ceiling</source>
             <translation>Pas de plafond</translation>
@@ -10914,6 +10838,47 @@ Les données d'avant l'import sont dans :
                 <numerusform>%n an avant</numerusform>
                 <numerusform>%n ans avant</numerusform>
             </translation>
+        </message>
+        <message>
+            <source>this year</source>
+            <translation>cette année</translation>
+        </message>
+        <message>
+            <source>this month</source>
+            <translation>ce mois-ci</translation>
+        </message>
+        <message numerus="yes">
+            <source>over %n year(s)</source>
+            <translation>
+                <numerusform>sur %n an</numerusform>
+                <numerusform>sur %n ans</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>over %n month(s)</source>
+            <translation>
+                <numerusform>sur %n mois</numerusform>
+                <numerusform>sur %n mois</numerusform>
+            </translation>
+        </message>
+        <message numerus="yes">
+            <source>over %n day(s)</source>
+            <translation>
+                <numerusform>sur %n jour</numerusform>
+                <numerusform>sur %n jours</numerusform>
+            </translation>
+        </message>
+        <message>
+            <source>since %1</source>
+            <translation>depuis le %1</translation>
+        </message>
+        <message>
+            <source>%1 · %2 already there</source>
+            <translation>%1 · %2 déjà là au départ</translation>
+        </message>
+        <message>
+            <source>%1 · %2 in all</source>
+            <translation>%1 · %2 en tout</translation>
         </message>
     </context>
     <context>

@@ -84,7 +84,7 @@ Item {
         // Fewer at the start of the year, or a month shows twice.
         tickInterval: Math.max(1, Math.min(4, controller.monthCount - 1))
         // Month names in the language of the app (DateAxisLabel).
-        labelFormat: "yyyy-MM-dd"
+        labelFormat: "yyyy-MM-dd HH:mm"
         labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
     }
     component AccountLine: LineSeries {

@@ -489,13 +489,9 @@ Item {
                             Layout.fillHeight: true
                             theme: ChartTheme {}
 
-                            axisX: DateTimeAxis {
-                                gridVisible: false
-                                subGridVisible: false
-                                min: new Date(allocation.fxMinTimeMs)
-                                max: new Date(allocation.fxMaxTimeMs)
-                                labelFormat: "yyyy-MM-dd"
-                                labelDelegate: Component { DateAxisLabel { displayFormat: allocation.fxDays > 100 ? "MMM yy" : "dd/MM" } }
+                            axisX: DateAxis {
+                                fromMs: allocation.fxMinTimeMs
+                                toMs: allocation.fxMaxTimeMs
                             }
                             axisY: ValueAxis {
                                 subGridVisible: false

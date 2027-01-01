@@ -234,7 +234,7 @@ Item {
                                 subGridVisible: false
                                 min: new Date(controller.minTimeMs)
                                 max: new Date(controller.maxTimeMs)
-                                labelFormat: "yyyy-MM-dd"
+                                labelFormat: "yyyy-MM-dd HH:mm"
                                 labelDelegate: Component { DateAxisLabel {} }
                             }
                             axisY: ValueAxis {

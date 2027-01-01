@@ -44,7 +44,7 @@ QString percentText(double pct, bool plus = true)
     if (!std::isfinite(pct)) {
         return QStringLiteral("—");
     }
-    return QStringLiteral("%1%2 %").arg(plus && pct >= 0 ? QStringLiteral("+") : QString(),
+    return QStringLiteral("%1%2 %").arg(plus && pct > 0 ? QStringLiteral("+") : QString(),
                                         QLocale().toString(pct, 'f', 1));
 }
 
@@ -217,6 +217,29 @@ void AssetDetailController::compute()
     // ── KPIs ──────────────────────────────────────────────────────────────────
     const QVector<InvestmentCalc::CashFlow> flows = InvestmentCalc::cashFlows({m_asset});
     const double annual = InvestmentCalc::annualizedReturnPercent(flows, today, now.valueCents);
+    // The period, from the evening `eve`; the whole history when the first buy
+    // comes after it.
+    const QDate comparedToday = Periods::before(m_months, today);
+    const bool compared = comparedToday.isValid() && firstBuy.isValid() && firstBuy < comparedToday;
+    m_comparedText = compared ? PeriodText::before(m_months, today) : QString();
+    const QDate beforeEve = compared ? Periods::eve(m_months, comparedToday) : QDate();
+    const InvestmentCalc::Position beforeEnd = compared ? InvestmentCalc::positionAt(m_asset, comparedToday) : InvestmentCalc::Position();
+    const InvestmentCalc::Position beforeStart = compared ? InvestmentCalc::positionAt(m_asset, beforeEve) : InvestmentCalc::Position();
+    const QDate periodEve = Periods::eve(m_months, today);
+    const bool whole = !periodEve.isValid() || (firstBuy.isValid() && periodEve < firstBuy);
+    const QDate eve = whole && firstBuy.isValid() ? firstBuy.addDays(-1) : whole ? today : periodEve;
+    const InvestmentCalc::Position then = InvestmentCalc::positionAt(m_asset, eve);
+    const auto gainOf = [](const InvestmentCalc::Position& at) { return at.valueCents - at.investedCents; };
+    const qint64 periodGain = gainOf(now) - gainOf(then);
+    const qint64 periodRealized = now.realizedCents - then.realizedCents;
+    const double periodPct = InvestmentCalc::performancePercent({m_asset}, eve, today);
+    const QString period = PeriodText::during(m_months);
+    const auto sub = [&](const QString& total) {
+        return whole ? PeriodText::since(firstBuy) : PeriodText::withTotal(period, total);
+    };
+    const QString annualText = std::isfinite(annual)
+        ? tr("%1 a year since %2").arg(percentText(annual), Fmt::dateOrDash(firstBuy))
+        : tr("a year: after %1 days of data").arg(InvestmentCalc::kMinAnnualizedDays);
     int sells = 0;
     int buys = 0;
     qint64 boughtCents = 0;
@@ -240,33 +263,37 @@ void AssetDetailController::compute()
             0),
                   tr("What the units that you hold are worth."),
                   tr("units held × last known price.")),
-        explained(kpi(tr("Unrealized gain"), now.units > 0 ? money(now.unrealizedCents(), true) : QStringLiteral("—"),
-            now.units > 0 ? percentText(ratioPercent(now.unrealizedCents(), now.costCents)) : tr("no unit held"),
-            now.units > 0 ? toneOf(static_cast<double>(now.unrealizedCents())) : 0),
-                  tr("What you would gain or lose if you sold the line at the last known price, before fees and taxes."),
-                  tr("value − cost of the units held, with the buying fees. In %: gain ÷ this cost.")),
+        explained(kpi(tr("Gain"), money(periodGain, true),
+            PeriodText::withFigure(sub(money(gainOf(now), true)), m_comparedText,
+                                   compared ? money(gainOf(beforeEnd) - gainOf(beforeStart), true) : QString()),
+            toneOf(static_cast<double>(periodGain))),
+                  tr("What the line gained or lost during the period of the chart, with the units already sold. Below it, the same since the first buy."),
+                  tr("change of the value over the period − the buys with their fees + the sells after their fees.")),
+        explained(kpi(tr("Performance"), percentText(periodPct),
+            PeriodText::withFigure(whole ? annualText : tr("%1 · %2").arg(period, annualText), m_comparedText,
+                                   compared ? percentText(InvestmentCalc::performancePercent({m_asset}, beforeEve, comparedToday))
+                                            : QString()),
+            toneOf(periodPct)),
+                  tr("How the line did over the period, whatever the money that you added or took out. Below it, the rate of a savings account that would have given the same result since the first buy, with the same payments on the same dates."),
+                  tr("for each month of the period: gain ÷ (value at the start + new money, when it is above 0), then the months chained one after the other. A year: the yearly rate that takes each buy and each sell, from its date, to the value of today.")),
         explained(kpi(tr("Cost of a unit"),
             now.units > 0 ? Fmt::money(now.averageCost(), Fmt::currencyFromCode(m_currency)) : QStringLiteral("—"),
-            tr("%1 in all, with the fees").arg(money(now.costCents)), 0),
-                  tr("What a unit cost you on average. You gain when the price is above it."),
-                  tr("cost of the units held, with the buying fees ÷ units held. A sell does not change it.")),
-        explained(kpi(tr("Realized gain"), money(now.realizedCents, true), tr("sells: %1").arg(sells),
-            toneOf(static_cast<double>(now.realizedCents))),
-                  tr("What the sells already made you gain or lose."),
+            now.units > 0 ? tr("%1 in all · unrealized gain: %2 (%3)")
+                                .arg(money(now.costCents), money(now.unrealizedCents(), true),
+                                     percentText(ratioPercent(now.unrealizedCents(), now.costCents)))
+                          : tr("no unit held"), 0),
+                  tr("What a unit cost you on average. You gain when the price is above it. The unrealized gain is what you would gain or lose if you sold the line at the last known price, before fees and taxes."),
+                  tr("cost of the units held, with the buying fees ÷ units held. A sell does not change it. Unrealized gain: value − this cost.")),
+        explained(kpi(tr("Realized gain"), money(periodRealized, true),
+            whole ? tr("sells: %1").arg(sells) : sub(money(now.realizedCents, true)),
+            toneOf(static_cast<double>(periodRealized))),
+                  tr("What the sells of the period made you gain or lose."),
                   tr("for each sell: amount received after the fees − average cost of the units sold.")),
-        explained(kpi(tr("Return a year"), percentText(annual, false),
-            std::isfinite(annual) ? tr("since the first buy (%1)").arg(QLocale().toString(firstBuy, QStringLiteral("MMM yyyy")))
-                                  : tr("after 90 days of history"),
-            std::isfinite(annual) ? toneOf(annual) : 0),
-                  tr("The rate of a savings account that would have given the same result, with the same payments on the same dates. It lets you compare with a savings account."),
-                  tr("the yearly rate that takes each buy and each sell, from its date, to the value of today. It needs 90 days of history.")),
     };
 
     // ── Chart: one point a week, the buys and the sells ─────────────────────
-    QDate start = m_months == Periods::kAll ? firstBuy : Periods::firstDay(m_months, today);
-    if (start == today && firstBuy < today) {
-        start = today.addDays(-1); // the first day of the year or of the month: a line needs two points
-    }
+    // From the eve: the last point less the first one is the change of the period.
+    QDate start = m_months == Periods::kAll ? firstBuy : periodEve;
     if (!start.isValid() || (firstBuy.isValid() && start < firstBuy)) {
         start = firstBuy.isValid() ? firstBuy : today;
     }
@@ -312,9 +339,7 @@ void AssetDetailController::compute()
     for (const QDate& day : std::as_const(days)) {
         addPoint(day);
     }
-    const QDate comparedToday = Periods::before(m_months, today);
-    if (comparedToday.isValid() && firstBuy.isValid() && firstBuy < comparedToday) {
-        m_comparedText = PeriodText::before(m_months, today);
+    if (compared) {
         for (const QDate& day : std::as_const(days)) {
             const QDate earlier = Periods::before(m_months, day);
             if (!m_compare || earlier < firstBuy) {

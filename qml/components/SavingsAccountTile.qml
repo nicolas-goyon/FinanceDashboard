@@ -3,7 +3,7 @@ import QtQuick.Layouts
 
 // ── SavingsAccountTile ───────────────────────────────────────────────────────
 // A tile of an account on the Savings overview: its name and rate, its balance,
-// a small line of its last 12 months, its gains this year, and how full it is
+// a small line of the period, its gains of the period, and how full it is
 // when it has a ceiling. Its border has the colour of the account (`accent`),
 // in the two themes. A click emits clicked().
 //   account: an entry of SavingsController.accountRows
@@ -73,11 +73,11 @@ Rectangle {
         }
         Text {
             Layout.fillWidth: true
-            text: qsTr("%1 of gains this year").arg(tile.account.yearGainText || "")
+            text: tile.account.periodGainText || ""
             elide: Text.ElideRight
             font.pixelSize: 13
-            color: tile.account.yearGainTone > 0 ? Theme.green
-                 : tile.account.yearGainTone < 0 ? Theme.red : Theme.overlay0
+            color: tile.account.periodGainTone > 0 ? Theme.green
+                 : tile.account.periodGainTone < 0 ? Theme.red : Theme.overlay0
         }
         // With no ceiling the bar keeps its place: the last lines of the tiles
         // of a row are at the same height.

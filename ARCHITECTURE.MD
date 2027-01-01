@@ -91,6 +91,7 @@ qml/components/SavingsOperationDialog.qml, SavingsValuationDialog.qml  The forms
 qml/components/SavingsTermsDialog.qml  The rate (with its history) and the ceiling of a savings account.
 qml/components/PaidInChart.qml  The value of an account over time against the money paid in, with its
                       valuations as diamonds and its periods.
+qml/components/DateAxis.qml  The date axis of a chart: whole days or months, never the same label twice.
 qml/components/LookBackPeriodBar.qml  The choice of the period of the two Look back pages.
 qml/components/CompareChip.qml, ComparedLine.qml  The chip that names, shows and hides the period
                       before, and its line in a chart (see § The period of a page).
@@ -505,6 +506,8 @@ file on another computer. The user carries the file. The app sends nothing.
     valuations. So a deposit that is missing counts as a gain until the user adds it. The page of the
     account tells it (`SavingsAccountController::gainNote`).
   - The gains of a period = the gains at its end − the gains the day before its start.
+  - The return of a period is `returnPercent()`: its gains ÷ the money at work (the value at
+    the start + the money added during the period, when it is above 0).
   - The return per year is `InvestmentCalc::annualizedReturnPercent()` (as XIRR) on
     `PaidIn::flows()`. It needs 90 days of data.
   - `PaidIn` is in the currency of the account. `SavingsController` converts the results for the
@@ -687,7 +690,7 @@ file on another computer. The user carries the file. The app sends nothing.
 - The dividends are not operations: they arrive on another account as a transaction.
 - The page of a line (`InvestmentAssetPage.qml`, `AssetDetailController`) opens from the name
   of a line on the My positions tab and from the History tab. It shows
-  the value, the gains, the cost of a unit and the return a year of the line, its value against
+  the value, the gain and the performance of the period, the cost of a unit, the value of the line against
   the money invested with its buys and sells (a `ScatterSeries` for each), its share of the
   account, of its category and of the portfolio (the investment accounts in its currency), the
   change of its price and its operations. A toggle sets the chart to the price of a unit and the
@@ -759,7 +762,7 @@ file on another computer. The user carries the file. The app sends nothing.
   field have no group separator.
 - The Overview page of Investments (`InvestmentOverviewPage.qml`, `InvestmentOverviewController`)
   is the first page of the section, read only. Its scope is all the investment accounts (one
-  currency) or one account, and its period is for the chart and the gain of the period. The
+  currency) or one account, and its period is for the chart and the figures (§ The period of a page). The
   period is this year (the default) or this month (`months`), 1 week, 1 month or 3 months (`days`), or 6 months to all (`months`). The chart has
   one point a day, up to `kMaxPoints` points (about three years). A longer period takes one point
   every few days. A day with no price keeps the last price before it (`positionAt()`). A short
@@ -768,7 +771,8 @@ file on another computer. The user carries the file. The app sends nothing.
   the money invested. A layer that is not used follows the last one, in its colour: Qt Graphs 6.10
   keeps the old path of the next line when a line before it becomes empty. Its other mode, "Gain / loss" (`gainMode`), draws `gainValues()`: the value
   minus the money invested at the same points, the units already sold included, so its last point is
-  the KPI "Total gain". The fills (green above 0, red below) are two areas between the line and the
+  the total of the KPI "Gain" ("… in all"). "Where the gain comes from" is the gain of each line
+  over the period, the units sold included: its sum is the KPI "Gain". The fills (green above 0, red below) are two areas between the line and the
   0. The page adds a point where the line crosses the 0. The composition is a treemap that the page computes from `holdings`: a
   click on a box shows the next level (account, category, line), and the path above it goes
   back. The return a year is `annualizedReturnPercent()`: the money-weighted rate (as XIRR) of
@@ -1282,7 +1286,15 @@ Asked by the maintainer on 2026-12-30: a page opens on the current year, next to
   that each day is compared with. This year (`kThisYear`, the default of the pages) goes with the same dates of the year
   before. This month (`kThisMonth`) goes with the same dates of the month before. N months go with the N months just before.
   "All" (`kAll`) has no comparison.
-- `PeriodText` (`src/controllers/common/`) writes the name of the period before ("2025, same dates")
+- The main figures are those of the period: the money paid in, the gain, the return. The total since
+  the start and the rate per year are smaller, under them ("this year · 31,149.05 € in all"). The
+  value is always the one of today.
+- `Periods::eve()` is the evening that the figures start from: 31 December for this year, the last
+  day of the month before for this month, N months ago. The moves of the period start on the next day.
+- When the data begins after this evening, or with "All", the figures are since the first data. The
+  money that was already there is in the money paid in, and the text says it. It is not in a change.
+- `Fmt` writes 0 with no sign, and a card shows it in a neutral colour.
+- `PeriodText` (`src/controllers/common/`) writes the text under a figure. It also writes the name of the period before ("2025, same dates")
   and its figure under the one of the period.
 - A controller with a chart gives `months`, `compare`, `comparedText` and `comparedPoints()`. A point
   has two times: `t` is its place on the axis of the period, `realT` is its real date, for the tooltip.
@@ -1359,6 +1371,13 @@ reason.
   `Fonts.monospace`.
 - An axis keeps its spare labels, with an empty `text`. A `labelDelegate` must show nothing for
   them (`MoneyAxisLabel.qml`).
+- A `DateTimeAxis` reads its `min` and `max` in UTC: in Paris, a label can show the day before.
+  Its `tickInterval` is the number of parts, not a duration: a short period gets the same label many
+  times. Use `DateAxis.qml` (`fromMs`, `toMs`), which takes whole days or months. `DateAxisLabel.qml`
+  puts the local day back: a page with its own `DateTimeAxis` sets `labelFormat: "yyyy-MM-dd HH:mm"`
+  and this delegate. `tst_dateaxis.qml` checks both.
+- A `ValueAxis` with labels in whole numbers needs steps of 1 or more, or "2" shows twice:
+  `ChartFill.wholeStep()`.
 - A `DateTimeAxis` or `ValueAxis` with min equal to max stopped the app with a native crash.
   Add padding when the range is empty (example: `maxTimeMs` in `CurrentAccountController`).
 - The `onCompleted` handler of a child runs before the handler of its parent. Fill a series from

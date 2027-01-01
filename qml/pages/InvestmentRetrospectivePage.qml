@@ -559,18 +559,9 @@ Item {
                         Layout.fillHeight: true
                         theme: ChartTheme {}
 
-                        axisX: DateTimeAxis {
-                            gridVisible: false
-                            subGridVisible: false
-                            min: new Date(controller.minTimeMs)
-                            max: new Date(controller.maxTimeMs)
-                            labelFormat: "yyyy-MM-dd"
-                            labelDelegate: Component {
-                                DateAxisLabel {
-                                    // Under 3 months the axis shows the days.
-                                    displayFormat: controller.maxTimeMs - controller.minTimeMs < 90 * 86400000 ? "d MMM" : "MMM yy"
-                                }
-                            }
+                        axisX: DateAxis {
+                            fromMs: controller.minTimeMs
+                            toMs: controller.maxTimeMs
                         }
                         axisY: ValueAxis {
                             subGridVisible: false
@@ -650,17 +641,9 @@ Item {
                         Layout.fillHeight: true
                         theme: ChartTheme {}
 
-                        axisX: DateTimeAxis {
-                            gridVisible: false
-                            subGridVisible: false
-                            min: new Date(controller.returnMinTimeMs)
-                            max: new Date(controller.maxTimeMs)
-                            labelFormat: "yyyy-MM-dd"
-                            labelDelegate: Component {
-                                DateAxisLabel {
-                                    displayFormat: controller.maxTimeMs - controller.returnMinTimeMs < 90 * 86400000 ? "d MMM" : "MMM yy"
-                                }
-                            }
+                        axisX: DateAxis {
+                            fromMs: controller.returnMinTimeMs
+                            toMs: controller.maxTimeMs
                         }
                         axisY: ValueAxis {
                             subGridVisible: false

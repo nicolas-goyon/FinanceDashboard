@@ -26,6 +26,12 @@ inline constexpr int kAll = 0;
 // The first day of the period; not valid for kAll.
 [[nodiscard]] QDate firstDay(int months, const QDate& today);
 
+// The evening that the figures of the period start from: the day before the
+// first day for this year and this month, `months` months ago else. Not valid
+// for kAll. The moves of the period are those after it, so each deposit of the
+// first of a month counts once a month.
+[[nodiscard]] QDate eve(int months, const QDate& today);
+
 // The day of the period before that `day` is compared with; not valid for
 // kAll. 31 March → 28 February; 29 February → 28 February.
 [[nodiscard]] QDate before(int months, const QDate& day);

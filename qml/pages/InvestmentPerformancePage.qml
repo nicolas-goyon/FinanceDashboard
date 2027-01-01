@@ -130,13 +130,9 @@ Item {
                     anchors.fill: parent
                     theme: ChartTheme {}
 
-                    axisX: DateTimeAxis {
-                        gridVisible: false
-                        subGridVisible: false
-                        min: new Date(analysis.minTimeMs)
-                        max: new Date(analysis.maxTimeMs)
-                        labelFormat: "yyyy-MM-dd"
-                        labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
+                    axisX: DateAxis {
+                        fromMs: analysis.minTimeMs
+                        toMs: analysis.maxTimeMs
                     }
                     axisY: ValueAxis {
                         subGridVisible: false
@@ -217,19 +213,16 @@ Item {
                         Layout.fillHeight: true
                         theme: ChartTheme {}
 
-                        axisX: DateTimeAxis {
-                            gridVisible: false
-                            subGridVisible: false
-                            min: new Date(analysis.minTimeMs)
-                            max: new Date(analysis.maxTimeMs)
-                            labelFormat: "yyyy-MM-dd"
-                            labelDelegate: Component { DateAxisLabel { displayFormat: "MMM yy" } }
+                        axisX: DateAxis {
+                            fromMs: analysis.minTimeMs
+                            toMs: analysis.maxTimeMs
                         }
                         axisY: ValueAxis {
                             subGridVisible: false
                             lineVisible: false
                             min: analysis.gainMin
                             max: analysis.gainMax
+                            tickInterval: ChartFill.wholeStep(min, max)
                             labelFormat: "%.0f"
                             labelDelegate: Component { MoneyAxisLabel {} }
                         }

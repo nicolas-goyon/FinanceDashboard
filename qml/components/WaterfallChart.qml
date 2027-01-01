@@ -147,6 +147,7 @@ Item {
             lineVisible: false
             min: root.range.min
             max: root.range.max
+            tickInterval: root.axisLabelFormat.startsWith("%.0f") ? ChartFill.wholeStep(min, max) : 0
             labelFormat: root.axisLabelFormat
             labelDelegate: root.axisLabelDelegate
         }

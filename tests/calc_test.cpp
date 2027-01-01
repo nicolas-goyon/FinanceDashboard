@@ -959,6 +959,18 @@ void CalcTest::monthlyPerformanceLeavesTheDepositOut()
     QVERIFY2(qAbs(loss - (-650.0 / 10850.0 * 100.0)) < 1e-9, qPrintable(QString::number(loss)));
     // No money at work: 0, not a division by 0.
     QCOMPARE(InvestmentCalc::performancePercent(0, 0, 0), 0.0);
+
+    // A period: its months, one after the other. +10 % in January, and new money
+    // in February, that gains nothing: still +10 %.
+    using Kind = Data::AssetOperationKind;
+    Data::InvestmentAsset asset;
+    asset.operations = {op(1, QDate(2025, 12, 10), Kind::Buy, 10, 100), op(2, QDate(2026, 1, 20), Kind::Price, 0, 110),
+                        op(3, QDate(2026, 2, 10), Kind::Buy, 90, 110)};
+    const QDate eve(2025, 12, 31);
+    QVERIFY(qAbs(InvestmentCalc::performancePercent({asset}, eve, QDate(2026, 2, 15)) - 10.0) < 1e-9);
+    // One day, as on 1 January, and no day.
+    QCOMPARE(InvestmentCalc::performancePercent({asset}, eve, QDate(2026, 1, 1)), 0.0);
+    QCOMPARE(InvestmentCalc::performancePercent({asset}, eve, eve), 0.0);
 }
 
 void CalcTest::monthlyGainsLeaveTheDepositOut()
@@ -1141,7 +1153,7 @@ void CalcTest::accountWithAssetsIsWorthItsAssets()
 
 void CalcTest::moneyIsRoundedBeforeItsSign()
 {
-    QCOMPARE(Fmt::money(-1e-12, true), nb("+0,00_€"));
+    QCOMPARE(Fmt::money(-1e-12, true), nb("0,00_€")); // 0 has no sign
     QCOMPARE(Fmt::money(-0.004), nb("0,00_€"));
     QCOMPARE(Fmt::money(-0.006), nb("-0,01_€"));
     QCOMPARE(Fmt::money(19.99), nb("19,99_€"));
@@ -1610,6 +1622,13 @@ void CalcTest::savingsGainsAreNotMoneyPaidIn()
     QVERIFY(std::abs(rate - 3.0) < 1e-6);
     fund.checkpoints[0].balance = 990.0;
     QCOMPARE(SavingsCalc::gainCents(fund, paid, QDate(), later.date), qint64(-1000));
+
+    // The return of a period: the gain against its start and its deposits.
+    QCOMPARE(SavingsCalc::returnPercent(103000, 3000, 0), 3.0);      // 1 000 € at the start
+    QCOMPARE(SavingsCalc::returnPercent(103000, 3000, 100000), 3.0); // the same money, added
+    QCOMPARE(SavingsCalc::returnPercent(53000, 3000, -50000), 3.0);  // a withdrawal stays in the start
+    QCOMPARE(SavingsCalc::returnPercent(103000, 0, 0), 0.0);
+    QVERIFY(std::isnan(SavingsCalc::returnPercent(0, 0, 0)));
 
     // No data.
     paid = SavingsCalc::paidIn({});
@@ -2445,6 +2464,11 @@ void CalcTest::periodsHaveTheDayBefore()
     QCOMPARE(before(6, today), QDate(2025, 9, 30));
     QCOMPARE(after(kThisYear, QDate(2025, 3, 31)), today);
     QCOMPARE(after(kThisMonth, QDate(2026, 2, 28)), QDate(2026, 3, 28));
+    // The evening that the figures start from. On 1 January, the year has one day.
+    QCOMPARE(eve(kThisYear, QDate(2027, 1, 1)), QDate(2026, 12, 31));
+    QCOMPARE(eve(kThisMonth, today), QDate(2026, 2, 28));
+    QCOMPARE(eve(3, QDate(2027, 1, 1)), QDate(2026, 10, 1));
+    QVERIFY(!eve(kAll, today).isValid());
     QCOMPARE(bounded(-5, 240), kThisMonth);
     QCOMPARE(bounded(500, 240), 240);
 }

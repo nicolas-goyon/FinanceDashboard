@@ -109,6 +109,7 @@ void SavingsAccountController::setMonths(int months)
         return;
     }
     m_months = bounded;
+    computeKpis();
     computeChart();
     emit changed();
 }
@@ -196,20 +197,34 @@ void SavingsAccountController::computeKpis()
         return;
     }
     const QDate today = QDate::currentDate();
-    const QDate yearStart(today.year(), 1, 1);
     const qint64 value = NetWorthCalc::valueCentsAt(m_history, today);
     const SavingsCalc::PaidIn paid = SavingsCalc::paidIn(m_history);
     const qint64 paidCents = paid.centsAt(today);
     const qint64 gain = SavingsCalc::gainCents(m_history, paid, QDate(), today);
-    const qint64 gainThisYear = SavingsCalc::gainCents(m_history, paid, yearStart, today);
-    // The same dates of last year.
-    const QDate startBefore = Periods::before(Periods::kThisYear, yearStart);
-    const QDate todayBefore = Periods::before(Periods::kThisYear, today);
-    const QString yearBefore = paid.firstDate.isValid() && paid.firstDate < todayBefore
-        ? PeriodText::before(Periods::kThisYear, today) : QString();
-    const qint64 gainBefore = SavingsCalc::gainCents(m_history, paid, startBefore, todayBefore);
-    const double gainPct = InvestmentCalc::gainPercent(gain, paidCents);
+    // The period. It can hold all the data: the figures are then those since
+    // the first data, with the money that was already there.
+    const QDate eve = Periods::eve(m_months, today);
+    const bool whole = !eve.isValid() || (paid.firstDate.isValid() && eve < paid.firstDate);
+    const QDate from = whole ? QDate() : eve.addDays(1);
+    const qint64 added = whole ? paidCents : paid.addedCents(from, today);
+    const qint64 periodGain = whole ? gain : SavingsCalc::gainCents(m_history, paid, from, today);
+    const double periodPct = SavingsCalc::returnPercent(value, periodGain, added);
     const double annualPct = InvestmentCalc::annualizedReturnPercent(paid.flows(today), today, value);
+    const auto sub = [&](const QString& total) {
+        return whole ? PeriodText::since(paid.firstDate) : PeriodText::withTotal(PeriodText::during(m_months), total);
+    };
+    const qint64 opening = paidCents - paid.addedCents(QDate(), today);
+    const QString paidSub = whole ? PeriodText::sinceWithOpening(paid.firstDate, opening != 0 ? money(opening) : QString())
+                                  : sub(money(paidCents));
+    // The same dates of the period before.
+    const QDate todayBefore = Periods::before(m_months, today);
+    const bool compared = !whole && paid.firstDate.isValid() && paid.firstDate < todayBefore;
+    const QString before = compared ? PeriodText::before(m_months, today) : QString();
+    const QDate fromBefore = compared ? Periods::eve(m_months, todayBefore).addDays(1) : QDate();
+    const qint64 addedBefore = compared ? paid.addedCents(fromBefore, todayBefore) : 0;
+    const qint64 gainBefore = compared ? SavingsCalc::gainCents(m_history, paid, fromBefore, todayBefore) : 0;
+    const double pctBefore = compared
+        ? SavingsCalc::returnPercent(NetWorthCalc::valueCentsAt(m_history, todayBefore), gainBefore, addedBefore) : 0.0;
 
     m_kpis.append(explained(kpi(tr("Valuation"), money(value),
                       m_lastValuationText.isEmpty() ? tr("from the operations")
@@ -217,33 +232,31 @@ void SavingsAccountController::computeKpis()
                       0),
                   tr("What the account holds today, with what it earned."),
                   tr("the last valuation, plus the operations after it. With no valuation: the balance before the first operation, plus every operation.")));
-    m_kpis.append(explained(kpi(tr("Money Paid In"), money(paidCents),
-                      PeriodText::withFigure(tr("%1 this year").arg(money(paid.addedCents(yearStart, today), true)), yearBefore,
-                                             money(paid.addedCents(startBefore, todayBefore), true)), 0),
-                  tr("The money that you put in the account and that is still there, without what it earned."),
-                  tr("deposits − withdrawals, without the interest. The money already there when the data of the account begins counts as paid in.")));
-    const QString gainThisYearText = tr("%1 this year").arg(money(gainThisYear, gainThisYear != 0));
-    m_kpis.append(explained(kpi(tr("Gains"), money(gain, gain != 0),
-                      PeriodText::withFigure(std::isfinite(gainPct) ? tr("%1 · %2").arg(SavingsText::percent(gainPct), gainThisYearText)
-                                                                    : gainThisYearText,
-                                             yearBefore, money(gainBefore, gainBefore != 0)),
-                      toneOf(gain)),
-                  tr("What the account earned (or lost) since its first data: the interest, and the part of the valuations that no operation explains."),
-                  tr("valuation − money paid in. In %: gains ÷ money paid in.")));
-    const bool longEnough = paid.firstDate.isValid()
-                            && paid.firstDate.daysTo(today) >= InvestmentCalc::kMinAnnualizedDays;
-    m_kpis.append(explained(kpi(tr("Return per Year"), SavingsText::percent(annualPct),
-                      longEnough ? tr("since %1").arg(Fmt::dateOrDash(paid.firstDate))
-                                 : tr("after %1 days of data").arg(InvestmentCalc::kMinAnnualizedDays),
-                      std::isfinite(annualPct) ? toneOf(gain) : 0),
-                  tr("The rate of a year that gives the same result, to compare with the rate that your bank announces. Interest that is not paid yet and not in a valuation does not count."),
-                  tr("the yearly rate at which each deposit, from its date to today, grows to the valuation (money-weighted return).")));
-    const qint64 fromValuations = gain - SavingsCalc::interestCents(m_history.rows, QDate(), today);
+    m_kpis.append(explained(kpi(tr("Money Paid In"), money(added, !whole && added != 0),
+                      PeriodText::withFigure(paidSub, before, money(addedBefore, addedBefore != 0)), 0),
+                  tr("The money that you put in the account during the period chosen under these figures, and below it the money that is still there since the first data."),
+                  tr("deposits − withdrawals, without the interest. The money already there when the data of the account begins counts only in the figure since the first data.")));
+    m_kpis.append(explained(kpi(tr("Gains"), money(periodGain, periodGain != 0),
+                      PeriodText::withFigure(sub(money(gain, gain != 0)), before, money(gainBefore, gainBefore != 0)),
+                      toneOf(periodGain)),
+                  tr("What the account earned (or lost) during the period: the interest, and the part of the valuations that no operation explains."),
+                  tr("change of the valuation over the period − money paid in during the period.")));
+    const QString annual = std::isfinite(annualPct)
+        ? tr("%1 a year since %2").arg(SavingsText::percent(annualPct), Fmt::dateOrDash(paid.firstDate))
+        : tr("a year: after %1 days of data").arg(InvestmentCalc::kMinAnnualizedDays);
+    m_kpis.append(explained(kpi(tr("Return"), SavingsText::percent(periodPct),
+                      PeriodText::withFigure(whole ? annual : tr("%1 · %2").arg(PeriodText::during(m_months), annual), before,
+                                             SavingsText::percent(pctBefore)),
+                      std::isfinite(periodPct) ? toneOf(periodGain) : 0),
+                  tr("What the account earned during the period, in percent. Below it, the rate of a year since the first data, to compare with the rate that your bank announces. Interest that is not paid yet and not in a valuation does not count."),
+                  tr("gains of the period ÷ (valuation at its start + money paid in during it, when it is above 0). A year: the yearly rate at which each deposit, from its date to today, grows to the valuation (money-weighted return).")));
+    const qint64 fromValuations = periodGain
+        - SavingsCalc::interestCents(m_history.rows, whole ? QDate() : from, today);
     if (fromValuations != 0) {
-        const QString source = gain == fromValuations
+        const QString source = periodGain == fromValuations
             ? tr("The gains come from the valuations: the part that no operation explains.")
             : tr("Of the gains, %1 come from the operations of interest and %2 from the valuations: the part that no "
-                 "operation explains.").arg(money(gain - fromValuations, true), money(fromValuations, true));
+                 "operation explains.").arg(money(periodGain - fromValuations, true), money(fromValuations, true));
         m_gainNote = source + QLatin1Char(' ')
                      + tr("If a deposit or a withdrawal is missing, add it: it then counts as money paid in, not as a gain.");
     }
@@ -291,10 +304,9 @@ void SavingsAccountController::computeChart()
     m_valueMin = 0;
     m_valueMax = 1;
     const QDate today = QDate::currentDate();
-    QDate from = Periods::firstDay(m_months, today);
-    if (from == today) {
-        from = today.addDays(-1); // the first day of the year or of the month
-    }
+    // From the evening before the period: its last point less its first one is
+    // the change of the period.
+    const QDate from = Periods::eve(m_months, today);
     const QVector<SavingsCalc::BalancePoint> points = SavingsCalc::balancePoints(m_history, from, today);
 
     // The axis starts with the data: no empty months before it.
@@ -334,7 +346,7 @@ void SavingsAccountController::computeChart()
     if (comparedToday.isValid() && paid.firstDate.isValid() && paid.firstDate < comparedToday) {
         m_comparedText = PeriodText::before(m_months, today);
         const QVector<SavingsCalc::BalancePoint> earlier = m_compare
-            ? SavingsCalc::balancePoints(m_history, Periods::before(m_months, from), comparedToday)
+            ? SavingsCalc::balancePoints(m_history, Periods::eve(m_months, comparedToday), comparedToday)
             : QVector<SavingsCalc::BalancePoint>();
         for (const SavingsCalc::BalancePoint& point : earlier) {
             // The last point is the day that today is compared with: 28 February for 31 March.

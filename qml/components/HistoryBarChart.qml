@@ -162,7 +162,8 @@ Item {
                 lineVisible: false
                 min: root.range.min
                 max: root.range.max
-                tickInterval: root.computeStep(root.range)
+                // A whole step when the labels have no decimals, or a label shows twice.
+                tickInterval: Math.max(root.computeStep(root.range), root.axisLabelFormat.startsWith("%.0f") ? 1 : 0)
                 labelFormat: root.axisLabelFormat
                 labelDelegate: root.axisLabelDelegate
             }

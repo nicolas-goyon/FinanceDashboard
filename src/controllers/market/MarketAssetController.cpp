@@ -164,20 +164,6 @@ int MarketAssetController::changeTone() const
     return MarketFormat::tone(MarketStats::changePercent(m_history.closes.first(), m_history.closes.last()));
 }
 
-QString MarketAssetController::axisDateFormat() const
-{
-    switch (m_range) {
-    case Market::Range::Month1:
-    case Market::Range::Month3: return QStringLiteral("dd MMM");
-    case Market::Range::YearToDate:
-    case Market::Range::Month6:
-    case Market::Range::Year1: return QStringLiteral("MMM yy");
-    case Market::Range::Year5:
-    case Market::Range::Max: return QStringLiteral("yyyy");
-    }
-    return QStringLiteral("MMM yy");
-}
-
 QString MarketAssetController::tipDateFormat() const
 {
     return m_range == Market::Range::Max ? QStringLiteral("MMM yyyy") : QStringLiteral("dd MMM yyyy");

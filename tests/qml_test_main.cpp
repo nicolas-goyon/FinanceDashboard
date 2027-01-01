@@ -10,6 +10,16 @@
 #include <QQmlEngine>
 #include <QtQuickTest/quicktest.h>
 
+// The language of the app (src/controllers/ui/Language.h), for DateAxisLabel.
+class LanguageStub : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QString effectiveLanguage READ effectiveLanguage CONSTANT)
+
+public:
+    [[nodiscard]] static QString effectiveLanguage() { return QStringLiteral("en"); }
+};
+
 // The C++ types that the components need, and the clipboard for the tests.
 class Setup : public QObject
 {
@@ -24,6 +34,8 @@ public:
 public slots:
     void qmlEngineAvailable(QQmlEngine *engine)
     {
+        static LanguageStub language;
+        qmlRegisterSingletonInstance("FinanceDashboard", 1, 0, "Language", &language);
         qmlRegisterType<TextPicker>("FinanceDashboard", 1, 0, "TextPicker");
         engine->rootContext()->setContextProperty(QStringLiteral("testClipboard"), this);
     }
