@@ -41,6 +41,7 @@ Landing page — "how am I doing overall?"
 - Donut: current allocation across account types
 - Bar chart: monthly net change over last 12 months (green/red bars)
 - Year by year: money added, gains and losses, change of the net worth
+- Look back tab: a period of all the accounts (last year, two dates…). The change of the net worth, the money added, the gains, over time, by month and by account
 - Account Details tab: one dashboard for each kind of account. Savings: value against the money paid in, gains, return per year. Investment: value, gains, lines, performance
 - The totals convert an account in another currency with the last known euro rate. With no rate, they leave it out, and the page names it
 
@@ -87,7 +88,7 @@ The entry of the dock opens a menu of the pages, in three groups:
 - Risk of the euro: the exposed part, and the gain and the loss for a move of 1 to 25 %. The effect already passed this year, or over 1 month, 3 months or 1 year, for each currency
 - Bar: money invested each month, and the money of the sells
 - Investor style: size of the buys, rhythm, sells, weight of the largest line (habits, not a judgement)
-- Look back: the user against a regular investor and the average of the market. The regular investor has the same start, then the same new money in equal monthly parts of the index. This year first, or another period. A verdict from 6 months for a period, and from 12 months of average age for the whole history. The gain over time and the result of each year against both. A dashboard of the regular investor. The effect of the lines and of the dates, and each buy against the index. The verdict is careful when the lead is recent or comes from one line
+- Look back: the user against a regular investor and the average of the market. The regular investor has the same start, then the same new money in equal monthly parts of the index. This year first, or another period (last year, two dates…). A verdict from 6 months for a period, and from 12 months of average age for the whole history. The gain over time and the result of each year against both. A dashboard of the regular investor. The effect of the lines and of the dates, and each buy against the index. The verdict is careful when the lead is recent or comes from one line
 - Forecast: what was put in and gained over the last months, this year or since the start. Then the value in 1 to 15 years, with three scenarios (worse, the same, better) and three sliders (payment a month, return a year, time). The amounts can be in the money of today. Each year has its own line, next year first. The page is not a promise, and says it
   - Saved goals: a payment each year, an amount at the end of a year, or a better return than the MSCI World. Each goal says where the user is, how many past periods reached it, and which payment reaches it
 - Waterfall: monthly performance % (the change of the value without the new money of the month). Each bar starts at the level of the month before.

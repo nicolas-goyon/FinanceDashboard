@@ -123,6 +123,8 @@ qt_add_executable(db_write_test
     ${CMAKE_SOURCE_DIR}/src/controllers/common/NetWorthScope.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/overview/NetWorthController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/overview/NetWorthController.cpp
+    ${CMAKE_SOURCE_DIR}/src/controllers/overview/NetWorthReviewController.h
+    ${CMAKE_SOURCE_DIR}/src/controllers/overview/NetWorthReviewController.cpp
     ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.h
     ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.cpp
     ${CMAKE_SOURCE_DIR}/src/market/MarketFormat.h

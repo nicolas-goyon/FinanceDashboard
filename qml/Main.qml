@@ -106,7 +106,7 @@ ApplicationWindow {
     // Overlay views: full-content pages reached from a tab that replace the StackLayout rather than living in it — see the Loaders
     // below.
     readonly property var overlayViewIds: [
-        "manageAccounts", "accountTypes", "accountDetails",
+        "manageAccounts", "accountTypes", "accountDetails", "netWorthReview",
         // The pages of the Investments sub-menu, and the market explorer.
         "investmentOverview", "investmentUpdate", "investmentHistory", "investmentAsset", "portfolioVsDeposits", "assetAllocation", "monthlyPerformance",
         "investmentRetrospective", "investmentForecast", "exploreMarkets",
@@ -148,6 +148,7 @@ ApplicationWindow {
     readonly property var sections: [
         { id: "overview", label: qsTr("Home"), icon: "home", views: [
             { id: "overview", label: qsTr("Overview") },
+            { id: "netWorthReview", label: qsTr("Look back") },
             { id: "accountDetails", label: qsTr("Account Details") }
         ] },
         // The overview, one tab for each savings account, and their forecast.
@@ -648,6 +649,20 @@ ApplicationWindow {
         function onCurrentViewIdChanged() {
             if (root.currentViewId === "exploreMarkets")
                 marketsLoader.kept = true
+        }
+    }
+
+    // ── Overlay — Look back on all the accounts (a tab of Home). Lazily
+    //    loaded/unloaded via Loader.active: it reads the data each time. ─────
+    Loader {
+        anchors {
+            top: pageTop.bottom; bottom: dockStrip.top
+            left: parent.left; right: parent.right
+        }
+        active: root.currentViewId === "netWorthReview"
+        visible: active
+        sourceComponent: NetWorthReviewPage {
+            onAccountRequested: (accountId, group) => root.openAccount(accountId, group)
         }
     }
 

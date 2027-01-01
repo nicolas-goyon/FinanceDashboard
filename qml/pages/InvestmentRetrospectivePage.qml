@@ -185,34 +185,17 @@ Item {
                     onPicked: (value) => controller.indexIndex = value
                 }
             }
-            Flow {
+            LookBackPeriodBar {
                 visible: controller.hasBuys
                 Layout.fillWidth: true
-                spacing: 12
-
-                Text {
-                    height: Theme.controlHeight
-                    verticalAlignment: Text.AlignVCenter
-                    text: qsTr("Period")
-                    font.pixelSize: 14
-                    color: Theme.overlay0
-                }
-                ChipGroup {
-                    objectName: "periodChips"
-                    topPadding: 7
-                    model: controller.periodOptions
-                    current: controller.period
-                    onPicked: (value) => controller.period = value
-                }
-                DateField {
-                    objectName: "startField"
-                    visible: controller.ownPeriod
-                    width: 190
-                    labelWidth: 0
-                    onVisibleChanged: if (visible) text = controller.startText
-                    // A date that is not complete changes nothing.
-                    onTextChanged: if (visible) controller.startText = text
-                }
+                periodOptions: controller.periodOptions
+                period: controller.period
+                ownPeriod: controller.ownPeriod
+                startText: controller.startText
+                endText: controller.endText
+                onPeriodPicked: (value) => controller.period = value
+                onStartEdited: (text) => controller.startText = text
+                onEndEdited: (text) => controller.endText = text
             }
             Text {
                 objectName: "periodText"
@@ -315,7 +298,7 @@ Item {
                             ? qsTr("How long your money has been invested, on average. A large buy counts more than a small one.")
                             : qsTr("How much more or less than the regular investor you gained, with the same start and the same money.")
                         method: controller.tooEarly
-                            ? qsTr("sum of (money of each buy × its days until today) ÷ money of the buys.")
+                            ? qsTr("sum of (money of each buy × its days until the end of the period) ÷ money of the buys.")
                             : qsTr("(your gain − gain of the regular investor) ÷ money invested, a year when the period is "
                                 + "longer. The parts of the scale change at −5, −1, +1 and +5.")
                     }
@@ -398,11 +381,13 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            text: controller.fragile
+                            text: controller.ended
+                                ? qsTr("At the end of the period, your money had been invested for %1 on average.").arg(controller.ageText)
+                                : controller.fragile
                                 ? qsTr("Your money has been invested for %1 on average: this verdict is still fragile. It is more solid from 3 years.").arg(controller.ageText)
                                 : qsTr("Your money has been invested for %1 on average.").arg(controller.ageText)
                             font.pixelSize: 14
-                            color: controller.fragile ? Theme.yellow : Theme.overlay0
+                            color: controller.fragile && !controller.ended ? Theme.yellow : Theme.overlay0
                         }
                     }
 
@@ -916,7 +901,7 @@ Item {
                     Layout.alignment: Qt.AlignTop
                     implicitHeight: buyColumn.implicitHeight + 60
                     title: qsTr("Buy by buy")
-                    info: qsTr("What each buy gave from its day to today, also when you sold it later.")
+                    info: qsTr("What each buy gave from its day to the end of the period, also when you sold it later.")
 
                     ColumnLayout {
                         id: buyColumn
@@ -933,10 +918,10 @@ Item {
                                 { title: qsTr("Amount"), role: "paidText", width: 86, align: "right" },
                                 { title: qsTr("Result"), role: "resultText", width: 74, align: "right",
                                   info: qsTr("What the units of this buy gained or lost."),
-                                  method: qsTr("value of these units today ÷ money of the buy, with its fees − 1.") },
+                                  method: qsTr("value of these units at the end of the period ÷ money of the buy, with its fees − 1.") },
                                 { title: qsTr("Index"), role: "indexText", width: 74, align: "right",
                                   info: qsTr("What the index did from the same day."),
-                                  method: qsTr("price of the index today ÷ its price on the day of the buy − 1.") },
+                                  method: qsTr("price of the index at the end of the period ÷ its price on the day of the buy − 1.") },
                                 { title: qsTr("Gap"), role: "gapText", width: 82, align: "right", bold: true, toneRole: "tone",
                                   info: qsTr("Above zero, this buy did better than the index."),
                                   method: qsTr("result − index, in points.") },

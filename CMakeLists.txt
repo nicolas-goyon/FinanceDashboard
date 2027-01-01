@@ -198,6 +198,10 @@ set(FD_CORE_SOURCES
     src/calc/InvestorProfile.cpp
     src/calc/YearGains.h
     src/calc/YearGains.cpp
+    src/calc/LookBackPeriod.h
+    src/calc/LookBackPeriod.cpp
+    src/calc/NetWorthReview.h
+    src/calc/NetWorthReview.cpp
     src/calc/Retrospective.h
     src/calc/Retrospective.cpp
     src/calc/Forecast.h
@@ -283,6 +287,8 @@ qt_add_qml_module(FinanceDashboard
         src/controllers/common/NetWorthScope.cpp
         src/controllers/overview/NetWorthController.h
         src/controllers/overview/NetWorthController.cpp
+        src/controllers/overview/NetWorthReviewController.h
+        src/controllers/overview/NetWorthReviewController.cpp
         # The payments that come back: subscriptions, rents, salaries.
         src/controllers/savings/SavingsText.h
         src/controllers/savings/SavingsController.h
@@ -484,6 +490,7 @@ qt_add_qml_module(FinanceDashboard
         qml/components/SliderField.qml
         qml/components/GoalDialog.qml
         qml/components/KpiGrid.qml
+        qml/components/LookBackPeriodBar.qml
         qml/components/InputField.qml
         qml/components/InvestmentFilterBar.qml
         qml/components/DataTable.qml
@@ -510,6 +517,7 @@ qt_add_qml_module(FinanceDashboard
         qml/pages/InvestmentAllocationPage.qml
         qml/pages/InvestmentMonthlyPage.qml
         qml/pages/InvestmentRetrospectivePage.qml
+        qml/pages/NetWorthReviewPage.qml
         qml/pages/InvestmentForecastPage.qml
         qml/pages/MarketExplorerPage.qml
         qml/pages/MarketAssetView.qml

@@ -1,5 +1,6 @@
 #include "calc/Retrospective.h"
 
+#include "calc/LookBackPeriod.h"
 #include "utils/Money.h"
 
 #include <algorithm>
@@ -14,11 +15,8 @@ constexpr double kPercent = 100.0;
 constexpr double kSamePoints = 1.0;
 constexpr double kMuchPoints = 5.0;
 constexpr double kDaysPerYear = 365.0;
-constexpr int kDaysPerWeek = 7;
 constexpr int kLastMonth = 12;
 constexpr int kLastDay = 31;
-constexpr int kDailyDays = 92; // a point a day up to 3 months
-constexpr int kMaxPoints = 260; // a weekly point for 5 years, then fewer
 
 // A buy or a sell of a line.
 struct Trade {
@@ -369,20 +367,6 @@ int decisiveLineOf(const QVector<Line>& lines, qint64 gapCents)
     return otherSide ? static_cast<int>(i) : -1;
 }
 
-// A point a day for a short period, then a week (or less often for a long one),
-// and one on the end date.
-QVector<QDate> pointDates(const QDate& first, const QDate& end)
-{
-    const qint64 days = first.daysTo(end);
-    const qint64 step = std::max<qint64>(days <= kDailyDays ? 1 : kDaysPerWeek, (days / kMaxPoints) + 1);
-    QVector<QDate> dates;
-    for (QDate date = first; date < end; date = date.addDays(step)) {
-        dates.append(date);
-    }
-    dates.append(end);
-    return dates;
-}
-
 } // namespace
 
 Verdict verdictOf(double gapPoints)
@@ -522,7 +506,7 @@ std::optional<Result> compare(const QVector<Data::InvestmentAsset>& assets,
                           ? std::nan("") : InvestmentCalc::annualizedReturnPercent(flows, date, valueCents)};
     };
     const double marketStart = priceOf(indexPrices, result.from);
-    for (const QDate& date : pointDates(result.from, end)) {
+    for (const QDate& date : LookBackPeriod::pointDates(result.from, end)) {
         playTo(date);
         const double price = priceOf(indexPrices, date);
         double indexGain = 0;
