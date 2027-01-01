@@ -443,7 +443,7 @@ set_tests_properties(qml_test PROPERTIES
 
 # Every test target, so that CI and a local build need one target name:
 #   cmake --build build --target fd_tests
-add_custom_target(fd_tests DEPENDS predictor_selftest db_migration_test db_write_test db_copy_test sync_test update_test calc_test market_test asset_link_test qml_test)
+add_custom_target(fd_tests DEPENDS predictor_selftest db_migration_test db_write_test db_copy_test sync_test update_test calc_test market_test asset_link_test window_placement_test qml_test)
 
 # translations_test
 #   Every text of the app has a French translation: lupdate reads the sources

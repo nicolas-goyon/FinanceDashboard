@@ -374,7 +374,8 @@ the units, costs and values of the investment assets, the money format and the w
 `Money`), `market_test` (the addresses and the saved answers of Yahoo Finance, and the figures of a
 price history, with no network) and `asset_link_test` (the online link of an investment asset, the
 conversion of its price, the euro rate and its history, with a test source instead of Yahoo Finance).
-`qml_test` tests the QML components with Qt Quick Test: the wheel over a wide table, the
+`window_placement_test` checks that the window opens whole on the screen of the mouse, with two
+screens. `qml_test` tests the QML components with Qt Quick Test: the wheel over a wide table, the
 "＋ New…" row of a drop-down list and its dialog, and the calendar of a date field. It also tests
 the dock and its menu, the tabs of a section, the dialogs in a small window, the contrast of the two
 palettes, and the selection of the texts.
