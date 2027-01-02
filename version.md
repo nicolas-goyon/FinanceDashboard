@@ -414,7 +414,8 @@ builds, source archives). Then CI opens a pull request that merges the release b
   positions, in place of "Import a history", Portfolio vs Deposits and the Overview), and their
   back arrow returns to the page before. The group shows above the title of each page, and the
   number of typed prices older than a week shows on the dock, from every page (a dot when the
-  dock shows icons only). New components DockMenu and CountBadge; tst_dock.
+  dock shows icons only). The dock keeps the room for the bold label of the current section, so
+  its last entry stays inside the bar. New components DockMenu and CountBadge; tst_dock.
 - Every page with a period opens on **this year**, next to the **same dates of the year
   before**: a thin line in the charts, and a line of text under the figures. "This month" (next
   to the month before) is new on the overview of the investments, the page of a line and the

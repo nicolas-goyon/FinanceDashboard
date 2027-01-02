@@ -92,6 +92,22 @@ Item {
             verify(narrow.width <= narrow.availableWidth, "the compact dock fits in 400 px: " + narrow.width)
         }
 
+        // The label of the current entry is bold, so wider: the dock keeps the room
+        // for it, and its width is the same on every section.
+        function test_the_current_entry_stays_inside_the_dock() {
+            const width = wide.width
+            for (const section of root.sections) {
+                wide.currentSectionId = section.id
+                // The layout moves the entries at the next frame.
+                wait(50)
+                compare(wide.width, width, section.id)
+                const last = shownEntry(wide, "admin")
+                const right = last.mapToItem(wide, last.width, 0).x
+                verify(right <= wide.width - 5, section.id + ": the last entry ends at " + right + " of " + wide.width)
+            }
+            wide.currentSectionId = "overview"
+        }
+
         function test_click_on_an_entry() {
             const entry = findChild(wide, "dockEntry_savings")
             verify(entry !== null)
