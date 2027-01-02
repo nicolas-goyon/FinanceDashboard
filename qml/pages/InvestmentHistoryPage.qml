@@ -29,6 +29,7 @@ Item {
     property string tableMessage: ""
     // A click on the name of an asset opens its page.
     signal assetRequested(int assetId)
+    signal backRequested()
 
     InvestmentsController {
         id: controller
@@ -106,6 +107,8 @@ Item {
             PageHeader {
                 group: qsTr("Portfolio")
                 title: qsTr("History of the operations")
+                showBack: true
+                onBackClicked: page.backRequested()
 
                 SelectBox {
                     visible: controller.accountNames.length > 0

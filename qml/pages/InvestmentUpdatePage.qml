@@ -19,6 +19,8 @@ import FinanceDashboard
 Item {
     id: page
 
+    signal backRequested()
+
     PriceUpdateController { id: prices }
 
     OnlineHistoryController {
@@ -102,6 +104,8 @@ Item {
             PageHeader {
                 group: qsTr("Portfolio")
                 title: qsTr("Update the prices")
+                showBack: true
+                onBackClicked: page.backRequested()
 
                 Text {
                     visible: prices.lastManualDateText.length > 0

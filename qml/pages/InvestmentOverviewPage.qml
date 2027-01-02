@@ -16,6 +16,7 @@ Item {
     id: page
 
     signal updateRequested()
+    signal historyRequested()
     // The asset categories (Accounts → Account types & categories), and a new
     // account of the kind "investment".
     signal assetCategoriesRequested()
@@ -303,6 +304,14 @@ Item {
                     variant: "primary"
                     fontSize: 14
                     onClicked: page.updateRequested()
+                }
+                PillButton {
+                    objectName: "overviewHistory"
+                    height: 36
+                    text: qsTr("History")
+                    variant: "neutral"
+                    fontSize: 14
+                    onClicked: page.historyRequested()
                 }
                 PillButton {
                     objectName: "assetCategories"

@@ -3763,6 +3763,10 @@ Les données d'avant l'import sont dans :
     <context>
         <name>InvestmentOverviewPage</name>
         <message>
+            <source>History</source>
+            <translation>Historique</translation>
+        </message>
+        <message>
             <source>Overview</source>
             <translation>Vue d'ensemble</translation>
         </message>
@@ -3989,6 +3993,10 @@ Les données d'avant l'import sont dans :
     </context>
     <context>
         <name>InvestmentPerformancePage</name>
+        <message>
+            <source>History</source>
+            <translation>Historique</translation>
+        </message>
         <message>
             <source>Portfolio</source>
             <translation>Portefeuille</translation>
@@ -4276,6 +4284,18 @@ Les données d'avant l'import sont dans :
     <context>
         <name>InvestmentsPage</name>
         <message>
+            <source>Update (%1)</source>
+            <translation>Mettre à jour (%1)</translation>
+        </message>
+        <message>
+            <source>Update</source>
+            <translation>Mettre à jour</translation>
+        </message>
+        <message>
+            <source>History</source>
+            <translation>Historique</translation>
+        </message>
+        <message>
             <source>Portfolio</source>
             <translation>Portefeuille</translation>
         </message>
@@ -4398,10 +4418,6 @@ Les données d'avant l'import sont dans :
         <message>
             <source>Group by: %1</source>
             <translation>Grouper par : %1</translation>
-        </message>
-        <message>
-            <source>Import a history</source>
-            <translation>Importer un historique</translation>
         </message>
         <message>
             <source>LAST PRICE</source>

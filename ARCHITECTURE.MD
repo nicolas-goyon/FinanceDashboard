@@ -244,6 +244,10 @@ A list of things that are simple to make (a name, and sometimes a colour) has a 
      and a `Loader` and a `Component`, as the other overlay pages do.
    - A page that another page opens, with no tab (the page of an investment line): give its
      view `hidden: true`. It stays in its section (the dock), but not in the tabs or Ctrl+K.
+   - A page of Investments that buttons open (Update, History, one line): give its view no `group`,
+     so that it is not in the menu, and add its id to `investmentSubPages`.
+     `openInvestmentSubPage()` opens it, and `leaveInvestmentSubPage()` (its back arrow) returns
+     to the page before.
 7. Add a changelog entry (`python tools/version.py add <Section> "<text>"`).
 
 ## Data rule

@@ -55,10 +55,12 @@ figure means and how the app computes it.
 The pages are in sections: the dock at the bottom of the window opens a section (Home, Savings,
 Investments, Projects, Accounts, Settings), and the tabs under the top bar open the other pages of the section. In a narrow window, the tabs
 that do not fit are in the menu of the round "⋯" button at the right. **Investments** has no tabs:
-its entry in the dock opens a menu of its pages. Portfolio has My positions, Update, History,
+its entry in the dock opens a menu of its pages. Portfolio has My positions,
 Portfolio vs Deposits and Asset Allocation. Performance has Monthly Performance, Look back and
-Forecast. The Overview and Explore the markets are apart. The number on the entry counts the typed
-prices older than a week. **Ctrl+K** (or the search
+Forecast. The Overview and Explore the markets are apart. Buttons open two more pages: Update (My
+positions, Overview) and History (My positions, Portfolio vs Deposits, Overview). Their back arrow
+returns to the page that opened them. The number on the entry counts the typed prices older than a
+week. **Ctrl+K** (or the search
 field at the top) opens any page by its name. **Alt+Enter** enlarges the window to the edges of its
 screen (the taskbar stays visible), and a second Alt+Enter gives it back its size. The app opens
 on the screen of the mouse. **Accounts** holds the accounts, the account types
