@@ -1153,7 +1153,8 @@ Nothing goes past the edge of its box, in any window size (v0.3.3).
 - The dock shows its icons only (the label as a tool tip) when its labels do not fit in the
   window. The tabs of a section scroll sideways when they do not fit. Keep the labels of the
   dock and of the tabs short: the page title can be longer (`i18n`, context `Main`). No page
-  goes under the dock: the pages end above its strip.
+  goes under the dock: the pages end above its strip. Each entry keeps the room of its bold
+  label (the current section), so the width of the dock is the same on every section.
 - A strip for a scroll bar that changes the width of wrapped text makes a binding loop
   (width → height → scroll bar → width): keep the strip always (`scrollBar.implicitWidth`).
 - `tst_dialogs.qml` and `tst_dock.qml` check it.

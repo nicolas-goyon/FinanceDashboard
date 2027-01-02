@@ -88,7 +88,8 @@ Rectangle {
         signal clicked()
 
         objectName: "dockEntry_" + (section.id || "")
-        implicitWidth: showLabel ? entryRow.implicitWidth + 28 : 40
+        // A whole number: RowLayout rounds each entry up, the Row that measures does not.
+        implicitWidth: showLabel ? Math.ceil(entryRow.implicitWidth) + 28 : 40
         implicitHeight: 40
         Layout.alignment: Qt.AlignVCenter
         radius: height / 2
@@ -108,10 +109,21 @@ Rectangle {
             Text {
                 visible: entry.showLabel
                 anchors.verticalCenter: parent.verticalCenter
+                // The room of the bold label, also when it is not bold: the dock
+                // keeps its width when the section changes.
+                width: Math.max(implicitWidth, boldLabel.implicitWidth)
                 text: entry.section.label || ""
                 font.pixelSize: 14
                 font.bold: entry.current
                 color: entry.current ? Theme.textOnAccent : Theme.subtext0
+
+                Text {
+                    id: boldLabel
+                    visible: false
+                    text: entry.section.label || ""
+                    font.pixelSize: 14
+                    font.bold: true
+                }
             }
             CountBadge {
                 objectName: "dockBadge"
