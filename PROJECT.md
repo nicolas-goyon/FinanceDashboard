@@ -66,15 +66,17 @@ Landing page — "how am I doing overall?"
 The entry of the dock opens a menu of the pages, in three groups:
 
 - Direct access: Overview, Explore the markets
-- Portfolio: My positions, Update, History, Portfolio vs Deposits, Asset Allocation
+- Portfolio: My positions, Portfolio vs Deposits, Asset Allocation
 - Performance: Monthly Performance, Look back, Forecast
+
+Buttons open Update (from My positions and the Overview) and History (from My positions, Portfolio vs Deposits and the Overview).
 
 - **My positions**: the lines held in every investment account. They are in groups by account, by category, or in one list. In a group by account, the lines of each category have a sub-group when the account holds more than one category. A search and two filters (account, category) select them. The view "Gains of the year" splits the gain of a year, in total and for each line. One part is for the units held at its start, the other for the units bought during it.
 - Each line shows its units, cost of a unit, last price and price over 12 months. It also shows its value, share of the portfolio and unrealized gain.
 - A typed price older than 7 days is orange. Under the cursor: Buy and Sell. A click opens the page of the line.
 - **Update**: the linked lines and their last online price. "Read the prices" reads them again.
 - The other lines have two fields: the price of a unit and the value of the line. The new value of the portfolio shows before the save.
-- The dock and its menu show the number of typed prices older than a week.
+- The dock, its menu and the "Update" button of My positions show the number of typed prices older than a week.
 - Assets: each asset has a free name. The first buy creates it.
 - **Link**: links an asset to the matching asset of Yahoo Finance. Its value then follows the online price of each day since the first buy, converted to the currency of the account. The prices of the user stay stored, and count again with no link.
 - Euro rate in dollars: a one-line banner at the top of the Overview. It shows the rate, a small line, the change over 7 days (or 1 or 3 months), the low and the high.

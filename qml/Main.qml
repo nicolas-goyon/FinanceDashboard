@@ -169,11 +169,13 @@ ApplicationWindow {
             { id: "investmentOverview", group: "direct", label: qsTr("Overview") },
             // The lines of every account, by account (InvestmentsPage).
             { id: "investments", group: "portfolio", label: qsTr("My positions") },
+            // No group: not in the menu. Buttons of other pages open these two
+            // (openInvestmentSubPage()), and Ctrl+K.
             // The prices: online, and typed by hand (InvestmentUpdatePage).
-            { id: "investmentUpdate", group: "portfolio", label: qsTr("Update") },
+            { id: "investmentUpdate", label: qsTr("Update") },
             // Every buy, sell and price of an account, to change; the import.
-            { id: "investmentHistory", group: "portfolio", label: qsTr("History") },
-            // The page of one line: opened from a line, not in the menu (hidden).
+            { id: "investmentHistory", label: qsTr("History") },
+            // The page of one line: opened from a line, not in Ctrl+K either (hidden).
             { id: "investmentAsset", label: qsTr("Line"), hidden: true },
             { id: "portfolioVsDeposits", group: "portfolio", label: qsTr("Portfolio vs Deposits (P&L)") },
             { id: "assetAllocation", group: "portfolio", label: qsTr("Asset Allocation") },
@@ -224,18 +226,35 @@ ApplicationWindow {
         return list
     }
 
-    // The page of one investment line (InvestmentAssetPage), and the tab that
-    // opened it (its back arrow returns there).
+    // The pages of Investments that another page opens: the prices, the history,
+    // and one line (InvestmentAssetPage shows `investmentAssetId`). Their back
+    // arrow returns to the page that opened them. They can open each other, so
+    // `investmentTrail` keeps the way: [{ viewId, assetId }], the first page first.
+    readonly property var investmentSubPages: ["investmentUpdate", "investmentHistory", "investmentAsset"]
     property int investmentAssetId: -1
-    property string investmentAssetReturnViewId: "investments"
-    function openInvestmentAsset(assetId, returnViewId) {
-        root.investmentAssetId = assetId
-        root.investmentAssetReturnViewId = returnViewId
-        root.currentViewId = "investmentAsset"
+    property var investmentTrail: []
+    // The page of the menu that is on screen, or that led to the sub-page.
+    readonly property string investmentMenuViewId: root.investmentSubPages.indexOf(root.currentViewId) === -1
+        ? root.currentViewId : root.investmentTrail.length > 0 ? root.investmentTrail[0].viewId : "investments"
+    function openInvestmentSubPage(viewId, assetId = -1) {
+        const trail = root.investmentSubPages.indexOf(root.currentViewId) === -1 ? [] : root.investmentTrail
+        root.investmentTrail = trail.concat([{ viewId: root.currentViewId, assetId: root.investmentAssetId }])
+        if (viewId === "investmentAsset")
+            root.investmentAssetId = assetId
+        root.currentViewId = viewId
+    }
+    function leaveInvestmentSubPage() {
+        const last = root.investmentTrail.length > 0 ? root.investmentTrail[root.investmentTrail.length - 1]
+                                                     : { viewId: "investments", assetId: -1 }
+        root.investmentTrail = root.investmentTrail.slice(0, -1)
+        if (last.viewId === "investmentAsset")
+            root.investmentAssetId = last.assetId
+        root.currentViewId = last.viewId
     }
 
     // Opens a page.
     function openView(viewId) {
+        root.investmentTrail = []
         root.currentViewId = viewId
     }
 
@@ -446,9 +465,9 @@ ApplicationWindow {
                 property var section: ({ id: "", groups: [], views: [] })
                 groups: section.groups
                 views: section.views.filter((v) => !v.hidden)
-                // The page of a line keeps the page that opened it.
-                currentViewId: root.currentViewId === "investmentAsset" ? root.investmentAssetReturnViewId : root.currentViewId
-                badges: ({ investmentUpdate: priceBadge.dueCount })
+                currentViewId: root.investmentMenuViewId
+                // My positions has the button that opens the prices.
+                badges: ({ investments: priceBadge.dueCount })
                 roomWidth: root.width - 40
                 roomHeight: root.height - dockStrip.height - topBar.height
                 onViewSelected: (viewId) => root.openView(viewId)
@@ -474,8 +493,10 @@ ApplicationWindow {
         }
         InvestmentsPage {
             id: investmentsPage
-            onAssetRequested: (assetId) => root.openInvestmentAsset(assetId, "investments")
-            onHistoryRequested: root.openView("investmentHistory")
+            duePrices: priceBadge.dueCount
+            onAssetRequested: (assetId) => root.openInvestmentSubPage("investmentAsset", assetId)
+            onUpdateRequested: root.openInvestmentSubPage("investmentUpdate")
+            onHistoryRequested: root.openInvestmentSubPage("investmentHistory")
         }
         ProjectsPage                  {}
         DatabaseManagementPage        { prodDatabasePath: root.prodDatabasePath }
@@ -547,7 +568,9 @@ ApplicationWindow {
         }
         active: root.currentViewId === "investmentUpdate"
         visible: active
-        sourceComponent: InvestmentUpdatePage {}
+        sourceComponent: InvestmentUpdatePage {
+            onBackRequested: root.leaveInvestmentSubPage()
+        }
     }
     Loader {
         anchors {
@@ -557,7 +580,8 @@ ApplicationWindow {
         active: root.currentViewId === "investmentHistory"
         visible: active
         sourceComponent: InvestmentHistoryPage {
-            onAssetRequested: (assetId) => root.openInvestmentAsset(assetId, "investmentHistory")
+            onBackRequested: root.leaveInvestmentSubPage()
+            onAssetRequested: (assetId) => root.openInvestmentSubPage("investmentAsset", assetId)
         }
     }
     Loader {
@@ -569,8 +593,8 @@ ApplicationWindow {
         visible: active
         sourceComponent: InvestmentAssetPage {
             assetId: root.investmentAssetId
-            onBackRequested: root.openView(root.investmentAssetReturnViewId)
-            onHistoryRequested: root.openView("investmentHistory")
+            onBackRequested: root.leaveInvestmentSubPage()
+            onHistoryRequested: root.openInvestmentSubPage("investmentHistory")
         }
     }
 
@@ -586,7 +610,8 @@ ApplicationWindow {
         active: root.currentViewId === "investmentOverview"
         visible: active
         sourceComponent: InvestmentOverviewPage {
-            onUpdateRequested: root.openView("investmentUpdate")
+            onUpdateRequested: root.openInvestmentSubPage("investmentUpdate")
+            onHistoryRequested: root.openInvestmentSubPage("investmentHistory")
             onAssetCategoriesRequested: root.openView("accountTypes")
             onNewAccountRequested: (kind) => quickAccountDialog.openForNew("", kind)
         }
@@ -599,6 +624,7 @@ ApplicationWindow {
         active: root.currentViewId === "portfolioVsDeposits"
         visible: active
         sourceComponent: InvestmentPerformancePage {
+            onHistoryRequested: root.openInvestmentSubPage("investmentHistory")
             onCloseRequested: root.currentViewId = "investments"
         }
     }

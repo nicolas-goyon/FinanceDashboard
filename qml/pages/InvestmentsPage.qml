@@ -24,8 +24,12 @@ Item {
 
     // A line was chosen: its page (InvestmentAssetPage).
     signal assetRequested(int assetId)
-    // "Import a history": the History tab, where the import is.
+    // "Update": the prices. "History": the operations, and their import.
+    signal updateRequested()
     signal historyRequested()
+
+    // The typed prices older than a week, on the button "Update".
+    property int duePrices: 0
 
     // Shows the lines of one account only (a card of the Overview). The other
     // filters are cleared: they could hide its lines.
@@ -157,6 +161,24 @@ Item {
                     font.pixelSize: 14
                     color: Theme.overlay0
                 }
+                PillButton {
+                    objectName: "positionsUpdate"
+                    visible: positions.hasAccounts
+                    height: 36
+                    text: page.duePrices > 0 ? qsTr("Update (%1)").arg(page.duePrices) : qsTr("Update")
+                    variant: "neutral"
+                    fontSize: 14
+                    onClicked: page.updateRequested()
+                }
+                PillButton {
+                    objectName: "positionsHistory"
+                    visible: positions.hasAccounts
+                    height: 36
+                    text: qsTr("History")
+                    variant: "neutral"
+                    fontSize: 14
+                    onClicked: page.historyRequested()
+                }
             }
 
             EmptyState {
@@ -286,13 +308,6 @@ Item {
                         page.selectFilterAccount()
                         newAssetDialog.openNew()
                     }
-                }
-                PillButton {
-                    objectName: "positionsImport"
-                    text: qsTr("Import a history")
-                    variant: "neutral"
-                    fontSize: 14
-                    onClicked: page.historyRequested()
                 }
             }
             }

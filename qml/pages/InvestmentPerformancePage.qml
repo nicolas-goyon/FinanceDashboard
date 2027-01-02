@@ -15,6 +15,7 @@ Item {
     id: page
 
     signal closeRequested()
+    signal historyRequested()
 
     InvestmentAnalysisController {
         id: analysis
@@ -84,6 +85,16 @@ Item {
                 group: qsTr("Portfolio")
                 title: qsTr("Portfolio vs Deposits")
                 onBackClicked: page.closeRequested()
+
+                PillButton {
+                    objectName: "performanceHistory"
+                    visible: analysis.accountNames.length > 0
+                    height: 36
+                    text: qsTr("History")
+                    variant: "neutral"
+                    fontSize: 14
+                    onClicked: page.historyRequested()
+                }
             }
 
             Text {
