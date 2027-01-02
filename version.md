@@ -206,9 +206,9 @@ builds, source archives). Then CI opens a pull request that merges the release b
   1 to 25 %, and the effect that already passed over 1 month, 3 months or 1 year, with a chart
   of the euro. "Classify the lines" sets the location, the sector and the risk currency of each
   line: the app proposes them for the stocks, metals and cryptocurrencies linked online, and
-  you choose them for the ETFs and the funds (schema step 16, columns region, sector and
-  risk_currency of investment_assets; AllocationController, AssetProfileController,
-  calc/Allocation).
+  for the ETFs and the funds from their name; you check them before you save (schema step 16,
+  columns region, sector and risk_currency of investment_assets; AllocationController,
+  AssetProfileController, calc/Allocation, calc/FundProfile).
 - Investments → Portfolio vs Deposits: the gain chart has a second view, "Month by month". It
   shows the gain or the loss of each month, without the money added in the month, as floating
   bars: each bar starts at the level of the month before, green up and red down, and the last

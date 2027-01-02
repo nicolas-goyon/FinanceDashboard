@@ -1,6 +1,7 @@
 #include "AssetProfileController.h"
 
 #include "AssetProfileText.h"
+#include "calc/FundProfile.h"
 #include "calc/InvestmentCalc.h"
 #include "db/Database.h"
 #include "market/CurrencyConversion.h"
@@ -132,8 +133,10 @@ void AssetProfileController::load(int assetId)
             Row row;
             row.assetId = asset.id;
             row.name = asset.name;
+            row.category = asset.category;
             row.detail = asset.category.isEmpty() ? account.name : account.name + QStringLiteral(" · ") + asset.category;
             row.symbol = asset.market.symbol;
+            row.officialName = asset.market.name;
             row.priceCurrency = CurrencyConversion::mainCurrency(asset.market.currency);
             row.saved = asset.profile;
             row.profile = asset.profile;
@@ -163,6 +166,7 @@ void AssetProfileController::requestProposals()
             symbols.append(row.symbol);
         }
     }
+    proposeFromNames(QString()); // the assets with no link
     for (const QString& symbol : std::as_const(symbols)) {
         // A price for a gram or an ounce: a metal. No request is necessary.
         if (Market::provider().priceUnit(symbol) != Market::PriceUnit::One) {
@@ -186,9 +190,11 @@ void AssetProfileController::onQuotes(int requestId, const QVector<Market::Quote
     for (const Market::Quote& quote : quotes) {
         if (quote.symbol.compare(symbol, Qt::CaseInsensitive) == 0) {
             propose(symbol, quote);
-            break;
+            emit changed();
+            return;
         }
     }
+    proposeFromNames(symbol);
     emit changed();
 }
 
@@ -196,11 +202,12 @@ void AssetProfileController::propose(const QString& symbol, const Market::Quote&
 {
     const bool noCountry = quote.assetClass == Market::AssetClass::Metal || quote.assetClass == Market::AssetClass::Crypto;
     const bool stock = quote.assetClass == Market::AssetClass::Stock;
-    if (!noCountry && !stock) {
-        return; // an ETF or a fund: the source does not say what it holds
+    const bool fund = quote.assetClass == Market::AssetClass::Etf || quote.assetClass == Market::AssetClass::Fund;
+    if (!noCountry && !stock && !fund) {
+        return;
     }
     for (int i = 0; i < m_rows.size(); ++i) {
-        Row& row = m_rows[i];
+        const Row& row = m_rows.at(i);
         if (row.symbol != symbol) {
             continue;
         }
@@ -208,16 +215,37 @@ void AssetProfileController::propose(const QString& symbol, const Market::Quote&
         if (stock) {
             proposal = {quote.region, quote.sector,
                         Data::profileCurrencies().contains(row.priceCurrency) ? row.priceCurrency : QString()};
+        } else if (fund) {
+            proposal = FundProfile::fromNames({quote.name, row.officialName, row.name}, true);
         }
-        for (int field = 0; field < kFields; ++field) {
-            QString& value = valueOf(row.profile, field);
-            if (value.isEmpty() && !row.touched[field]) {
-                value = valueOf(proposal, field);
-                row.proposed[field] = !value.isEmpty();
-            }
-        }
-        emit dataChanged(index(i), index(i));
+        fill(i, proposal);
     }
+}
+
+void AssetProfileController::proposeFromNames(const QString& symbol)
+{
+    for (int i = 0; i < m_rows.size(); ++i) {
+        const Row& row = m_rows.at(i);
+        if (row.symbol == symbol) {
+            const bool fund = FundProfile::isFundName(row.officialName) || FundProfile::isFundName(row.name)
+                || FundProfile::isFundName(row.category);
+            fill(i, FundProfile::fromNames({row.officialName, row.name}, fund));
+        }
+    }
+}
+
+void AssetProfileController::fill(int rowIndex, const Data::AssetProfile& proposal)
+{
+    Row& row = m_rows[rowIndex];
+    Data::AssetProfile values = proposal;
+    for (int field = 0; field < kFields; ++field) {
+        QString& value = valueOf(row.profile, field);
+        if (value.isEmpty() && !row.touched[field]) {
+            value = valueOf(values, field);
+            row.proposed[field] = !value.isEmpty();
+        }
+    }
+    emit dataChanged(index(rowIndex), index(rowIndex));
 }
 
 void AssetProfileController::setValue(int row, Field field, const QString& value)

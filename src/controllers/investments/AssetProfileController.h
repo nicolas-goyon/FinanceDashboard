@@ -20,8 +20,9 @@
 // asset. For a linked asset with an empty value, it proposes what the market
 // data source gives: the region of the market of a stock, its sector and the
 // currency of its price, and "none" for a metal or a cryptocurrency. The
-// source does not say what an ETF holds, so the user chooses. Nothing is
-// written before save().
+// source does not say what an ETF or a fund holds, so the proposal comes from
+// its name (calc/FundProfile). The name that the user wrote counts too, also
+// for an asset with no link. Nothing is written before save().
 //
 // A model, not a list of maps: a proposal that arrives changes one row, and a
 // list that is open stays open.
@@ -91,7 +92,9 @@ private:
         int assetId = -1;
         QString name;
         QString detail;
+        QString category;
         QString symbol;
+        QString officialName; // the name on the source, empty with no link
         QString priceCurrency;
         Data::AssetProfile saved;
         Data::AssetProfile profile;
@@ -101,8 +104,11 @@ private:
 
     void requestProposals();
     void onQuotes(int requestId, const QVector<Market::Quote>& quotes, int total, const QString& error);
-    // Fills the empty values of the rows of `symbol`.
+    // Fills the empty values of the rows of `symbol`, from the answer of the source.
     void propose(const QString& symbol, const Market::Quote& quote);
+    // Fills them from the names, when the source says nothing about the asset.
+    void proposeFromNames(const QString& symbol);
+    void fill(int rowIndex, const Data::AssetProfile& proposal);
     [[nodiscard]] static QString& valueOf(Data::AssetProfile& profile, int field);
 
     QVector<Row> m_rows;

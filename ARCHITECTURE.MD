@@ -833,7 +833,12 @@ file on another computer. The user carries the file. The app sends nothing.
   it asks the source for its code and proposes: the region of the market of a stock (`.PA` is
   France), its sector and the currency of its price, and "none" for a metal or a cryptocurrency.
   Yahoo gives the country of a company and the content of an ETF only with a session cookie, which
-  the app does not use. So the user chooses the values of an ETF. The app writes nothing before "Save".
+  the app does not use. So the proposal of an ETF or a fund comes from its name (`FundProfile`,
+  `src/calc/`): the official name first, then the name that the user wrote. "Europe Utilities" gives
+  Europe, utilities and several currencies. A hedge ("EUR Hedged") gives its own currency. A fund with
+  a region and no sector is "Diversified". A theme in several sectors (clean energy, water) and a
+  currency out of the list (China, India) stay empty. An asset with no link has a proposal from its
+  name too. The app writes nothing before "Save".
 - "Look back" (`InvestmentRetrospectivePage.qml`, `RetrospectiveController`) compares the buys and
   the sells with a regular investor and an index (asked by the maintainer on 2026-12-22). The calculation is
   `Retrospective::compare()` (`src/calc/`), with three ways to invest the same money:
@@ -1408,7 +1413,7 @@ reason.
 | Page of an investment line | `src/controllers/investments/AssetDetailController.h`, `AssetPriceController.h`, `qml/pages/InvestmentAssetPage.qml`, `Main.qml` (`openInvestmentAsset()`), `qml/components/OperationEditDialog.qml` |
 | Account Details (one dashboard for each kind of account) | `qml/pages/AccountHistoryPage.qml`, `SavingsAccountDetails.qml`, `InvestmentAccountDetails.qml` |
 | Investments overview | `src/controllers/investments/InvestmentOverviewController.h`, `qml/pages/InvestmentOverviewPage.qml`, `InvestmentCalc::annualizedReturnPercent()` |
-| Asset Allocation (groups, concentration, risk of the euro, classification of the lines) | `src/calc/Allocation.h`, `src/models/AssetProfile.h`, `src/controllers/investments/AllocationController.h`, `AssetProfileController.h`, `qml/pages/InvestmentAllocationPage.qml`, `qml/components/AllocationCard.qml`, `AssetProfileDialog.qml` |
+| Asset Allocation (groups, concentration, risk of the euro, classification of the lines) | `src/calc/Allocation.h`, `src/calc/FundProfile.h`, `src/models/AssetProfile.h`, `src/controllers/investments/AllocationController.h`, `AssetProfileController.h`, `qml/pages/InvestmentAllocationPage.qml`, `qml/components/AllocationCard.qml`, `AssetProfileDialog.qml` |
 | Investments sub-pages (Portfolio vs Deposits, Monthly Performance) | `src/controllers/investments/InvestmentAnalysisController.h`, `qml/pages/InvestmentPerformancePage.qml`, `InvestmentMonthlyPage.qml`, `qml/components/InvestmentFilterBar.qml` |
 | Look back on all the accounts (Home) | `src/calc/NetWorthReview.h`, `LookBackPeriod.h`, `src/controllers/overview/NetWorthReviewController.h`, `qml/pages/NetWorthReviewPage.qml`, `qml/components/LookBackPeriodBar.qml` |
 | Look back (the investments against an index) | `src/calc/Retrospective.h`, `LookBackPeriod.h`, `src/controllers/investments/RetrospectiveController.h`, `qml/pages/InvestmentRetrospectivePage.qml` |

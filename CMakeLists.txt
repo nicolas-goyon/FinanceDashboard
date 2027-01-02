@@ -309,6 +309,8 @@ qt_add_qml_module(FinanceDashboard
         # "Asset Allocation", and the form that classifies the lines.
         src/calc/Allocation.h
         src/calc/Allocation.cpp
+        src/calc/FundProfile.h
+        src/calc/FundProfile.cpp
         src/controllers/investments/AllocationController.h
         src/controllers/investments/AllocationController.cpp
         src/controllers/investments/AssetProfileController.h
