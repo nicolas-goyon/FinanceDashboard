@@ -149,7 +149,7 @@ Item {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: qsTr("%n line(s) have no location, no sector or no risk currency yet. The app proposes "
-                            + "values for the stocks linked online.", "", allocation.unclassifiedCount)
+                            + "values for most of them.", "", allocation.unclassifiedCount)
                         font.pixelSize: 14
                         color: Theme.text
                     }

@@ -538,10 +538,14 @@ void AssetLinkTest::linesAreClassified()
     QCOMPARE(value(0, AssetProfileController::SectorRole).toString(), QStringLiteral("materials"));
     QVERIFY(!value(0, AssetProfileController::SectorProposedRole).toBool());
     QCOMPARE(value(0, AssetProfileController::CurrencyRole).toString(), QStringLiteral("GBP")); // not the pence
-    // The source does not say what an ETF holds.
-    emit source().quotesReady(source().lastId, {quote(QStringLiteral("CW8.PA"), Market::AssetClass::Etf)}, 1, {});
+    // The source does not say what an ETF holds: its name does.
+    Market::Quote world = quote(QStringLiteral("CW8.PA"), Market::AssetClass::Etf);
+    world.name = QStringLiteral("Amundi MSCI World UCITS ETF");
+    emit source().quotesReady(source().lastId, {world}, 1, {});
+    QCOMPARE(value(1, AssetProfileController::SectorRole).toString(), QStringLiteral("diversified"));
+    QVERIFY(value(1, AssetProfileController::SectorProposedRole).toBool());
     QVERIFY(!profiles.running() && !profiles.failed());
-    QCOMPARE(profiles.missingCount(), 6);
+    QCOMPARE(profiles.missingCount(), 3); // "Typed" says nothing
 
     // Nothing is written before save().
     const auto saved = [this, &db](int id) {
@@ -556,7 +560,7 @@ void AssetLinkTest::linesAreClassified()
     QVERIFY2(profiles.save(), qPrintable(profiles.error()));
     QVERIFY(saved(stock) == (Data::AssetProfile{QStringLiteral("europe"), QStringLiteral("materials"), QStringLiteral("GBP")}));
     QVERIFY(saved(gold) == (Data::AssetProfile{Data::kProfileNone, Data::kProfileNone, Data::kProfileNone}));
-    QVERIFY(saved(etf) == Data::AssetProfile{});
+    QVERIFY(saved(etf) == (Data::AssetProfile{QStringLiteral("world"), QStringLiteral("diversified"), Data::kCurrencySeveral}));
 
     // One line, and no request for a line that is complete.
     source().searches.clear();

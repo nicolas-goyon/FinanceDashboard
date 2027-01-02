@@ -28,6 +28,7 @@
 #include "db/ProjectUpgrade.h"
 #include "calc/Allocation.h"
 #include "calc/Forecast.h"
+#include "calc/FundProfile.h"
 #include "calc/InvestmentCalc.h"
 #include "calc/InvestorProfile.h"
 #include "calc/Retrospective.h"
@@ -87,6 +88,9 @@ private slots:
     void oldProjectBecomesAScript();
     void allocationGroupsAndConcentration();
     void allocationFollowsTheEuro();
+    void fundNamesGiveAProfile_data();
+    void fundNamesGiveAProfile();
+    void fundNamesCompleteEachOther();
     void monthlyPerformanceLeavesTheDepositOut();
     void monthlyGainsLeaveTheDepositOut();
     void annualizedReturnOfOneBuyIsItsYearlyGrowth();
@@ -2487,4 +2491,71 @@ void CalcTest::allocationFollowsTheEuro()
 }
 
 QTEST_GUILESS_MAIN(CalcTest)
+// Real names of Yahoo Finance, and what the form must propose.
+void CalcTest::fundNamesGiveAProfile_data()
+{
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<QString>("region");
+    QTest::addColumn<QString>("sector");
+    QTest::addColumn<QString>("currency");
+    const auto row = [](const char* name, const char* region, const char* sector, const char* currency) {
+        QTest::newRow(name) << QString::fromUtf8(name) << QString::fromLatin1(region) << QString::fromLatin1(sector)
+                            << QString::fromLatin1(currency);
+    };
+    row("State Street SPDR MSCI Europe Utilities UCITS ETF", "europe", "utilities", "several");
+    row("iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc)", "europe", "diversified", "several");
+    row("AMUNDI EUROPE TECH UCITS ETF", "europe", "technology", "several");
+    row("Amundi CAC 40 UCITS ETF Acc", "france", "diversified", "EUR");
+    row("Amundi Core EURO STOXX 50 UCITS ETF EUR Acc", "europe", "diversified", "EUR");
+    row("UBS MSCI Switzerland 20/35 UCITS ETF CHF acc", "europe", "diversified", "CHF");
+    row("iShares Core S&P 500 UCITS ETF USD (Acc)", "united_states", "diversified", "USD");
+    row("iShares Core MSCI World UCITS ETF USD (Acc)", "world", "diversified", "several");
+    row("Comgest Monde", "world", "diversified", "several");
+    row("Xtrackers MSCI Japan UCITS ETF 1C", "asia", "diversified", "JPY");
+    row("State Street SPDR Dow Jones Global Real Estate UCITS ETF", "world", "real_estate", "several");
+    // The hedge decides the currency, and "UnHedged" is not one.
+    row("iShares S&P 500 EUR Hedged UCITS ETF (Acc)", "united_states", "diversified", "EUR");
+    row("UBS ETF (CH) - UBS MSCI Switzerland hEUR ETF EUR dis", "europe", "diversified", "EUR");
+    row("State Street SPDR S&P 500 UCITS ETF USD Accumulation UnHedged", "united_states", "diversified", "USD");
+    // The places that the fund leaves out, and the names of the companies.
+    row("Amundi MSCI AC Asia Pacific Ex Japan UCITS ETF Acc", "asia", "diversified", "several");
+    row("iShares MSCI ACWI ex U.S. ETF", "world", "diversified", "several");
+    row("Multi Units France - Lyxor MSCI India UCITS ETF", "emerging", "diversified", "");
+    // No companies: bonds, gold and cryptocurrencies.
+    row("Amundi Core Euro Government Bond UCITS ETF Acc", "europe", "none", "EUR");
+    row("Invesco Physical Gold ETC", "none", "none", "none");
+    row("21shares Bitcoin ETP", "none", "none", "none");
+    // The name does not tell.
+    row("iShares Global Clean Energy Transition UCITS ETF USD (Acc)", "world", "", "several");
+    row("VanEck Semiconductor UCITS ETF", "", "technology", "");
+    row("Carmignac Investissement X EUR Acc", "", "", "");
+}
+
+void CalcTest::fundNamesGiveAProfile()
+{
+    QFETCH(const QString, name);
+    const Data::AssetProfile profile = FundProfile::fromNames({name}, true);
+    QTEST(profile.region, "region");
+    QTEST(profile.sector, "sector");
+    QTEST(profile.riskCurrency, "currency");
+    QVERIFY(Data::isValidProfile(profile));
+}
+
+void CalcTest::fundNamesCompleteEachOther()
+{
+    using Profile = Data::AssetProfile;
+    // The official name is a code: the name of the user counts.
+    QVERIFY(FundProfile::fromNames({QStringLiteral("0P0001.F"), QStringLiteral("European Tech")}, true)
+            == (Profile{QStringLiteral("europe"), QStringLiteral("technology"), Data::kCurrencySeveral}));
+    // The official name comes first.
+    QVERIFY(FundProfile::fromNames({QStringLiteral("MSCI World"), QStringLiteral("My USA Banks")}, true)
+            == (Profile{QStringLiteral("world"), QStringLiteral("financial"), Data::kCurrencySeveral}));
+    // Of an unknown kind, it can be one company: no "diversified" and no world.
+    QVERIFY(FundProfile::fromNames({QStringLiteral("European Value Stock")}, false)
+            == (Profile{QStringLiteral("europe"), QString(), Data::kCurrencySeveral}));
+    QVERIFY(FundProfile::fromNames({QStringLiteral("International Paper")}, false) == Profile{});
+    QVERIFY(FundProfile::isFundName(QStringLiteral("Amundi MSCI World UCITS ETF")));
+    QVERIFY(!FundProfile::isFundName(QStringLiteral("Airbus SE")));
+}
+
 #include "calc_test.moc"

@@ -13,7 +13,7 @@ becomes of the money of your sells.
 **Asset Allocation** shows the shares of your portfolio by type, location, sector and currency, how
 much it depends on a few lines, and what you gain or lose if the euro moves. **Classify the lines**
 sets the location, the sector and the risk currency of each line: the app proposes them for the
-stocks with an online link, and you choose them for the ETFs.
+stocks with an online link, and for the ETFs and the funds from their name. You check them, then save.
 **Look back** compares your investments with a regular investor. This investor has the same start as
 you on the 1st of January, then invests your new money of the year in equal parts each month, in one
 ETF of the market (MSCI World, S&P 500 or CAC 40). You choose the period: the last years, this year,

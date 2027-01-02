@@ -716,17 +716,17 @@
             <translation>La monnaie du risque est celle des entreprises que vous détenez, pas celle du prix. Un ETF d'actions américaines coté en euros a un risque en dollars, sauf s'il est couvert contre le change.</translation>
         </message>
         <message numerus="yes">
-            <source>%n value(s) proposed from the online link: check them.</source>
+            <source>%n value(s) proposed from the online link or from the name of the fund: check them.</source>
             <translation>
-                <numerusform>%n valeur proposée d'après le lien en ligne : vérifiez-la.</numerusform>
-                <numerusform>%n valeurs proposées d'après le lien en ligne : vérifiez-les.</numerusform>
+                <numerusform>%n valeur proposée d'après le lien en ligne ou le nom du fonds : vérifiez-la.</numerusform>
+                <numerusform>%n valeurs proposées d'après le lien en ligne ou le nom du fonds : vérifiez-les.</numerusform>
             </translation>
         </message>
         <message numerus="yes">
-            <source>%n value(s) to choose. The source does not say what an ETF or a fund holds.</source>
+            <source>%n value(s) to choose: neither the online link nor the name gives them.</source>
             <translation>
-                <numerusform>%n valeur à choisir. La source ne dit pas ce que contient un ETF ou un fonds.</numerusform>
-                <numerusform>%n valeurs à choisir. La source ne dit pas ce que contient un ETF ou un fonds.</numerusform>
+                <numerusform>%n valeur à choisir : ni le lien en ligne ni le nom ne la donnent.</numerusform>
+                <numerusform>%n valeurs à choisir : ni le lien en ligne ni le nom ne les donnent.</numerusform>
             </translation>
         </message>
         <message>
@@ -3076,10 +3076,10 @@ Les données d'avant l'import sont dans :
             <translation>Aucune ligne avec une valeur dans ce compte.</translation>
         </message>
         <message numerus="yes">
-            <source>%n line(s) have no location, no sector or no risk currency yet. The app proposes values for the stocks linked online.</source>
+            <source>%n line(s) have no location, no sector or no risk currency yet. The app proposes values for most of them.</source>
             <translation>
-                <numerusform>%n ligne n'a pas encore de localisation, de secteur ou de monnaie du risque. L'app propose des valeurs pour les actions liées en ligne.</numerusform>
-                <numerusform>%n lignes n'ont pas encore de localisation, de secteur ou de monnaie du risque. L'app propose des valeurs pour les actions liées en ligne.</numerusform>
+                <numerusform>%n ligne n'a pas encore de localisation, de secteur ou de monnaie du risque. L'app propose souvent les valeurs.</numerusform>
+                <numerusform>%n lignes n'ont pas encore de localisation, de secteur ou de monnaie du risque. L'app propose des valeurs pour la plupart.</numerusform>
             </translation>
         </message>
         <message>

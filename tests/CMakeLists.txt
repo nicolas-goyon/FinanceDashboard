@@ -257,6 +257,8 @@ qt_add_executable(calc_test
     ${FD_CORE_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/calc/Allocation.h
     ${CMAKE_SOURCE_DIR}/src/calc/Allocation.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/FundProfile.h
+    ${CMAKE_SOURCE_DIR}/src/calc/FundProfile.cpp
     ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.h
     ${CMAKE_SOURCE_DIR}/src/market/CurrencyConversion.cpp
     ${CMAKE_SOURCE_DIR}/src/market/MarketTypes.h
@@ -318,6 +320,8 @@ qt_add_executable(asset_link_test
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetLinkController.cpp
     ${CMAKE_SOURCE_DIR}/src/calc/Allocation.h
     ${CMAKE_SOURCE_DIR}/src/calc/Allocation.cpp
+    ${CMAKE_SOURCE_DIR}/src/calc/FundProfile.h
+    ${CMAKE_SOURCE_DIR}/src/calc/FundProfile.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AllocationController.h
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AllocationController.cpp
     ${CMAKE_SOURCE_DIR}/src/controllers/investments/AssetProfileController.h

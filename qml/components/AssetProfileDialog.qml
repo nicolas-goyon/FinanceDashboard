@@ -7,8 +7,8 @@ import FinanceDashboard
 
 // ── AssetProfileDialog ───────────────────────────────────────────────────────
 // Where the companies of each line are, what they do and the currency that the
-// value depends on (AssetProfileController). For a linked stock, the empty
-// lists are filled with a proposal, marked as such. "Save" writes the choices
+// value depends on (AssetProfileController). When the online link or the name
+// of the fund tells them, the empty lists are filled with a proposal, marked as such. "Save" writes the choices
 // and the proposals.
 //   openFor(assetId): one line, or -1 for every line held
 //   saved():          the choices are written
@@ -46,9 +46,9 @@ FormDialog {
         text: {
             const parts = []
             if (profiles.proposedCount > 0)
-                parts.push(qsTr("%n value(s) proposed from the online link: check them.", "", profiles.proposedCount))
+                parts.push(qsTr("%n value(s) proposed from the online link or from the name of the fund: check them.", "", profiles.proposedCount))
             if (profiles.missingCount > 0)
-                parts.push(qsTr("%n value(s) to choose. The source does not say what an ETF or a fund holds.", "", profiles.missingCount))
+                parts.push(qsTr("%n value(s) to choose: neither the online link nor the name gives them.", "", profiles.missingCount))
             return parts.join(" ")
         }
         font.pixelSize: 13
